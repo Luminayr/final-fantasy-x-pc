@@ -10,6 +10,9 @@
 #include "../graphics/shaders/generated/hw_vert.hlsl.h"
 #include "../graphics/shaders/generated/hw_vert.msl.h"
 #include "../graphics/shaders/generated/hw_vert.spv.h"
+#include "../graphics/shaders/generated/hw_vert_3d.hlsl.h"
+#include "../graphics/shaders/generated/hw_vert_3d.msl.h"
+#include "../graphics/shaders/generated/hw_vert_3d.spv.h"
 #include "../graphics/shaders/generated/hw_frag.hlsl.h"
 #include "../graphics/shaders/generated/hw_frag.msl.h"
 #include "../graphics/shaders/generated/hw_frag.spv.h"
@@ -44,10 +47,19 @@ typedef struct HwDrawCall {
     u8 samplerIdx;          /* bit 0: magLin, bit 1: minLin, bit 2: repeatU, bit 3: repeatV */
     u8 isFeedback;
     u8 texIsRt;
-    u8 pad;
+    u8 is3d;
     u32 texRtFbp;
     u32 texCacheSlot;       /* index into s_TexCache, or ~0u for white/RT */
+    u32 uniform3dIdx;       /* index into s_Uniforms3d when is3d != 0 */
 } HwDrawCall;
+
+typedef struct HwUniform3d {
+    float mvp[16];
+    float ofxPx, ofyPx, invZMax, fog0;
+    float fog1, pad0, pad1, pad2;
+    float tint[4];
+    float bias[4];
+} HwUniform3d;
 
 /* ---- dynamic arrays ---- */
 
@@ -55,6 +67,69 @@ static HwVertex *s_Verts;
 static u32 s_VertCount, s_VertRoom;
 static HwDrawCall *s_Draws;
 static u32 s_DrawCount, s_DrawRoom;
+static HwUniform3d *s_Uniforms3d;
+static u32 s_Uniform3dCount, s_Uniform3dRoom;
+
+/* ---- static 3D map GPU vertex buffer & mesh cache ---- */
+enum { STATIC_VB_CAP = 1048576, STATIC_MESH_CAP = 16384, STATIC_MESH_MASK = STATIC_MESH_CAP - 1 };
+
+typedef struct HwStaticMesh {
+    u64 key;
+    u32 firstVert;
+    u32 vertCount;
+    u8 valid;
+} HwStaticMesh;
+
+typedef struct HwPendingStatic {
+    u32 dstFirstVert;
+    u32 srcFirstVert;
+    u32 vertCount;
+} HwPendingStatic;
+
+static HwStaticMesh s_StaticMeshes[STATIC_MESH_CAP];
+static u32 s_StaticVertCursor;
+static HwMapVertex *s_StaticStaging;
+static u32 s_StaticStagingCount, s_StaticStagingRoom;
+static HwPendingStatic *s_PendingStatic;
+static u32 s_PendingStaticCount, s_PendingStaticRoom;
+static SDL_GPUBuffer *s_StaticVb;
+static SDL_GPUTransferBuffer *s_StaticTransfer;
+static u32 s_StaticTransferSize;
+
+static void *growArray(void *ptr, u32 *room, u32 need, size_t elemSize);
+
+static u32 findOrAllocStaticMesh(u64 key, const HwMapVertex *verts, u32 vertCount)
+{
+    u32 h = (u32)(key ^ (key >> 32)) & STATIC_MESH_MASK;
+    for (u32 probe = 0; probe < 32; probe++) {
+        u32 idx = (h + probe) & STATIC_MESH_MASK;
+        HwStaticMesh *e = &s_StaticMeshes[idx];
+        if (!e->valid) {
+            if (s_StaticVertCursor + vertCount > STATIC_VB_CAP) {
+                return ~0u;
+            }
+            u32 dstFirst = s_StaticVertCursor;
+            s_StaticVertCursor += vertCount;
+            e->valid = 1;
+            e->key = key;
+            e->firstVert = dstFirst;
+            e->vertCount = vertCount;
+
+            s_StaticStaging = growArray(s_StaticStaging, &s_StaticStagingRoom, s_StaticStagingCount + vertCount, sizeof(*s_StaticStaging));
+            u32 srcFirst = s_StaticStagingCount;
+            memcpy(s_StaticStaging + srcFirst, verts, (size_t)vertCount * sizeof(HwMapVertex));
+            s_StaticStagingCount += vertCount;
+
+            s_PendingStatic = growArray(s_PendingStatic, &s_PendingStaticRoom, s_PendingStaticCount + 1, sizeof(*s_PendingStatic));
+            s_PendingStatic[s_PendingStaticCount++] = (HwPendingStatic){ dstFirst, srcFirst, vertCount };
+            return dstFirst;
+        }
+        if (e->key == key && e->vertCount == vertCount) {
+            return e->firstVert;
+        }
+    }
+    return ~0u;
+}
 
 /* Staging buffer for newly decoded RGBA8 textures waiting for main-thread GPU upload */
 typedef struct HwPendingTex {
@@ -443,7 +518,7 @@ static HwDepth *getOrCreateDepth(u32 zbp, u32 lw, u32 lh)
 /* ---- GPU objects & pipeline cache ---- */
 
 static int s_HwOpen;
-static SDL_GPUShader *s_VertShader, *s_FragShader, *s_FragOpaqueShader;
+static SDL_GPUShader *s_VertShader, *s_Vert3dShader, *s_FragShader, *s_FragOpaqueShader;
 static SDL_GPUBuffer *s_VertBuffer;
 static u32 s_VertBufferSize;
 static SDL_GPUTransferBuffer *s_VertTransfer, *s_TexTransfer;
@@ -660,16 +735,23 @@ static SDL_GPUGraphicsPipeline *getPipeline(u32 key)
     u32 zwrite = (key >> 7) & 1u;
     u32 colorMask = (key >> 8) & 15u;
     u32 hasDiscard = (key >> 12) & 1u;
+    u32 is3d = (key >> 13) & 1u;
+    u32 cullBack = (key >> 14) & 1u;
 
     SDL_GPUVertexBufferDescription vbDesc = {
         .slot = 0,
-        .pitch = sizeof(HwVertex),
+        .pitch = is3d ? sizeof(HwMapVertex) : sizeof(HwVertex),
         .input_rate = SDL_GPU_VERTEXINPUTRATE_VERTEX,
     };
-    SDL_GPUVertexAttribute attrs[3] = {
+    SDL_GPUVertexAttribute attrs2d[3] = {
         { .location = 0, .buffer_slot = 0, .format = SDL_GPU_VERTEXELEMENTFORMAT_FLOAT4, .offset = 0 },
         { .location = 1, .buffer_slot = 0, .format = SDL_GPU_VERTEXELEMENTFORMAT_FLOAT4, .offset = 16 },
         { .location = 2, .buffer_slot = 0, .format = SDL_GPU_VERTEXELEMENTFORMAT_UBYTE4_NORM, .offset = 32 },
+    };
+    SDL_GPUVertexAttribute attrs3d[3] = {
+        { .location = 0, .buffer_slot = 0, .format = SDL_GPU_VERTEXELEMENTFORMAT_FLOAT3, .offset = 0 },
+        { .location = 1, .buffer_slot = 0, .format = SDL_GPU_VERTEXELEMENTFORMAT_FLOAT2, .offset = 12 },
+        { .location = 2, .buffer_slot = 0, .format = SDL_GPU_VERTEXELEMENTFORMAT_UBYTE4_NORM, .offset = 20 },
     };
     SDL_GPUColorTargetDescription colorDesc = {
         .format = SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM,
@@ -685,18 +767,18 @@ static SDL_GPUGraphicsPipeline *getPipeline(u32 key)
         SDL_GPU_COMPAREOP_GREATER,
     };
     SDL_GPUGraphicsPipelineCreateInfo info = {
-        .vertex_shader = s_VertShader,
+        .vertex_shader = is3d ? s_Vert3dShader : s_VertShader,
         .fragment_shader = hasDiscard ? s_FragShader : s_FragOpaqueShader,
         .vertex_input_state = {
             .vertex_buffer_descriptions = &vbDesc,
             .num_vertex_buffers = 1,
-            .vertex_attributes = attrs,
+            .vertex_attributes = is3d ? attrs3d : attrs2d,
             .num_vertex_attributes = 3,
         },
         .primitive_type = SDL_GPU_PRIMITIVETYPE_TRIANGLELIST,
         .rasterizer_state = {
             .fill_mode = SDL_GPU_FILLMODE_FILL,
-            .cull_mode = SDL_GPU_CULLMODE_NONE,
+            .cull_mode = (is3d && cullBack) ? SDL_GPU_CULLMODE_FRONT : SDL_GPU_CULLMODE_NONE,
             .front_face = SDL_GPU_FRONTFACE_COUNTER_CLOCKWISE,
         },
         .depth_stencil_state = {
@@ -792,21 +874,40 @@ static void hwRecord(SDL_GPUCommandBuffer *commands)
 
     /* 1. Upload vertices and any newly decoded textures in ONE copy pass */
     u32 vBytes = s_VertCount * sizeof(HwVertex);
-    if (vBytes > s_VertBufferSize || !s_VertBuffer) {
-        if (s_VertBuffer) SDL_ReleaseGPUBuffer(dev, s_VertBuffer);
-        s_VertBufferSize = vBytes * 2 > 262144 ? vBytes * 2 : 262144;
-        SDL_GPUBufferCreateInfo bi = { .usage = SDL_GPU_BUFFERUSAGE_VERTEX, .size = s_VertBufferSize };
-        s_VertBuffer = SDL_CreateGPUBuffer(dev, &bi);
+    if (vBytes > 0) {
+        if (vBytes > s_VertBufferSize || !s_VertBuffer) {
+            if (s_VertBuffer) SDL_ReleaseGPUBuffer(dev, s_VertBuffer);
+            s_VertBufferSize = vBytes * 2 > 262144 ? vBytes * 2 : 262144;
+            SDL_GPUBufferCreateInfo bi = { .usage = SDL_GPU_BUFFERUSAGE_VERTEX, .size = s_VertBufferSize };
+            s_VertBuffer = SDL_CreateGPUBuffer(dev, &bi);
+        }
+        if (vBytes > s_VertTransferSize || !s_VertTransfer) {
+            if (s_VertTransfer) SDL_ReleaseGPUTransferBuffer(dev, s_VertTransfer);
+            s_VertTransferSize = vBytes * 2 > 262144 ? vBytes * 2 : 262144;
+            SDL_GPUTransferBufferCreateInfo ti = { .usage = SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD, .size = s_VertTransferSize };
+            s_VertTransfer = SDL_CreateGPUTransferBuffer(dev, &ti);
+        }
+        void *vMap = SDL_MapGPUTransferBuffer(dev, s_VertTransfer, true);
+        memcpy(vMap, s_Verts, vBytes);
+        SDL_UnmapGPUTransferBuffer(dev, s_VertTransfer);
     }
-    if (vBytes > s_VertTransferSize || !s_VertTransfer) {
-        if (s_VertTransfer) SDL_ReleaseGPUTransferBuffer(dev, s_VertTransfer);
-        s_VertTransferSize = vBytes * 2 > 262144 ? vBytes * 2 : 262144;
-        SDL_GPUTransferBufferCreateInfo ti = { .usage = SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD, .size = s_VertTransferSize };
-        s_VertTransfer = SDL_CreateGPUTransferBuffer(dev, &ti);
+
+    u32 staticBytes = s_StaticStagingCount * sizeof(HwMapVertex);
+    if (s_PendingStaticCount && staticBytes > 0) {
+        if (!s_StaticVb) {
+            SDL_GPUBufferCreateInfo bi = { .usage = SDL_GPU_BUFFERUSAGE_VERTEX, .size = STATIC_VB_CAP * sizeof(HwMapVertex) };
+            s_StaticVb = SDL_CreateGPUBuffer(dev, &bi);
+        }
+        if (staticBytes > s_StaticTransferSize || !s_StaticTransfer) {
+            if (s_StaticTransfer) SDL_ReleaseGPUTransferBuffer(dev, s_StaticTransfer);
+            s_StaticTransferSize = staticBytes * 2 > 262144 ? staticBytes * 2 : 262144;
+            SDL_GPUTransferBufferCreateInfo ti = { .usage = SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD, .size = s_StaticTransferSize };
+            s_StaticTransfer = SDL_CreateGPUTransferBuffer(dev, &ti);
+        }
+        void *sMap = SDL_MapGPUTransferBuffer(dev, s_StaticTransfer, true);
+        memcpy(sMap, s_StaticStaging, staticBytes);
+        SDL_UnmapGPUTransferBuffer(dev, s_StaticTransfer);
     }
-    void *vMap = SDL_MapGPUTransferBuffer(dev, s_VertTransfer, true);
-    memcpy(vMap, s_Verts, vBytes);
-    SDL_UnmapGPUTransferBuffer(dev, s_VertTransfer);
 
     if (s_PendingTexCount) {
         if (s_TexStagingSize > s_TexTransferSize || !s_TexTransfer) {
@@ -820,36 +921,44 @@ static void hwRecord(SDL_GPUCommandBuffer *commands)
         SDL_UnmapGPUTransferBuffer(dev, s_TexTransfer);
     }
 
-    SDL_GPUCopyPass *copy = SDL_BeginGPUCopyPass(commands);
-    {
-        SDL_GPUTransferBufferLocation from = { s_VertTransfer, 0 };
-        SDL_GPUBufferRegion to = { s_VertBuffer, 0, vBytes };
-        SDL_UploadToGPUBuffer(copy, &from, &to, true);
-    }
-    for (u32 i = 0; i < s_PendingTexCount; i++) {
-        HwPendingTex *pt = &s_PendingTex[i];
-        HwTexEntry *e = &s_TexCache[pt->slot];
-        if (!e->gpuTex || e->gpuW != pt->width || e->gpuH != pt->height) {
-            if (e->gpuTex) SDL_ReleaseGPUTexture(dev, e->gpuTex);
-            SDL_GPUTextureCreateInfo ti = {
-                .type = SDL_GPU_TEXTURETYPE_2D,
-                .format = SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM,
-                .usage = SDL_GPU_TEXTUREUSAGE_SAMPLER,
-                .width = pt->width,
-                .height = pt->height,
-                .layer_count_or_depth = 1,
-                .num_levels = 1,
-            };
-            e->gpuTex = SDL_CreateGPUTexture(dev, &ti);
-            e->gpuW = pt->width;
-            e->gpuH = pt->height;
+    if (vBytes > 0 || s_PendingStaticCount || s_PendingTexCount) {
+        SDL_GPUCopyPass *copy = SDL_BeginGPUCopyPass(commands);
+        if (vBytes > 0) {
+            SDL_GPUTransferBufferLocation from = { s_VertTransfer, 0 };
+            SDL_GPUBufferRegion to = { s_VertBuffer, 0, vBytes };
+            SDL_UploadToGPUBuffer(copy, &from, &to, true);
         }
-        SDL_GPUTextureTransferInfo from = { .transfer_buffer = s_TexTransfer, .offset = pt->byteOffset };
-        SDL_GPUTextureRegion to = { .texture = e->gpuTex, .w = pt->width, .h = pt->height, .d = 1 };
-        SDL_UploadToGPUTexture(copy, &from, &to, true);
-        s_HwStats.texUploads++;
+        for (u32 i = 0; i < s_PendingStaticCount; i++) {
+            HwPendingStatic *ps = &s_PendingStatic[i];
+            SDL_GPUTransferBufferLocation from = { s_StaticTransfer, ps->srcFirstVert * (u32)sizeof(HwMapVertex) };
+            SDL_GPUBufferRegion to = { s_StaticVb, ps->dstFirstVert * (u32)sizeof(HwMapVertex), ps->vertCount * (u32)sizeof(HwMapVertex) };
+            SDL_UploadToGPUBuffer(copy, &from, &to, false);
+        }
+        for (u32 i = 0; i < s_PendingTexCount; i++) {
+            HwPendingTex *pt = &s_PendingTex[i];
+            HwTexEntry *e = &s_TexCache[pt->slot];
+            if (!e->gpuTex || e->gpuW != pt->width || e->gpuH != pt->height) {
+                if (e->gpuTex) SDL_ReleaseGPUTexture(dev, e->gpuTex);
+                SDL_GPUTextureCreateInfo ti = {
+                    .type = SDL_GPU_TEXTURETYPE_2D,
+                    .format = SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM,
+                    .usage = SDL_GPU_TEXTUREUSAGE_SAMPLER,
+                    .width = pt->width,
+                    .height = pt->height,
+                    .layer_count_or_depth = 1,
+                    .num_levels = 1,
+                };
+                e->gpuTex = SDL_CreateGPUTexture(dev, &ti);
+                e->gpuW = pt->width;
+                e->gpuH = pt->height;
+            }
+            SDL_GPUTextureTransferInfo from = { .transfer_buffer = s_TexTransfer, .offset = pt->byteOffset };
+            SDL_GPUTextureRegion to = { .texture = e->gpuTex, .w = pt->width, .h = pt->height, .d = 1 };
+            SDL_UploadToGPUTexture(copy, &from, &to, true);
+            s_HwStats.texUploads++;
+        }
+        SDL_EndGPUCopyPass(copy);
     }
-    SDL_EndGPUCopyPass(copy);
 
     /* 2. Execute hardware render passes, batching consecutive draws that share (fbp, fbw, zbp) */
     SDL_GPURenderPass *pass = NULL;
@@ -858,6 +967,7 @@ static void hwRecord(SDL_GPUCommandBuffer *commands)
     SDL_Rect curScissor = { -1, -1, -1, -1 };
     SDL_GPUTexture *curTex = NULL;
     u8 curSamplerIdx = 255;
+    int curIs3d = -1;
     HwRT *curRt = NULL;
 
     for (u32 i = 0; i < s_DrawCount; i++) {
@@ -998,11 +1108,6 @@ static void hwRecord(SDL_GPUCommandBuffer *commands)
             s_HwStats.passes++;
             SDL_GPUViewport vp = { 0, 0, (float)(curRt->lw * (u32)gsScale), (float)(curRt->lh * (u32)gsScale), 0.0f, 1.0f };
             SDL_SetGPUViewport(pass, &vp);
-            SDL_GPUBufferBinding vb = { .buffer = s_VertBuffer, .offset = 0 };
-            SDL_BindGPUVertexBuffers(pass, 0, &vb, 1);
-
-            float vpUniform[4] = { 2.0f / (float)curRt->lw, 2.0f / (float)curRt->lh, 0.0f, 0.0f };
-            SDL_PushGPUVertexUniformData(commands, 0, vpUniform, sizeof(vpUniform));
 
             curFbp = dc->fbp;
             curFbw = dc->fbw;
@@ -1012,6 +1117,17 @@ static void hwRecord(SDL_GPUCommandBuffer *commands)
             curScissor = (SDL_Rect){ -1, -1, -1, -1 };
             curTex = NULL;
             curSamplerIdx = 255;
+            curIs3d = -1;
+        }
+
+        if ((int)dc->is3d != curIs3d) {
+            SDL_GPUBufferBinding vb = { .buffer = dc->is3d ? s_StaticVb : s_VertBuffer, .offset = 0 };
+            SDL_BindGPUVertexBuffers(pass, 0, &vb, 1);
+            if (!dc->is3d) {
+                float vpUniform[4] = { 2.0f / (float)curRt->lw, 2.0f / (float)curRt->lh, 0.0f, 0.0f };
+                SDL_PushGPUVertexUniformData(commands, 0, vpUniform, sizeof(vpUniform));
+            }
+            curIs3d = (int)dc->is3d;
         }
 
         if (dc->pipeKey != curPipeKey) {
@@ -1067,6 +1183,36 @@ static void hwRecord(SDL_GPUCommandBuffer *commands)
             curSamplerIdx = sampIdx;
         }
 
+        if (dc->is3d) {
+            const HwUniform3d *u = &s_Uniforms3d[dc->uniform3dIdx];
+            float invW = 2.0f / (float)curRt->lw;
+            float invH = 2.0f / (float)curRt->lh;
+            struct {
+                float mvp[16];
+                float vp[4];
+                float fogTex[4];
+                float texSize[4];
+                float tint[4];
+                float bias[4];
+            } vu;
+            memcpy(vu.mvp, u->mvp, sizeof(vu.mvp));
+            vu.vp[0] = invW;
+            vu.vp[1] = invH;
+            vu.vp[2] = u->ofxPx * invW + 1.0f;
+            vu.vp[3] = 1.0f + u->ofyPx * invH;
+            vu.fogTex[0] = u->fog0 * (1.0f / 255.0f);
+            vu.fogTex[1] = u->fog1 * (1.0f / 255.0f);
+            vu.fogTex[2] = u->invZMax;
+            vu.fogTex[3] = 0.0f;
+            vu.texSize[0] = texW;
+            vu.texSize[1] = texH;
+            vu.texSize[2] = 0.0f;
+            vu.texSize[3] = 0.0f;
+            memcpy(vu.tint, u->tint, sizeof(vu.tint));
+            memcpy(vu.bias, u->bias, sizeof(vu.bias));
+            SDL_PushGPUVertexUniformData(commands, 0, &vu, sizeof(vu));
+        }
+
         struct {
             u32 flags[4];
             float texSize[4];
@@ -1109,6 +1255,13 @@ static void hwRecord(SDL_GPUCommandBuffer *commands)
     }
     s_VertCount = 0;
     s_DrawCount = 0;
+    s_Uniform3dCount = 0;
+    s_PendingStaticCount = 0;
+    s_StaticStagingCount = 0;
+    if (s_StaticVertCursor > (STATIC_VB_CAP * 3) / 4) {
+        memset(s_StaticMeshes, 0, sizeof(s_StaticMeshes));
+        s_StaticVertCursor = 0;
+    }
     s_PendingTexCount = 0;
     s_TexStagingSize = 0;
     s_HwStats.recordTicks += SDL_GetPerformanceCounter() - tRec0;
@@ -1148,6 +1301,14 @@ static void hwOpenOnMain(void *arg)
             gpuFreeCode(&vi);
         }
     }
+    if (!s_Vert3dShader) {
+        SDL_GPUShaderCreateInfo vi = { .stage = SDL_GPU_SHADERSTAGE_VERTEX, .num_uniform_buffers = 1 };
+        gpuShaderCode(&vi, hw_vert_3d_spv, sizeof(hw_vert_3d_spv), hw_vert_3d_msl, hw_vert_3d_hlsl, "vs_5_1");
+        if (vi.code) {
+            s_Vert3dShader = SDL_CreateGPUShader(dev, &vi);
+            gpuFreeCode(&vi);
+        }
+    }
     if (!s_FragShader) {
         SDL_GPUShaderCreateInfo fi = { .stage = SDL_GPU_SHADERSTAGE_FRAGMENT, .num_samplers = 1, .num_uniform_buffers = 1 };
         gpuShaderCode(&fi, hw_frag_spv, sizeof(hw_frag_spv), hw_frag_msl, hw_frag_hlsl, "ps_5_1");
@@ -1164,7 +1325,7 @@ static void hwOpenOnMain(void *arg)
             gpuFreeCode(&fi);
         }
     }
-    if (!s_VertShader || !s_FragShader || !s_FragOpaqueShader) {
+    if (!s_VertShader || !s_Vert3dShader || !s_FragShader || !s_FragOpaqueShader) {
         *error = "hw shader compilation failed";
         return;
     }
@@ -1367,7 +1528,7 @@ static void hwDrawVertices(const GsState *s, u32 stateGen, const u32 *palette, u
         s_CachedPalKey == paletteKey &&
         (s_CachedStateGen == stateGen || memcmp(s, &s_CachedState, sizeof(GsState)) == 0)) {
         HwDrawCall *prev = &s_Draws[s_DrawCount - 1];
-        if (!prev->isFeedback &&
+        if (!prev->isFeedback && !prev->is3d &&
             prev->scX0 == win->x0 && prev->scY0 == win->y0 && prev->scX1 == win->x1 && prev->scY1 == win->y1) {
             s_CachedStateGen = stateGen;
             s_VertCount += nVerts;
@@ -1524,7 +1685,7 @@ static void hwDrawVertices(const GsState *s, u32 stateGen, const u32 *palette, u
     /* Coalesce with previous draw call if all state matches and not feedback */
     if (s_DrawCount > 0 && !isFeedback) {
         HwDrawCall *prev = &s_Draws[s_DrawCount - 1];
-        if (!prev->isFeedback &&
+        if (!prev->isFeedback && !prev->is3d &&
             prev->fbp == s->fbp && prev->fbw == s->fbw && prev->zbp == s->zbp &&
             prev->scX0 == win->x0 && prev->scY0 == win->y0 && prev->scX1 == win->x1 && prev->scY1 == win->y1 &&
             prev->pipeKey == pipeKey && prev->gsFlags == s->flags &&
@@ -1568,13 +1729,214 @@ static void hwDrawVertices(const GsState *s, u32 stateGen, const u32 *palette, u
     dc->samplerIdx = samplerIdx;
     dc->isFeedback = isFeedback;
     dc->texIsRt = texIsRt;
+    dc->is3d = 0;
     dc->texRtFbp = texRtFbp;
     dc->texCacheSlot = texSlot;
+    dc->uniform3dIdx = 0;
     s_CachedState = *s;
     s_CachedStateGen = stateGen;
     s_CachedPalKey = paletteKey;
     s_CachedWriteGen = s_GsWriteGen;
     s_CachedRtGen = s_RtGen;
+}
+
+static void hwDrawStaticMap(const GsState *s, u32 stateGen, const u32 *palette, u32 paletteKey, const void *windowPtr,
+                            u64 meshKey, const void *verts3dPtr, u32 vertCount,
+                            const float mvp[16], const float fog[2], const float tint[4], const float bias[4], int cull)
+{
+    const GsWindow *win = (const GsWindow *)windowPtr;
+    const HwMapVertex *verts3d = (const HwMapVertex *)verts3dPtr;
+    (void)stateGen;
+
+    u32 firstVert = findOrAllocStaticMesh(meshKey, verts3d, vertCount);
+    if (firstVert == ~0u) {
+        return;
+    }
+
+    float invZMaxF = s->zpsm == PSMZ32 ? (1.0f / 4294967295.0f) : s->zpsm == PSMZ24 ? (1.0f / 16777215.0f) : (1.0f / 65535.0f);
+    float texW = (float)(1u << s->tw);
+    float texH = (float)(1u << s->th);
+    u8 isFeedback = (s->flags & GS_FEEDBACK) != 0;
+
+    GsPages framePages = { 0 };
+    gsPagesOf(&framePages, s->fpsm, s->fbp, s->fbw, 0, 0, s->fbw * 64, 512);
+    for (int i = 0; i < GS_PAGES / 64; i++) {
+        s_DrawnPages.bits[i] |= framePages.bits[i];
+        s_CpuDirtyPages.bits[i] &= ~framePages.bits[i];
+    }
+    if (s->fbp / 32u < GS_PAGES) {
+        u32 fp = s->fbp / 32u;
+        s_RtDrawnPageMask[fp / 64] |= 1ull << (fp % 64);
+    }
+
+    u32 ate = s->test & 1u;
+    u32 atst = (s->test >> 1) & 7u;
+    u32 aref = (s->test >> 4) & 255u;
+    u32 afail = (s->test >> 12) & 3u;
+    u32 zte = (s->test >> 16) & 1u;
+    u32 ztst = zte ? ((s->test >> 17) & 3u) : 1u;
+    u32 zwrite = (zte && (s->flags & GS_Z_WRITE)) ? 1u : 0u;
+    u32 colorMask = 0;
+    if ((s->fbmsk & 0x000000FFu) != 0x000000FFu) colorMask |= SDL_GPU_COLORCOMPONENT_R;
+    if ((s->fbmsk & 0x0000FF00u) != 0x0000FF00u) colorMask |= SDL_GPU_COLORCOMPONENT_G;
+    if ((s->fbmsk & 0x00FF0000u) != 0x00FF0000u) colorMask |= SDL_GPU_COLORCOMPONENT_B;
+    if (s->fpsm != PSMCT24 && (s->fbmsk & 0xFF000000u) != 0xFF000000u) colorMask |= SDL_GPU_COLORCOMPONENT_A;
+    if (ate && atst == 0u) {
+        if (afail == 1u) zwrite = 0u;
+        else if (afail == 2u) colorMask = 0u;
+    }
+    u32 alphaMode = 0;
+    u32 blendMode = (s->flags & GS_BLEND) ? classifyBlend(s->alpha, &alphaMode) : HW_BLEND_NONE;
+    u32 hasDiscard = (ate && atst != 1u && !(atst == 0u && afail == 2u)) ? 1u : 0u;
+    u32 pipeKey = blendMode | (ztst << 5) | (zwrite << 7) | (colorMask << 8) | (hasDiscard << 12) |
+                  (1u << 13) | ((cull ? 1u : 0u) << 14);
+    u32 fragFlagsY = (s->tfx & 3u) | (ate << 2) | (atst << 3) | (afail << 6) | (aref << 8) | (alphaMode << 16);
+    u32 fragFlagsZ = (s->wms & 3u) | ((s->wmt & 3u) << 2);
+    float fixAlpha = (float)s->fix * (1.0f / 128.0f);
+    if (fixAlpha > 1.0f) fixAlpha = 1.0f;
+
+    u8 texIsRt = 0;
+    u32 texRtFbp = 0;
+    u32 texSlot = ~0u;
+
+    if (s->flags & GS_TEXTURE) {
+        int rtDrawn = 0;
+        if (!(s->flags & GS_INDEXED)) {
+            u32 tp = s->tbp0 / 32u;
+            if ((s->tbp0 % 32u == 0) && tp < GS_PAGES && ((s_RtDrawnPageMask[tp / 64] >> (tp % 64)) & 1ull)) {
+                rtDrawn = 1;
+            } else {
+                HwRT *rt = findRT(s->tbp0, 0);
+                if (rt && rt->drawn) rtDrawn = 1;
+            }
+        }
+        if (rtDrawn) {
+            texIsRt = 1;
+            texRtFbp = s->tbp0;
+            fragFlagsZ |= 16u;
+        } else {
+            static u32 s_LastHashPalKey3d;
+            static u64 s_LastHashPalVal3d;
+            u64 palHash = 0;
+            if (s->flags & GS_INDEXED) {
+                if (paletteKey && paletteKey == s_LastHashPalKey3d) {
+                    palHash = s_LastHashPalVal3d;
+                } else {
+                    palHash = hashPalette(palette, s->tpsm);
+                    s_LastHashPalKey3d = paletteKey;
+                    s_LastHashPalVal3d = palHash;
+                }
+            }
+            const Texture *img = textureBound(s);
+            if (!img) img = textureView(s);
+            if (img) {
+                int useHd = (img->hdPixels && img->hdWidth && img->hdHeight);
+                u64 key = img->serial * 0x9E3779B97F4A7C15ull ^ (palHash * 0xBF58476D1CE4E5B9ull) ^ (useHd ? 1ull : 0ull);
+                key ^= ((u64)s->ta0 << 40) ^ ((u64)s->ta1 << 48) ^ ((u64)((s->flags & GS_AEM) != 0) << 56);
+                int hit = 0;
+                texSlot = findOrAllocTexSlot(key, &hit);
+                if (hit) {
+                    s_HwStats.texHits++;
+                } else if (useHd) {
+                    u8 *dst = allocTexStaging(texSlot, img->hdWidth, img->hdHeight);
+                    memcpy(dst, img->hdPixels, (size_t)img->hdWidth * img->hdHeight * 4);
+                } else {
+                    u32 *dst = (u32 *)allocTexStaging(texSlot, img->width, img->height);
+                    decodeLinearImage(dst, img, s, palette);
+                }
+            } else {
+                u32 tw = 1u << s->tw, th = 1u << s->th;
+                if (tw > 1024) tw = 1024;
+                if (th > 1024) th = 1024;
+                u32 rx0 = (s->wms == 2 && s->minu < tw) ? s->minu : 0;
+                u32 rx1 = (s->wms == 2 && s->maxu < tw && s->maxu >= rx0) ? s->maxu : (tw - 1);
+                u32 ry0 = (s->wmt == 2 && s->minv < th) ? s->minv : 0;
+                u32 ry1 = (s->wmt == 2 && s->maxv < th && s->maxv >= ry0) ? s->maxv : (th - 1);
+                GsPages tp = { 0 };
+                if (rx0 > 0 || ry0 > 0 || rx1 + 1 < tw || ry1 + 1 < th) {
+                    gsPagesOf(&tp, s->tpsm, s->tbp0, s->tbw0, rx0, ry0, rx1 - rx0 + 1, ry1 - ry0 + 1);
+                } else {
+                    gsTexturePages(s, &tp);
+                }
+                u32 pgen = 0;
+                for (u32 w = 0; w < GS_PAGES / 64; w++) {
+                    u64 bits = tp.bits[w];
+                    while (bits) {
+                        u32 b = (u32)__builtin_ctzll(bits);
+                        u32 g = s_PageGen[w * 64 + b];
+                        if (g > pgen) pgen = g;
+                        bits &= bits - 1;
+                    }
+                }
+                u64 meta[5] = {
+                    ((u64)s->tbp0 << 32) | ((u64)s->tbw0 << 16) | s->tpsm,
+                    ((u64)tw << 32) | th,
+                    palHash,
+                    ((u64)pgen << 16) | ((u64)s->ta0 << 8) | s->ta1,
+                    ((u64)rx0 << 48) | ((u64)rx1 << 32) | ((u64)ry0 << 16) | ry1,
+                };
+                u64 key = fnv64(meta, sizeof(meta), 0x84222325CBF29CE4ull);
+                int hit = 0;
+                texSlot = findOrAllocTexSlot(key, &hit);
+                if (hit) {
+                    s_HwStats.texHits++;
+                } else {
+                    u32 *dst = (u32 *)allocTexStaging(texSlot, tw, th);
+                    decodeGsMemoryTexture(dst, s, palette, tw, th, rx0, ry0, rx1, ry1, &tp);
+                }
+            }
+        }
+    }
+
+    int magLin = (s->flags & GS_MAG_LINEAR) != 0;
+    int minLin = (s->mmin >= 1);
+    u8 samplerIdx = (u8)((magLin ? 1 : 0) | (minLin ? 2 : 0) | (s->wms == 0 ? 4 : 0) | (s->wmt == 0 ? 8 : 0));
+
+    s_Uniforms3d = growArray(s_Uniforms3d, &s_Uniform3dRoom, s_Uniform3dCount + 1, sizeof(*s_Uniforms3d));
+    u32 uIdx = s_Uniform3dCount++;
+    HwUniform3d *u = &s_Uniforms3d[uIdx];
+    memcpy(u->mvp, mvp, sizeof(u->mvp));
+    u->ofxPx = (float)win->ofx * (1.0f / 16.0f);
+    u->ofyPx = (float)win->ofy * (1.0f / 16.0f);
+    u->invZMax = invZMaxF;
+    u->fog0 = fog[0];
+    u->fog1 = fog[1];
+    u->pad0 = u->pad1 = u->pad2 = 0.0f;
+    memcpy(u->tint, tint, sizeof(u->tint));
+    memcpy(u->bias, bias, sizeof(u->bias));
+
+    s_Draws = growArray(s_Draws, &s_DrawRoom, s_DrawCount + 1, sizeof(*s_Draws));
+    HwDrawCall *dc = &s_Draws[s_DrawCount++];
+    dc->firstVert = firstVert;
+    dc->vertCount = vertCount;
+    dc->fbp = s->fbp;
+    dc->fbw = s->fbw;
+    dc->fpsm = s->fpsm;
+    dc->zbp = s->zbp;
+    dc->zpsm = s->zpsm;
+    dc->scX0 = win->x0;
+    dc->scY0 = win->y0;
+    dc->scX1 = win->x1;
+    dc->scY1 = win->y1;
+    dc->pipeKey = pipeKey;
+    dc->gsFlags = s->flags;
+    dc->fragFlagsY = fragFlagsY;
+    dc->fragFlagsZ = fragFlagsZ;
+    dc->fogcol = s->fogcol;
+    dc->fixAlpha = fixAlpha;
+    dc->texW = texW;
+    dc->texH = texH;
+    dc->minu = (float)s->minu;
+    dc->maxu = (float)s->maxu;
+    dc->minv = (float)s->minv;
+    dc->maxv = (float)s->maxv;
+    dc->samplerIdx = samplerIdx;
+    dc->isFeedback = isFeedback;
+    dc->texIsRt = texIsRt;
+    dc->is3d = 1;
+    dc->texRtFbp = texRtFbp;
+    dc->texCacheSlot = texSlot;
+    dc->uniform3dIdx = uIdx;
 }
 
 static void hwDrawPrims(const GsState *states, u32 stateCount, const u32 (*palettes)[256], u32 paletteCount, const GsPrim *prims, u32 count)
@@ -1830,5 +2192,5 @@ static void hwReport(void)
 
 const FfxRenderer ffxRendererHw = {
     "hw", "native hardware GPU renderer (Metal/Vulkan/D3D12)",
-    hwOpen, hwClose, hwDrawPrims, hwWritten, hwRead, hwShow, hwVsync, hwReport, hwImagePages, s_DrawnPages.bits, hwDrawVertices,
+    hwOpen, hwClose, hwDrawPrims, hwWritten, hwRead, hwShow, hwVsync, hwReport, hwImagePages, s_DrawnPages.bits, hwDrawVertices, hwDrawStaticMap,
 };

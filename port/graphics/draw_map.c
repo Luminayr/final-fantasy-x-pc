@@ -5,6 +5,7 @@
 #include "interp.h"
 #include "../platform/platform.h"
 #include <math.h>
+#include <stdlib.h>
 
 /* Optional camera matrix smoother with automatic cut detection (disabled by default). */
 static void smoothCameraMatrix(F4 out[4], const F4 in[4])
@@ -122,8 +123,296 @@ static const u32 *take(const u32 **cursor, const u32 *end, u32 words)
     return p;
 }
 
+/* ---- Static 3D Map Node Cache (for native GPU 3D batching in hw_gpu) ----
+ * Caches decoded local-space vertices + material headers per static map VIF buffer so
+ * repeated frames skip VIF parsing, mapProject(), mapClip(), and gsDrawSurface() entirely. */
+
+enum { MAP_NODE_CACHE_SIZE = 2048, MAP_NODE_CACHE_MASK = MAP_NODE_CACHE_SIZE - 1 };
+
+typedef struct CachedMapCmd {
+    u8 isGif;
+    u8 hasMat;
+    u32 gifQwc;
+    const void *gifPtr;
+    u32 matHdr[5][4];
+    u32 prim;
+    u32 cull;
+    u32 firstVert;
+    u32 vertCount;
+    u64 meshKey;
+} CachedMapCmd;
+
+typedef struct CachedMapNode {
+    const void *data;
+    u32 bytes;
+    u64 contentHash;
+    u8 valid;
+    u8 cacheable;
+    CachedMapCmd *cmds;
+    u32 cmdCount;
+    HwMapVertex *verts;
+    u32 vertCount;
+} CachedMapNode;
+
+static CachedMapNode s_MapNodeCache[MAP_NODE_CACHE_SIZE];
+
+static u64 hashMapNode(const void *data, u32 bytes)
+{
+    const u32 *w = (const u32 *)data;
+    u32 n = bytes / 4;
+    u64 h = 14695981039346656037ull ^ (u64)bytes;
+
+    if (n > 0) {
+        u32 step = n > 16 ? n / 16 : 1;
+        for (u32 i = 0; i < n; i += step) {
+            h ^= w[i];
+            h *= 10995981039346656037ull;
+        }
+        h ^= w[n - 1];
+        h *= 1099511628211ull;
+    }
+    return h;
+}
+
+static CachedMapNode *buildCachedMapNode(CachedMapNode *slot, const void *data, u32 bytes, u64 contentHash)
+{
+    const u32 *p = data, *end = p + bytes / 4;
+    MapGroup group;
+    I4 row = { -1, -1, 0x1000, 0x3F800000 };
+    u32 vertices = 0, attributes = 0, mask = 0;
+    u32 cull = 0xA000;
+    int ready = 0;
+    CachedMapCmd *cmds = NULL;
+    u32 cmdCount = 0, cmdRoom = 0;
+    HwMapVertex *verts = NULL;
+    u32 vertCount = 0, vertRoom = 0;
+    int cacheable = 1;
+
+    free(slot->cmds);
+    free(slot->verts);
+    memset(slot, 0, sizeof(*slot));
+    slot->data = data;
+    slot->bytes = bytes;
+    slot->contentHash = contentHash;
+    slot->valid = 1;
+
+    while (p < end) {
+        u32 code = *p++, kind = code >> 24 & 0x7F;
+        u32 n = code >> 16 & 255, offset = code & 0x3FF;
+
+        switch (kind) {
+        case 0x00: case 0x01: case 0x05: case 0x10: case 0x11:
+            break;
+        case 0x14:
+            if (offset != 0) {
+                cacheable = 0;
+                goto done;
+            }
+            ready = 1;
+            break;
+        case 0x17: {
+            if (!ready || !vertices) {
+                cacheable = 0;
+                goto done;
+            }
+            u32 animation = group.header[1][0] & 0xFFFF;
+            if (animation != 0 || (attributes & 7) != 7) {
+                cacheable = 0;
+                goto done;
+            }
+            if (vertCount + vertices > vertRoom) {
+                vertRoom = vertRoom ? vertRoom * 2 : 256;
+                while (vertRoom < vertCount + vertices) vertRoom *= 2;
+                verts = realloc(verts, (size_t)vertRoom * sizeof(*verts));
+            }
+            u8 hasMat = (group.header[2][0] & 0x7FFF) != 0;
+            u32 prim = (group.header[8][1] >> 15) & 0x7FF;
+            /* Unpack streams: [0..vertices) = colour, [vertices..2*vertices) = texture (st), [2*vertices..3*vertices) = position */
+            const F4 *colS = group.streams;
+            const F4 *stS = group.streams + vertices;
+            const F4 *posS = group.streams + 2 * vertices;
+            for (u32 i = 0; i < vertices; i++) {
+                HwMapVertex *dst = &verts[vertCount + i];
+                I4 stI = (I4)stS[i];
+                I4 colI = (I4)colS[i];
+                dst->x = posS[i][0];
+                dst->y = posS[i][1];
+                dst->z = posS[i][2];
+                dst->u = (float)stI[0] * (1.0f / 4096.0f);
+                dst->v = (float)stI[1] * (1.0f / 4096.0f);
+                u32 r = (u32)(colI[0] < 0 ? 0 : colI[0] > 255 ? 255 : colI[0]);
+                u32 g = (u32)(colI[1] < 0 ? 0 : colI[1] > 255 ? 255 : colI[1]);
+                u32 b = (u32)(colI[2] < 0 ? 0 : colI[2] > 255 ? 255 : colI[2]);
+                u32 a = (u32)(colI[3] < 0 ? 0 : colI[3] > 255 ? 255 : colI[3]);
+                dst->rgba = r | (g << 8) | (b << 16) | (a << 24);
+            }
+            /* Merge consecutive VU1 28-triangle chunks that share material, prim, and cull into ONE GPU batch! */
+            if (!hasMat && cmdCount > 0 && !cmds[cmdCount - 1].isGif &&
+                cmds[cmdCount - 1].prim == prim && cmds[cmdCount - 1].cull == cull) {
+                cmds[cmdCount - 1].vertCount += vertices;
+            } else {
+                if (cmdCount == cmdRoom) {
+                    cmdRoom = cmdRoom ? cmdRoom * 2 : 16;
+                    cmds = realloc(cmds, (size_t)cmdRoom * sizeof(*cmds));
+                }
+                CachedMapCmd *cg = &cmds[cmdCount];
+                memset(cg, 0, sizeof(*cg));
+                cg->isGif = 0;
+                cg->hasMat = hasMat;
+                if (hasMat) {
+                    memcpy(cg->matHdr, group.header + 2, sizeof(cg->matHdr));
+                }
+                cg->prim = prim;
+                cg->cull = cull;
+                cg->firstVert = vertCount;
+                cg->vertCount = vertices;
+                cg->meshKey = contentHash ^ ((u64)(uintptr_t)data * 0x9E3779B97F4A7C15ull) ^ ((u64)cmdCount * 0xBF58476D1CE4E5B9ull);
+                cmdCount++;
+            }
+            vertCount += vertices;
+            vertices = attributes = 0;
+            break;
+        }
+        case 0x20:
+            if (end - p < 1) { cacheable = 0; goto done; }
+            mask = *p++;
+            break;
+        case 0x30:
+            if (end - p < 4) { cacheable = 0; goto done; }
+            row = (I4)vector(p);
+            p += 4;
+            break;
+        case 0x50: case 0x51: {
+            u32 size = code & 0xFFFF;
+            if ((u32)(end - p) < size * 4) { cacheable = 0; goto done; }
+            if (cmdCount == cmdRoom) {
+                cmdRoom = cmdRoom ? cmdRoom * 2 : 16;
+                cmds = realloc(cmds, (size_t)cmdRoom * sizeof(*cmds));
+            }
+            CachedMapCmd *cg = &cmds[cmdCount++];
+            memset(cg, 0, sizeof(*cg));
+            cg->isGif = 1;
+            cg->gifPtr = p;
+            cg->gifQwc = size;
+            p += size * 4;
+            break;
+        }
+        case 0x70:
+            if (n != 1 || offset != 4 || end - p < 1) { cacheable = 0; goto done; }
+            cull = (*p++) & 0xFFFF;
+            break;
+        case 0x6C:
+            if (n != 10 || offset || end - p < 40) { cacheable = 0; goto done; }
+            memcpy(group.header, p, sizeof(group.header));
+            p += 40;
+            vertices = (group.header[0][0] & 0xFFFF) * 3;
+            if (!vertices || vertices > MAX_VERTICES || group.header[0][1] != 10) {
+                cacheable = 0;
+                goto done;
+            }
+            break;
+        default: {
+            if (!vertices || n != vertices || offset < 10 || (offset - 10) % n || offset - 10 >= 4 * n) {
+                cacheable = 0;
+                goto done;
+            }
+            attributes |= 1u << ((offset - 10) / n);
+            F4 *out = group.streams + (offset - 10);
+            if (kind == 0x6E) {
+                if ((u32)(end - p) < n) { cacheable = 0; goto done; }
+                const u8 *colour = (const u8 *)p;
+                p += n;
+                for (u32 i = 0; i < n; i++, colour += 4) {
+                    out[i] = (F4)(I4){ colour[0], colour[1], colour[2], colour[3] };
+                }
+            } else if (kind == 0x75 && mask == 0x50) {
+                if ((u32)(end - p) < n) { cacheable = 0; goto done; }
+                const s16 *st = (const s16 *)p;
+                p += n;
+                for (u32 i = 0; i < n; i++, st += 2) {
+                    out[i] = (F4)(I4){ st[0], st[1], row[2], row[3] };
+                }
+            } else if (kind == 0x78 && mask == 0x40) {
+                if ((u32)(end - p) < n * 3) { cacheable = 0; goto done; }
+                const s32 *xyz = (const s32 *)p;
+                p += n * 3;
+                for (u32 i = 0; i < n; i++, xyz += 3) {
+                    out[i] = (F4)(I4){ xyz[0], xyz[1], xyz[2], row[3] };
+                }
+            } else {
+                cacheable = 0;
+                goto done;
+            }
+            break;
+        }
+        }
+    }
+
+done:
+    if (!cacheable || !cmdCount || !vertCount) {
+        free(cmds);
+        free(verts);
+        slot->cacheable = 0;
+        return slot;
+    }
+    slot->cacheable = 1;
+    slot->cmds = cmds;
+    slot->cmdCount = cmdCount;
+    slot->verts = verts;
+    slot->vertCount = vertCount;
+    return slot;
+}
+
 void drawMapMesh(const void *data, u32 bytes, const DrawMap *map)
 {
+    /* Fast path for native GPU renderer (hw): cache static local-space map meshes and
+     * transform/clip/fog them directly on the GPU without per-frame CPU projection. */
+    if (frontModule() && frontModule()->drawStaticMap) {
+        u64 h = hashMapNode(data, bytes);
+        u32 idx = (u32)((uintptr_t)data >> 4 ^ h) & MAP_NODE_CACHE_MASK;
+        CachedMapNode *node = &s_MapNodeCache[idx];
+        if (!node->valid || node->data != data || node->bytes != bytes || node->contentHash != h) {
+            node = buildCachedMapNode(node, data, bytes, h);
+        }
+        if (node->cacheable) {
+            F4 cam[4];
+            MapMatrices matrices;
+            int adjustColour = (map->animation[1] & 0xFFFF) != 0;
+            float fog2[2] = { map->fog[0], map->fog[1] };
+            float tint4[4] = { 1.0f, 1.0f, 1.0f, 1.0f };
+            float bias4[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
+
+            if (ffxOptions.interpolate) {
+                ffxInterpRecordCamera(map->camera, ffxFrameCount);
+            }
+            smoothCameraMatrix(cam, (const F4 *)map->camera);
+            mapMatrices(&matrices, (const F4 *)map->screen, cam, (const F4 *)map->local, map->model, NULL);
+            if (adjustColour) {
+                for (int j = 0; j < 4; j++) {
+                    tint4[j] = map->tint[j];
+                    bias4[j] = map->bias[j] * (1.0f / 255.0f);
+                }
+            }
+            for (u32 ci = 0; ci < node->cmdCount; ci++) {
+                const CachedMapCmd *cg = &node->cmds[ci];
+                if (cg->isGif) {
+                    gifWrite(GIF_PATH2, cg->gifPtr, cg->gifQwc);
+                    continue;
+                }
+                if (cg->hasMat) {
+                    gifWrite(GIF_PATH2, cg->matHdr, 5);
+                }
+                if (!gsDrawStaticMap(cg->prim, cg->meshKey, node->verts + cg->firstVert, cg->vertCount,
+                                     (const float *)matrices.screen, fog2, tint4, bias4, (cg->cull & 0x8000) != 0)) {
+                    goto cpu_fallback;
+                }
+                geometryStats.triangles += cg->vertCount / 3;
+            }
+            return;
+        }
+    }
+
+cpu_fallback:;
     const u32 *p = data, *end = p + bytes / 4;
     MapGroup group;
     MapMatrices matrices;
