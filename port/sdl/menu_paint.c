@@ -29,20 +29,41 @@ typedef struct Color {
 static const Color s_White = { .96f, .96f, .96f }, s_Grey = { .82f, .82f, .84f }, s_Black = { .06f, .06f, .07f },
                    s_Navy = { .16f, .16f, .36f }, s_Gold = { .98f, .76f, .15f };
 
-/* A picture with its scale: x, y of the 1280 x 960 area in it */
+/* A picture with its scale and dynamic widescreen layout (expands smoothly from 4:3 to 16:9 / 21:9). */
 typedef struct Painter {
     MenuImage *image;
-    float unit, left, top;
+    float unit, left, top, width;
+    float labelEnd, valueLeft, valueRight, valueMiddle, valueOne, valueTwo;
+    float tabLeft, tabGap, scrollX;
+    float buttonLeft, buttonWidth, buttonStep;
 } Painter;
 
 static Painter painter(MenuImage *image)
 {
-    Painter p = { image, 0, 0, 0 };
+    Painter p = { .image = image };
     float across = (float)image->width / WIDTH, down = (float)image->height / HEIGHT;
+    float extra;
 
     p.unit = across < down ? across : down;
-    p.left = floorf((image->width - WIDTH * p.unit) / 2);
+    p.width = p.unit > 0 ? (float)image->width / p.unit : (float)WIDTH;
+    if (p.width < WIDTH) p.width = WIDTH;
+    if (p.width > 2280.0f) p.width = 2280.0f;
+    p.left = floorf((image->width - p.width * p.unit) / 2);
     p.top = floorf((image->height - HEIGHT * p.unit) / 2);
+
+    extra = p.width - WIDTH;
+    p.labelEnd = LABEL_END + extra * 0.25f;
+    p.valueLeft = VALUE_LEFT + extra * 0.25f;
+    p.valueRight = p.width - 110.0f;
+    p.valueMiddle = (p.valueLeft + p.valueRight) * 0.5f - 36.0f;
+    p.valueOne = p.valueMiddle - 140.0f;
+    p.valueTwo = p.valueMiddle + 140.0f;
+    p.tabLeft = TAB_LEFT + extra * 0.08f;
+    p.tabGap = TAB_GAP + extra * 0.03f;
+    p.scrollX = p.width - 88.0f;
+    p.buttonWidth = BUTTON_WIDTH + extra * 0.12f;
+    p.buttonLeft = 60.0f;
+    p.buttonStep = (p.scrollX - 24.0f - p.buttonLeft - p.buttonWidth) / (float)(MENU_ACTIONS - 1);
     return p;
 }
 
@@ -125,7 +146,7 @@ static void stroke(const Painter *p, float x, float y, float w, float h, Color a
     if (x <= 0 && tornLeft == 0) {
         x0 = 0;                          /* bands that begin at the edge do so in a wide window too */
     }
-    if (x + w >= WIDTH && tornRight == 0) {
+    if (x + w >= p->width - 1.0f && tornRight == 0) {
         x1 = image->width;
     }
     x0 = x0 < 0 ? 0 : x0;
@@ -291,29 +312,31 @@ static void row(const Painter *p, const Menu *m, int index, float y)
 {
     MenuRow r;
     int selected = index == m->row;
-    float base = y + 38, most = 340;
+    float base = y + 38, most = (p->valueRight - p->valueLeft) - 160.0f;
 
     menuRow(m, index, &r);
-    stroke(p, 0, y + ROW_HEIGHT - 1, 400, 5, (Color){ .18f, .28f, .33f }, (Color){ .22f, .30f, .33f }, 0, 40, 40 + index);
-    stroke(p, 0, y, LABEL_END, ROW_HEIGHT, (Color){ .44f, .42f, .66f }, (Color){ .30f, .20f, .38f }, 0, 60, 20 + index);
-    stroke(p, VALUE_LEFT, y + 3, VALUE_RIGHT - VALUE_LEFT, ROW_HEIGHT - 4, s_Black, s_Black, 18, 0, 60 + index);
-    text(p, 100, base, TEXT, r.label, s_White, LEFT, 290);
+    stroke(p, 0, y + ROW_HEIGHT - 1, p->labelEnd - 10, 5, (Color){ .18f, .28f, .33f }, (Color){ .22f, .30f, .33f }, 0, 40, 40 + index);
+    stroke(p, 0, y, p->labelEnd, ROW_HEIGHT, (Color){ .44f, .42f, .66f }, (Color){ .30f, .20f, .38f }, 0, 60, 20 + index);
+    stroke(p, p->valueLeft, y + 3, p->valueRight - p->valueLeft, ROW_HEIGHT - 4, s_Black, s_Black, 18, 0, 60 + index);
+    text(p, 100, base, TEXT, r.label, s_White, LEFT, p->labelEnd - 120.0f);
     if (r.kind == MENU_ROW_SWITCH) {
-        float x = r.chosen ? VALUE_TWO : VALUE_ONE, w = textWidth(r.choices[r.chosen], TEXT);
+        float x = r.chosen ? p->valueTwo : p->valueOne, w = textWidth(r.choices[r.chosen], TEXT);
 
         underline(p, x - w / 2, y + 40, w, 80 + index);
-        text(p, VALUE_ONE, base - 1, TEXT, r.choices[0], s_White, CENTRE, 0);
-        text(p, VALUE_TWO, base - 1, TEXT, r.choices[1], s_White, CENTRE, 0);
+        text(p, p->valueOne, base - 1, TEXT, r.choices[0], s_White, CENTRE, 0);
+        text(p, p->valueTwo, base - 1, TEXT, r.choices[1], s_White, CENTRE, 0);
     } else {
         if (r.kind == MENU_ROW_STEP) {
             Color arrow = selected ? s_Gold : (Color){ .6f, .6f, .62f };
+            float spread = 190.0f + (p->width - WIDTH) * 0.12f;
 
-            triangle(p, VALUE_MIDDLE - 190, y + 29, 9, -1, arrow, 0);
-            triangle(p, VALUE_MIDDLE + 190, y + 29, 9, 1, arrow, 0);
+            triangle(p, p->valueMiddle - spread, y + 29, 9, -1, arrow, 0);
+            triangle(p, p->valueMiddle + spread, y + 29, 9, 1, arrow, 0);
+            most = spread * 2.0f - 60.0f;
         } else {
-            most = 600;
+            most = (p->valueRight - p->valueLeft) - 100.0f;
         }
-        text(p, VALUE_MIDDLE + (r.kind == MENU_ROW_STEP ? 0 : 36), base - 1, TEXT, r.value,
+        text(p, p->valueMiddle + (r.kind == MENU_ROW_STEP ? 0 : 36), base - 1, TEXT, r.value,
              m->capturing && selected ? s_Gold : s_White, CENTRE, most);
     }
     if (selected) {
@@ -325,15 +348,15 @@ void menuPaint(MenuImage *image, const Menu *m)
 {
     Painter p = painter(image);
     int rows = menuRows(m->page), i;
-    float x = TAB_LEFT;
+    float x = p.tabLeft;
 
     background(&p);
-    fill(&p, 0, 0, WIDTH, 26, (Color){ .97f, .75f, .28f });
-    stroke(&p, 0, 17, WIDTH - 110, 62, s_Black, s_Black, 0, 110, 4);
+    fill(&p, 0, 0, p.width, 26, (Color){ .97f, .75f, .28f });
+    stroke(&p, 0, 17, p.width - 110, 62, s_Black, s_Black, 0, 110, 4);
     text(&p, 34, 16, 20, "HELP", (Color){ .35f, .85f, .72f }, LEFT, 0);
-    text(&p, 80, 60, 29, menuHelp(m), s_White, LEFT, WIDTH - 230);
+    text(&p, 80, 60, 29, menuHelp(m), s_White, LEFT, p.width - 230);
 
-    stroke(&p, 130, TAB_TOP, WIDTH - 190, TAB_HEIGHT, (Color){ .12f, .12f, .13f }, (Color){ .12f, .12f, .13f }, 26, 0, 6);
+    stroke(&p, p.tabLeft - 6, TAB_TOP, p.width - (p.tabLeft - 6) - 60, TAB_HEIGHT, (Color){ .12f, .12f, .13f }, (Color){ .12f, .12f, .13f }, 26, 0, 6);
     for (i = 0; i < MENU_PAGES; i++) {
         float w = textWidth(menuPageName(i), 27);
 
@@ -341,68 +364,68 @@ void menuPaint(MenuImage *image, const Menu *m)
             underline(&p, x + 2, 133, w * .9f, 8 + i);
         }
         text(&p, x, 131, 27, menuPageName(i), i == m->page ? s_White : s_Grey, LEFT, 0);
-        x += w + TAB_GAP;
+        x += w + p.tabGap;
     }
-    fill(&p, 0, 162, WIDTH, 22, s_Navy);
-    stroke(&p, 1192, 162, 34, HEIGHT - 162, s_Navy, s_Navy, 0, 0, 0);
+    fill(&p, 0, 162, p.width, 22, s_Navy);
+    stroke(&p, p.scrollX, 162, 34, HEIGHT - 162, s_Navy, s_Navy, 0, 0, 0);
     if (rows > MENU_VISIBLE) {
         float height = MENU_VISIBLE * ROW_STEP - 14, part = height / (float)rows;
 
-        fill(&p, 1200, ROW_TOP, 18, height, (Color){ .05f, .05f, .10f });
-        fill(&p, 1200, ROW_TOP + part * (float)m->scroll, 18, part * MENU_VISIBLE, (Color){ .85f, .87f, .92f });
+        fill(&p, p.scrollX + 8, ROW_TOP, 18, height, (Color){ .05f, .05f, .10f });
+        fill(&p, p.scrollX + 8, ROW_TOP + part * (float)m->scroll, 18, part * MENU_VISIBLE, (Color){ .85f, .87f, .92f });
     }
     for (i = 0; i < MENU_VISIBLE && m->scroll + i < rows; i++) {
         row(&p, m, m->scroll + i, (float)(ROW_TOP + i * ROW_STEP));
     }
     for (i = 0; i < MENU_ACTIONS; i++) {
         int selected = m->row >= rows && m->action == i;
-        float left = 60 + (float)(i * BUTTON_STEP);
+        float left = p.buttonLeft + (float)i * p.buttonStep;
 
-        stroke(&p, left, BUTTON_TOP, BUTTON_WIDTH, BUTTON_HEIGHT, (Color){ .31f, .22f, .52f }, (Color){ .40f, .29f, .55f }, 14, 0, 95 + i);
+        stroke(&p, left, BUTTON_TOP, p.buttonWidth, BUTTON_HEIGHT, (Color){ .31f, .22f, .52f }, (Color){ .40f, .29f, .55f }, 14, 0, 95 + i);
         text(&p, left + 48, BUTTON_TOP + 36, 28, menuActionName(i), i == MENU_QUIT ? (Color){ 1, .66f, .58f } : s_White, LEFT, 0);
         if (selected) {
             cursor(&p, left + 14, BUTTON_TOP + BUTTON_HEIGHT / 2);
         }
     }
-    fill(&p, 0, HEIGHT - 54, WIDTH, 54, s_Black);
-    text(&p, 34, HEIGHT - 19, 23, menuFooter(m), (Color){ .80f, .82f, .86f }, LEFT, WIDTH - 60);
+    fill(&p, 0, HEIGHT - 54, p.width, 54, s_Black);
+    text(&p, 34, HEIGHT - 19, 23, menuFooter(m), (Color){ .80f, .82f, .86f }, LEFT, p.width - 60);
 }
 
 void menuPaintLabel(MenuImage *image, const char *string)
 {
-    Painter p = { image, (float)image->height / 40, 0, 0 };
+    Painter p = { .image = image, .unit = (float)image->height / 40, .left = 0, .top = 0, .width = (float)image->width / ((float)image->height / 40) };
 
-    fill(&p, 0, 0, WIDTH, 40, s_Black);
-    text(&p, (float)image->width / p.unit / 2, 28, 24, string, s_White, CENTRE, 0);
+    fill(&p, 0, 0, p.width, 40, s_Black);
+    text(&p, p.width / 2, 28, 24, string, s_White, CENTRE, 0);
 }
 
 MenuPlace menuAt(const MenuImage *image, const Menu *m, float px, float py)
 {
     Painter p = painter((MenuImage *)image);
     MenuPlace place = { MENU_AT_NOTHING, 0, 0 };
-    float x = (px - p.left) / p.unit, y = (py - p.top) / p.unit, at = TAB_LEFT;
+    float x = (px - p.left) / p.unit, y = (py - p.top) / p.unit, at = p.tabLeft;
     int i;
 
     if (y >= TAB_TOP && y < TAB_TOP + TAB_HEIGHT) {
         for (i = 0; i < MENU_PAGES; i++) {
             float w = textWidth(menuPageName(i), 27);
 
-            if (x >= at - TAB_GAP / 2 && x < at + w + TAB_GAP / 2) {
+            if (x >= at - p.tabGap / 2 && x < at + w + p.tabGap / 2) {
                 place.what = MENU_AT_PAGE;
                 place.index = i;
             }
-            at += w + TAB_GAP;
+            at += w + p.tabGap;
         }
-    } else if (y >= ROW_TOP && y < ROW_TOP + MENU_VISIBLE * ROW_STEP && x < VALUE_RIGHT) {
+    } else if (y >= ROW_TOP && y < ROW_TOP + MENU_VISIBLE * ROW_STEP && x < p.valueRight) {
         i = m->scroll + (int)(y - ROW_TOP) / ROW_STEP;
         if (i < menuRows(m->page)) {
             place.what = MENU_AT_ROW;
             place.index = i;
-            place.side = x < VALUE_LEFT ? 0 : x < VALUE_MIDDLE ? -1 : 1;
+            place.side = x < p.valueLeft ? 0 : x < p.valueMiddle ? -1 : 1;
         }
-    } else if (y >= BUTTON_TOP && y < BUTTON_TOP + BUTTON_HEIGHT && x >= 46) {
-        i = (int)(x - 46) / BUTTON_STEP;
-        if (i < MENU_ACTIONS && x - 46 - (float)(i * BUTTON_STEP) < BUTTON_WIDTH + 14) {
+    } else if (y >= BUTTON_TOP && y < BUTTON_TOP + BUTTON_HEIGHT && x >= p.buttonLeft - 14) {
+        i = (int)((x - (p.buttonLeft - 14)) / p.buttonStep);
+        if (i >= 0 && i < MENU_ACTIONS && x - (p.buttonLeft - 14) - (float)i * p.buttonStep < p.buttonWidth + 14) {
             place.what = MENU_AT_ACTION;
             place.index = i;
         }
