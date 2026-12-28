@@ -240,6 +240,25 @@ static void videoRecord(unsigned int count)
             fwrite(pic->pixels + (size_t)y * pic->stride, 4, (size_t)pic->width, s_VideoPipe);
         }
         s_VideoFrames++;
+    } else if (s_VideoWidth > 0 && s_VideoHeight > 0) {
+        static u32 *s_ResampleRow;
+        static int s_ResampleCap;
+        if (s_VideoWidth > s_ResampleCap) {
+            s_ResampleRow = realloc(s_ResampleRow, (size_t)s_VideoWidth * sizeof(u32));
+            s_ResampleCap = s_VideoWidth;
+        }
+        if (s_ResampleRow) {
+            for (int y = 0; y < s_VideoHeight; y++) {
+                int sy = (int)((long long)y * pic->height / s_VideoHeight);
+                const u32 *src = pic->pixels + (size_t)sy * pic->stride;
+                for (int x = 0; x < s_VideoWidth; x++) {
+                    int sx = (int)((long long)x * pic->width / s_VideoWidth);
+                    s_ResampleRow[x] = src[sx];
+                }
+                fwrite(s_ResampleRow, 4, (size_t)s_VideoWidth, s_VideoPipe);
+            }
+            s_VideoFrames++;
+        }
     }
 }
 
