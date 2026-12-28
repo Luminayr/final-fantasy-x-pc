@@ -7,20 +7,12 @@
 #include "sdl.h"
 #include "../graphics/gs.h"
 #include "../graphics/texture.h"
-#include "../graphics/scene3d.h"
-#include "../graphics/rt_backend.h"
 #include "../graphics/shaders/generated/hw_vert.hlsl.h"
 #include "../graphics/shaders/generated/hw_vert.msl.h"
 #include "../graphics/shaders/generated/hw_vert.spv.h"
 #include "../graphics/shaders/generated/hw_frag.hlsl.h"
 #include "../graphics/shaders/generated/hw_frag.msl.h"
 #include "../graphics/shaders/generated/hw_frag.spv.h"
-#include "../graphics/shaders/generated/rt_comp_v.hlsl.h"
-#include "../graphics/shaders/generated/rt_comp_v.msl.h"
-#include "../graphics/shaders/generated/rt_comp_v.spv.h"
-#include "../graphics/shaders/generated/rt_comp_f.hlsl.h"
-#include "../graphics/shaders/generated/rt_comp_f.msl.h"
-#include "../graphics/shaders/generated/rt_comp_f.spv.h"
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -286,8 +278,7 @@ typedef struct HwRT {
     u32 lw, lh;             /* logical PS2 size */
     int scale;
     SDL_GPUTexture *tex;
-    SDL_GPUTexture *clean3dTex;
-    u8 valid, drawn, cleared, cpuDirty, hasClean3d;
+    u8 valid, drawn, cleared, cpuDirty;
 } HwRT;
 
 typedef struct HwDepth {
@@ -350,10 +341,6 @@ static HwRT *getOrCreateRT(u32 fbp, u32 fbw)
                 SDL_ReleaseGPUTexture(sdlDevice(), s_RTs[i].tex);
                 s_RTs[i].tex = NULL;
             }
-            if (s_RTs[i].clean3dTex) {
-                SDL_ReleaseGPUTexture(sdlDevice(), s_RTs[i].clean3dTex);
-                s_RTs[i].clean3dTex = NULL;
-            }
             freeSlot = i;
             break;
         }
@@ -366,10 +353,6 @@ static HwRT *getOrCreateRT(u32 fbp, u32 fbw)
         if (s_RTs[0].tex) {
             SDL_ReleaseGPUTexture(sdlDevice(), s_RTs[0].tex);
             s_RTs[0].tex = NULL;
-        }
-        if (s_RTs[0].clean3dTex) {
-            SDL_ReleaseGPUTexture(sdlDevice(), s_RTs[0].clean3dTex);
-            s_RTs[0].clean3dTex = NULL;
         }
     }
     SDL_GPUTextureCreateInfo info = {
@@ -451,15 +434,6 @@ static u32 s_VertTransferSize, s_TexTransferSize;
 static SDL_GPUTexture *s_WhiteTex, *s_FeedbackScratch, *s_DisplayTex;
 static u32 s_FeedbackW, s_FeedbackH;
 static int s_DisplayScale;
-static SDL_GPUGraphicsPipeline *s_RtCompPipe;
-static SDL_GPUTexture *s_RtShadowTex, *s_RtReflTex, *s_RtOutTex, *s_RtCleanDispTex;
-static u32 s_RtCleanDispW, s_RtCleanDispH;
-static SDL_GPUTransferBuffer *s_RtUploadTb;
-static u32 s_RtTexW, s_RtTexH, s_RtOutW, s_RtOutH, s_RtUploadSize;
-static u8 *s_RtShadowCpu;
-static float *s_RtReflCpu;
-static u32 s_RtCpuCap;
-static float s_LastOfx = 1792.0f, s_LastOfy = 1840.0f;
 static SDL_GPUSampler *s_Samplers[8]; /* bit0: linear, bit1: repeatU, bit2: repeatV */
 static int s_SamplerAniso = -1;
 static SDL_GPUFence *s_HwFences[2];
@@ -858,18 +832,6 @@ static void hwRecord(SDL_GPUCommandBuffer *commands)
     SDL_GPURenderPass *pass = NULL;
     u32 curFbp = ~0u, curFbw = ~0u, curZbp = ~0u, curPipeKey = ~0u;
     HwRT *curRt = NULL;
-    int last3dDraw = -1;
-    if (ffxOptions.raytracing > RT_MODE_OFF) {
-        for (int idx = (int)s_DrawCount - 1; idx >= 0; idx--) {
-            const HwDrawCall *d3 = &s_Draws[idx];
-            u32 ztst = (d3->pipeKey >> 5) & 3u;
-            /* 3D geometry uses depth compare GEQUAL/GREATER (ztst >= 2); 2D HUD/minimap uses ALWAYS (1) */
-            if (d3->fbw >= 8 && ztst >= 2u && !d3->texIsRt) {
-                last3dDraw = idx;
-                break;
-            }
-        }
-    }
 
     for (u32 i = 0; i < s_DrawCount; i++) {
         const HwDrawCall *dc = &s_Draws[i];
@@ -1093,32 +1055,6 @@ static void hwRecord(SDL_GPUCommandBuffer *commands)
             SDL_DrawGPUPrimitives(pass, dc->vertCount, 1, dc->firstVert, 0);
             s_HwStats.draws++;
             s_HwStats.verts += dc->vertCount;
-        }
-
-        /* Snapshot clean pre-HUD 3D scene right after the last depth-tested 3D draw call */
-        if (last3dDraw >= 0 && (int)i == last3dDraw && curRt && curRt->tex) {
-            u32 cw = curRt->lw * (u32)gsScale, ch = curRt->lh * (u32)gsScale;
-            SDL_EndGPURenderPass(pass);
-            pass = NULL;
-            if (!curRt->clean3dTex) {
-                SDL_GPUTextureCreateInfo ci = {
-                    .type = SDL_GPU_TEXTURETYPE_2D,
-                    .format = SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM,
-                    .usage = SDL_GPU_TEXTUREUSAGE_COLOR_TARGET | SDL_GPU_TEXTUREUSAGE_SAMPLER,
-                    .width = cw, .height = ch, .layer_count_or_depth = 1, .num_levels = 1,
-                };
-                curRt->clean3dTex = SDL_CreateGPUTexture(dev, &ci);
-            }
-            if (curRt->clean3dTex) {
-                SDL_GPUBlitInfo blit = {
-                    .source = { .texture = curRt->tex, .w = cw, .h = ch },
-                    .destination = { .texture = curRt->clean3dTex, .w = cw, .h = ch },
-                    .load_op = SDL_GPU_LOADOP_DONT_CARE,
-                    .filter = SDL_GPU_FILTER_NEAREST,
-                };
-                SDL_BlitGPUTexture(commands, &blit);
-                curRt->hasClean3d = 1;
-            }
         }
     }
 
@@ -1349,11 +1285,6 @@ static void hwDrawVertices(const GsState *s, const u32 *palette, u32 paletteKey,
         }
     }
 
-    /* Track XYOFFSET for 3D ray-traced primary ray alignment */
-    if (s->fbw >= 8 && win->ofx > 0 && win->ofy > 0) {
-        s_LastOfx = (float)win->ofx * (1.0f / 16.0f);
-        s_LastOfy = (float)win->ofy * (1.0f / 16.0f);
-    }
     /* Track drawn pages so loadClut/readBack know about HW targets */
     GsPages framePages = { 0 };
     gsPagesOf(&framePages, s->fpsm, s->fbp, s->fbw, 0, 0, s->fbw * 64, 512);
@@ -1381,12 +1312,6 @@ static void hwDrawVertices(const GsState *s, const u32 *palette, u32 paletteKey,
     }
     u32 alphaMode = 0;
     u32 blendMode = (s->flags & GS_BLEND) ? classifyBlend(s->alpha, &alphaMode) : HW_BLEND_NONE;
-    /* When hardware RT shadows are active, suppress the original PS2 circular blob shadow under
-     * characters (untextured alpha=0x46 darken disc) to eliminate double shadows. */
-    if ((ffxOptions.raytracing == RT_MODE_SHADOWS || ffxOptions.raytracing == RT_MODE_FULL) &&
-        blendMode == HW_BLEND_DST_INV_SRC && !(s->flags & GS_TEXTURE) && ztst >= 2u && s->fbw >= 8) {
-        return;
-    }
     u32 pipeKey = blendMode | (ztst << 5) | (zwrite << 7) | (colorMask << 8);
     u32 fragFlagsY = (s->tfx & 3u) | (ate << 2) | (atst << 3) | (afail << 6) | (aref << 8) | (alphaMode << 16);
     u32 fragFlagsZ = (s->wms & 3u) | ((s->wmt & 3u) << 2);
@@ -1550,7 +1475,6 @@ static void hwWritten(const FfxBlockWrite *blocks, u32 count)
                 if (blocks[i].block / 32u == basePage) {
                     s_RTs[r].drawn = 0;
                     s_RTs[r].cpuDirty = 1;
-                    s_RTs[r].hasClean3d = 0;
                     break;
                 }
             }
@@ -1573,7 +1497,6 @@ static void hwImagePages(u32 first, u32 count)
             if (basePage >= first && basePage < first + count) {
                 s_RTs[r].drawn = 0;
                 s_RTs[r].cpuDirty = 1;
-                s_RTs[r].hasClean3d = 0;
             }
         }
     }
@@ -1585,156 +1508,6 @@ static void hwRead(const u64 *pages)
     if (s_DrawCount) {
         sdlCall(hwSubmitOnMain, NULL);
     }
-}
-
-static SDL_GPUGraphicsPipeline *ensureRtCompPipe(SDL_GPUDevice *dev)
-{
-    if (s_RtCompPipe) {
-        return s_RtCompPipe;
-    }
-    SDL_GPUShaderCreateInfo vi = { .stage = SDL_GPU_SHADERSTAGE_VERTEX };
-    SDL_GPUShaderCreateInfo fi = { .stage = SDL_GPU_SHADERSTAGE_FRAGMENT, .num_samplers = 4, .num_uniform_buffers = 1 };
-    gpuShaderCode(&vi, rt_comp_v_spv, sizeof(rt_comp_v_spv), rt_comp_v_msl, rt_comp_v_hlsl, "vs_5_1");
-    gpuShaderCode(&fi, rt_comp_f_spv, sizeof(rt_comp_f_spv), rt_comp_f_msl, rt_comp_f_hlsl, "ps_5_1");
-    SDL_GPUShader *vs = vi.code ? SDL_CreateGPUShader(dev, &vi) : NULL;
-    SDL_GPUShader *fs = fi.code ? SDL_CreateGPUShader(dev, &fi) : NULL;
-    gpuFreeCode(&vi);
-    gpuFreeCode(&fi);
-    if (!vs || !fs) {
-        if (vs) SDL_ReleaseGPUShader(dev, vs);
-        if (fs) SDL_ReleaseGPUShader(dev, fs);
-        return NULL;
-    }
-    SDL_GPUColorTargetDescription cd = { .format = SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM };
-    SDL_GPUGraphicsPipelineCreateInfo pi = {
-        .vertex_shader = vs,
-        .fragment_shader = fs,
-        .primitive_type = SDL_GPU_PRIMITIVETYPE_TRIANGLELIST,
-        .target_info = { .color_target_descriptions = &cd, .num_color_targets = 1 },
-    };
-    s_RtCompPipe = SDL_CreateGPUGraphicsPipeline(dev, &pi);
-    SDL_ReleaseGPUShader(dev, vs);
-    SDL_ReleaseGPUShader(dev, fs);
-    return s_RtCompPipe;
-}
-
-static SDL_GPUTexture *applyHardwareRayTracing(SDL_GPUCommandBuffer *commands, SDL_GPUDevice *dev,
-                                               SDL_GPUTexture *baseTex, SDL_GPUTexture *clean3dTex,
-                                               u32 outW, u32 outH, u32 dx, u32 dy, u32 dispW, u32 dispH)
-{
-    if (ffxOptions.raytracing <= RT_MODE_OFF) {
-        return baseTex;
-    }
-    const Scene3dFrame *scene = scene3dGetFrame();
-    if (!scene || !scene->hasProj || scene->triCount == 0) {
-        return baseTex;
-    }
-    u32 rtW = dispW, rtH = dispH;
-    u32 sBytes = rtW * rtH * 4u;
-    u32 rBytes = rtW * rtH * 4u * (u32)sizeof(float);
-    static unsigned int s_LastTracedFrame = ~0u;
-    static int s_LastTracedMode = -1;
-    static u32 s_LastTracedW, s_LastTracedH;
-    int needTrace = (s_LastTracedFrame != ffxFrameCount || s_LastTracedMode != ffxOptions.raytracing ||
-                     s_LastTracedW != rtW || s_LastTracedH != rtH || !s_RtShadowTex || !s_RtReflTex);
-
-    if (needTrace) {
-        if (sBytes > s_RtCpuCap) {
-            s_RtShadowCpu = realloc(s_RtShadowCpu, sBytes);
-            s_RtReflCpu = realloc(s_RtReflCpu, rBytes);
-            s_RtCpuCap = sBytes;
-        }
-        if (!rtTraceFrame(scene, (int)rtW, (int)rtH,
-                          s_LastOfx + (float)dx, s_LastOfy + (float)dy,
-                          (float)dispW, (float)dispH, ffxOptions.raytracing,
-                          s_RtShadowCpu, s_RtReflCpu)) {
-            return baseTex;
-        }
-        s_LastTracedFrame = ffxFrameCount;
-        s_LastTracedMode = ffxOptions.raytracing;
-        s_LastTracedW = rtW;
-        s_LastTracedH = rtH;
-    }
-    SDL_GPUGraphicsPipeline *pipe = ensureRtCompPipe(dev);
-    if (!pipe) {
-        return baseTex;
-    }
-    if (!s_RtShadowTex || s_RtTexW != rtW || s_RtTexH != rtH) {
-        if (s_RtShadowTex) SDL_ReleaseGPUTexture(dev, s_RtShadowTex);
-        if (s_RtReflTex) SDL_ReleaseGPUTexture(dev, s_RtReflTex);
-        SDL_GPUTextureCreateInfo ti = {
-            .type = SDL_GPU_TEXTURETYPE_2D,
-            .format = SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM,
-            .usage = SDL_GPU_TEXTUREUSAGE_SAMPLER,
-            .width = rtW, .height = rtH, .layer_count_or_depth = 1, .num_levels = 1,
-        };
-        SDL_GPUTextureCreateInfo ri = ti;
-        ri.format = SDL_GPU_TEXTUREFORMAT_R32G32B32A32_FLOAT;
-        s_RtShadowTex = SDL_CreateGPUTexture(dev, &ti);
-        s_RtReflTex = SDL_CreateGPUTexture(dev, &ri);
-        s_RtTexW = rtW;
-        s_RtTexH = rtH;
-        needTrace = 1;
-    }
-    u32 texW = (u32)(FFX_PICTURE_WIDTH * gsScale), texH = (u32)(FFX_PICTURE_HEIGHT * gsScale);
-    if (!s_RtOutTex || s_RtOutW != texW || s_RtOutH != texH) {
-        if (s_RtOutTex) SDL_ReleaseGPUTexture(dev, s_RtOutTex);
-        SDL_GPUTextureCreateInfo oi = {
-            .type = SDL_GPU_TEXTURETYPE_2D,
-            .format = SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM,
-            .usage = SDL_GPU_TEXTUREUSAGE_SAMPLER | SDL_GPU_TEXTUREUSAGE_COLOR_TARGET,
-            .width = texW, .height = texH, .layer_count_or_depth = 1, .num_levels = 1,
-        };
-        s_RtOutTex = SDL_CreateGPUTexture(dev, &oi);
-        s_RtOutW = texW;
-        s_RtOutH = texH;
-    }
-    if (needTrace) {
-        if (sBytes + rBytes > s_RtUploadSize) {
-            if (s_RtUploadTb) SDL_ReleaseGPUTransferBuffer(dev, s_RtUploadTb);
-            SDL_GPUTransferBufferCreateInfo tbi = {
-                .usage = SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD,
-                .size = sBytes + rBytes,
-            };
-            s_RtUploadTb = SDL_CreateGPUTransferBuffer(dev, &tbi);
-            s_RtUploadSize = sBytes + rBytes;
-        }
-        u8 *map = SDL_MapGPUTransferBuffer(dev, s_RtUploadTb, true);
-        memcpy(map, s_RtShadowCpu, sBytes);
-        memcpy(map + sBytes, s_RtReflCpu, rBytes);
-        SDL_UnmapGPUTransferBuffer(dev, s_RtUploadTb);
-
-        SDL_GPUCopyPass *cp = SDL_BeginGPUCopyPass(commands);
-        SDL_GPUTextureTransferInfo from0 = { .transfer_buffer = s_RtUploadTb, .offset = 0 };
-        SDL_GPUTextureTransferInfo from1 = { .transfer_buffer = s_RtUploadTb, .offset = sBytes };
-        SDL_GPUTextureRegion to0 = { .texture = s_RtShadowTex, .w = rtW, .h = rtH, .d = 1 };
-        SDL_GPUTextureRegion to1 = { .texture = s_RtReflTex, .w = rtW, .h = rtH, .d = 1 };
-        SDL_UploadToGPUTexture(cp, &from0, &to0, true);
-        SDL_UploadToGPUTexture(cp, &from1, &to1, true);
-        SDL_EndGPUCopyPass(cp);
-    }
-
-    SDL_GPUColorTargetInfo target = {
-        .texture = s_RtOutTex,
-        .load_op = SDL_GPU_LOADOP_DONT_CARE,
-        .store_op = SDL_GPU_STOREOP_STORE,
-    };
-    SDL_GPURenderPass *rp = SDL_BeginGPURenderPass(commands, &target, 1, NULL);
-    SDL_GPUViewport vp = { 0, 0, (float)outW, (float)outH, 0.0f, 1.0f };
-    SDL_SetGPUViewport(rp, &vp);
-    SDL_BindGPUGraphicsPipeline(rp, pipe);
-    float uvScale[4] = { (float)outW / (float)texW, (float)outH / (float)texH, 1.0f / (float)rtW, 1.0f / (float)rtH };
-    SDL_PushGPUFragmentUniformData(commands, 0, uvScale, sizeof(uvScale));
-    SDL_GPUTextureSamplerBinding binds[4] = {
-        { .texture = baseTex, .sampler = s_Samplers[0] },
-        { .texture = s_RtShadowTex, .sampler = s_Samplers[0] },
-        { .texture = s_RtReflTex, .sampler = s_Samplers[0] },
-        { .texture = clean3dTex ? clean3dTex : baseTex, .sampler = s_Samplers[1] },
-    };
-    SDL_BindGPUFragmentSamplers(rp, 0, binds, 4);
-    SDL_DrawGPUPrimitives(rp, 3, 1, 0, 0);
-    SDL_EndGPURenderPass(rp);
-    return s_RtOutTex;
 }
 
 SDL_GPUTexture *hwGpuDisplay(SDL_GPUCommandBuffer *commands, const FfxDisplayState *display, int *width, int *height)
@@ -1845,46 +1618,9 @@ SDL_GPUTexture *hwGpuDisplay(SDL_GPUCommandBuffer *commands, const FfxDisplaySta
         }
     }
 
-    SDL_GPUTexture *resultTex = s_DisplayTex;
-    if (rt && rt->drawn && rt->hasClean3d && ffxOptions.raytracing > RT_MODE_OFF) {
-        SDL_GPUTexture *cleanDisp = s_DisplayTex;
-        if (rt->hasClean3d && rt->clean3dTex) {
-            u32 texW = (u32)(FFX_PICTURE_WIDTH * gsScale), texH = (u32)(FFX_PICTURE_HEIGHT * gsScale);
-            if (!s_RtCleanDispTex || s_RtCleanDispW != texW || s_RtCleanDispH != texH) {
-                if (s_RtCleanDispTex) SDL_ReleaseGPUTexture(dev, s_RtCleanDispTex);
-                SDL_GPUTextureCreateInfo ci = {
-                    .type = SDL_GPU_TEXTURETYPE_2D,
-                    .format = SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM,
-                    .usage = SDL_GPU_TEXTUREUSAGE_SAMPLER | SDL_GPU_TEXTUREUSAGE_COLOR_TARGET,
-                    .width = texW, .height = texH, .layer_count_or_depth = 1, .num_levels = 1,
-                };
-                s_RtCleanDispTex = SDL_CreateGPUTexture(dev, &ci);
-                s_RtCleanDispW = texW;
-                s_RtCleanDispH = texH;
-            }
-            u32 sx = dx * (u32)gsScale, sy = dy * (u32)gsScale;
-            u32 sw = outW, sh = outH;
-            u32 maxW = rt->lw * (u32)gsScale, maxH = rt->lh * (u32)gsScale;
-            if (sx + sw > maxW) sw = sx < maxW ? maxW - sx : 0;
-            if (sy + sh > maxH) sh = sy < maxH ? maxH - sy : 0;
-            if (s_RtCleanDispTex && sw > 0 && sh > 0) {
-                SDL_GPUBlitInfo blit = {
-                    .source = { .texture = rt->clean3dTex, .x = sx, .y = sy, .w = sw, .h = sh },
-                    .destination = { .texture = s_RtCleanDispTex, .x = 0, .y = 0, .w = outW, .h = outH },
-                    .load_op = SDL_GPU_LOADOP_CLEAR,
-                    .clear_color = { 0, 0, 0, 1 },
-                    .filter = SDL_GPU_FILTER_NEAREST,
-                };
-                SDL_BlitGPUTexture(commands, &blit);
-                cleanDisp = s_RtCleanDispTex;
-            }
-        }
-        resultTex = applyHardwareRayTracing(commands, dev, s_DisplayTex, cleanDisp, outW, outH, dx, dy, (u32)d.width, (u32)d.height);
-    }
-
     *width = (int)outW;
     *height = (int)outH;
-    return resultTex;
+    return s_DisplayTex;
 }
 
 static void hwShowOnMain(void *arg)
@@ -1945,12 +1681,6 @@ static void hwReport(void)
         fprintf(stderr, "ffx: HW GPU: %llu frames, %llu draw calls, %llu verts, %llu tex uploads (%llu cache hits), %llu feedbacks, %u pipelines\n",
                 s_HwStats.frames, s_HwStats.draws, s_HwStats.verts, s_HwStats.texUploads, s_HwStats.texHits,
                 s_HwStats.feedbacks, s_PipeCount);
-    }
-    RtStats rts;
-    rtGetStats(&rts);
-    if (rts.frames) {
-        fprintf(stderr, "ffx: %s: %llu frames, avg %llu tris/frame, %llu rays traced (last %.2f ms)\n",
-                rtBackendName(), rts.frames, rts.totalTris / rts.frames, rts.totalRays, rts.lastMs);
     }
 }
 

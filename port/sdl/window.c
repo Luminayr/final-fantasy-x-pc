@@ -114,7 +114,6 @@ void sdlSettingsApply(void)
     ffxOptions.smoothPacing = sdlSettings.smoothPacing;
     ffxOptions.cameraSmooth = sdlSettings.cameraSmooth;
     ffxOptions.fpsCap = sdlSettings.fpsCap;
-    ffxOptions.raytracing = sdlSettings.raytracing;
     if (ffxOptions.interpolate != sdlSettings.interpolate) {
         ffxOptions.interpolate = sdlSettings.interpolate;
         ffxInterpReset();

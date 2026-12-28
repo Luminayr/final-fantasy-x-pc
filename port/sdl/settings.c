@@ -41,7 +41,7 @@ typedef struct Number {
 #define NUMBER(member, max) { #member, offsetof(Settings, member), max }
 static const Number s_Numbers[] = {
     NUMBER(aspect, ASPECT_COUNT - 1), NUMBER(resolution, RESOLUTION_COUNT - 1), NUMBER(fullscreen, 1), NUMBER(vsync, VSYNC_COUNT - 1), NUMBER(scaling, SCALING_COUNT - 1), NUMBER(software, 2), NUMBER(showFps, 1),
-    NUMBER(sharpen, SHARPEN_COUNT - 1), NUMBER(bloom, BLOOM_COUNT - 1), NUMBER(colorGrade, COLOR_COUNT - 1), NUMBER(crt, CRT_COUNT - 1), NUMBER(aniso, ANISO_COUNT - 1), NUMBER(smoothPacing, 1), NUMBER(cameraSmooth, 1), NUMBER(fpsCap, FPS_COUNT - 1), NUMBER(interpolate, 1), NUMBER(raytracing, 3),
+    NUMBER(sharpen, SHARPEN_COUNT - 1), NUMBER(bloom, BLOOM_COUNT - 1), NUMBER(colorGrade, COLOR_COUNT - 1), NUMBER(crt, CRT_COUNT - 1), NUMBER(aniso, ANISO_COUNT - 1), NUMBER(smoothPacing, 1), NUMBER(cameraSmooth, 1), NUMBER(fpsCap, FPS_COUNT - 1), NUMBER(interpolate, 1),
     NUMBER(volume, VOLUME_STEPS), NUMBER(mute, 1), NUMBER(muteInBackground, 1), NUMBER(speed, SPEED_COUNT - 1),
     NUMBER(pal60, 1), NUMBER(pauseInBackground, 1), NUMBER(buttonPrompts, PROMPTS_COUNT - 1), NUMBER(vibration, VIBRATION_STEPS),
     NUMBER(cutsceneSkip, 1), NUMBER(encounters, ENCOUNTERS_COUNT - 1), NUMBER(sharedAp, 1), NUMBER(alwaysSensor, 1),

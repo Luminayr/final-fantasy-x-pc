@@ -54,27 +54,17 @@ void main()
         uint tfx = flags.y & 3u;
         bool tcc = (gsFlags & 16u) != 0u;
 
-        vec3 vCol = inColor.rgb;
-        if ((flags.z & 32u) != 0u) {
-            /* Gentle delighting for RT mode: preserve artistic mood & avoid flickering on overlapping layers */
-            float vLum = dot(vCol, vec3(0.299, 0.587, 0.114));
-            if (vLum > 0.015) {
-                float flatLum = mix(vLum, 0.48, 0.28);
-                vCol = clamp(vCol * (flatLum / vLum), 0.0, 1.0);
-            }
-        }
-
         if (tfx == 0u) {
-            col.rgb = tex.rgb * vCol * (255.0 / 128.0);
+            col.rgb = tex.rgb * inColor.rgb * (255.0 / 128.0);
             col.a = tcc ? (tex.a * inColor.a * (255.0 / 128.0)) : inColor.a;
         } else if (tfx == 1u) {
             col.rgb = tex.rgb;
             col.a = tcc ? tex.a : inColor.a;
         } else if (tfx == 2u) {
-            col.rgb = tex.rgb * vCol * (255.0 / 128.0) + vec3(inColor.a);
+            col.rgb = tex.rgb * inColor.rgb * (255.0 / 128.0) + vec3(inColor.a);
             col.a = tcc ? (inColor.a + tex.a) : inColor.a;
         } else {
-            col.rgb = tex.rgb * vCol * (255.0 / 128.0) + vec3(inColor.a);
+            col.rgb = tex.rgb * inColor.rgb * (255.0 / 128.0) + vec3(inColor.a);
             col.a = tcc ? tex.a : inColor.a;
         }
     }
