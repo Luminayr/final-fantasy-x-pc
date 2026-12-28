@@ -108,12 +108,13 @@ Build a redistributable bundle (and on macOS, sign with Developer ID and notariz
 
 ```bash
 # Local package
-python3 tools/package.py --build-dir build --version 0.1-alpha
+python3 tools/package.py --target macos-arm64 --build build --version 0.1-alpha
 
 # Signed & notarized macOS release
-FFX_APPLE_SIGN_IDENTITY="Developer ID Application: Your Name (TEAMID)" \
-FFX_APPLE_NOTARY_PROFILE="your-notarytool-profile" \
-./tools/release/notarize.sh --build-dir build --version 0.1-alpha
+python3 tools/package.py --target macos-arm64 --build build --version 0.1-alpha \
+  --sign-identity "Developer ID Application: Your Name (TEAMID)"
+FFX_NOTARY_PROFILE="your-notarytool-profile" \
+  ./tools/release/notarize.sh dist/0.1-alpha/ffx-macos-arm64-0.1-alpha.zip
 ```
 
 ---
