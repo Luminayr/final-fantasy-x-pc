@@ -1611,7 +1611,8 @@ static SDL_GPUTexture *applyHardwareRayTracing(SDL_GPUCommandBuffer *commands, S
     if (!scene || !scene->hasProj || scene->triCount == 0) {
         return baseTex;
     }
-    u32 rtW = dispW, rtH = dispH;
+    u32 rtScale = (gsScale >= 2) ? 2u : 1u;
+    u32 rtW = dispW * rtScale, rtH = dispH * rtScale;
     u32 sBytes = rtW * rtH * 4u;
     u32 rBytes = rtW * rtH * 4u * (u32)sizeof(float);
     if (sBytes > s_RtCpuCap) {
@@ -1694,9 +1695,9 @@ static SDL_GPUTexture *applyHardwareRayTracing(SDL_GPUCommandBuffer *commands, S
     SDL_PushGPUFragmentUniformData(commands, 0, uvScale, sizeof(uvScale));
     SDL_GPUTextureSamplerBinding binds[4] = {
         { .texture = baseTex, .sampler = s_Samplers[0] },
-        { .texture = s_RtShadowTex, .sampler = s_Samplers[1] },
+        { .texture = s_RtShadowTex, .sampler = s_Samplers[0] },
         { .texture = s_RtReflTex, .sampler = s_Samplers[0] },
-        { .texture = clean3dTex ? clean3dTex : baseTex, .sampler = s_Samplers[0] },
+        { .texture = clean3dTex ? clean3dTex : baseTex, .sampler = s_Samplers[1] },
     };
     SDL_BindGPUFragmentSamplers(rp, 0, binds, 4);
     SDL_DrawGPUPrimitives(rp, 3, 1, 0, 0);

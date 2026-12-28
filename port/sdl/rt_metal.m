@@ -315,9 +315,11 @@ static const char *s_MetalRtSource =
 "    }\n"
 "    histLight[idx] = float4(lighting, hit.distance);\n"
 "\n"
-"    /* Encode lighting [0.0..2.0] into uchar4 [0..255] (128 = 1.0x neutral) */\n"
+"    /* Encode lighting [0.0..2.0] into uchar4 [0..255] (128 = 1.0x neutral).\n"
+"     * Alpha encodes surface class: 0 = sky/miss, 128 = character (smooth skin/eyes), 255 = environment. */\n"
 "    float3 enc = clamp(lighting * 128.0f + 0.5f, 0.0f, 255.0f);\n"
-"    outShadow[idx] = uchar4((uchar)enc.r, (uchar)enc.g, (uchar)enc.b, 255);\n"
+"    uchar clsAlpha = isChar ? 128 : 255;\n"
+"    outShadow[idx] = uchar4((uchar)enc.r, (uchar)enc.g, (uchar)enc.b, clsAlpha);\n"
 "    outRefl[idx] = reflOut;\n"
 "}\n";
 

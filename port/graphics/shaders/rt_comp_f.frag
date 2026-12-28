@@ -1,8 +1,8 @@
 #version 450
 /* Composites Hardware Ray Tracing v3 (Hybrid PBR + Path-Traced Relighting):
  * - Edge-aware bilateral denoiser for colored 1-bounce GI + point lights + soft sun shadows
- * - Real-time GPU Sobel normal map synthesis from high-res textures for PBR micro-bump & sheen
- * - Hybrid full-textured RT reflections sampled from pre-HUD 3D scene (uClean3d) so UI/minimap never reflects
+ * - Real-time GPU Sobel normal map synthesis applied ONLY to environment geometry (never smooth skin/eyes)
+ * - Smooth bilinear-interpolated full-res RT reflections sampled from pre-HUD 3D scene (uClean3d)
  * - Automatic HUD preservation mask so minimap/UI stay crisp and untouched */
 #ifdef FOR_METAL
 #define SAMPLED_TEX(n) layout(set = 0, binding = n) uniform sampler2D
@@ -46,74 +46,110 @@ void main()
     vec2 tx = uvScale.zw;
     vec2 btx = tx * uvScale.xy * 0.5;
 
-    /* 1. GPU Sobel Normal Map synthesis from pre-HUD 3D scene for PBR micro-relief */
-    float tl = luma(texture(uClean3d, baseUV + vec2(-btx.x, -btx.y)).rgb);
-    float tc = luma(texture(uClean3d, baseUV + vec2(   0.0, -btx.y)).rgb);
-    float tr = luma(texture(uClean3d, baseUV + vec2( btx.x, -btx.y)).rgb);
-    float ml = luma(texture(uClean3d, baseUV + vec2(-btx.x,    0.0)).rgb);
-    float mr = luma(texture(uClean3d, baseUV + vec2( btx.x,    0.0)).rgb);
-    float bl = luma(texture(uClean3d, baseUV + vec2(-btx.x,  btx.y)).rgb);
-    float bc = luma(texture(uClean3d, baseUV + vec2(   0.0,  btx.y)).rgb);
-    float br = luma(texture(uClean3d, baseUV + vec2( btx.x,  btx.y)).rgb);
-    float gx = (tr + 2.0 * mr + br) - (tl + 2.0 * ml + bl);
-    float gy = (bl + 2.0 * bc + br) - (tl + 2.0 * tc + tr);
-    vec3 microN = normalize(vec3(-gx * 2.2, -gy * 2.2, 1.0));
-    vec3 microLightDir = normalize(vec3(-0.35, -0.55, 0.76));
-    float microDiffuse = clamp(dot(microN, microLightDir), 0.65, 1.18);
-    vec3 microHalf = normalize(microLightDir + vec3(0.0, 0.0, 1.0));
-    float microSpec = pow(max(dot(microN, microHalf), 0.0), 28.0) * 0.14;
+    /* Read center surface class from uShadow.a: 0 = sky/miss, 0.5 = character (smooth), 1.0 = environment */
+    float centerClass = texture(uShadow, inUV).a;
+    float hitMask = smoothstep(0.08, 0.35, centerClass);
+    float envBumpMask = smoothstep(0.72, 0.92, centerClass); /* 0.0 on characters (smooth skin/eyes!), 1.0 on stone/sand */
+
+    /* 1. GPU Sobel Normal Map synthesis — applied ONLY on environment geometry, NEVER on characters */
+    float microDiffuse = 1.0;
+    float microSpec = 0.0;
+    vec2 microXY = vec2(0.0);
+    if (envBumpMask > 0.01) {
+        float tl = luma(texture(uClean3d, baseUV + vec2(-btx.x, -btx.y)).rgb);
+        float tc = luma(texture(uClean3d, baseUV + vec2(   0.0, -btx.y)).rgb);
+        float tr = luma(texture(uClean3d, baseUV + vec2( btx.x, -btx.y)).rgb);
+        float ml = luma(texture(uClean3d, baseUV + vec2(-btx.x,    0.0)).rgb);
+        float mr = luma(texture(uClean3d, baseUV + vec2( btx.x,    0.0)).rgb);
+        float bl = luma(texture(uClean3d, baseUV + vec2(-btx.x,  btx.y)).rgb);
+        float bc = luma(texture(uClean3d, baseUV + vec2(   0.0,  btx.y)).rgb);
+        float br = luma(texture(uClean3d, baseUV + vec2( btx.x,  btx.y)).rgb);
+        float gx = (tr + 2.0 * mr + br) - (tl + 2.0 * ml + bl);
+        float gy = (bl + 2.0 * bc + br) - (tl + 2.0 * tc + tr);
+        vec3 microN = normalize(vec3(-gx * 1.9, -gy * 1.9, 1.0));
+        vec3 microLightDir = normalize(vec3(-0.35, -0.55, 0.76));
+        microDiffuse = mix(1.0, clamp(dot(microN, microLightDir), 0.72, 1.15), envBumpMask * 0.50);
+        vec3 microHalf = normalize(microLightDir + vec3(0.0, 0.0, 1.0));
+        microSpec = pow(max(dot(microN, microHalf), 0.0), 28.0) * 0.12 * envBumpMask;
+        microXY = microN.xy * envBumpMask;
+    }
 
     /* 2. 5x5 sparse bilateral filter on GI + point lights + soft shadow buffer */
-    vec4 shSum = vec4(0.0);
+    vec3 shSum = vec3(0.0);
     float wSum = 0.0;
     for (int dy = -2; dy <= 2; dy++) {
         for (int dx = -2; dx <= 2; dx++) {
-            vec2 off = vec2(float(dx), float(dy)) * tx * 1.35;
+            vec2 off = vec2(float(dx), float(dy)) * tx * 1.25;
             vec2 suv = clamp(inUV + off, vec2(0.001), vec2(0.999));
             vec4 s = texture(uShadow, suv);
             float nl = luma(texture(uClean3d, suv * uvScale.xy).rgb);
-            float spatial = exp(-float(dx * dx + dy * dy) * 0.18);
-            float range = exp(-abs(nl - baseL) * 7.0);
-            float w = spatial * range;
-            shSum += s * w;
+            float spatial = exp(-float(dx * dx + dy * dy) * 0.20);
+            float range = exp(-abs(nl - baseL) * 7.5);
+            /* Keep character & environment lighting separate across silhouettes */
+            float clsW = exp(-abs(s.a - centerClass) * 6.0);
+            float w = spatial * range * clsW;
+            shSum += s.rgb * w;
             wSum += w;
         }
     }
-    vec4 sh = shSum / max(wSum, 1e-4);
+    vec3 shRgb = shSum / max(wSum, 1e-4);
 
     /* Decode [0..1] -> [0..2.0x] colored RT lighting (0.5 = neutral 1.0x) */
-    vec3 rtLight = sh.rgb * (255.0 / 128.0);
-    float hitMask = sh.a;
+    vec3 rtLight = shRgb * (255.0 / 128.0);
 
-    /* Apply micro-bump relief + RT lighting to the 3D scene */
-    vec3 lit = clean * mix(vec3(1.0), rtLight * mix(1.0, microDiffuse, 0.55), hitMask);
+    /* Apply RT lighting (smooth on characters, micro-relieved on environment) */
+    vec3 lit = clean * mix(vec3(1.0), rtLight * microDiffuse, hitMask);
     float litStrength = clamp(luma(rtLight) - 0.65, 0.0, 1.0);
     lit += rtLight * microSpec * litStrength * hitMask * (0.35 + 0.65 * baseL);
 
-    /* 3. Hybrid full-textured RT reflections sampled strictly from pre-HUD uClean3d */
-    vec4 rf = texture(uRefl, inUV);
+    /* 3. Smooth high-res RT reflections: bilinear-interpolate reflection UV across 2x2 RT texels
+     * before sampling full-resolution uClean3d so water/floor reflections are razor-sharp at 4x scale. */
+    vec2 rtCoord = inUV / tx - 0.5;
+    vec2 f = fract(rtCoord);
+    vec2 uv00 = (floor(rtCoord) + 0.5) * tx;
+    vec4 r00 = texture(uRefl, clamp(uv00, tx * 0.5, 1.0 - tx * 0.5));
+    vec4 r10 = texture(uRefl, clamp(uv00 + vec2(tx.x, 0.0), tx * 0.5, 1.0 - tx * 0.5));
+    vec4 r01 = texture(uRefl, clamp(uv00 + vec2(0.0, tx.y), tx * 0.5, 1.0 - tx * 0.5));
+    vec4 r11 = texture(uRefl, clamp(uv00 + tx, tx * 0.5, 1.0 - tx * 0.5));
+
+    float w00 = (1.0 - f.x) * (1.0 - f.y);
+    float w10 = f.x * (1.0 - f.y);
+    float w01 = (1.0 - f.x) * f.y;
+    float w11 = f.x * f.y;
+
+    float reflAlpha = r00.a * w00 + r10.a * w10 + r01.a * w01 + r11.a * w11;
     vec3 finalRgb = lit;
-    if (rf.a > 0.01) {
-        vec3 reflCol;
-        if (rf.b < -0.5) {
-            float emitBoost = -rf.b;
-            vec2 ripple = microN.xy * 0.004;
-            vec2 ruv = clamp(rf.rg + ripple, vec2(0.002), vec2(0.998)) * uvScale.xy;
-            vec2 rtx = tx * uvScale.xy * 1.15;
-            reflCol = (texture(uClean3d, ruv).rgb * 2.0
-                     + texture(uClean3d, ruv + vec2(rtx.x, 0.0)).rgb
-                     + texture(uClean3d, ruv - vec2(rtx.x, 0.0)).rgb
-                     + texture(uClean3d, ruv + vec2(0.0, rtx.y)).rgb
-                     + texture(uClean3d, ruv - vec2(0.0, rtx.y)).rgb) * (1.0 / 6.0);
-            reflCol *= emitBoost;
-        } else {
-            reflCol = rf.rgb;
+    if (reflAlpha > 0.01) {
+        /* Interpolate screen-space hit UV only across neighbors that also hit on-screen (b < -0.5) */
+        vec2 uvAcc = vec2(0.0);
+        float emitAcc = 0.0;
+        float uvW = 0.0;
+        vec3 fbAcc = vec3(0.0);
+        float fbW = 0.0;
+
+        if (r00.a > 0.01) { if (r00.b < -0.5) { uvAcc += r00.rg * w00; emitAcc += (-r00.b) * w00; uvW += w00; } else { fbAcc += r00.rgb * w00; fbW += w00; } }
+        if (r10.a > 0.01) { if (r10.b < -0.5) { uvAcc += r10.rg * w10; emitAcc += (-r10.b) * w10; uvW += w10; } else { fbAcc += r10.rgb * w10; fbW += w10; } }
+        if (r01.a > 0.01) { if (r01.b < -0.5) { uvAcc += r01.rg * w01; emitAcc += (-r01.b) * w01; uvW += w01; } else { fbAcc += r01.rgb * w01; fbW += w01; } }
+        if (r11.a > 0.01) { if (r11.b < -0.5) { uvAcc += r11.rg * w11; emitAcc += (-r11.b) * w11; uvW += w11; } else { fbAcc += r11.rgb * w11; fbW += w11; } }
+
+        vec3 reflCol = vec3(0.0);
+        if (uvW > 0.001) {
+            vec2 ruvBase = uvAcc / uvW;
+            float emitBoost = emitAcc / uvW;
+            vec2 ripple = microXY * 0.002;
+            vec2 ruv = clamp(ruvBase + ripple, vec2(0.002), vec2(0.998)) * uvScale.xy;
+            reflCol = texture(uClean3d, ruv).rgb * emitBoost;
+            if (fbW > 0.001) {
+                reflCol = mix(reflCol, fbAcc / fbW, fbW / (uvW + fbW));
+            }
+        } else if (fbW > 0.001) {
+            reflCol = fbAcc / fbW;
         }
-        finalRgb = mix(lit, reflCol, clamp(rf.a, 0.0, 0.68));
+        finalRgb = mix(lit, reflCol, clamp(reflAlpha, 0.0, 0.65));
     }
 
     /* 4. Gentle filmic tone curve on 3D scene, while keeping 2D HUD/minimap 100% crisp */
-    vec3 mapped = mix(clamp(finalRgb, 0.0, 1.0), acesLite(finalRgb * 1.12), 0.35 * hitMask);
+    vec3 mapped = mix(clamp(finalRgb, 0.0, 1.0), acesLite(finalRgb * 1.08), 0.28 * hitMask);
     vec3 outRgb = mix(mapped, base.rgb, hudMask);
     outColor = vec4(outRgb, base.a);
 }
