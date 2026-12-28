@@ -499,6 +499,7 @@ enum {
     HW_BLEND_DST_INV_SRC,        /* Cd*(1-As) */
     HW_BLEND_DST_INV_DST,        /* Cd*(1-Ad) */
     HW_BLEND_DST_INV_FIX,        /* Cd*(1-FIX) */
+    HW_BLEND_BRIGHTEN_SRC,       /* (Cd-Cs)*As + Cd => Cd*(1 + As - Cs*As) */
 };
 
 static u32 classifyBlend(u32 alpha, u32 *alphaMode)
@@ -523,6 +524,11 @@ static u32 classifyBlend(u32 alpha, u32 *alphaMode)
     /* Subtractive: (0 - Cs) * C + Cd */
     if (a == 2u && b == 0u && d == 1u) {
         return c == 0u ? HW_BLEND_SUB_SRC : c == 1u ? HW_BLEND_SUB_DST : HW_BLEND_SUB_FIX;
+    }
+    /* Brighten / logo glow: (Cd - Cs) * C + Cd (PS2 alpha 0x41) */
+    if (a == 1u && b == 0u && d == 1u) {
+        *alphaMode = 2u;
+        return HW_BLEND_BRIGHTEN_SRC;
     }
     /* Darken / shadow: (0 - Cd) * C + Cd = Cd * (1 - C) */
     if (a == 2u && b == 1u && d == 1u) {
@@ -639,6 +645,10 @@ static void fillBlendState(SDL_GPUColorTargetBlendState *bs, u32 mode)
     case HW_BLEND_DST_INV_FIX:
         bs->src_color_blendfactor = SDL_GPU_BLENDFACTOR_ZERO;
         bs->dst_color_blendfactor = SDL_GPU_BLENDFACTOR_ONE_MINUS_CONSTANT_COLOR;
+        break;
+    case HW_BLEND_BRIGHTEN_SRC:
+        bs->src_color_blendfactor = SDL_GPU_BLENDFACTOR_DST_COLOR;
+        bs->dst_color_blendfactor = SDL_GPU_BLENDFACTOR_ONE;
         break;
     default:
         bs->enable_blend = false;
@@ -1085,6 +1095,9 @@ static void hwRecord(SDL_GPUCommandBuffer *commands)
             s_HwStats.verts += dc->vertCount;
         }
 
+        if (last3dDraw < 0 && curRt) {
+            curRt->hasClean3d = 0;
+        }
         /* Snapshot clean pre-HUD 3D scene right after the last depth-tested 3D draw call */
         if (last3dDraw >= 0 && (int)i == last3dDraw && curRt && curRt->tex) {
             u32 cw = curRt->lw * (u32)gsScale, ch = curRt->lh * (u32)gsScale;
@@ -1534,6 +1547,7 @@ static void hwWritten(const FfxBlockWrite *blocks, u32 count)
                 if (blocks[i].block / 32u == basePage) {
                     s_RTs[r].drawn = 0;
                     s_RTs[r].cpuDirty = 1;
+                    s_RTs[r].hasClean3d = 0;
                     break;
                 }
             }
@@ -1556,6 +1570,7 @@ static void hwImagePages(u32 first, u32 count)
             if (basePage >= first && basePage < first + count) {
                 s_RTs[r].drawn = 0;
                 s_RTs[r].cpuDirty = 1;
+                s_RTs[r].hasClean3d = 0;
             }
         }
     }
@@ -1814,7 +1829,7 @@ SDL_GPUTexture *hwGpuDisplay(SDL_GPUCommandBuffer *commands, const FfxDisplaySta
     }
 
     SDL_GPUTexture *resultTex = s_DisplayTex;
-    if (rt && rt->drawn && ffxOptions.raytracing > RT_MODE_OFF) {
+    if (rt && rt->drawn && rt->hasClean3d && ffxOptions.raytracing > RT_MODE_OFF) {
         SDL_GPUTexture *cleanDisp = s_DisplayTex;
         if (rt->hasClean3d && rt->clean3dTex) {
             u32 texW = (u32)(FFX_PICTURE_WIDTH * gsScale), texH = (u32)(FFX_PICTURE_HEIGHT * gsScale);
