@@ -4,6 +4,7 @@
  * changing a node; plus zoom, tilt and the command, item and quit menus. It also builds the grid of a new save, and
  * ends with small functions that read the overdrive tables of Auron and Tidus. */
 #include "common.h"
+#include "ffx/host_hooks.h"
 #include "ffx_features.h"
 #include "ffx/particle_step.h"
 #include "ffx/menu_sound.h"
@@ -1662,8 +1663,8 @@ void InitLpamng(void)
     abmap_menu_init(&menus);
     lpamng = &grid;
     abmap_fill_words(lpamng, 0, sizeof(grid) / sizeof(int));
-    sceVu0ViewScreenMatrix(lpamng->screenMatrix, 512.0f, 1.0f, 1.0833334f, 2048.0f, 2048.0f, 1.0f, 16777215.0f, 1.0f, 65536.0f);
-    sceVu0ViewScreenMatrix(lpamng->clipMatrix, 512.0f, 1.0f, 1.0f, 0.0f, 0.0f, 1.0f, 16777215.0f, 1.0f, 65536.0f);
+    sceVu0ViewScreenMatrix(lpamng->screenMatrix, 512.0f, ffxWide, 1.0833334f, 2048.0f, 2048.0f, 1.0f, 16777215.0f, 1.0f, 65536.0f);
+    sceVu0ViewScreenMatrix(lpamng->clipMatrix, 512.0f, ffxWide, 1.0f, 0.0f, 0.0f, 1.0f, 16777215.0f, 1.0f, 65536.0f);
     sceVu0UnitMatrix(lpamng->transform.matrix);
     lpamng->position[3] = 1.0f;
     ABM_QUAD(lpamng->previousPosition) = ABM_QUAD(lpamng->position);
@@ -1875,8 +1876,10 @@ void eiAbmCalc(void)
     if (lpamng->fadeFrame >= 0x65) {
         lpamng->fadeFrame = 0x64;
     }
+    sceVu0ViewScreenMatrix(lpamng->screenMatrix, 512.0f, ffxWide, 1.0833334f, 2048.0f, 2048.0f, 1.0f, 16777215.0f, 1.0f, 65536.0f);
+    sceVu0ViewScreenMatrix(lpamng->clipMatrix, 512.0f, ffxWide, 1.0f, 0.0f, 0.0f, 1.0f, 16777215.0f, 1.0f, 65536.0f);
     sceVu0CopyVector(&v0, lpamng->position);
-    v1.x = 256.0f;
+    v1.x = 256.0f / ffxWide;
     v1.y = 208.0f;
     v1.z = 0.0f;
     v1.w = 1.0f;
@@ -1896,7 +1899,7 @@ void eiAbmCalc(void)
             }
         }
     }
-    v1.x = 256.0f;
+    v1.x = 256.0f / ffxWide;
     v1.y = 208.0f;
     v1.z = 96.0f;
     v1.w = 1.0f;
@@ -1960,10 +1963,13 @@ void eiAbmDraw(void)
         op_gs1_transfer();
         op_oef2_tex_clut_cue_loop();
         op_oef2_tex_clut_ovl_trans(0xFFFFFFFF);
+        ffxWidePart(FFX_WIDE_SCENE);
+        ffxWidePainted();
         op_zbuf_fill(0);
         op_flash_path3(0x01000000, 0x88, 0);
         eiAbmDrawImmediate();
         op_ot_draw();
+        ffxWidePart(FFX_WIDE_WINDOWS);
         EE_PROTO(int (*)(void), op_loop_end_ffx)();
         lpamng->firstDrawPending = 0;
     }
