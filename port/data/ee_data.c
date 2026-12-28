@@ -406,6 +406,32 @@ const char *ffxLoadExecutable(const void *file, unsigned long long size)
                 at = o->ee + objBytes;
             }
         }
+        /* Relocate raw 32-bit EE_GET function-pointer tables that live in ffxImage
+         * (g_pppPropOps, g_pppPropOpsFull, g_OpusCallbacks) from target-region addresses
+         * back to PAL addresses so ffxHostAddress() resolves them via s_ByAddress. */
+        {
+            static const u32 rawFuncTables[][2] = {
+                { 0x36F210u, 0x3708B8u }, /* g_pppPropOps */
+                { 0x370918u, 0x373010u }, /* g_pppPropOpsFull */
+                { 0x3737A0u, 0x373820u }, /* g_OpusCallbacks */
+            };
+            u32 t, a;
+
+            for (t = 0; t < sizeof(rawFuncTables) / sizeof(rawFuncTables[0]); t++) {
+                for (a = rawFuncTables[t][0]; a < rawFuncTables[t][1]; a += 4) {
+                    u32 word;
+
+                    memcpy(&word, ffxImage + a, 4);
+                    if (word >= CODE && word < region->textEnd) {
+                        u32 palFn = ffxRegionTargetFuncToPal(region, word);
+
+                        if (palFn) {
+                            memcpy(ffxImage + a, &palFn, 4);
+                        }
+                    }
+                }
+            }
+        }
     }
     return 0;
 }

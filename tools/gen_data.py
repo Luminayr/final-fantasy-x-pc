@@ -596,8 +596,50 @@ def write_region_tables(decomp, directory, used_functions=None):
 
     pal_cb_path = os.path.join(decomp, "config/pal_callbacks.json")
     pal_cb = json.load(open(pal_cb_path)) if os.path.exists(pal_cb_path) else {}
-    pal_secs = _elf_sections(os.path.join(decomp, "baserom/SCES_504.90"))
+    pal_elf_path = os.path.join(decomp, "baserom/SCES_504.90")
+    pal_elf_bytes = open(pal_elf_path, "rb").read() if os.path.exists(pal_elf_path) else None
+    pal_secs = _elf_sections(pal_elf_path)
     pal_end = 0x7953E8
+    pal_text_end = pal_secs[".text"][0] + pal_secs[".text"][1] if ".text" in pal_secs else 0x30049C
+    pal_func_addrs = set(pal_funcs.values())
+
+    # Parse converted object layouts from ee_tables.c so we can recover function pointers
+    # stored in aligned data/callback tables (e.g. g_SaDecodeMethods, g_OpusCommandHandlerTable)
+    # that are missing from target symbol maps.
+    ee_tables_path = os.path.join(directory, "ee_tables.c")
+    ee_objs = []
+    ee_types = []
+    ee_fields = []
+    if os.path.exists(ee_tables_path):
+        et = open(ee_tables_path).read()
+        tm = re.search(r"const FfxType ffxTypes\[\] = \{(.*?)\};", et, re.S)
+        fm = re.search(r"const FfxField ffxFields\[\] = \{(.*?)\};", et, re.S)
+        om = re.search(r"const FfxObject ffxObjectTable\[\] = \{(.*?)\};", et, re.S)
+        if tm and fm and om:
+            num_pat = r"(0x[0-9a-fA-F]+|\d+)"
+            ee_types = [tuple(int(m[i], 0) for i in range(1, 5))
+                        for m in re.finditer(rf"\{{\s*{num_pat},\s*{num_pat},\s*{num_pat},\s*{num_pat}\s*\}}", tm[1])]
+            ee_fields = [tuple(int(m[i], 0) for i in range(1, 5))
+                         for m in re.finditer(rf"\{{\s*{num_pat},\s*{num_pat},\s*{num_pat},\s*{num_pat}\s*\}}", fm[1])]
+            ee_objs = [(int(m[1], 16), int(m[3], 0), int(m[4], 0))
+                       for m in re.finditer(rf"\{{\s*0x([0-9a-fA-F]+),\s*0x([0-9a-fA-F]+),\s*{num_pat},\s*{num_pat}\s*\}}", om[1])]
+
+    addr_cache = {}
+    def _addr_offsets(t_idx, count):
+        if t_idx == 0:
+            return []
+        ee_sz, _host_sz, f_start, f_cnt = ee_types[t_idx]
+        if t_idx == 1:
+            return [i * ee_sz for i in range(count)]
+        if t_idx not in addr_cache:
+            sub = []
+            for j in range(f_start, f_start + f_cnt):
+                fe, _fh, fc, ft = ee_fields[j]
+                for o in _addr_offsets(ft, fc):
+                    sub.append(fe + o)
+            addr_cache[t_idx] = sub
+        sub = addr_cache[t_idx]
+        return [i * ee_sz + o for i in range(count) for o in sub]
 
     out = [
         f"/* {HEAD} */",
@@ -668,6 +710,48 @@ def write_region_tables(decomp, directory, used_functions=None):
         by_target = {}
         for fn_name, t_addr in fn_map.items():
             by_target.setdefault(t_addr, pal_funcs[fn_name])
+
+        if pal_elf_bytes and elf_bytes and ee_objs and ".text" in t_secs and ".data" in t_secs:
+            t_text_end = t_secs[".text"][0] + t_secs[".text"][1]
+            t_data_start = t_secs[".data"][0]
+            t_data_end = max(a + s for sec, (a, s, _o) in t_secs.items() if sec in (".data", ".rodata", ".vutext", ".lit4"))
+            def _pal_to_target(pa):
+                for s, e, d in runs:
+                    if s <= pa < e:
+                        return pa + d
+                return pa
+            for o_ee, o_cnt, o_type in ee_objs:
+                if o_ee >= 0x57CB0C:
+                    continue
+                t_ee = _pal_to_target(o_ee)
+                obj_bytes = o_cnt * ee_types[o_type][0]
+                if not (t_data_start <= t_ee and t_ee + obj_bytes <= t_data_end):
+                    continue
+                matched = 0
+                mismatched = 0
+                cands = []
+                for off in _addr_offsets(o_type, o_cnt):
+                    p_off = o_ee + off - 0xFF000
+                    t_off = t_ee + off - 0xFF000
+                    if p_off < 0 or p_off + 4 > len(pal_elf_bytes) or t_off < 0 or t_off + 4 > len(elf_bytes):
+                        continue
+                    p_word = struct.unpack_from("<I", pal_elf_bytes, p_off)[0]
+                    t_word = struct.unpack_from("<I", elf_bytes, t_off)[0]
+                    if 0x100000 <= p_word < pal_text_end and p_word in pal_func_addrs:
+                        if not (0x100000 <= t_word < t_text_end):
+                            mismatched += 1
+                            continue
+                        if t_word in by_target:
+                            if by_target[t_word] == p_word:
+                                matched += 1
+                            else:
+                                mismatched += 1
+                        else:
+                            cands.append((t_word, p_word))
+                if mismatched == 0 and matched > 0 and cands:
+                    for t_w, p_w in cands:
+                        by_target.setdefault(t_w, p_w)
+
         fn_rows = sorted(by_target.items())
 
         tag = key.replace("-", "_")
