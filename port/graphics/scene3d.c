@@ -307,8 +307,8 @@ void scene3dAddMapTriangles(const float *localPos4, const float *rgba4, uint32_t
         emitPos[0] *= inv; emitPos[1] *= inv; emitPos[2] *= inv;
         emitCol[0] *= inv; emitCol[1] *= inv; emitCol[2] *= inv;
         float strength = fmaxf(emitCol[0], fmaxf(emitCol[1], emitCol[2]));
-        if (strength > 0.25f) {
-            scene3dAddPointLight(emitPos, emitCol, 220.0f, fminf(1.8f, strength * 1.35f));
+        if (strength > 0.20f) {
+            scene3dAddPointLight(emitPos, emitCol, 340.0f, fminf(2.6f, strength * 2.1f));
         }
     }
 }

@@ -1387,6 +1387,11 @@ static void hwDrawVertices(const GsState *s, const u32 *palette, u32 paletteKey,
     u32 pipeKey = blendMode | (ztst << 5) | (zwrite << 7) | (colorMask << 8);
     u32 fragFlagsY = (s->tfx & 3u) | (ate << 2) | (atst << 3) | (afail << 6) | (aref << 8) | (alphaMode << 16);
     u32 fragFlagsZ = (s->wms & 3u) | ((s->wmt & 3u) << 2);
+    /* In RT_MODE_FULL (Remix Relighting), flatten baked PS2 vertex lighting on opaque 3D geometry
+     * so hardware RT lights, shadows and GI carve true high-contrast modern lighting. */
+    if (ffxOptions.raytracing == RT_MODE_FULL && ztst >= 2u && zwrite && blendMode == HW_BLEND_NONE && (s->flags & GS_TEXTURE)) {
+        fragFlagsZ |= 32u;
+    }
     float fixAlpha = (float)s->fix * (1.0f / 128.0f);
     if (fixAlpha > 1.0f) fixAlpha = 1.0f;
 

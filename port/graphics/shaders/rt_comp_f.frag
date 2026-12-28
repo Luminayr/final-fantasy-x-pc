@@ -94,12 +94,12 @@ void main()
     }
     vec3 shRgb = shSum / max(wSum, 1e-4);
 
-    /* Decode [0..1] -> [0..2.0x] colored RT lighting (0.5 = neutral 1.0x) */
-    vec3 rtLight = shRgb * (255.0 / 128.0);
+    /* Decode [0..1] -> [0..3.0x] HDR colored RT lighting (85/255 = neutral 1.0x) */
+    vec3 rtLight = shRgb * (255.0 / 85.0);
 
-    /* Apply RT lighting (smooth on characters, micro-relieved on environment) */
+    /* Apply RT relighting (smooth on characters, micro-relieved on environment) */
     vec3 lit = clean * mix(vec3(1.0), rtLight * microDiffuse, hitMask);
-    float litStrength = clamp(luma(rtLight) - 0.65, 0.0, 1.0);
+    float litStrength = clamp(luma(rtLight) - 0.55, 0.0, 1.5);
     lit += rtLight * microSpec * litStrength * hitMask * (0.35 + 0.65 * baseL);
 
     /* 3. Smooth high-res RT reflections: bilinear-interpolate reflection UV across 2x2 RT texels
@@ -148,8 +148,8 @@ void main()
         finalRgb = mix(lit, reflCol, clamp(reflAlpha, 0.0, 0.65));
     }
 
-    /* 4. Gentle filmic tone curve on 3D scene, while keeping 2D HUD/minimap 100% crisp */
-    vec3 mapped = mix(clamp(finalRgb, 0.0, 1.0), acesLite(finalRgb * 1.08), 0.28 * hitMask);
+    /* 4. Filmic ACES tone mapping for rich HDR relighting, keeping 2D HUD/minimap 100% crisp */
+    vec3 mapped = mix(clamp(finalRgb, 0.0, 1.0), acesLite(finalRgb * 1.06), 0.72 * hitMask);
     vec3 outRgb = mix(mapped, base.rgb, hudMask);
     outColor = vec4(outRgb, base.a);
 }
