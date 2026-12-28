@@ -278,7 +278,7 @@ typedef struct HwRT {
     u32 lw, lh;             /* logical PS2 size */
     int scale;
     SDL_GPUTexture *tex;
-    u8 valid, drawn, cleared;
+    u8 valid, drawn, cleared, cpuDirty;
 } HwRT;
 
 typedef struct HwDepth {
@@ -304,6 +304,22 @@ static HwRT *findRT(u32 fbp, u32 fbw)
     return NULL;
 }
 
+static u32 rtPageCount(const HwRT *rt)
+{
+    u32 pw = rt->fbw ? rt->fbw : 8;
+    u32 ph = (rt->lh + 31u) / 32u;
+    return pw * ph;
+}
+
+static int rtHasCpuDirtyPages(u32 fbp)
+{
+    u32 base = fbp / 32u;
+    if (base >= 512u) {
+        return 0;
+    }
+    return (int)((s_CpuDirtyPages.bits[base / 64] >> (base % 64)) & 1ull);
+}
+
 static HwRT *getOrCreateRT(u32 fbp, u32 fbw)
 {
     if (!fbw) {
@@ -316,6 +332,9 @@ static HwRT *getOrCreateRT(u32 fbp, u32 fbw)
     for (int i = 0; i < MAX_RTS; i++) {
         if (s_RTs[i].valid && s_RTs[i].fbp == fbp) {
             if (s_RTs[i].fbw == fbw && s_RTs[i].scale == gsScale && s_RTs[i].tex) {
+                if (!s_RTs[i].drawn && rtHasCpuDirtyPages(fbp)) {
+                    s_RTs[i].cpuDirty = 1;
+                }
                 return &s_RTs[i];
             }
             if (s_RTs[i].tex) {
@@ -357,6 +376,7 @@ static HwRT *getOrCreateRT(u32 fbp, u32 fbw)
         ffxFatal("hw: RT create failed: %s", SDL_GetError());
     }
     rt->valid = 1;
+    rt->cpuDirty = (u8)rtHasCpuDirtyPages(fbp);
     return rt;
 }
 
@@ -450,6 +470,9 @@ enum {
     HW_BLEND_ADD_ONE_FIX,        /* Cs + Cd*FIX */
     HW_BLEND_DST_MUL_SRC,        /* Cd*As */
     HW_BLEND_DST_MUL_FIX,        /* Cd*FIX */
+    HW_BLEND_DST_INV_SRC,        /* Cd*(1-As) */
+    HW_BLEND_DST_INV_DST,        /* Cd*(1-Ad) */
+    HW_BLEND_DST_INV_FIX,        /* Cd*(1-FIX) */
 };
 
 static u32 classifyBlend(u32 alpha, u32 *alphaMode)
@@ -471,9 +494,13 @@ static u32 classifyBlend(u32 alpha, u32 *alphaMode)
     if (a == 0u && b == 2u && d == 1u) {
         return c == 0u ? HW_BLEND_ADD_SRC : c == 1u ? HW_BLEND_ADD_DST : HW_BLEND_ADD_FIX;
     }
-    /* Subtractive: (0 - Cs) * C + Cd or (Cd - Cs) * C + Cd */
-    if ((a == 2u || a == 1u) && b == 0u && d == 1u) {
+    /* Subtractive: (0 - Cs) * C + Cd */
+    if (a == 2u && b == 0u && d == 1u) {
         return c == 0u ? HW_BLEND_SUB_SRC : c == 1u ? HW_BLEND_SUB_DST : HW_BLEND_SUB_FIX;
+    }
+    /* Darken / shadow: (0 - Cd) * C + Cd = Cd * (1 - C) */
+    if (a == 2u && b == 1u && d == 1u) {
+        return c == 0u ? HW_BLEND_DST_INV_SRC : c == 1u ? HW_BLEND_DST_INV_DST : HW_BLEND_DST_INV_FIX;
     }
     /* Cs * C */
     if (a == 0u && b == 2u && d == 2u) {
@@ -574,6 +601,18 @@ static void fillBlendState(SDL_GPUColorTargetBlendState *bs, u32 mode)
     case HW_BLEND_DST_MUL_FIX:
         bs->src_color_blendfactor = SDL_GPU_BLENDFACTOR_ZERO;
         bs->dst_color_blendfactor = SDL_GPU_BLENDFACTOR_CONSTANT_COLOR;
+        break;
+    case HW_BLEND_DST_INV_SRC:
+        bs->src_color_blendfactor = SDL_GPU_BLENDFACTOR_ZERO;
+        bs->dst_color_blendfactor = SDL_GPU_BLENDFACTOR_ONE_MINUS_SRC_ALPHA;
+        break;
+    case HW_BLEND_DST_INV_DST:
+        bs->src_color_blendfactor = SDL_GPU_BLENDFACTOR_ZERO;
+        bs->dst_color_blendfactor = SDL_GPU_BLENDFACTOR_ONE_MINUS_DST_ALPHA;
+        break;
+    case HW_BLEND_DST_INV_FIX:
+        bs->src_color_blendfactor = SDL_GPU_BLENDFACTOR_ZERO;
+        bs->dst_color_blendfactor = SDL_GPU_BLENDFACTOR_ONE_MINUS_CONSTANT_COLOR;
         break;
     default:
         bs->enable_blend = false;
@@ -795,6 +834,80 @@ static void hwRecord(SDL_GPUCommandBuffer *commands)
             }
             curRt = getOrCreateRT(dc->fbp, dc->fbw);
             HwDepth *depth = getOrCreateDepth(dc->zbp, curRt->lw, curRt->lh);
+
+            /* If CPU/IPU DMA wrote into this RT's VRAM (e.g. FMV backdrop behind 3D geometry),
+             * upload those GS VRAM pixels into curRt->tex before starting the 3D render pass. */
+            if (curRt->cpuDirty) {
+                static SDL_GPUTexture *s_BgTex;
+                static u32 s_BgW, s_BgH;
+                static SDL_GPUTransferBuffer *s_BgTb;
+                static u32 s_BgTbSize;
+                u32 lw = curRt->lw, lh = curRt->lh;
+                u32 bytes = lw * lh * 4u;
+                GsPages rtPages = { 0 };
+                u32 base = curRt->fbp / 32u;
+                u32 pCount = rtPageCount(curRt);
+                if (base + pCount > 512u) pCount = base < 512u ? 512u - base : 0u;
+                for (u32 p = base; p < base + pCount; p++) {
+                    rtPages.bits[p / 64] |= 1ull << (p % 64);
+                    s_CpuDirtyPages.bits[p / 64] &= ~(1ull << (p % 64));
+                }
+                textureRestore(&rtPages);
+                if (!s_BgTex || s_BgW != lw || s_BgH != lh) {
+                    if (s_BgTex) SDL_ReleaseGPUTexture(dev, s_BgTex);
+                    SDL_GPUTextureCreateInfo bi = {
+                        .type = SDL_GPU_TEXTURETYPE_2D,
+                        .format = SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM,
+                        .usage = SDL_GPU_TEXTUREUSAGE_SAMPLER,
+                        .width = lw, .height = lh, .layer_count_or_depth = 1, .num_levels = 1,
+                    };
+                    s_BgTex = SDL_CreateGPUTexture(dev, &bi);
+                    s_BgW = lw;
+                    s_BgH = lh;
+                }
+                if (bytes > s_BgTbSize) {
+                    if (s_BgTb) SDL_ReleaseGPUTransferBuffer(dev, s_BgTb);
+                    SDL_GPUTransferBufferCreateInfo ti = {
+                        .usage = SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD,
+                        .size = bytes,
+                    };
+                    s_BgTb = SDL_CreateGPUTransferBuffer(dev, &ti);
+                    s_BgTbSize = bytes;
+                }
+                u32 *dst = SDL_MapGPUTransferBuffer(dev, s_BgTb, true);
+                u32 psm = dc->fpsm;
+                for (u32 y = 0; y < lh; y++) {
+                    u32 *row = dst + (size_t)y * lw;
+                    for (u32 x = 0; x < lw; x++) {
+                        u32 px = gsReadPixel(psm, curRt->fbp, curRt->fbw, x, y);
+                        if (psm == 1u) {
+                            px |= 0x80000000u;
+                        } else if (psm == 2u || psm == 10u) {
+                            u32 r = (px & 0x1Fu) << 3;
+                            u32 g = ((px >> 5) & 0x1Fu) << 3;
+                            u32 b = ((px >> 10) & 0x1Fu) << 3;
+                            u32 a = (px & 0x8000u) ? 0x80u : 0u;
+                            px = r | (g << 8) | (b << 16) | (a << 24);
+                        }
+                        row[x] = px;
+                    }
+                }
+                SDL_UnmapGPUTransferBuffer(dev, s_BgTb);
+                SDL_GPUCopyPass *cp = SDL_BeginGPUCopyPass(commands);
+                SDL_GPUTextureTransferInfo from = { .transfer_buffer = s_BgTb, .offset = 0 };
+                SDL_GPUTextureRegion to = { .texture = s_BgTex, .w = lw, .h = lh, .d = 1 };
+                SDL_UploadToGPUTexture(cp, &from, &to, true);
+                SDL_EndGPUCopyPass(cp);
+                SDL_GPUBlitInfo blit = {
+                    .source = { .texture = s_BgTex, .w = lw, .h = lh },
+                    .destination = { .texture = curRt->tex, .w = lw * (u32)gsScale, .h = lh * (u32)gsScale },
+                    .load_op = SDL_GPU_LOADOP_DONT_CARE,
+                    .filter = SDL_GPU_FILTER_LINEAR,
+                };
+                SDL_BlitGPUTexture(commands, &blit);
+                curRt->cpuDirty = 0;
+                curRt->cleared = 1;
+            }
 
             if (needFeedbackCopy) {
                 u32 fw = curRt->lw * (u32)gsScale, fh = curRt->lh * (u32)gsScale;
@@ -1322,12 +1435,16 @@ static void hwWritten(const FfxBlockWrite *blocks, u32 count)
         s_CpuDirtyPages.bits[page / 64] |= bit;
         s_DrawnPages.bits[page / 64] &= ~bit;
     }
-    /* Mark any RT whose base page was overwritten by CPU DMA as no longer HW-only */
+    /* Mark any RT whose base page was overwritten by CPU DMA as needing upload */
     for (int r = 0; r < MAX_RTS; r++) {
-        if (s_RTs[r].valid && s_RTs[r].drawn) {
-            u32 basePage = s_RTs[r].fbp / 32;
-            if (s_CpuDirtyPages.bits[basePage / 64] >> (basePage % 64) & 1) {
-                s_RTs[r].drawn = 0;
+        if (s_RTs[r].valid) {
+            u32 basePage = s_RTs[r].fbp / 32u;
+            for (u32 i = 0; i < count; i++) {
+                if (blocks[i].block / 32u == basePage) {
+                    s_RTs[r].drawn = 0;
+                    s_RTs[r].cpuDirty = 1;
+                    break;
+                }
             }
         }
     }
@@ -1343,10 +1460,11 @@ static void hwImagePages(u32 first, u32 count)
         s_DrawnPages.bits[page / 64] &= ~bit;
     }
     for (int r = 0; r < MAX_RTS; r++) {
-        if (s_RTs[r].valid && s_RTs[r].drawn) {
-            u32 basePage = s_RTs[r].fbp / 32;
+        if (s_RTs[r].valid) {
+            u32 basePage = s_RTs[r].fbp / 32u;
             if (basePage >= first && basePage < first + count) {
                 s_RTs[r].drawn = 0;
+                s_RTs[r].cpuDirty = 1;
             }
         }
     }

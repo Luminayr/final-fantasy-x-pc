@@ -524,7 +524,7 @@ int main(int argc, char **argv)
         fputs("ffx: too many pictures, use --screenshots\n", stderr);
         return 2;
     }
-    if (ffxRendererSelect(ffxOptions.renderer ? ffxOptions.renderer : ffxOptions.window ? "gs" : "null") != 0) {
+    if (ffxRendererSelect(ffxOptions.renderer ? ffxOptions.renderer : ffxOptions.window ? "hw" : "null") != 0) {
         fprintf(stderr, "ffx: there is no renderer %s\n", ffxOptions.renderer);
         return 2;
     }

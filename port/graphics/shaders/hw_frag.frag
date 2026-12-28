@@ -88,7 +88,7 @@ void main()
         else if (atst == 6u) pass = (a255 > aref);
         else pass = (a255 != aref);
 
-        if (!pass && (afail == 0u || afail == 2u)) {
+        if (!pass && (afail == 0u || (afail == 2u && atst != 0u))) {
             discard;
         }
     }

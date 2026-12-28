@@ -16,6 +16,7 @@ const char *const settingsPadNames[PAD_KEYS] = {
 };
 
 const Settings settingsDefaults = {
+    .software = 2,
     .volume = VOLUME_STEPS, .vibration = VIBRATION_STEPS,
     .keys = {
         SDL_SCANCODE_1, SDL_SCANCODE_3, SDL_SCANCODE_Q, SDL_SCANCODE_E, SDL_SCANCODE_V, SDL_SCANCODE_C, SDL_SCANCODE_X, SDL_SCANCODE_Z,
