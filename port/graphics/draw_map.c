@@ -83,7 +83,18 @@ static void submitGroup(const MapGroup *group, const MapMatrices *matrices, cons
         return;
     }
     /* The first group can change the material. The following groups may reuse it. */
+    static int s_LastAdditive;
     if (h[2][0] & 0x7FFF) {
+        u32 nloop = h[2][0] & 0x7FFF;
+        if (nloop > 4) nloop = 4;
+        for (u32 ri = 0; ri < nloop; ri++) {
+            u32 reg = h[3 + ri][2] & 0xFFu;
+            if (reg == 0x42u || reg == 0x43u) {
+                u32 alpha = h[3 + ri][0] & 0xFFu;
+                /* PS2 additive blend: (Cs - 0) * C + Cd => a=0, b=2, d=1 */
+                s_LastAdditive = ((alpha & 3u) == 0u && ((alpha >> 2) & 3u) == 2u && ((alpha >> 6) & 3u) == 1u);
+            }
+        }
         gifWrite(GIF_PATH2, h + 2, 5);
     }
     if (ffxOptions.raytracing) {
@@ -91,7 +102,8 @@ static void submitGroup(const MapGroup *group, const MapMatrices *matrices, cons
         int isTranslucent = (primBits & 0x40u) != 0u; /* PRIM.ABE */
         scene3dSetProjection((const float *)pass->projection);
         scene3dAddMapTriangles((const float *)mesh.position, (const float *)mesh.colour, count,
-                               (const float *)matrices->view, pass->environment, isTranslucent, mesh.animation);
+                               (const float *)matrices->view, pass->environment, isTranslucent,
+                               isTranslucent && s_LastAdditive, mesh.animation);
     }
     mapProject(matrices, pass, &mesh, surface);
     gsDrawSurface(h[8][1] >> 15 & 0x7FF, surface, vertices, 1);

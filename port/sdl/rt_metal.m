@@ -1,8 +1,10 @@
-/* Apple Silicon Hardware Ray Tracing backend v2 using Metal Ray Tracing:
+/* Apple Silicon Hardware Ray Tracing backend v3 (Hybrid PBR + Path-Traced Relighting):
  * - Real 3D BVH (MTLAccelerationStructure BLAS/TLAS + metal::raytracing::intersector)
+ * - Automatic Emissive Point Lights (torches, runes, crystals, spells) with real RT shadows & GGX specular
  * - 1-Bounce Hardware RT Global Illumination (colored bounce light + sky fill + contact AO)
  * - Warm/Cool Soft Sun Shadows (6-sample Vogel disk penumbra using FFX scene light)
- * - Hybrid Full-Textured Hardware RT Reflections (3D ray hit -> screen-space textured sample + 3D BVH fallback) */
+ * - Hybrid Full-Textured Hardware RT Reflections on water, ice, crystals & polished floors (Fresnel grazing)
+ * - Temporal SVGF-lite accumulation in GPU-private history buffers */
 #import <Foundation/Foundation.h>
 #import <Metal/Metal.h>
 #include "../graphics/rt_backend.h"
@@ -10,13 +12,19 @@
 #include <stdio.h>
 #include <string.h>
 
+typedef struct RtGpuPointLight {
+    float posRadius[4];   /* xyz = view-space pos, w = radius */
+    float colorInt[4];    /* rgb = color, w = intensity */
+} RtGpuPointLight;
+
 typedef struct RtUniforms {
     float proj[16];
     float invProj[16];
-    float lightDir[4];   /* xyz = normalized direction toward light, w = mode */
-    float lightColor[4]; /* rgb = light tint, w = triCount */
-    float screen[4];     /* x = ofx, y = ofy, z = dispW, w = dispH */
-    uint32_t dims[4];    /* x = width, y = height, z = frameIndex, w = flags */
+    float lightDir[4];    /* xyz = normalized direction toward sun/key light, w = mode */
+    float lightColor[4];  /* rgb = light tint, w = triCount */
+    float screen[4];      /* x = ofx, y = ofy, z = dispW, w = dispH */
+    uint32_t dims[4];     /* x = width, y = height, z = frameIndex, w = pointLightCount */
+    RtGpuPointLight pointLights[SCENE3D_MAX_POINT_LIGHTS];
 } RtUniforms;
 
 static const char *s_MetalRtSource =
@@ -31,6 +39,11 @@ static const char *s_MetalRtSource =
 "    float4 color;\n"
 "};\n"
 "\n"
+"struct RtGpuPointLight {\n"
+"    float4 posRadius;\n"
+"    float4 colorInt;\n"
+"};\n"
+"\n"
 "struct RtUniforms {\n"
 "    float4x4 proj;\n"
 "    float4x4 invProj;\n"
@@ -38,6 +51,7 @@ static const char *s_MetalRtSource =
 "    float4 lightColor;\n"
 "    float4 screen;\n"
 "    uint4 dims;\n"
+"    RtGpuPointLight pointLights[16];\n"
 "};\n"
 "\n"
 "static float hash12(float2 p) {\n"
@@ -51,13 +65,25 @@ static const char *s_MetalRtSource =
 "    return normalize(cross(up, n));\n"
 "}\n"
 "\n"
+"static float ggxSpec(float3 n, float3 v, float3 l, float rough) {\n"
+"    float3 h = normalize(v + l);\n"
+"    float ndoth = max(dot(n, h), 0.0f);\n"
+"    float ndotl = max(dot(n, l), 0.0f);\n"
+"    float a = rough * rough;\n"
+"    float a2 = a * a;\n"
+"    float d = ndoth * ndoth * (a2 - 1.0f) + 1.0f;\n"
+"    float D = a2 / (3.14159265f * d * d + 1e-4f);\n"
+"    return clamp(D * ndotl * 0.18f, 0.0f, 1.4f);\n"
+"}\n"
+"\n"
 "kernel void ffxRaytrace(\n"
 "    uint2 gid [[thread_position_in_grid]],\n"
 "    constant RtUniforms &u [[buffer(0)]],\n"
 "    device const Scene3dVertAttr *attrs [[buffer(1)]],\n"
 "    device uchar4 *outShadow [[buffer(2)]],\n"
 "    device float4 *outRefl [[buffer(3)]],\n"
-"    instance_acceleration_structure tlas [[buffer(4)]])\n"
+"    device float4 *histLight [[buffer(4)]],\n"
+"    instance_acceleration_structure tlas [[buffer(5)]])\n"
 "{\n"
 "    uint w = u.dims.x, h = u.dims.y;\n"
 "    if (gid.x >= w || gid.y >= h) return;\n"
@@ -71,11 +97,13 @@ static const char *s_MetalRtSource =
 "    if (fabs(pNear.w) < 1e-6f || fabs(pFar.w) < 1e-6f) {\n"
 "        outShadow[idx] = uchar4(128, 128, 128, 0);\n"
 "        outRefl[idx] = float4(0.0f);\n"
+"        histLight[idx] = float4(1.0f, 1.0f, 1.0f, -1.0f);\n"
 "        return;\n"
 "    }\n"
 "    float3 oNear = pNear.xyz / pNear.w;\n"
 "    float3 oFar  = pFar.xyz / pFar.w;\n"
 "    float3 rayDir = normalize(oFar - oNear);\n"
+"    float3 viewDir = -rayDir;\n"
 "\n"
 "    ray primary;\n"
 "    primary.origin = float3(0.0f, 0.0f, 0.0f);\n"
@@ -92,38 +120,52 @@ static const char *s_MetalRtSource =
 "    if (hit.type != intersection_type::triangle) {\n"
 "        outShadow[idx] = uchar4(128, 128, 128, 0);\n"
 "        outRefl[idx] = float4(0.0f);\n"
+"        histLight[idx] = float4(1.0f, 1.0f, 1.0f, -1.0f);\n"
 "        return;\n"
 "    }\n"
 "\n"
 "    uint triId = hit.primitive_id;\n"
 "    Scene3dVertAttr attr = attrs[triId];\n"
+"    bool isChar = (attr.matFlags & 1u) != 0u;\n"
+"    bool isRefl = (attr.matFlags & 2u) != 0u;\n"
+"    bool isEmit = (attr.matFlags & 4u) != 0u;\n"
+"    bool isFloor = (attr.matFlags & 16u) != 0u;\n"
+"\n"
+"    /* Emissive surfaces (torches, glowing runes, crystals) glow vibrantly without self-shadowing */\n"
+"    if (isEmit) {\n"
+"        outShadow[idx] = uchar4(165, 165, 165, 255);\n"
+"        outRefl[idx] = float4(0.0f);\n"
+"        histLight[idx] = float4(1.28f, 1.28f, 1.28f, hit.distance);\n"
+"        return;\n"
+"    }\n"
+"\n"
 "    float3 n = normalize(float3(attr.normal));\n"
 "    if (dot(n, rayDir) > 0.0f) n = -n;\n"
 "    float3 hitPos = primary.origin + rayDir * hit.distance;\n"
 "    float3 origin = hitPos + n * max(1.1f, hit.distance * 0.0045f);\n"
 "    int mode = (int)u.lightDir.w;\n"
-"    bool isChar = (attr.matFlags & 1u) != 0u;\n"
 "\n"
 "    float3 ldir = normalize(u.lightDir.xyz);\n"
 "    float3 lcol = clamp(u.lightColor.rgb, float3(0.55f), float3(1.25f));\n"
 "    float rnd = hash12(float2(gid) + float2((float)(u.dims.z & 63u) * 1.73f, 7.19f));\n"
 "    float3 t1 = makeTangent(n);\n"
 "    float3 t2 = cross(n, t1);\n"
+"    float rough = isRefl ? 0.16f : (isFloor ? 0.32f : (isChar ? 0.42f : 0.62f));\n"
 "\n"
-"    /* Lighting multiplier starts at neutral 1.0 (encoded as 128 in uchar4) */\n"
-"    float3 lighting = float3(1.0f);\n"
+"    float3 lighting = float3(0.88f); /* slight delighting base so RT lights carve real contrast */\n"
 "    float4 reflOut = float4(0.0f);\n"
 "\n"
-"    /* 1. Soft Warm/Cool Hardware RT Shadows (6-sample Vogel disk) */\n"
+"    intersector<triangle_data, instancing> shadowInter;\n"
+"    shadowInter.assume_geometry_type(geometry_type::triangle);\n"
+"    shadowInter.force_opacity(forced_opacity::opaque);\n"
+"    shadowInter.accept_any_intersection(true);\n"
+"\n"
+"    /* 1. Soft Warm/Cool Directional Sun Shadows + GGX Sun Specular */\n"
 "    if (mode == 1 || mode == 3) {\n"
 "        float ndotl = dot(n, ldir);\n"
-"        if (ndotl > 0.05f) {\n"
+"        if (ndotl > 0.04f) {\n"
 "            float3 lt1 = makeTangent(ldir);\n"
 "            float3 lt2 = cross(ldir, lt1);\n"
-"            intersector<triangle_data, instancing> shadowInter;\n"
-"            shadowInter.assume_geometry_type(geometry_type::triangle);\n"
-"            shadowInter.force_opacity(forced_opacity::opaque);\n"
-"            shadowInter.accept_any_intersection(true);\n"
 "            float lit = 0.0f;\n"
 "            const int SAMPLES = 6;\n"
 "            for (int s = 0; s < SAMPLES; s++) {\n"
@@ -140,17 +182,45 @@ static const char *s_MetalRtSource =
 "                }\n"
 "            }\n"
 "            lit *= (1.0f / (float)SAMPLES);\n"
-"            /* Warm sunlit key boost vs soft cool sky-tinted shadow (never muddy black) */\n"
-"            float3 sunTint = mix(float3(1.04f, 1.02f, 0.98f), float3(1.13f, 1.09f, 1.01f), clamp(ndotl, 0.0f, 1.0f)) * mix(float3(1.0f), lcol, 0.30f);\n"
-"            float3 shadowTint = isChar ? float3(0.84f, 0.86f, 0.92f) : float3(0.72f, 0.76f, 0.84f);\n"
-"            lighting *= mix(shadowTint, sunTint, lit);\n"
+"            float spec = ggxSpec(n, viewDir, ldir, rough) * lit;\n"
+"            float3 sunTint = mix(float3(1.06f, 1.03f, 0.97f), float3(1.26f, 1.19f, 1.06f), clamp(ndotl, 0.0f, 1.0f)) * mix(float3(1.0f), lcol, 0.35f);\n"
+"            float3 shadowTint = isChar ? float3(0.76f, 0.80f, 0.90f) : float3(0.62f, 0.68f, 0.80f);\n"
+"            lighting = mix(shadowTint, sunTint, lit) + lcol * spec * 0.45f;\n"
 "        } else {\n"
-"            /* Back-facing to sun: gentle cool sky fill */\n"
-"            lighting *= float3(0.90f, 0.93f, 0.98f);\n"
+"            lighting = float3(0.76f, 0.81f, 0.90f);\n"
 "        }\n"
 "    }\n"
 "\n"
-"    /* 2. 1-Bounce Hardware RT Global Illumination (colored bounce + sky fill + soft crevice AO) */\n"
+"    /* 2. Dynamic Emissive Point Lights (torches, glowing runes, crystals) with RT Shadows & GGX */\n"
+"    if (mode == 1 || mode == 3) {\n"
+"        uint plCount = min(u.dims.w, 16u);\n"
+"        for (uint pi = 0; pi < plCount; pi++) {\n"
+"            float3 lp = u.pointLights[pi].posRadius.xyz;\n"
+"            float rad = u.pointLights[pi].posRadius.w;\n"
+"            float3 toL = lp - hitPos;\n"
+"            float dist2 = dot(toL, toL);\n"
+"            if (dist2 > rad * rad || dist2 < 1.0f) continue;\n"
+"            float dist = sqrt(dist2);\n"
+"            float3 ld = toL / dist;\n"
+"            float ndl = dot(n, ld);\n"
+"            if (ndl <= 0.02f) continue;\n"
+"            ray pr;\n"
+"            pr.origin = origin;\n"
+"            pr.direction = ld;\n"
+"            pr.min_distance = 0.8f;\n"
+"            pr.max_distance = max(1.0f, dist - 8.0f);\n"
+"            auto ph = shadowInter.intersect(pr, tlas);\n"
+"            if (ph.type != intersection_type::triangle) {\n"
+"                float atten = 1.0f - dist / rad;\n"
+"                atten = atten * atten;\n"
+"                float3 pc = u.pointLights[pi].colorInt.rgb * u.pointLights[pi].colorInt.w;\n"
+"                float pSpec = ggxSpec(n, viewDir, ld, rough);\n"
+"                lighting += pc * atten * (ndl * 0.85f + pSpec * 0.65f);\n"
+"            }\n"
+"        }\n"
+"    }\n"
+"\n"
+"    /* 3. 1-Bounce Hardware RT Global Illumination (colored bounce + sky fill + soft crevice AO) */\n"
 "    if (mode == 3) {\n"
 "        float3 giBounce = float3(0.0f);\n"
 "        float closeOcc = 0.0f;\n"
@@ -164,28 +234,34 @@ static const char *s_MetalRtSource =
 "            gr.origin = origin;\n"
 "            gr.direction = dir;\n"
 "            gr.min_distance = 0.6f;\n"
-"            gr.max_distance = 90.0f;\n"
+"            gr.max_distance = 110.0f;\n"
 "            auto gh = inter.intersect(gr, tlas);\n"
 "            if (gh.type == intersection_type::triangle) {\n"
 "                Scene3dVertAttr ga = attrs[gh.primitive_id];\n"
-"                float distFade = clamp(1.0f - gh.distance / 90.0f, 0.0f, 1.0f);\n"
-"                giBounce += clamp(ga.color.rgb, float3(0.05f), float3(1.0f)) * (0.38f + 0.62f * distFade);\n"
-"                if (gh.distance < 16.0f) {\n"
-"                    closeOcc += (1.0f - gh.distance / 16.0f);\n"
+"                float distFade = clamp(1.0f - gh.distance / 110.0f, 0.0f, 1.0f);\n"
+"                float emitBoost = (ga.matFlags & 4u) ? 2.6f : 1.0f;\n"
+"                giBounce += clamp(ga.color.rgb, float3(0.05f), float3(1.0f)) * emitBoost * (0.40f + 0.60f * distFade);\n"
+"                if (gh.distance < 18.0f) {\n"
+"                    closeOcc += (1.0f - gh.distance / 18.0f);\n"
 "                }\n"
 "            } else {\n"
-"                /* Open sky contributes clean ambient lift */\n"
-"                giBounce += float3(0.72f, 0.80f, 0.92f);\n"
+"                giBounce += float3(0.70f, 0.80f, 0.94f);\n"
 "            }\n"
 "        }\n"
 "        giBounce *= (1.0f / (float)GI_SAMPLES);\n"
-"        float ao = mix(1.0f, 0.76f, clamp(closeOcc * (1.0f / (float)GI_SAMPLES), 0.0f, 1.0f));\n"
-"        /* Blend colored 1-bounce GI smoothly so crevices stay rich & colorful instead of grey */\n"
-"        lighting = lighting * ao * mix(float3(1.0f), float3(0.78f) + giBounce * 0.58f, 0.55f);\n"
+"        float ao = mix(1.0f, 0.70f, clamp(closeOcc * (1.0f / (float)GI_SAMPLES), 0.0f, 1.0f));\n"
+"        lighting = lighting * ao * mix(float3(1.0f), float3(0.72f) + giBounce * 0.68f, 0.62f);\n"
 "    }\n"
 "\n"
-"    /* 3. Hybrid Full-Textured Hardware RT Reflections (water, ice, crystal, env-mapped) */\n"
-"    if ((mode == 2 || mode == 3) && ((attr.matFlags & 2u) != 0u)) {\n"
+"    /* 4. Hybrid Full-Textured Hardware RT Reflections (water/ice/crystals + Fresnel grazing on polished floors) */\n"
+"    float ndotv = clamp(dot(n, viewDir), 0.0f, 1.0f);\n"
+"    float fresnel = 0.0f;\n"
+"    if (isRefl) {\n"
+"        fresnel = 0.32f + 0.50f * pow(1.0f - ndotv, 2.2f);\n"
+"    } else if (isFloor) {\n"
+"        fresnel = 0.06f + 0.34f * pow(1.0f - ndotv, 2.8f);\n"
+"    }\n"
+"    if ((mode == 2 || mode == 3) && fresnel > 0.04f) {\n"
 "        float3 rdir = reflect(rayDir, n);\n"
 "        ray rr;\n"
 "        rr.origin = origin;\n"
@@ -193,11 +269,10 @@ static const char *s_MetalRtSource =
 "        rr.min_distance = 1.0f;\n"
 "        rr.max_distance = 8000.0f;\n"
 "        auto rh = inter.intersect(rr, tlas);\n"
-"        float ndotv = clamp(dot(n, -rayDir), 0.0f, 1.0f);\n"
-"        float fresnel = 0.24f + 0.48f * pow(1.0f - ndotv, 2.5f);\n"
 "        if (rh.type == intersection_type::triangle) {\n"
+"            Scene3dVertAttr ra = attrs[rh.primitive_id];\n"
+"            float emitMul = (ra.matFlags & 4u) ? 1.65f : 1.0f;\n"
 "            float3 rHitPos = rr.origin + rdir * rh.distance;\n"
-"            /* Project the true 3D BVH hit point into screen space to sample full-res textured color */\n"
 "            float4 clip = u.proj * float4(rHitPos, 1.0f);\n"
 "            bool onScreen = false;\n"
 "            if (clip.w > 1e-4f) {\n"
@@ -207,23 +282,29 @@ static const char *s_MetalRtSource =
 "                if (ru > 0.015f && ru < 0.985f && rv > 0.015f && rv < 0.985f) {\n"
 "                    float edgeFade = min(min(ru, 1.0f - ru), min(rv, 1.0f - rv));\n"
 "                    float wFade = clamp(edgeFade * 10.0f, 0.0f, 1.0f);\n"
-"                    reflOut = float4(ru, rv, -1.0f, fresnel * wFade);\n"
+"                    reflOut = float4(ru, rv, -emitMul, clamp(fresnel * wFade, 0.0f, 0.72f));\n"
 "                    onScreen = true;\n"
 "                }\n"
 "            }\n"
 "            if (!onScreen) {\n"
-"                Scene3dVertAttr ra = attrs[rh.primitive_id];\n"
 "                float3 rn = normalize(float3(ra.normal));\n"
 "                float shade = 0.60f + 0.40f * clamp(fabs(dot(rn, ldir)), 0.0f, 1.0f);\n"
-"                float3 rc = clamp(ra.color.rgb * shade, 0.0f, 1.0f);\n"
-"                reflOut = float4(rc, fresnel * 0.75f);\n"
+"                float3 rc = clamp(ra.color.rgb * shade * emitMul, 0.0f, 1.5f);\n"
+"                reflOut = float4(rc, fresnel * 0.65f);\n"
 "            }\n"
-"        } else {\n"
+"        } else if (isRefl) {\n"
 "            float up = clamp(-rdir.y * 0.5f + 0.5f, 0.0f, 1.0f);\n"
 "            float3 sky = mix(float3(0.42f, 0.58f, 0.78f), float3(0.16f, 0.34f, 0.64f), up);\n"
-"            reflOut = float4(sky, fresnel * 0.30f);\n"
+"            reflOut = float4(sky, fresnel * 0.32f);\n"
 "        }\n"
 "    }\n"
+"\n"
+"    /* 5. Temporal SVGF-lite accumulation when pixel depth matches previous frame */\n"
+"    float4 prev = histLight[idx];\n"
+"    if (u.dims.z > 0u && prev.w > 0.0f && fabs(hit.distance - prev.w) < max(2.5f, hit.distance * 0.035f)) {\n"
+"        lighting = mix(prev.rgb, lighting, 0.38f);\n"
+"    }\n"
+"    histLight[idx] = float4(lighting, hit.distance);\n"
 "\n"
 "    /* Encode lighting [0.0..2.0] into uchar4 [0..255] (128 = 1.0x neutral) */\n"
 "    float3 enc = clamp(lighting * 128.0f + 0.5f, 0.0f, 255.0f);\n"
@@ -234,9 +315,9 @@ static const char *s_MetalRtSource =
 static id<MTLDevice> s_Dev;
 static id<MTLCommandQueue> s_Queue;
 static id<MTLComputePipelineState> s_Pipe;
-static id<MTLBuffer> s_VertBuf, s_AttrBuf, s_InstBuf, s_ScratchBuf, s_ShadowBuf, s_ReflBuf;
+static id<MTLBuffer> s_VertBuf, s_AttrBuf, s_InstBuf, s_ScratchBuf, s_ShadowBuf, s_ReflBuf, s_HistBuf;
 static id<MTLAccelerationStructure> s_Blas, s_Tlas;
-static NSUInteger s_VertCap, s_AttrCap, s_ScratchCap, s_OutCap, s_ReflCap, s_BlasCap, s_TlasCap;
+static NSUInteger s_VertCap, s_AttrCap, s_ScratchCap, s_OutCap, s_ReflCap, s_HistCap, s_BlasCap, s_TlasCap;
 static int s_Inited, s_Supported;
 static uint32_t s_FrameIdx;
 static RtStats s_Stats;
@@ -287,7 +368,7 @@ int rtInit(void)
         desc->transformationMatrix.columns[2] = MTLPackedFloat3Make(0.0f, 0.0f, 1.0f);
         desc->transformationMatrix.columns[3] = MTLPackedFloat3Make(0.0f, 0.0f, 0.0f);
         s_Supported = 1;
-        fprintf(stderr, "ffx: Hardware Ray Tracing active: Metal RT (%s)\n", [[s_Dev name] UTF8String]);
+        fprintf(stderr, "ffx: Hardware Ray Tracing active: Metal RT v3 (%s)\n", [[s_Dev name] UTF8String]);
     }
     return s_Supported;
 }
@@ -303,11 +384,12 @@ void rtShutdown(void)
         s_ScratchBuf = nil;
         s_ShadowBuf = nil;
         s_ReflBuf = nil;
+        s_HistBuf = nil;
         s_Pipe = nil;
         s_Queue = nil;
         s_Dev = nil;
     }
-    s_VertCap = s_AttrCap = s_ScratchCap = s_OutCap = s_ReflCap = s_BlasCap = s_TlasCap = 0;
+    s_VertCap = s_AttrCap = s_ScratchCap = s_OutCap = s_ReflCap = s_HistCap = s_BlasCap = s_TlasCap = 0;
     s_Inited = 0;
     s_Supported = 0;
 }
@@ -324,7 +406,7 @@ RtBackendKind rtBackendKind(void)
 
 const char *rtBackendName(void)
 {
-    return rtIsSupported() ? "Metal Hardware Ray Tracing" : "none";
+    return rtIsSupported() ? "Metal Hardware Ray Tracing v3" : "none";
 }
 
 int rtTraceFrame(const Scene3dFrame *scene, int width, int height,
@@ -361,6 +443,11 @@ int rtTraceFrame(const Scene3dFrame *scene, int width, int height,
         if (rBytes > s_ReflCap) {
             s_ReflCap = rBytes;
             s_ReflBuf = [s_Dev newBufferWithLength:s_ReflCap options:MTLResourceStorageModeShared];
+        }
+        if (rBytes > s_HistCap) {
+            s_HistCap = rBytes;
+            s_HistBuf = [s_Dev newBufferWithLength:s_HistCap options:MTLResourceStorageModePrivate];
+            s_FrameIdx = 0;
         }
         memcpy([s_VertBuf contents], scene->positions, vBytes);
         memcpy([s_AttrBuf contents], scene->attrs, aBytes);
@@ -411,6 +498,7 @@ int rtTraceFrame(const Scene3dFrame *scene, int width, int height,
         [asEnc endEncoding];
 
         RtUniforms u;
+        memset(&u, 0, sizeof(u));
         memcpy(u.proj, scene->proj, sizeof(u.proj));
         memcpy(u.invProj, scene->invProj, sizeof(u.invProj));
         u.lightDir[0] = scene->lightDir[0];
@@ -428,7 +516,19 @@ int rtTraceFrame(const Scene3dFrame *scene, int width, int height,
         u.dims[0] = (uint32_t)width;
         u.dims[1] = (uint32_t)height;
         u.dims[2] = s_FrameIdx++;
-        u.dims[3] = 0;
+        uint32_t plCount = scene->pointLightCount;
+        if (plCount > SCENE3D_MAX_POINT_LIGHTS) plCount = SCENE3D_MAX_POINT_LIGHTS;
+        u.dims[3] = plCount;
+        for (uint32_t i = 0; i < plCount; i++) {
+            u.pointLights[i].posRadius[0] = scene->pointLights[i].pos[0];
+            u.pointLights[i].posRadius[1] = scene->pointLights[i].pos[1];
+            u.pointLights[i].posRadius[2] = scene->pointLights[i].pos[2];
+            u.pointLights[i].posRadius[3] = scene->pointLights[i].radius;
+            u.pointLights[i].colorInt[0] = scene->pointLights[i].color[0];
+            u.pointLights[i].colorInt[1] = scene->pointLights[i].color[1];
+            u.pointLights[i].colorInt[2] = scene->pointLights[i].color[2];
+            u.pointLights[i].colorInt[3] = scene->pointLights[i].intensity;
+        }
 
         id<MTLComputeCommandEncoder> ce = [cmd computeCommandEncoder];
         [ce setComputePipelineState:s_Pipe];
@@ -436,7 +536,8 @@ int rtTraceFrame(const Scene3dFrame *scene, int width, int height,
         [ce setBuffer:s_AttrBuf offset:0 atIndex:1];
         [ce setBuffer:s_ShadowBuf offset:0 atIndex:2];
         [ce setBuffer:s_ReflBuf offset:0 atIndex:3];
-        [ce setAccelerationStructure:s_Tlas atBufferIndex:4];
+        [ce setBuffer:s_HistBuf offset:0 atIndex:4];
+        [ce setAccelerationStructure:s_Tlas atBufferIndex:5];
         [ce useResource:s_Blas usage:MTLResourceUsageRead];
         MTLSize tg = MTLSizeMake(16, 16, 1);
         MTLSize grid = MTLSizeMake((NSUInteger)width, (NSUInteger)height, 1);
@@ -452,7 +553,7 @@ int rtTraceFrame(const Scene3dFrame *scene, int width, int height,
         s_Stats.frames++;
         s_Stats.totalTris += scene->triCount;
         s_Stats.totalRays += (unsigned long long)width * (unsigned long long)height *
-                             (mode == RT_MODE_FULL ? 12ull : 7ull);
+                             (mode == RT_MODE_FULL ? (12ull + plCount) : 7ull);
         s_Stats.lastMs = (CFAbsoluteTimeGetCurrent() - t0) * 1000.0;
     }
     return 1;

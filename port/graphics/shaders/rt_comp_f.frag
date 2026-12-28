@@ -1,7 +1,9 @@
 #version 450
-/* Composites Hardware Ray Tracing v2:
- * - Edge-aware bilateral denoiser for colored 1-bounce GI + warm/cool soft shadows
- * - Hybrid full-textured RT reflections (samples uBase at 3D BVH projected hit UV) */
+/* Composites Hardware Ray Tracing v3 (Hybrid PBR + Path-Traced Relighting):
+ * - Edge-aware bilateral denoiser for colored 1-bounce GI + point lights + soft sun shadows
+ * - Real-time GPU Sobel normal map synthesis from high-res textures for PBR micro-bump & sheen
+ * - Hybrid full-textured RT reflections (water, ice, crystals & polished marble floors)
+ * - Filmic ACES-lite dynamic range polish */
 #ifdef FOR_METAL
 #define SAMPLED_TEX(n) layout(set = 0, binding = n) uniform sampler2D
 #define FUNIFORMS layout(std140, set = 0, binding = 0) uniform
@@ -23,14 +25,43 @@ layout(location = 0) out vec4 outColor;
 
 float luma(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }
 
+vec3 acesLite(vec3 x)
+{
+    const float a = 2.51;
+    const float b = 0.03;
+    const float c = 2.43;
+    const float d = 0.59;
+    const float e = 0.14;
+    return clamp((x * (a * x + b)) / (x * (c * x + d) + e), 0.0, 1.0);
+}
+
 void main()
 {
     vec2 baseUV = inUV * uvScale.xy;
     vec4 base = texture(uBase, baseUV);
     float baseL = luma(base.rgb);
     vec2 tx = uvScale.zw;
+    vec2 btx = tx * uvScale.xy * 0.5;
 
-    /* 5x5 sparse bilateral filter on GI + soft shadow buffer (smooth penumbra, crisp character edges) */
+    /* 1. GPU Sobel Normal Map synthesis from high-res uBase texture for PBR micro-relief */
+    float tl = luma(texture(uBase, baseUV + vec2(-btx.x, -btx.y)).rgb);
+    float tc = luma(texture(uBase, baseUV + vec2(   0.0, -btx.y)).rgb);
+    float tr = luma(texture(uBase, baseUV + vec2( btx.x, -btx.y)).rgb);
+    float ml = luma(texture(uBase, baseUV + vec2(-btx.x,    0.0)).rgb);
+    float mr = luma(texture(uBase, baseUV + vec2( btx.x,    0.0)).rgb);
+    float bl = luma(texture(uBase, baseUV + vec2(-btx.x,  btx.y)).rgb);
+    float bc = luma(texture(uBase, baseUV + vec2(   0.0,  btx.y)).rgb);
+    float br = luma(texture(uBase, baseUV + vec2( btx.x,  btx.y)).rgb);
+    float gx = (tr + 2.0 * mr + br) - (tl + 2.0 * ml + bl);
+    float gy = (bl + 2.0 * bc + br) - (tl + 2.0 * tc + tr);
+    vec3 microN = normalize(vec3(-gx * 2.2, -gy * 2.2, 1.0));
+    /* Micro-bump diffuse + subtle GGX sheen driven by texture detail */
+    vec3 microLightDir = normalize(vec3(-0.35, -0.55, 0.76));
+    float microDiffuse = clamp(dot(microN, microLightDir), 0.65, 1.18);
+    vec3 microHalf = normalize(microLightDir + vec3(0.0, 0.0, 1.0));
+    float microSpec = pow(max(dot(microN, microHalf), 0.0), 28.0) * 0.14;
+
+    /* 2. 5x5 sparse bilateral filter on GI + point lights + soft shadow buffer */
     vec4 shSum = vec4(0.0);
     float wSum = 0.0;
     for (int dy = -2; dy <= 2; dy++) {
@@ -40,7 +71,7 @@ void main()
             vec4 s = texture(uShadow, suv);
             float nl = luma(texture(uBase, suv * uvScale.xy).rgb);
             float spatial = exp(-float(dx * dx + dy * dy) * 0.18);
-            float range = exp(-abs(nl - baseL) * 7.5);
+            float range = exp(-abs(nl - baseL) * 7.0);
             float w = spatial * range;
             shSum += s * w;
             wSum += w;
@@ -48,29 +79,40 @@ void main()
     }
     vec4 sh = shSum / max(wSum, 1e-4);
 
-    /* Decode [0..1] -> [0..2.0x] colored lighting (0.5 = neutral 1.0x) */
-    vec3 giLight = sh.rgb * (255.0 / 128.0);
-    vec3 lit = base.rgb * mix(vec3(1.0), giLight, sh.a);
+    /* Decode [0..1] -> [0..2.0x] colored RT lighting (0.5 = neutral 1.0x) */
+    vec3 rtLight = sh.rgb * (255.0 / 128.0);
+    float hitMask = sh.a;
 
-    /* Hybrid full-textured RT reflections */
+    /* Apply micro-bump relief + RT lighting (shadows, GI, emissive point lights) */
+    vec3 lit = base.rgb * mix(vec3(1.0), rtLight * mix(1.0, microDiffuse, 0.55), hitMask);
+    /* Add micro-specular sheen on lit surfaces */
+    float litStrength = clamp(luma(rtLight) - 0.65, 0.0, 1.0);
+    lit += rtLight * microSpec * litStrength * hitMask * (0.35 + 0.65 * baseL);
+
+    /* 3. Hybrid full-textured RT reflections (water, ice, crystals & polished floors) */
     vec4 rf = texture(uRefl, inUV);
     vec3 finalRgb = lit;
     if (rf.a > 0.01) {
         vec3 reflCol;
         if (rf.b < -0.5) {
-            /* Hit a 3D surface visible on screen: sample full-res textured uBase with subtle water softness */
-            vec2 ruv = clamp(rf.rg, vec2(0.002), vec2(0.998)) * uvScale.xy;
-            vec2 rtx = tx * uvScale.xy * 1.2;
+            /* Hit a 3D surface visible on screen: sample full-res textured uBase with micro-normal distortion */
+            float emitBoost = -rf.b;
+            vec2 ripple = microN.xy * 0.004;
+            vec2 ruv = clamp(rf.rg + ripple, vec2(0.002), vec2(0.998)) * uvScale.xy;
+            vec2 rtx = tx * uvScale.xy * 1.15;
             reflCol = (texture(uBase, ruv).rgb * 2.0
                      + texture(uBase, ruv + vec2(rtx.x, 0.0)).rgb
                      + texture(uBase, ruv - vec2(rtx.x, 0.0)).rgb
                      + texture(uBase, ruv + vec2(0.0, rtx.y)).rgb
                      + texture(uBase, ruv - vec2(0.0, rtx.y)).rgb) * (1.0 / 6.0);
+            reflCol *= emitBoost;
         } else {
             reflCol = rf.rgb;
         }
-        finalRgb = mix(lit, reflCol, clamp(rf.a, 0.0, 0.65));
+        finalRgb = mix(lit, reflCol, clamp(rf.a, 0.0, 0.68));
     }
 
-    outColor = vec4(clamp(finalRgb, 0.0, 1.0), base.a);
+    /* 4. Gentle filmic tone curve blend to preserve highlights from point lights & reflections */
+    vec3 mapped = mix(clamp(finalRgb, 0.0, 1.0), acesLite(finalRgb * 1.12), 0.35 * hitMask);
+    outColor = vec4(mapped, base.a);
 }

@@ -101,12 +101,49 @@ void scene3dBeginFrame(void)
     s_Frame.chrTriCount = 0;
     s_Frame.hasProj = 0;
     s_Frame.hasLight = 0;
+    s_Frame.pointLightCount = 0;
     s_Frame.lightDir[0] = 0.35f;
     s_Frame.lightDir[1] = -0.82f; /* FFX view space has Y pointing down in many cameras */
     s_Frame.lightDir[2] = -0.45f;
     s_Frame.lightColor[0] = 1.0f;
     s_Frame.lightColor[1] = 0.96f;
     s_Frame.lightColor[2] = 0.90f;
+}
+
+void scene3dAddPointLight(const float pos[3], const float color[3], float radius, float intensity)
+{
+    if (!pos || !color || intensity <= 0.05f || radius <= 1.0f) {
+        return;
+    }
+    if (!isfinite(pos[0]) || !isfinite(pos[1]) || !isfinite(pos[2])) {
+        return;
+    }
+    /* Cluster nearby emissive meshes into a single smooth point light */
+    for (uint32_t i = 0; i < s_Frame.pointLightCount; i++) {
+        Scene3dPointLight *pl = &s_Frame.pointLights[i];
+        float dx = pl->pos[0] - pos[0];
+        float dy = pl->pos[1] - pos[1];
+        float dz = pl->pos[2] - pos[2];
+        if (dx * dx + dy * dy + dz * dz < 55.0f * 55.0f) {
+            float w = intensity / (pl->intensity + intensity);
+            pl->pos[0] += (pos[0] - pl->pos[0]) * w;
+            pl->pos[1] += (pos[1] - pl->pos[1]) * w;
+            pl->pos[2] += (pos[2] - pl->pos[2]) * w;
+            pl->color[0] = fmaxf(pl->color[0], color[0]);
+            pl->color[1] = fmaxf(pl->color[1], color[1]);
+            pl->color[2] = fmaxf(pl->color[2], color[2]);
+            pl->intensity = fminf(2.4f, pl->intensity + intensity * 0.25f);
+            if (radius > pl->radius) pl->radius = radius;
+            return;
+        }
+    }
+    if (s_Frame.pointLightCount < SCENE3D_MAX_POINT_LIGHTS) {
+        Scene3dPointLight *pl = &s_Frame.pointLights[s_Frame.pointLightCount++];
+        pl->pos[0] = pos[0]; pl->pos[1] = pos[1]; pl->pos[2] = pos[2];
+        pl->color[0] = color[0]; pl->color[1] = color[1]; pl->color[2] = color[2];
+        pl->radius = radius;
+        pl->intensity = intensity;
+    }
 }
 
 void scene3dSetProjection(const float proj[16])
@@ -174,7 +211,8 @@ static void pushTri(const float v0[3], const float v1[3], const float v2[3],
 }
 
 void scene3dAddMapTriangles(const float *localPos4, const float *rgba4, uint32_t triCount,
-                            const float viewMat[16], int isEnvMapped, int isTranslucent, uint32_t animation)
+                            const float viewMat[16], int isEnvMapped, int isTranslucent,
+                            int isAdditive, uint32_t animation)
 {
     static unsigned int s_LastFrame = ~0u;
 
@@ -185,6 +223,10 @@ void scene3dAddMapTriangles(const float *localPos4, const float *rgba4, uint32_t
         scene3dBeginFrame();
         s_LastFrame = ffxFrameCount;
     }
+    float emitPos[3] = { 0, 0, 0 };
+    float emitCol[3] = { 0, 0, 0 };
+    uint32_t emitCount = 0;
+
     for (uint32_t t = 0; t < triCount; t++) {
         uint32_t base = t * 3;
         float v0[3], v1[3], v2[3];
@@ -199,30 +241,65 @@ void scene3dAddMapTriangles(const float *localPos4, const float *rgba4, uint32_t
             const float *c2 = rgba4 + (base + 2) * 4;
             for (int k = 0; k < 4; k++) {
                 float avg = (c0[k] + c1[k] + c2[k]) * (1.0f / 3.0f);
-                /* Map vertex colours are 0..128 (or 0..255); normalize cleanly */
                 col[k] = fminf(1.0f, fmaxf(0.0f, avg * (1.0f / 128.0f)));
             }
         }
+        float e1[3] = { v1[0] - v0[0], v1[1] - v0[1], v1[2] - v0[2] };
+        float e2[3] = { v2[0] - v0[0], v2[1] - v0[1], v2[2] - v0[2] };
+        float nx = e1[1] * e2[2] - e1[2] * e2[1];
+        float ny = e1[2] * e2[0] - e1[0] * e2[2];
+        float nz = e1[0] * e2[1] - e1[1] * e2[0];
+        float len = sqrtf(nx * nx + ny * ny + nz * nz);
+        float absNy = (len > 1e-5f) ? (fabsf(ny) / len) : 0.0f;
+
         uint32_t flags = SCENE3D_MAT_OPAQUE;
-        if (isEnvMapped || animation == 5u) {
+        float maxC = fmaxf(col[0], fmaxf(col[1], col[2]));
+        float minC = fminf(col[0], fminf(col[1], col[2]));
+        float sat = maxC > 0.01f ? (maxC - minC) / maxC : 0.0f;
+
+        if (isAdditive && maxC > 0.35f) {
+            flags |= SCENE3D_MAT_EMISSIVE | SCENE3D_MAT_NO_SHADOW;
+            emitPos[0] += (v0[0] + v1[0] + v2[0]) * (1.0f / 3.0f);
+            emitPos[1] += (v0[1] + v1[1] + v2[1]) * (1.0f / 3.0f);
+            emitPos[2] += (v0[2] + v1[2] + v2[2]) * (1.0f / 3.0f);
+            emitCol[0] += col[0];
+            emitCol[1] += col[1];
+            emitCol[2] += col[2];
+            emitCount++;
+        } else if (isEnvMapped || animation == 5u) {
             /* Env-mapped crystal/ice/metal OR UV-scrolling water surface */
             flags |= SCENE3D_MAT_REFLECTIVE;
-        } else if (isTranslucent) {
+        } else if (isTranslucent && absNy > 0.55f) {
             /* Translucent horizontal water / ice / polished planes */
-            float e1[3] = { v1[0] - v0[0], v1[1] - v0[1], v1[2] - v0[2] };
-            float e2[3] = { v2[0] - v0[0], v2[1] - v0[1], v2[2] - v0[2] };
-            float nx = e1[1] * e2[2] - e1[2] * e2[1];
-            float ny = e1[2] * e2[0] - e1[0] * e2[2];
-            float nz = e1[0] * e2[1] - e1[1] * e2[0];
-            float len = sqrtf(nx * nx + ny * ny + nz * nz);
-            if (len > 1e-5f && fabsf(ny) / len > 0.55f) {
-                flags |= SCENE3D_MAT_REFLECTIVE;
-            }
+            flags |= SCENE3D_MAT_REFLECTIVE;
+        } else if (absNy > 0.72f) {
+            /* Horizontal stone / marble / wet ground for Fresnel grazing reflections & PBR sheen */
+            flags |= SCENE3D_MAT_FLOOR;
+        }
+        /* Also catch bright saturated glowing crystals/runes even if non-additive */
+        if (!isAdditive && maxC > 0.85f && sat > 0.42f && triCount <= 24) {
+            flags |= SCENE3D_MAT_EMISSIVE;
+            emitPos[0] += (v0[0] + v1[0] + v2[0]) * (1.0f / 3.0f);
+            emitPos[1] += (v0[1] + v1[1] + v2[1]) * (1.0f / 3.0f);
+            emitPos[2] += (v0[2] + v1[2] + v2[2]) * (1.0f / 3.0f);
+            emitCol[0] += col[0];
+            emitCol[1] += col[1];
+            emitCol[2] += col[2];
+            emitCount++;
         }
         uint32_t before = s_Frame.triCount;
         pushTri(v0, v1, v2, col, flags);
         if (s_Frame.triCount > before) {
             s_Frame.mapTriCount++;
+        }
+    }
+    if (emitCount > 0) {
+        float inv = 1.0f / (float)emitCount;
+        emitPos[0] *= inv; emitPos[1] *= inv; emitPos[2] *= inv;
+        emitCol[0] *= inv; emitCol[1] *= inv; emitCol[2] *= inv;
+        float strength = fmaxf(emitCol[0], fmaxf(emitCol[1], emitCol[2]));
+        if (strength > 0.25f) {
+            scene3dAddPointLight(emitPos, emitCol, 220.0f, fminf(1.8f, strength * 1.35f));
         }
     }
 }
