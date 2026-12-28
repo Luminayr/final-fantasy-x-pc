@@ -256,27 +256,30 @@ static void decodeLinearImage(u32 *dst, const Texture *img, const GsState *s, co
     }
 }
 
-static void decodeGsMemoryTexture(u32 *dst, const GsState *s, const u32 *pal, u32 w, u32 h)
+static void decodeGsMemoryTexture(u32 *dst, const GsState *s, const u32 *pal, u32 w, u32 h,
+                                  u32 rx0, u32 ry0, u32 rx1, u32 ry1, const GsPages *pages)
 {
     int aem = (s->flags & GS_AEM) != 0;
-    GsPages pages = { 0 };
 
-    gsTexturePages(s, &pages);
-    textureRestore(&pages);
-    for (u32 y = 0; y < h; y++) {
-        for (u32 x = 0; x < w; x++) {
+    textureRestore(pages);
+    if (rx0 > 0 || ry0 > 0 || rx1 + 1 < w || ry1 + 1 < h) {
+        memset(dst, 0, (size_t)w * h * 4);
+    }
+    for (u32 y = ry0; y <= ry1; y++) {
+        u32 *row = dst + (size_t)y * w;
+        for (u32 x = rx0; x <= rx1; x++) {
             u32 c = gsReadPixel(s->tpsm, s->tbp0, s->tbw0, x, y);
             if (s->flags & GS_INDEXED) {
                 u32 mask = (s->tpsm == PSMT8 || s->tpsm == PSMT8H) ? 0xFFu : 0xFu;
-                dst[y * w + x] = pal ? pal[c & mask] : 0xFFFFFFFFu;
+                row[x] = pal ? pal[c & mask] : 0xFFFFFFFFu;
             } else if ((s->tpsm & 7u) == 2u) {
-                dst[y * w + x] = expand16Texel((u16)c, s->ta0, s->ta1, aem);
+                row[x] = expand16Texel((u16)c, s->ta0, s->ta1, aem);
             } else if (s->tpsm == PSMCT24) {
                 u32 rgb = c & 0xFFFFFFu;
                 u32 a = (aem && rgb == 0) ? 0u : s->ta0;
-                dst[y * w + x] = rgb | (a << 24);
+                row[x] = rgb | (a << 24);
             } else {
-                dst[y * w + x] = c;
+                row[x] = c;
             }
         }
     }
@@ -1468,8 +1471,18 @@ static void hwDrawVertices(const GsState *s, u32 stateGen, const u32 *palette, u
                 u32 tw = 1u << s->tw, th = 1u << s->th;
                 if (tw > 1024) tw = 1024;
                 if (th > 1024) th = 1024;
+                /* REGION_CLAMP (wms/wmt == 2): track and decode ONLY the clamped sub-rect [minu..maxu, minv..maxv]
+                 * so animated textures in another corner of a shared GS buffer never invalidate static map textures! */
+                u32 rx0 = (s->wms == 2 && s->minu < tw) ? s->minu : 0;
+                u32 rx1 = (s->wms == 2 && s->maxu < tw && s->maxu >= rx0) ? s->maxu : (tw - 1);
+                u32 ry0 = (s->wmt == 2 && s->minv < th) ? s->minv : 0;
+                u32 ry1 = (s->wmt == 2 && s->maxv < th && s->maxv >= ry0) ? s->maxv : (th - 1);
                 GsPages tp = { 0 };
-                gsTexturePages(s, &tp);
+                if (rx0 > 0 || ry0 > 0 || rx1 + 1 < tw || ry1 + 1 < th) {
+                    gsPagesOf(&tp, s->tpsm, s->tbp0, s->tbw0, rx0, ry0, rx1 - rx0 + 1, ry1 - ry0 + 1);
+                } else {
+                    gsTexturePages(s, &tp);
+                }
                 u32 pgen = 0;
                 for (u32 w = 0; w < GS_PAGES / 64; w++) {
                     u64 bits = tp.bits[w];
@@ -1480,11 +1493,12 @@ static void hwDrawVertices(const GsState *s, u32 stateGen, const u32 *palette, u
                         bits &= bits - 1;
                     }
                 }
-                u64 meta[4] = {
+                u64 meta[5] = {
                     ((u64)s->tbp0 << 32) | ((u64)s->tbw0 << 16) | s->tpsm,
                     ((u64)tw << 32) | th,
                     palHash,
                     ((u64)pgen << 16) | ((u64)s->ta0 << 8) | s->ta1,
+                    ((u64)rx0 << 48) | ((u64)rx1 << 32) | ((u64)ry0 << 16) | ry1,
                 };
                 u64 key = fnv64(meta, sizeof(meta), 0x84222325CBF29CE4ull);
                 int hit = 0;
@@ -1493,7 +1507,7 @@ static void hwDrawVertices(const GsState *s, u32 stateGen, const u32 *palette, u
                     s_HwStats.texHits++;
                 } else {
                     u32 *dst = (u32 *)allocTexStaging(texSlot, tw, th);
-                    decodeGsMemoryTexture(dst, s, palette, tw, th);
+                    decodeGsMemoryTexture(dst, s, palette, tw, th, rx0, ry0, rx1, ry1, &tp);
                 }
             }
         }
