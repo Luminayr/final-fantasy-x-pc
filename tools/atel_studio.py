@@ -128,10 +128,15 @@ HTML_PAGE = r"""<!doctype html>
     <div class="subbar">
       <span style="font-size:11px;color:var(--muted)">Patch:</span>
       <input id="patchOff" size="7" placeholder="0x0000">
-      <input id="patchHex" size="14" placeholder="hex e.g. 0000">
+      <input id="patchHex" size="10" placeholder="hex">
       <button onclick="applyPatch()">Patch RAM</button>
-      <span style="font-size:11px;color:var(--muted);margin-left:8px">Hot-Reload:</span>
-      <input id="reloadPath" size="18" placeholder="/path/to/code.bin">
+      <span style="font-size:11px;color:var(--muted);margin-left:6px">Const:</span>
+      <select id="constKind"><option value="float">float</option><option value="int">int</option></select>
+      <input id="constIdx" size="4" placeholder="idx">
+      <input id="constVal" size="7" placeholder="value">
+      <button onclick="patchConst()">Set</button>
+      <span style="font-size:11px;color:var(--muted);margin-left:6px">Hot-Reload:</span>
+      <input id="reloadPath" size="14" placeholder="/path/code.bin">
       <button onclick="hotReload()">Load</button>
     </div>
   </div>
@@ -200,6 +205,14 @@ async function applyPatch() {
   if (isNaN(off) || !hex) return;
   const r = await api('/api/cmd', {cmd:'patch', ctrl: selCtrl, worker: selWorker, offset: off, bytes: hex});
   appendLog(r.ok ? `PATCH +0x${off.toString(16)}: ${r.old_bytes} -> ${r.new_bytes}` : `PATCH ERR: ${r.error}`, 'wp');
+}
+async function patchConst() {
+  const kind = document.getElementById('constKind').value;
+  const idx = parseInt(document.getElementById('constIdx').value, 0);
+  const val = parseFloat(document.getElementById('constVal').value);
+  if (isNaN(idx) || isNaN(val)) return;
+  const r = await api('/api/cmd', {cmd:'patch_const', ctrl: selCtrl, worker: selWorker, kind, index: idx, value: val});
+  appendLog(r.ok ? `CONST ${kind}[${idx}]: ${r.old_value} -> ${r.value}` : `CONST ERR: ${r.error}`, 'wp');
 }
 async function hotReload() {
   const path = document.getElementById('reloadPath').value.trim();

@@ -1097,6 +1097,18 @@ class AtelDebuggerCLI:
             res = self.client.call("patch", ctrl=ctrl, worker=worker, offset=offset, bytes=hexbytes)
             if self._print_res(res) and not self.raw_json:
                 print(f"patched ctrl={res['ctrl']} +0x{res['offset']:04X}: {res['old_bytes']} -> {res['new_bytes']}")
+        elif cmd == "patch_const":
+            if len(args) < 3:
+                print("usage: patch_const <float|int> <index> <value> [worker] [ctrl]")
+                return True
+            kind = args[0].lower()
+            index = parse_int(args[1])
+            val = float(args[2]) if kind == "float" else parse_int(args[2])
+            worker = parse_int(args[3]) if len(args) >= 4 else self.last_worker
+            ctrl = parse_int(args[4]) if len(args) >= 5 else self.last_ctrl
+            res = self.client.call("patch_const", ctrl=ctrl, worker=worker, kind=kind, index=index, value=val)
+            if self._print_res(res) and not self.raw_json:
+                print(f"patched {res['kind']} const[{res['index']}]: {res['old_value']} -> {res['value']}")
         elif cmd == "reload":
             path = args[0] if len(args) >= 1 else ""
             ctrl = parse_int(args[1]) if len(args) >= 2 else self.last_ctrl

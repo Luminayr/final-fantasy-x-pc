@@ -1236,6 +1236,53 @@ static void cmd_reload(long id, int ctrlId, int workerId, const char *path)
     sb_free(&sb);
 }
 
+static void cmd_patch_const(long id, int ctrlId, int workerId, const char *kind, u32 index, double val)
+{
+    EvGameState *saved = NULL;
+    Actor *a = safe_get_actor(ctrlId, workerId, &saved);
+    if (!a || !a->blob || !a->hdr) {
+        if (saved) AtelSetCurrentCtrl(saved);
+        send_error(id, "invalid controller or worker");
+        return;
+    }
+
+    StrBuf sb;
+    sb_init(&sb, 256);
+    if (!strcmp(kind, "float")) {
+        if (!a->hdr->floatConstantsOffset || index >= a->hdr->floatConstantCount) {
+            AtelSetCurrentCtrl(saved);
+            sb_free(&sb);
+            send_error(id, "float constant index out of range");
+            return;
+        }
+        float *tbl = (float *)((u8 *)a->blob + a->hdr->floatConstantsOffset);
+        float oldv = tbl[index];
+        tbl[index] = (float)val;
+        start_reply(&sb, id, 1);
+        sb_appendf(&sb, ",\"kind\":\"float\",\"index\":%u,\"old_value\":", index);
+        sb_append_float(&sb, oldv);
+        sb_appendf(&sb, ",\"value\":");
+        sb_append_float(&sb, tbl[index]);
+        sb_appendf(&sb, "}");
+    } else {
+        if (!a->hdr->intConstantsOffset || index >= a->hdr->intConstantCount) {
+            AtelSetCurrentCtrl(saved);
+            sb_free(&sb);
+            send_error(id, "int constant index out of range");
+            return;
+        }
+        int *tbl = (int *)((u8 *)a->blob + a->hdr->intConstantsOffset);
+        int oldv = tbl[index];
+        tbl[index] = (int)(long long)val;
+        start_reply(&sb, id, 1);
+        sb_appendf(&sb, ",\"kind\":\"int\",\"index\":%u,\"old_value\":%d,\"value\":%d}",
+                   index, oldv, tbl[index]);
+    }
+    AtelSetCurrentCtrl(saved);
+    send_line(sb.data);
+    sb_free(&sb);
+}
+
 /* ---- command dispatch ---- */
 
 static void handle_line(char *line)
@@ -1475,6 +1522,26 @@ static void handle_line(char *line)
             sscanf(line, "%*s %511s", path);
         }
         cmd_reload(id, (int)ctrl, (int)worker, path);
+    } else if (!strcmp(cmd, "patch_const")) {
+        long ctrl = 0, worker = 0, index = 0;
+        char kind[16] = "float";
+        char valStr[64] = {0};
+        double val = 0.0;
+        if (isJson) {
+            json_get_int(line, "ctrl", &ctrl);
+            json_get_int(line, "worker", &worker);
+            json_get_string(line, "kind", kind, sizeof(kind));
+            json_get_int(line, "index", &index);
+            const char *vp = strstr(line, "\"value\"");
+            if (vp) {
+                vp = strchr(vp, ':');
+                if (vp) val = strtod(vp + 1, NULL);
+            }
+        } else {
+            sscanf(line, "%*s %15s %li %63s %ld %ld", kind, &index, valStr, &ctrl, &worker);
+            val = strtod(valStr, NULL);
+        }
+        cmd_patch_const(id, (int)ctrl, (int)worker, kind, (u32)index, val);
     } else if (!strcmp(cmd, "trace")) {
         long en = 0;
         char mode[16] = {0};
