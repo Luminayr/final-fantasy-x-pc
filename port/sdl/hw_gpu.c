@@ -1058,10 +1058,32 @@ static void hwRecord(SDL_GPUCommandBuffer *commands)
             .texSize = { texW, texH, texW > 0.0f ? 1.0f / texW : 1.0f, texH > 0.0f ? 1.0f / texH : 1.0f },
             .texClamp = { dc->minu, dc->maxu, dc->minv, dc->maxv },
         };
-        SDL_PushGPUFragmentUniformData(commands, 0, &fu, sizeof(fu));
-        SDL_DrawGPUPrimitives(pass, dc->vertCount, 1, dc->firstVert, 0);
-        s_HwStats.draws++;
-        s_HwStats.verts += dc->vertCount;
+        /* Exact PS2 AFAIL=FB_ONLY (afail==1) with depth write: two-pass so translucent hair/fur edges
+         * do NOT pollute the depth buffer and punch holes through underlying hair/fur layers. */
+        u32 ate = (dc->fragFlagsY >> 2u) & 1u;
+        u32 atst = (dc->fragFlagsY >> 3u) & 7u;
+        u32 afail = (dc->fragFlagsY >> 6u) & 3u;
+        u32 zwrite = (dc->pipeKey >> 7u) & 1u;
+        if (ate && afail == 1u && atst >= 2u && zwrite) {
+            /* Pass 1: opaque passing pixels (writes color + depth) */
+            fu.flags[1] = dc->fragFlagsY | (1u << 18u);
+            SDL_PushGPUFragmentUniformData(commands, 0, &fu, sizeof(fu));
+            SDL_DrawGPUPrimitives(pass, dc->vertCount, 1, dc->firstVert, 0);
+            /* Pass 2: translucent failing pixels (writes color only, depth write disabled) */
+            u32 noZKey = dc->pipeKey & ~(1u << 7u);
+            SDL_BindGPUGraphicsPipeline(pass, getPipeline(noZKey));
+            curPipeKey = noZKey;
+            fu.flags[1] = dc->fragFlagsY | (2u << 18u);
+            SDL_PushGPUFragmentUniformData(commands, 0, &fu, sizeof(fu));
+            SDL_DrawGPUPrimitives(pass, dc->vertCount, 1, dc->firstVert, 0);
+            s_HwStats.draws += 2;
+            s_HwStats.verts += dc->vertCount * 2;
+        } else {
+            SDL_PushGPUFragmentUniformData(commands, 0, &fu, sizeof(fu));
+            SDL_DrawGPUPrimitives(pass, dc->vertCount, 1, dc->firstVert, 0);
+            s_HwStats.draws++;
+            s_HwStats.verts += dc->vertCount;
+        }
 
         /* Snapshot clean pre-HUD 3D scene right after the last depth-tested 3D draw call */
         if (last3dDraw >= 0 && (int)i == last3dDraw && curRt && curRt->tex) {

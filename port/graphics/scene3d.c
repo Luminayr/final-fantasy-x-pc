@@ -281,8 +281,8 @@ void scene3dAddMapTriangles(const float *localPos4, const float *rgba4, uint32_t
         } else if (isTranslucent && absNy > 0.55f) {
             /* Translucent horizontal water / ice / polished planes */
             flags |= SCENE3D_MAT_REFLECTIVE;
-        } else if (absNy > 0.78f && camDist2 < 650.0f * 650.0f) {
-            /* Near/mid horizontal floor (marble, wet stone, stairs) — never sky domes or ceilings */
+        } else if (absNy > 0.94f && camDist2 < 520.0f * 520.0f) {
+            /* Flat polished floor (temple marble, flat stone) — never dirt hills or sky domes */
             flags |= SCENE3D_MAT_FLOOR;
         }
         /* Also catch bright saturated glowing crystals/runes even if non-additive */

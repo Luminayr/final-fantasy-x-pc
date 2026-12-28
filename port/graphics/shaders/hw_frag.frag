@@ -88,7 +88,14 @@ void main()
         else if (atst == 6u) pass = (a255 > aref);
         else pass = (a255 != aref);
 
-        if (!pass && (afail == 0u || (afail == 2u && atst != 0u))) {
+        uint fbOnlyPass = (flags.y >> 18u) & 3u;
+        if (fbOnlyPass == 1u) {
+            /* Pass 1 of AFAIL=FB_ONLY: keep only passing opaque pixels (writes color + depth) */
+            if (!pass) discard;
+        } else if (fbOnlyPass == 2u) {
+            /* Pass 2 of AFAIL=FB_ONLY: keep only failing translucent pixels (writes color only, no depth) */
+            if (pass) discard;
+        } else if (!pass && (afail == 0u || (afail == 2u && atst != 0u))) {
             discard;
         }
     }
