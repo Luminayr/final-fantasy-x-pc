@@ -103,7 +103,7 @@ void Sg_CalcViewClipMatrix(float (*m)[4], u64 mode)
     m[3][3] = 0.0f;
     m[2][2] = (far + near) / (far - near);
     m[3][2] = (far * near * -2.0f) / (far - near);
-    m[0][0] = (ffxFeatures.fixWidescreenChr && ffxWide < 1.0f) ? s * ffxWide : s;
+    m[0][0] = ffxWide < 1.0f ? s * ffxWide : s;
     m[1][1] = s;
 }
 

@@ -112,7 +112,7 @@ ShadowPkt *Ch_ShadowBuildCirclePacket(void *mat, ShadowPkt *pkt, float r, float 
     ShadowVec4 *vp;
     s32 i;
     s32 clipped;
-    s32 half_x = (ffxFeatures.fixWidescreenChr && ffxWide < 1.0f) ? (s32)(4496.0f / ffxWide) : 0x1190;
+    s32 half_x = ffxWide < 1.0f ? (s32)(4496.0f / ffxWide) : 0x1190;
     s32 left_x = 0x8000 - half_x;
     s32 right_x = 0x8000 + half_x;
 
@@ -252,7 +252,7 @@ s32 Ch_CalcScreenBounds(Chr *chr, void *m)
     s8 *idx = g_ChrScreenBoundOptpos;
     int dx, dy, d;
     u64 vis;
-    s32 half_x = (ffxFeatures.fixWidescreenChr && ffxWide < 1.0f) ? (s32)(4496.0f / ffxWide) : 0x1190;
+    s32 half_x = ffxWide < 1.0f ? (s32)(4496.0f / ffxWide) : 0x1190;
     s32 left_x = 0x8000 - half_x;
     s32 right_x = 0x8000 + half_x;
 
