@@ -51,7 +51,10 @@ void ffxWidePart(int part)
 int ffxWideSwap(void)
 {
     int logoScreen = TkGetNowEventJumpId() == 348;
-    int wide = (!logoScreen && s_Part != FFX_WIDE_OFF && s_Aspect != FFX_ASPECT_4_3) ? s_Aspect : FFX_ASPECT_4_3;
+    /* Match the aspect of the frame that JUST finished rendering (rendered with current ffxWide),
+     * not the next frame's logoScreen flag — prevents the FFX Project logo from briefly stretching
+     * to 16:9 on the first frame after event 348 transitions to event 349. */
+    int wide = (ffxWide != 1.0f && s_Part != FFX_WIDE_OFF && s_Aspect != FFX_ASPECT_4_3) ? s_Aspect : FFX_ASPECT_4_3;
     float wantWide;
 
     ffxWidePart(FFX_WIDE_OFF);

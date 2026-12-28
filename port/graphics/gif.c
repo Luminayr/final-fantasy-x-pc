@@ -532,13 +532,18 @@ static void drawPrimitive(int kind, const GsVertex *v, int gouraud)
     s_Window.scale = gsScale;
     s_Window.snap = 0;
     if (squeezed(&s_States[s_StateCount - 1])) {
+        const GsState *st = &s_States[s_StateCount - 1];
+        int isFullScreenEffect = !(st->flags & GS_TEXTURE) || (st->flags & GS_FEEDBACK) ||
+                                 st->tbp0 == 0 || st->tbp0 == SCREEN_SECOND;
+
         left = right = v[0].x;
         for (i = 1; i < count; i++) {
             left = v[i].x < left ? v[i].x : left;
             right = v[i].x > right ? v[i].x : right;
         }
-        /* what covers the whole width still does: fades, colours over the picture, bars */
-        if (left - s_Window.ofx > EDGE * 16 || right - s_Window.ofx < (SCREEN_WIDTH - EDGE) * 16) {
+        /* Untextured fades/bars and framebuffer feedback effects still cover the whole 16:9 width;
+         * normal textured 2D sprites (e.g. expanding title logo fade-out) stay 4:3 squeezed. */
+        if (!isFullScreenEffect || left - s_Window.ofx > EDGE * 16 || right - s_Window.ofx < (SCREEN_WIDTH - EDGE) * 16) {
             memcpy(narrow, v, count * sizeof(*v));
             for (i = 0; i < count; i++) {
                 narrow[i].x = squeezeX(v[i].x, s_Window.ofx + SCREEN_WIDTH / 2 * 16);
