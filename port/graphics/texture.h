@@ -15,8 +15,11 @@ typedef struct Texture {
     /* Optional HD RGBA8888 replacement loaded from mods/textures/ at arbitrary resolution. */
     u32 hdWidth, hdHeight;
     const u8 *hdPixels;
+    u64 quickHash;
+    u8 packedReady;
 } Texture;
 
+const u8 *texturePacked(const Texture *image);
 Texture *textureImage(const u8 *pixels, u32 width, u32 height, u32 format, u32 stride, u32 bytes);
 void textureBind(const Texture *image, u32 base, const u8 *data);
 void textureOverwrite(u32 block);

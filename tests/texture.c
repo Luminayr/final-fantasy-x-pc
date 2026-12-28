@@ -18,7 +18,7 @@ static int packedImage(u32 format, u32 w, u32 h)
     image = textureImage(data, w, h, format, w / 64, sizeof(data));
     CHECK(image && image->bytes == sizeof(data));
     CHECK(textureImage(data, w, h, format, w / 64, sizeof(data)) == image);
-    memcpy(gsMemory, image->packed, image->bytes);
+    memcpy(gsMemory, texturePacked(image), image->bytes);
     for (u32 y = 0; y < h; y++) {
         for (u32 x = 0; x < w; x++) {
             u32 i = y * w + x, expected;
@@ -55,6 +55,7 @@ static int indexedViews(void)
     for (unsigned i = 0; i < sizeof(upload); i++) {
         parent->packed[i] = (u8)(i ^ (i >> 7));
     }
+    parent->packedReady = 1;
     memcpy(gsMemory, parent->packed, sizeof(upload));
     textureBind(parent, 96, upload);
     first = textureView(&s);
@@ -100,7 +101,7 @@ static int patchedTiles(void)
     parent = textureImage(upload, 64, 32, PSMCT32, 1, sizeof(upload));
     CHECK(parent);
     textureBind(parent, 5, upload);
-    memcpy(gsMemory + 5 * 64, parent->packed, sizeof(upload));
+    memcpy(gsMemory + 5 * 64, texturePacked(parent), sizeof(upload));
     tile = textureTile(5, PSMT8H);
     CHECK(tile);
     serial = tile->serial;
@@ -215,7 +216,9 @@ static int deferredPages(void)
     CHECK(a && b);
     memset(a->packed, 17, 8192);
     memset(a->packed + 8192, 34, 8192);
+    a->packedReady = 1;
     memset(b->packed, 51, 8192);
+    b->packedReady = 1;
     memset(gsMemory, 0, 3 * 8192);
     textureDefer(a, 0);
     textureDefer(b, 0);
@@ -267,6 +270,7 @@ int main(void)
     CHECK(!textureBound(&state));
     state.tpsm = PSMT8;
     memset(a->packed, 42, a->bytes);
+    a->packedReady = 1;
     ffxFilesMove(copy, data, sizeof(data));
     b = textureImage(copy + 16, 128, 64, PSMT8, 2, 8192);
     CHECK(b == a && b->packed[8191] == 42);

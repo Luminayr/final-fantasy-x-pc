@@ -266,6 +266,13 @@ static void present(const Shown *shown)
             height = pixels->height;
         }
     }
+    /* Submit scene + post-processing immediately so the GPU rasterizes in parallel
+     * with the VSync swapchain wait instead of idling until after VBlank. */
+    SDL_SubmitGPUCommandBuffer(commands);
+    commands = SDL_AcquireGPUCommandBuffer(sdlDevice());
+    if (!commands) {
+        ffxFatal("GPU: %s", SDL_GetError());
+    }
     if (!SDL_WaitAndAcquireGPUSwapchainTexture(commands, s_Window, &screen, &w, &h)) {
         ffxLog("window: %s", SDL_GetError());
     }

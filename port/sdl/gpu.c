@@ -1358,7 +1358,12 @@ SDL_GPUTexture *gpuDisplay(SDL_GPUCommandBuffer *commands, const FfxDisplayState
             }
         }
         if (ffxOptions.bloom > 0 && s_BloomDown && s_BloomBlur) {
-            int bw = (actW + 1) / 2, bh = (actH + 1) / 2;
+            /* Quarter-res bloom capped at 512px wide: 4x less GPU bandwidth at 4x scale with smoother glow. */
+            int bw = (actW + 3) / 4, bh = (actH + 3) / 4;
+            if (bw > 512) {
+                bh = (int)((long long)bh * 512 / bw);
+                bw = 512;
+            }
             static const float thresholds[4] = { 1.0f, 0.74f, 0.66f, 0.56f };
             int bl = ffxOptions.bloom > 3 ? 3 : ffxOptions.bloom;
 

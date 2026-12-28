@@ -34,15 +34,8 @@ float hash12(vec2 p)
 }
 
 /* Gentle thresholded de-banding for smooth skies, water, and dark gradients without blurring edges. */
-vec3 applyDeband(vec2 uv, vec3 c)
+vec3 applyDebandFromAvg(vec3 c, vec3 avg)
 {
-    float radius = max(extra.x, 1.0) * 1.5;
-    vec2 o = size.xy * radius;
-    vec3 a = fetchScene(uv + vec2( o.x,  o.y));
-    vec3 b = fetchScene(uv + vec2(-o.x,  o.y));
-    vec3 d = fetchScene(uv + vec2( o.x, -o.y));
-    vec3 e = fetchScene(uv + vec2(-o.x, -o.y));
-    vec3 avg = (a + b + d + e) * 0.25;
     vec3 diff = abs(c - avg);
     float maxDiff = max(diff.r, max(diff.g, diff.b));
     float threshold = 4.0 / 255.0;
@@ -55,8 +48,19 @@ vec3 applyDeband(vec2 uv, vec3 c)
     return clamp(res, 0.0, 1.0);
 }
 
-/* AMD FidelityFX Contrast Adaptive Sharpening (9-tap neighborhood). */
-vec3 applyCAS(vec2 uv, vec3 c, float sharpness)
+vec3 applyDeband(vec2 uv, vec3 c)
+{
+    float radius = max(extra.x, 1.0) * 1.5;
+    vec2 o = size.xy * radius;
+    vec3 a = fetchScene(uv + vec2( o.x,  o.y));
+    vec3 b = fetchScene(uv + vec2(-o.x,  o.y));
+    vec3 d = fetchScene(uv + vec2( o.x, -o.y));
+    vec3 e = fetchScene(uv + vec2(-o.x, -o.y));
+    return applyDebandFromAvg(c, (a + b + d + e) * 0.25);
+}
+
+/* AMD FidelityFX Contrast Adaptive Sharpening (9-tap neighborhood), optionally returning diagonal avg for deband. */
+vec3 applyCAS(vec2 uv, vec3 c, float sharpness, out vec3 diagAvg)
 {
     vec2 dx = vec2(size.x, 0.0);
     vec2 dy = vec2(0.0, size.y);
@@ -69,6 +73,7 @@ vec3 applyCAS(vec2 uv, vec3 c, float sharpness)
     vec3 ne = fetchScene(uv + dx - dy);
     vec3 sw = fetchScene(uv - dx + dy);
     vec3 se = fetchScene(uv + dx + dy);
+    diagAvg = (nw + ne + sw + se) * 0.25;
 
     vec3 mn = min(min(min(n, s), min(e, w)), c);
     vec3 mn2 = min(mn, min(min(nw, ne), min(sw, se)));
@@ -135,12 +140,15 @@ void main()
 {
     vec2 uv = gl_FragCoord.xy * size.xy;
     vec3 col = fetchScene(uv);
+    vec3 diagAvg = col;
+    bool ranCas = false;
 
     if (effects.x > 0.001) {
-        col = applyCAS(uv, col, effects.x);
+        col = applyCAS(uv, col, effects.x, diagAvg);
+        ranCas = true;
     }
     if (effects.z >= 0.5) {
-        col = applyDeband(uv, col);
+        col = ranCas ? applyDebandFromAvg(col, diagAvg) : applyDeband(uv, col);
     }
     if (effects.y > 0.001) {
         vec2 bloomUv = gl_FragCoord.xy / max(extra.yz, vec2(1.0));

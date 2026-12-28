@@ -63,6 +63,20 @@ static void attachModTexture(Texture *image)
     }
 }
 
+static void pack(Texture *image);
+
+const u8 *texturePacked(const Texture *image)
+{
+    if (!image || !image->packed) {
+        return NULL;
+    }
+    if (!image->packedReady) {
+        pack((Texture *)image);
+        ((Texture *)image)->packedReady = 1;
+    }
+    return image->packed;
+}
+
 static const u32 *blockPixels(u32 block)
 {
     const Texture *image = s_Blocks[block].image;
@@ -71,7 +85,7 @@ static const u32 *blockPixels(u32 block)
         return s_Patches[block]->words;
     }
     if (image && image->serial && s_Blocks[block].serial == image->serial) {
-        return (const u32 *)(image->packed + (block - s_Blocks[block].base) * 256);
+        return (const u32 *)(texturePacked(image) + (block - s_Blocks[block].base) * 256);
     }
     return NULL;
 }
@@ -269,7 +283,7 @@ void textureRestorePage(u32 page)
     const Texture *image = s_Pages[page].image;
 
     if (image) {
-        memcpy(gsMemory + page * 2048, image->packed + s_Pages[page].offset, 8192);
+        memcpy(gsMemory + page * 2048, texturePacked(image) + s_Pages[page].offset, 8192);
         s_Pages[page].image = NULL;
         s_Restored++;
     }
@@ -391,12 +405,38 @@ static void pack(Texture *image)
     }
 }
 
+static u64 sampleHash(const u8 *pixels, u32 length)
+{
+    u64 h = 14695981039346656037ull ^ length;
+    u32 words = length / 8;
+    if (words >= 16) {
+        u32 step = words / 16;
+        for (u32 i = 0; i < 16; i++) {
+            u64 w;
+            memcpy(&w, pixels + (size_t)i * step * 8, 8);
+            h ^= w;
+            h *= 1099511628211ull;
+        }
+        u64 tail;
+        memcpy(&tail, pixels + length - 8, 8);
+        h ^= tail;
+        h *= 1099511628211ull;
+    } else {
+        for (u32 i = 0; i < length; i++) {
+            h ^= pixels[i];
+            h *= 1099511628211ull;
+        }
+    }
+    return h;
+}
+
 /* Complete rows of pages occupy consecutive blocks in every supported format.
  * An image can change in place. Check its contents even when the file and offset agree. */
 Texture *textureImage(const u8 *pixels, u32 width, u32 height, u32 format, u32 stride, u32 bytes)
 {
     FfxFileSource source = { -1, -1, 0 };
     u32 pageWidth, pageHeight, length;
+    u64 qh;
     Texture *image;
     u8 *storage;
 
@@ -419,9 +459,10 @@ Texture *textureImage(const u8 *pixels, u32 width, u32 height, u32 format, u32 s
         return NULL;
     }
     ffxFileSource(pixels, length, &source);
+    qh = sampleHash(pixels, length);
     for (u32 i = s_Count; i--;) {
         image = &s_Images[(s_First + i) % CAPACITY];
-        if (image->width == width && image->height == height && image->format == format &&
+        if (image->quickHash == qh && image->width == width && image->height == height && image->format == format &&
             image->source.group == source.group && image->source.file == source.file && image->source.offset == source.offset &&
             !memcmp(image->pixels, pixels, length)) {
             s_Reused++;
@@ -438,11 +479,10 @@ Texture *textureImage(const u8 *pixels, u32 width, u32 height, u32 format, u32 s
     }
     memcpy(storage, pixels, length);
     image = &s_Images[(s_First + s_Count++) % CAPACITY];
-    *image = (Texture){ source, width, height, format, length, storage, storage + length, ++s_Serial, 0, 0, NULL };
+    *image = (Texture){ source, width, height, format, length, storage, storage + length, ++s_Serial, 0, 0, NULL, qh, 0 };
     attachModTexture(image);
     s_Loaded++;
     s_Bytes += length * 2;
-    pack(image);
     return image;
 }
 
@@ -536,7 +576,7 @@ const Texture *textureView(const GsState *s)
     if (!pixels) {
         return NULL;
     }
-    packed = image->packed + start * 256;
+    packed = texturePacked(image) + start * 256;
     for (u32 y = 0; y < h; y++) {
         for (u32 x = 0; x < w; x++) {
             u32 a = gsPixelAddress(s->tpsm, 0, s->tbw0, x, y);
@@ -556,7 +596,7 @@ const Texture *textureView(const GsState *s)
     free(view->image.pixels);
     view->parent = image->serial;
     view->offset = start;
-    view->image = (Texture){ s_Blocks[s->tbp0].source, w, h, s->tpsm, bytes, pixels, NULL, ++s_Serial, 0, 0, NULL };
+    view->image = (Texture){ s_Blocks[s->tbp0].source, w, h, s->tpsm, bytes, pixels, NULL, ++s_Serial, 0, 0, NULL, 0, 0 };
     attachModTexture(&view->image);
     s_Decoded++;
     return &view->image;

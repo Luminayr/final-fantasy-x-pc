@@ -51,7 +51,7 @@ typedef struct FfxRenderer {
     /* Pages whose current colours may include results of drawing. */
     const u64 *targets;
     /* Optional native hardware vertex path: receives raw screen-space GsVertex directly, bypassing gsSetup(). */
-    void (*drawVertices)(const GsState *state, const u32 *palette, u32 paletteKey, int kind, const void *verts, int gouraud, const void *window);
+    void (*drawVertices)(const GsState *state, u32 stateGen, const u32 *palette, u32 paletteKey, int kind, const void *verts, int gouraud, const void *window);
 } FfxRenderer;
 
 extern const FfxRenderer ffxRendererSoft;

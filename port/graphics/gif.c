@@ -18,12 +18,40 @@ static u64 s_Prim, s_PrMode, s_PrModeCont, s_TexClut, s_TexA, s_FogCol, s_Dimx, 
 static u64 s_BitBltBuf, s_TrxPos, s_TrxReg, s_TrxDir = 3;
 static u32 s_CsaBase[2];
 static u16 s_Clut[512];                 /* the palette memory: 512 x 16 bits; for 32 bits, the upper halves are 256 further on */
-static struct {
+enum { CLUT_CACHE_SIZE = 32 };
+typedef struct ClutCacheEntry {
     int valid;
-    u32 cbp, cpsm, csm, csa, entries;
+    u32 cbp, cpsm, csm, entries;
     u64 texClut;
     GsPages pages;
-} s_ClutCache;
+    u16 low[256];
+    u16 high[256];
+} ClutCacheEntry;
+static ClutCacheEntry s_ClutCache[CLUT_CACHE_SIZE];
+static u32 s_ClutCacheNext;
+static int s_LastClutIdx = -1;
+static u32 s_LastClutCsa;
+static u32 s_PaletteGen, s_StateGen;
+
+static void clutCacheClearAll(void)
+{
+    for (u32 i = 0; i < CLUT_CACHE_SIZE; i++) {
+        s_ClutCache[i].valid = 0;
+    }
+    s_LastClutIdx = -1;
+}
+
+static void clutCacheInvalidatePages(const GsPages *pages)
+{
+    for (u32 i = 0; i < CLUT_CACHE_SIZE; i++) {
+        if (s_ClutCache[i].valid && gsPagesMeet(&s_ClutCache[i].pages, pages)) {
+            s_ClutCache[i].valid = 0;
+            if ((int)i == s_LastClutIdx) {
+                s_LastClutIdx = -1;
+            }
+        }
+    }
+}
 
 /* ---- what waits for the module ---- */
 
@@ -130,13 +158,40 @@ static void loadClut(u64 tex0)
     } else if (cld == 3 || cld == 5) {
         s_CsaBase[1] = cbp;
     }
-    if (!ffxOptions.textureList && s_ClutCache.valid &&
-        s_ClutCache.cbp == cbp && s_ClutCache.cpsm == cpsm && s_ClutCache.csm == csm &&
-        s_ClutCache.csa == csa && s_ClutCache.entries == entries &&
-        (!csm || s_ClutCache.texClut == s_TexClut) &&
-        !gsPagesMeet(&s_ClutCache.pages, &s_Targets) &&
-        (!module || !module->targets || !gsPagesMeet(&s_ClutCache.pages, (const GsPages *)module->targets))) {
-        return;
+    if (!ffxOptions.textureList) {
+        /* Fast path: exact same CLUT and CSA already loaded in s_Clut — do NOT dirty state/palette! */
+        if (s_LastClutIdx >= 0) {
+            const ClutCacheEntry *le = &s_ClutCache[s_LastClutIdx];
+            if (le->valid && s_LastClutCsa == csa && le->cbp == cbp && le->cpsm == cpsm && le->csm == csm &&
+                le->entries == entries && (!csm || le->texClut == s_TexClut) &&
+                !gsPagesMeet(&le->pages, &s_Targets) &&
+                (!module || !module->targets || !gsPagesMeet(&le->pages, (const GsPages *)module->targets))) {
+                return;
+            }
+        }
+        for (u32 ci = 0; ci < CLUT_CACHE_SIZE; ci++) {
+            const ClutCacheEntry *ce = &s_ClutCache[ci];
+            if (ce->valid && ce->cbp == cbp && ce->cpsm == cpsm && ce->csm == csm &&
+                ce->entries == entries && (!csm || ce->texClut == s_TexClut) &&
+                !gsPagesMeet(&ce->pages, &s_Targets) &&
+                (!module || !module->targets || !gsPagesMeet(&ce->pages, (const GsPages *)module->targets))) {
+                s_StateDirty = s_PaletteDirty = 1;
+                if (cpsm < 2) {
+                    for (i = 0; i < entries; i++) {
+                        u32 at = (csa * 16 + i) & 255;
+                        s_Clut[at] = ce->low[i];
+                        s_Clut[at + 256] = ce->high[i];
+                    }
+                } else {
+                    for (i = 0; i < entries; i++) {
+                        s_Clut[(csa * 16 + i) & 511] = ce->low[i];
+                    }
+                }
+                s_LastClutIdx = (int)ci;
+                s_LastClutCsa = csa;
+                return;
+            }
+        }
     }
     psmClut = cpsm;
     if (csm) {
@@ -195,14 +250,30 @@ static void loadClut(u64 tex0)
             s_Clut[(csa * 16 + i) & 511] = (u16)color;
         }
     }
-    s_ClutCache.valid = 1;
-    s_ClutCache.cbp = cbp;
-    s_ClutCache.cpsm = cpsm;
-    s_ClutCache.csm = csm;
-    s_ClutCache.csa = csa;
-    s_ClutCache.entries = entries;
-    s_ClutCache.texClut = s_TexClut;
-    s_ClutCache.pages = pages;
+    {
+        u32 slot = s_ClutCacheNext++ % CLUT_CACHE_SIZE;
+        ClutCacheEntry *ce = &s_ClutCache[slot];
+        ce->valid = 1;
+        ce->cbp = cbp;
+        ce->cpsm = cpsm;
+        ce->csm = csm;
+        ce->entries = entries;
+        ce->texClut = s_TexClut;
+        ce->pages = pages;
+        if (cpsm < 2) {
+            for (i = 0; i < entries; i++) {
+                u32 at = (csa * 16 + i) & 255;
+                ce->low[i] = s_Clut[at];
+                ce->high[i] = s_Clut[at + 256];
+            }
+        } else {
+            for (i = 0; i < entries; i++) {
+                ce->low[i] = s_Clut[(csa * 16 + i) & 511];
+            }
+        }
+        s_LastClutIdx = (int)slot;
+        s_LastClutCsa = csa;
+    }
 }
 
 static void buildPalette(u64 tex0)
@@ -214,6 +285,7 @@ static void buildPalette(u64 tex0)
     if (s_PaletteCount == MAX_PALETTES) {
         gsFlush();
     }
+    s_PaletteGen++;
     out = s_Palettes[s_PaletteCount++];
     for (i = 0; i < entries; i++) {
         if (cpsm < 2) {
@@ -409,6 +481,7 @@ static void buildState(void)
         s_PaletteDirty = 0;
     }
     s = &s_States[s_StateCount++];
+    s_StateGen++;
     gsPagesOf(&s_Targets, s->fpsm, s->fbp, s->fbw, 0, 0, s->fbw * 64, (u32)s_Window.y1);
     if (s->flags & GS_Z_WRITE) {
         gsPagesOf(&s_Targets, s->zpsm, s->zbp, s->fbw, 0, 0, s->fbw * 64, (u32)s_Window.y1);
@@ -479,8 +552,8 @@ static void drawPrimitive(int kind, const GsVertex *v, int gouraud)
     }
     if (frontModule()->drawVertices) {
         finishWrites();
-        frontModule()->drawVertices(&s_States[s_StateCount - 1], s_Indexed ? s_Palettes[s_PaletteIndex] : NULL,
-                                    s_Indexed ? s_PaletteKey : 0, kind, v, gouraud, &s_Window);
+        frontModule()->drawVertices(&s_States[s_StateCount - 1], s_StateGen, s_Indexed ? s_Palettes[s_PaletteIndex] : NULL,
+                                    s_Indexed ? s_PaletteGen : 0, kind, v, gouraud, &s_Window);
         frontCount(1);
         return;
     }
@@ -588,7 +661,14 @@ static void finishWrites(void)
     if (!s_BlockCount) {
         return;
     }
-    s_ClutCache.valid = 0;
+    {
+        GsPages writtenPages = { 0 };
+        for (i = 0; i < s_BlockCount; i++) {
+            u32 page = s_Blocks[i] / 32;
+            writtenPages.bits[page / 64] |= 1ull << (page % 64);
+        }
+        clutCacheInvalidatePages(&writtenPages);
+    }
     for (i = 0; i < s_BlockCount; i++) {
         const u32 *mask = &s_Mask[s_Blocks[i] * 64];
 
@@ -687,7 +767,14 @@ static void uploadImage(const Texture *image, u32 base)
     static FfxBlockWrite blocks[GS_BLOCKS];
     u32 count = image->bytes / 256;
 
-    s_ClutCache.valid = 0;
+    {
+        GsPages imgPages = { 0 };
+        u32 p0 = base / 32, p1 = (base + count - 1) / 32;
+        for (u32 p = p0; p <= p1 && p < GS_PAGES; p++) {
+            imgPages.bits[p / 64] |= 1ull << (p % 64);
+        }
+        clutCacheInvalidatePages(&imgPages);
+    }
 
     if (base % 32 == 0 && (!frontModule() || frontModule()->imagePages)) {
         textureDefer(image, base / 32);
@@ -701,7 +788,7 @@ static void uploadImage(const Texture *image, u32 base)
             textureRestorePage(i);
         }
     }
-    memcpy(gsMemory + base * 64, image->packed, image->bytes);
+    memcpy(gsMemory + base * 64, texturePacked(image), image->bytes);
     if (frontModule()) {
         for (u32 i = 0; i < count; i++) {
             blocks[i].block = base + i;
@@ -1188,5 +1275,5 @@ void gifWrite(int path, const void *data, u32 quadwords)
 void gifReset(void)
 {
     memset(s_Paths, 0, sizeof(s_Paths));
-    s_ClutCache.valid = 0;
+    clutCacheClearAll();
 }

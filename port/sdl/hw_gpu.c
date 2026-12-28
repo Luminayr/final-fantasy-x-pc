@@ -138,8 +138,14 @@ static u64 hashPalette(const u32 *pal, u32 tpsm)
     if (!pal) {
         return 0;
     }
-    u32 entries = (tpsm == PSMT8 || tpsm == PSMT8H) ? 256 : 16;
-    return fnv64(pal, entries * 4, 14695981039346656037ull);
+    u32 words = (tpsm == PSMT8 || tpsm == PSMT8H) ? 128 : 8;
+    const u64 *p = (const u64 *)pal;
+    u64 h = 14695981039346656037ull;
+    for (u32 i = 0; i < words; i++) {
+        h ^= p[i];
+        h *= 1099511628211ull;
+    }
+    return h;
 }
 
 static u32 findOrAllocTexSlot(u64 key, int *hit)
@@ -157,17 +163,21 @@ static u32 findOrAllocTexSlot(u64 key, int *hit)
         }
         h = (h + 1) & TEX_HASH_MASK;
     }
-    /* Miss: find free slot or LRU slot */
+    /* Miss: O(1) free slot while cache is filling, otherwise LRU */
+    static u32 s_TexNextFree;
     u32 oldest = 0, oldestUse = ~0u;
-    for (u32 i = 0; i < TEX_CACHE_SIZE; i++) {
-        if (!s_TexCache[i].valid) {
-            oldest = i;
-            oldestUse = 0;
-            break;
-        }
-        if (s_TexCache[i].lastUsed < oldestUse) {
-            oldestUse = s_TexCache[i].lastUsed;
-            oldest = i;
+    if (s_TexNextFree < TEX_CACHE_SIZE && !s_TexCache[s_TexNextFree].valid) {
+        oldest = s_TexNextFree++;
+    } else {
+        for (u32 i = 0; i < TEX_CACHE_SIZE; i++) {
+            if (!s_TexCache[i].valid) {
+                oldest = i;
+                break;
+            }
+            if (s_TexCache[i].lastUsed < oldestUse) {
+                oldestUse = s_TexCache[i].lastUsed;
+                oldest = i;
+            }
         }
     }
     int evicted = s_TexCache[oldest].valid;
@@ -450,7 +460,8 @@ static HwPipeEntry s_Pipes[MAX_PIPES];
 static u32 s_PipeCount;
 
 static struct {
-    unsigned long long frames, draws, verts, texUploads, texHits, feedbacks;
+    unsigned long long frames, draws, verts, texUploads, texHits, feedbacks, passes, cpuDirtys;
+    unsigned long long recordTicks, fenceTicks, cpuDirtyTicks;
 } s_HwStats;
 
 /* Encode PS2 blend mode (alpha register low byte) into a canonical 5-bit ID */
@@ -745,9 +756,11 @@ static void hwSendCommands(SDL_GPUCommandBuffer *commands, int wait)
     SDL_GPUDevice *dev = sdlDevice();
     SDL_GPUFence *oldest = s_HwFences[0], *next;
 
+    Uint64 tFence0 = SDL_GetPerformanceCounter();
     if (oldest && !SDL_WaitForGPUFences(dev, true, &oldest, 1)) {
         ffxFatal("hw: fence wait failed: %s", SDL_GetError());
     }
+    s_HwStats.fenceTicks += SDL_GetPerformanceCounter() - tFence0;
     next = SDL_SubmitGPUCommandBufferAndAcquireFence(commands);
     if (!next) {
         ffxFatal("hw: submit failed: %s", SDL_GetError());
@@ -769,6 +782,7 @@ static void hwRecord(SDL_GPUCommandBuffer *commands)
     if (!s_DrawCount) {
         return;
     }
+    Uint64 tRec0 = SDL_GetPerformanceCounter();
     ensureSamplers();
 
     /* 1. Upload vertices and any newly decoded textures in ONE copy pass */
@@ -835,6 +849,10 @@ static void hwRecord(SDL_GPUCommandBuffer *commands)
     /* 2. Execute hardware render passes, batching consecutive draws that share (fbp, fbw, zbp) */
     SDL_GPURenderPass *pass = NULL;
     u32 curFbp = ~0u, curFbw = ~0u, curZbp = ~0u, curPipeKey = ~0u;
+    float curFixAlpha = -1.0f;
+    SDL_Rect curScissor = { -1, -1, -1, -1 };
+    SDL_GPUTexture *curTex = NULL;
+    u8 curSamplerIdx = 255;
     HwRT *curRt = NULL;
 
     for (u32 i = 0; i < s_DrawCount; i++) {
@@ -852,6 +870,8 @@ static void hwRecord(SDL_GPUCommandBuffer *commands)
             /* If CPU/IPU DMA wrote into this RT's VRAM (e.g. FMV backdrop behind 3D geometry),
              * upload those GS VRAM pixels into curRt->tex before starting the 3D render pass. */
             if (curRt->cpuDirty) {
+                Uint64 tCd0 = SDL_GetPerformanceCounter();
+                s_HwStats.cpuDirtys++;
                 static SDL_GPUTexture *s_BgTex;
                 static u32 s_BgW, s_BgH;
                 static SDL_GPUTransferBuffer *s_BgTb;
@@ -921,6 +941,7 @@ static void hwRecord(SDL_GPUCommandBuffer *commands)
                 SDL_BlitGPUTexture(commands, &blit);
                 curRt->cpuDirty = 0;
                 curRt->cleared = 1;
+                s_HwStats.cpuDirtyTicks += SDL_GetPerformanceCounter() - tCd0;
             }
 
             if (needFeedbackCopy) {
@@ -969,6 +990,7 @@ static void hwRecord(SDL_GPUCommandBuffer *commands)
             depth->cleared = 1;
 
             pass = SDL_BeginGPURenderPass(commands, &colorTarget, 1, &depthTarget);
+            s_HwStats.passes++;
             SDL_GPUViewport vp = { 0, 0, (float)(curRt->lw * (u32)gsScale), (float)(curRt->lh * (u32)gsScale), 0.0f, 1.0f };
             SDL_SetGPUViewport(pass, &vp);
             SDL_GPUBufferBinding vb = { .buffer = s_VertBuffer, .offset = 0 };
@@ -981,13 +1003,20 @@ static void hwRecord(SDL_GPUCommandBuffer *commands)
             curFbw = dc->fbw;
             curZbp = dc->zbp;
             curPipeKey = ~0u;
+            curFixAlpha = -1.0f;
+            curScissor = (SDL_Rect){ -1, -1, -1, -1 };
+            curTex = NULL;
+            curSamplerIdx = 255;
         }
 
         if (dc->pipeKey != curPipeKey) {
             SDL_BindGPUGraphicsPipeline(pass, getPipeline(dc->pipeKey));
             curPipeKey = dc->pipeKey;
         }
-        SDL_SetGPUBlendConstants(pass, (SDL_FColor){ dc->fixAlpha, dc->fixAlpha, dc->fixAlpha, dc->fixAlpha });
+        if (dc->fixAlpha != curFixAlpha) {
+            SDL_SetGPUBlendConstants(pass, (SDL_FColor){ dc->fixAlpha, dc->fixAlpha, dc->fixAlpha, dc->fixAlpha });
+            curFixAlpha = dc->fixAlpha;
+        }
 
         int sx0 = dc->scX0 * gsScale, sy0 = dc->scY0 * gsScale;
         int sx1 = dc->scX1 * gsScale, sy1 = dc->scY1 * gsScale;
@@ -1000,7 +1029,10 @@ static void hwRecord(SDL_GPUCommandBuffer *commands)
             continue;
         }
         SDL_Rect sc = { sx0, sy0, sx1 - sx0, sy1 - sy0 };
-        SDL_SetGPUScissor(pass, &sc);
+        if (sc.x != curScissor.x || sc.y != curScissor.y || sc.w != curScissor.w || sc.h != curScissor.h) {
+            SDL_SetGPUScissor(pass, &sc);
+            curScissor = sc;
+        }
 
         SDL_GPUTexture *tex = s_WhiteTex;
         float texW = dc->texW, texH = dc->texH;
@@ -1022,8 +1054,13 @@ static void hwRecord(SDL_GPUCommandBuffer *commands)
                 tex = s_TexCache[dc->texCacheSlot].gpuTex;
             }
         }
-        SDL_GPUTextureSamplerBinding bind = { .texture = tex, .sampler = s_Samplers[dc->samplerIdx & 7] };
-        SDL_BindGPUFragmentSamplers(pass, 0, &bind, 1);
+        u8 sampIdx = dc->samplerIdx & 7;
+        if (tex != curTex || sampIdx != curSamplerIdx) {
+            SDL_GPUTextureSamplerBinding bind = { .texture = tex, .sampler = s_Samplers[sampIdx] };
+            SDL_BindGPUFragmentSamplers(pass, 0, &bind, 1);
+            curTex = tex;
+            curSamplerIdx = sampIdx;
+        }
 
         struct {
             u32 flags[4];
@@ -1069,6 +1106,7 @@ static void hwRecord(SDL_GPUCommandBuffer *commands)
     s_DrawCount = 0;
     s_PendingTexCount = 0;
     s_TexStagingSize = 0;
+    s_HwStats.recordTicks += SDL_GetPerformanceCounter() - tRec0;
 }
 
 static void hwSubmitOnMain(void *unused)
@@ -1188,26 +1226,28 @@ static u32 packRgba(const u8 rgba[4])
     return (u32)rgba[0] | ((u32)rgba[1] << 8) | ((u32)rgba[2] << 16) | ((u32)rgba[3] << 24);
 }
 
-static void hwDrawVertices(const GsState *s, const u32 *palette, u32 paletteKey, int kind, const void *vertsPtr, int gouraud, const void *windowPtr)
+static void hwDrawVertices(const GsState *s, u32 stateGen, const u32 *palette, u32 paletteKey, int kind, const void *vertsPtr, int gouraud, const void *windowPtr)
 {
     const GsVertex *v = (const GsVertex *)vertsPtr;
     const GsWindow *win = (const GsWindow *)windowPtr;
-    (void)paletteKey;
 
-    double zMax = s->zpsm == PSMZ32 ? 4294967295.0 : s->zpsm == PSMZ24 ? 16777215.0 : 65535.0;
+    float invZMaxF = s->zpsm == PSMZ32 ? (1.0f / 4294967295.0f) : s->zpsm == PSMZ24 ? (1.0f / 16777215.0f) : (1.0f / 65535.0f);
     float texW = (float)(1u << s->tw);
     float texH = (float)(1u << s->th);
     int fixedUv = (s->flags & GS_FIXED_UV) != 0;
 
-    /* Prepare up to 6 vertices for this primitive */
-    HwVertex tmp[6];
+    /* Ensure room for up to 6 vertices directly in s_Verts (avoids tmp + memcpy per primitive) */
+    if (s_VertCount + 6 > s_VertRoom) {
+        s_Verts = growArray(s_Verts, &s_VertRoom, s_VertCount + 6, sizeof(*s_Verts));
+    }
+    HwVertex *out = s_Verts + s_VertCount;
     u32 nVerts = 0;
 
 #define MAKE_V(dst, srcV, colorV) do { \
     (dst).x = (float)((srcV).x - win->ofx) * (1.0f / 16.0f); \
     (dst).y = (float)((srcV).y - win->ofy) * (1.0f / 16.0f); \
-    double zn = (double)(colorV).z / zMax; \
-    (dst).z = zn > 1.0 ? 1.0f : zn < 0.0 ? 0.0f : (float)zn; \
+    float zn = (float)(colorV).z * invZMaxF; \
+    (dst).z = zn > 1.0f ? 1.0f : zn < 0.0f ? 0.0f : zn; \
     if (fixedUv) { \
         (dst).q = 1.0f; \
         (dst).u = (float)(srcV).u * (1.0f / 16.0f); \
@@ -1223,15 +1263,16 @@ static void hwDrawVertices(const GsState *s, const u32 *palette, u32 paletteKey,
 } while (0)
 
     if (kind == GS_TRIANGLE) {
-        MAKE_V(tmp[0], v[0], gouraud ? v[0] : v[2]);
-        MAKE_V(tmp[1], v[1], gouraud ? v[1] : v[2]);
-        MAKE_V(tmp[2], v[2], v[2]);
-        /* Depth comes from each vertex even for flat shading (clamped to [0, 1]) */
-        double z0 = (double)v[0].z / zMax, z1 = (double)v[1].z / zMax;
-        tmp[0].z = z0 > 1.0 ? 1.0f : z0 < 0.0 ? 0.0f : (float)z0;
-        tmp[1].z = z1 > 1.0 ? 1.0f : z1 < 0.0 ? 0.0f : (float)z1;
-        tmp[0].fog = (float)v[0].fog * (1.0f / 255.0f);
-        tmp[1].fog = (float)v[1].fog * (1.0f / 255.0f);
+        MAKE_V(out[0], v[0], gouraud ? v[0] : v[2]);
+        MAKE_V(out[1], v[1], gouraud ? v[1] : v[2]);
+        MAKE_V(out[2], v[2], v[2]);
+        if (!gouraud) {
+            float z0 = (float)v[0].z * invZMaxF, z1 = (float)v[1].z * invZMaxF;
+            out[0].z = z0 > 1.0f ? 1.0f : z0 < 0.0f ? 0.0f : z0;
+            out[1].z = z1 > 1.0f ? 1.0f : z1 < 0.0f ? 0.0f : z1;
+            out[0].fog = (float)v[0].fog * (1.0f / 255.0f);
+            out[1].fog = (float)v[1].fog * (1.0f / 255.0f);
+        }
         nVerts = 3;
     } else if (kind == GS_SPRITE) {
         HwVertex a, b;
@@ -1239,15 +1280,17 @@ static void hwDrawVertices(const GsState *s, const u32 *palette, u32 paletteKey,
         MAKE_V(b, v[1], v[1]);
         HwVertex tr = a; tr.x = b.x; tr.u = b.u;
         HwVertex bl = a; bl.y = b.y; bl.v = b.v;
-        tmp[0] = a;  tmp[1] = tr; tmp[2] = bl;
-        tmp[3] = tr; tmp[4] = b;  tmp[5] = bl;
+        out[0] = a;  out[1] = tr; out[2] = bl;
+        out[3] = tr; out[4] = b;  out[5] = bl;
         nVerts = 6;
     } else if (kind == GS_LINE) {
         HwVertex a, b;
         MAKE_V(a, v[0], gouraud ? v[0] : v[1]);
         MAKE_V(b, v[1], v[1]);
-        double z0 = (double)v[0].z / zMax;
-        a.z = z0 > 1.0 ? 1.0f : z0 < 0.0 ? 0.0f : (float)z0;
+        if (!gouraud) {
+            float z0 = (float)v[0].z * invZMaxF;
+            a.z = z0 > 1.0f ? 1.0f : z0 < 0.0f ? 0.0f : z0;
+        }
         float dx = b.x - a.x, dy = b.y - a.y;
         float len = sqrtf(dx * dx + dy * dy);
         float nx = len > 1e-4f ? (-dy / len) * 0.5f : 0.0f;
@@ -1255,8 +1298,8 @@ static void hwDrawVertices(const GsState *s, const u32 *palette, u32 paletteKey,
         HwVertex a0 = a, a1 = a, b0 = b, b1 = b;
         a0.x += nx; a0.y += ny; a1.x -= nx; a1.y -= ny;
         b0.x += nx; b0.y += ny; b1.x -= nx; b1.y -= ny;
-        tmp[0] = a0; tmp[1] = b0; tmp[2] = a1;
-        tmp[3] = b0; tmp[4] = b1; tmp[5] = a1;
+        out[0] = a0; out[1] = b0; out[2] = a1;
+        out[3] = b0; out[4] = b1; out[5] = a1;
         nVerts = 6;
     } else { /* GS_POINT */
         HwVertex a;
@@ -1266,31 +1309,30 @@ static void hwDrawVertices(const GsState *s, const u32 *palette, u32 paletteKey,
         v1.x += 0.5f; v1.y -= 0.5f;
         v2.x -= 0.5f; v2.y += 0.5f;
         v3.x += 0.5f; v3.y += 0.5f;
-        tmp[0] = v0; tmp[1] = v1; tmp[2] = v2;
-        tmp[3] = v1; tmp[4] = v3; tmp[5] = v2;
+        out[0] = v0; out[1] = v1; out[2] = v2;
+        out[3] = v1; out[4] = v3; out[5] = v2;
         nVerts = 6;
     }
 #undef MAKE_V
 
-    /* Fast path: if this primitive has the exact same GsState, palette, scissor, and writeGen
-     * as the previous non-feedback draw call, just append vertices directly! */
+    /* Fast path: check monotonic stateGen first (0 memcmp); fall back to memcmp on
+     * redundant GS register writes so we still skip textureBound/gsPagesOf/texCache! */
     static GsState s_CachedState;
-    static u32 s_CachedPal[256];
-    static int s_CachedHasPal;
+    static u32 s_CachedStateGen;
+    static u32 s_CachedPalKey;
     static u32 s_CachedWriteGen, s_CachedRtGen;
+    static u32 s_LastHashPalKey;
+    static u64 s_LastHashPalVal;
     u8 isFeedback = (s->flags & GS_FEEDBACK) != 0;
-    int palBytes = (s->flags & GS_INDEXED) ? ((s->tpsm == PSMT8 || s->tpsm == PSMT8H) ? 1024 : 64) : 0;
 
     if (s_DrawCount > 0 && !isFeedback &&
         s_CachedWriteGen == s_GsWriteGen && s_CachedRtGen == s_RtGen &&
-        s_CachedHasPal == (palette != NULL && palBytes > 0) &&
-        memcmp(s, &s_CachedState, sizeof(GsState)) == 0 &&
-        (!s_CachedHasPal || memcmp(palette, s_CachedPal, (size_t)palBytes) == 0)) {
+        s_CachedPalKey == paletteKey &&
+        (s_CachedStateGen == stateGen || memcmp(s, &s_CachedState, sizeof(GsState)) == 0)) {
         HwDrawCall *prev = &s_Draws[s_DrawCount - 1];
         if (!prev->isFeedback &&
             prev->scX0 == win->x0 && prev->scY0 == win->y0 && prev->scX1 == win->x1 && prev->scY1 == win->y1) {
-            s_Verts = growArray(s_Verts, &s_VertRoom, s_VertCount + nVerts, sizeof(*s_Verts));
-            memcpy(s_Verts + s_VertCount, tmp, nVerts * sizeof(HwVertex));
+            s_CachedStateGen = stateGen;
             s_VertCount += nVerts;
             prev->vertCount += nVerts;
             return;
@@ -1344,7 +1386,16 @@ static void hwDrawVertices(const GsState *s, const u32 *palette, u32 paletteKey,
             texRtFbp = rt->fbp;
             fragFlagsZ |= 16u;
         } else {
-            u64 palHash = (s->flags & GS_INDEXED) ? hashPalette(palette, s->tpsm) : 0;
+            u64 palHash = 0;
+            if (s->flags & GS_INDEXED) {
+                if (paletteKey && paletteKey == s_LastHashPalKey) {
+                    palHash = s_LastHashPalVal;
+                } else {
+                    palHash = hashPalette(palette, s->tpsm);
+                    s_LastHashPalKey = paletteKey;
+                    s_LastHashPalVal = palHash;
+                }
+            }
             const Texture *img = textureBound(s);
             if (!img) img = textureView(s);
             if (img) {
@@ -1400,10 +1451,8 @@ static void hwDrawVertices(const GsState *s, const u32 *palette, u32 paletteKey,
     int lin = ((s->flags & GS_MAG_LINEAR) != 0) || (s->mmin >= 1);
     u8 samplerIdx = (u8)((lin ? 1 : 0) | (s->wms == 0 ? 2 : 0) | (s->wmt == 0 ? 4 : 0));
 
-    /* Append vertices */
-    s_Verts = growArray(s_Verts, &s_VertRoom, s_VertCount + nVerts, sizeof(*s_Verts));
+    /* Vertices were already written directly to s_Verts[s_VertCount..s_VertCount+nVerts) */
     u32 firstVert = s_VertCount;
-    memcpy(s_Verts + firstVert, tmp, nVerts * sizeof(HwVertex));
     s_VertCount += nVerts;
 
     /* Coalesce with previous draw call if all state matches and not feedback */
@@ -1456,10 +1505,8 @@ static void hwDrawVertices(const GsState *s, const u32 *palette, u32 paletteKey,
     dc->texRtFbp = texRtFbp;
     dc->texCacheSlot = texSlot;
     s_CachedState = *s;
-    s_CachedHasPal = (palette != NULL && palBytes > 0);
-    if (s_CachedHasPal) {
-        memcpy(s_CachedPal, palette, (size_t)palBytes);
-    }
+    s_CachedStateGen = stateGen;
+    s_CachedPalKey = paletteKey;
     s_CachedWriteGen = s_GsWriteGen;
     s_CachedRtGen = s_RtGen;
 }
@@ -1517,10 +1564,9 @@ static void hwImagePages(u32 first, u32 count)
 
 static void hwRead(const u64 *pages)
 {
+    /* HW renderer renders into GPU RTs and does not read back into gsMemory;
+     * avoid mid-frame synchronous GPU flushes + fence stalls here. */
     (void)pages;
-    if (s_DrawCount) {
-        sdlCall(hwSubmitOnMain, NULL);
-    }
 }
 
 SDL_GPUTexture *hwGpuDisplay(SDL_GPUCommandBuffer *commands, const FfxDisplayState *display, int *width, int *height)
@@ -1691,9 +1737,14 @@ static void hwVsync(void)
 static void hwReport(void)
 {
     if (s_HwStats.draws || s_HwStats.frames) {
-        fprintf(stderr, "ffx: HW GPU: %llu frames, %llu draw calls, %llu verts, %llu tex uploads (%llu cache hits), %llu feedbacks, %u pipelines\n",
-                s_HwStats.frames, s_HwStats.draws, s_HwStats.verts, s_HwStats.texUploads, s_HwStats.texHits,
-                s_HwStats.feedbacks, s_PipeCount);
+        double freq = (double)SDL_GetPerformanceFrequency() / 1000.0;
+        fprintf(stderr, "ffx: HW GPU: %llu frames, %llu passes, %llu draws, %llu verts, %llu texUploads (%llu hits), %llu feedbacks, %llu cpuDirty (%.1f ms), record=%.1f ms, fence=%.1f ms, %u pipes\n",
+                s_HwStats.frames, s_HwStats.passes, s_HwStats.draws, s_HwStats.verts, s_HwStats.texUploads, s_HwStats.texHits,
+                s_HwStats.feedbacks, s_HwStats.cpuDirtys,
+                (double)s_HwStats.cpuDirtyTicks / freq,
+                (double)s_HwStats.recordTicks / freq,
+                (double)s_HwStats.fenceTicks / freq,
+                s_PipeCount);
     }
 }
 
