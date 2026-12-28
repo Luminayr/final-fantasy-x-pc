@@ -79,7 +79,7 @@ static const char hw_frag_hlsl[] =
     "            float vLum = dot(vCol, float3(0.2989999949932098388671875f, 0.58700001239776611328125f, 0.114000000059604644775390625f));\n"
     "            if (vLum > 0.014999999664723873138427734375f)\n"
     "            {\n"
-    "                float flatLum = lerp(vLum, 0.4799999892711639404296875f, 0.62000000476837158203125f);\n"
+    "                float flatLum = lerp(vLum, 0.4799999892711639404296875f, 0.2800000011920928955078125f);\n"
     "                vCol = clamp(vCol * (flatLum / vLum), 0.0f.xxx, 1.0f.xxx);\n"
     "            }\n"
     "        }\n"

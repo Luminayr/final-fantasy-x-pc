@@ -161,17 +161,39 @@ void scene3dSetProjection(const float proj[16])
 
 void scene3dSetLight(const float dir[3], const float color[3])
 {
+    static float s_SmoothDir[3] = { 0.35f, -0.82f, -0.45f };
+    static float s_SmoothCol[3] = { 1.0f, 0.96f, 0.90f };
+    static int s_HasSmooth;
+
     if (!dir || !color) {
         return;
     }
     float len = sqrtf(dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]);
     if (len > 1e-4f) {
-        s_Frame.lightDir[0] = dir[0] / len;
-        s_Frame.lightDir[1] = dir[1] / len;
-        s_Frame.lightDir[2] = dir[2] / len;
-        s_Frame.lightColor[0] = color[0];
-        s_Frame.lightColor[1] = color[1];
-        s_Frame.lightColor[2] = color[2];
+        float nx = dir[0] / len, ny = dir[1] / len, nz = dir[2] / len;
+        if (!s_HasSmooth) {
+            s_SmoothDir[0] = nx; s_SmoothDir[1] = ny; s_SmoothDir[2] = nz;
+            s_SmoothCol[0] = color[0]; s_SmoothCol[1] = color[1]; s_SmoothCol[2] = color[2];
+            s_HasSmooth = 1;
+        } else {
+            /* Smooth light direction between frames so rotating characters never cause shadow flicker */
+            float dot = nx * s_SmoothDir[0] + ny * s_SmoothDir[1] + nz * s_SmoothDir[2];
+            float alpha = (dot < 0.3f) ? 1.0f : 0.08f; /* snap on camera cut, smooth otherwise */
+            s_SmoothDir[0] += (nx - s_SmoothDir[0]) * alpha;
+            s_SmoothDir[1] += (ny - s_SmoothDir[1]) * alpha;
+            s_SmoothDir[2] += (nz - s_SmoothDir[2]) * alpha;
+            float sl = sqrtf(s_SmoothDir[0]*s_SmoothDir[0] + s_SmoothDir[1]*s_SmoothDir[1] + s_SmoothDir[2]*s_SmoothDir[2]);
+            if (sl > 1e-4f) { s_SmoothDir[0] /= sl; s_SmoothDir[1] /= sl; s_SmoothDir[2] /= sl; }
+            s_SmoothCol[0] += (color[0] - s_SmoothCol[0]) * alpha;
+            s_SmoothCol[1] += (color[1] - s_SmoothCol[1]) * alpha;
+            s_SmoothCol[2] += (color[2] - s_SmoothCol[2]) * alpha;
+        }
+        s_Frame.lightDir[0] = s_SmoothDir[0];
+        s_Frame.lightDir[1] = s_SmoothDir[1];
+        s_Frame.lightDir[2] = s_SmoothDir[2];
+        s_Frame.lightColor[0] = s_SmoothCol[0];
+        s_Frame.lightColor[1] = s_SmoothCol[1];
+        s_Frame.lightColor[2] = s_SmoothCol[2];
         s_Frame.hasLight = 1;
     }
 }

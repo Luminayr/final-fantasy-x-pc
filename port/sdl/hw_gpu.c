@@ -859,15 +859,21 @@ static void hwRecord(SDL_GPUCommandBuffer *commands)
     u32 curFbp = ~0u, curFbw = ~0u, curZbp = ~0u, curPipeKey = ~0u;
     HwRT *curRt = NULL;
     int last3dDraw = -1;
+    int hasFreezeFrame = 0;
     if (ffxOptions.raytracing > RT_MODE_OFF) {
         for (int idx = (int)s_DrawCount - 1; idx >= 0; idx--) {
             const HwDrawCall *d3 = &s_Draws[idx];
+            if (d3->fbw >= 8 && (d3->texIsRt || d3->isFeedback)) {
+                hasFreezeFrame = 1;
+            }
             u32 ztst = (d3->pipeKey >> 5) & 3u;
             /* 3D geometry uses depth compare GEQUAL/GREATER (ztst >= 2); 2D HUD/minimap uses ALWAYS (1) */
-            if (d3->fbw >= 8 && ztst >= 2u) {
+            if (last3dDraw < 0 && d3->fbw >= 8 && ztst >= 2u && !d3->texIsRt) {
                 last3dDraw = idx;
-                break;
             }
+        }
+        if (hasFreezeFrame) {
+            last3dDraw = -1;
         }
     }
 
@@ -1384,14 +1390,15 @@ static void hwDrawVertices(const GsState *s, const u32 *palette, u32 paletteKey,
     }
     u32 alphaMode = 0;
     u32 blendMode = (s->flags & GS_BLEND) ? classifyBlend(s->alpha, &alphaMode) : HW_BLEND_NONE;
+    /* When hardware RT shadows are active, suppress the original PS2 circular blob shadow under
+     * characters (untextured alpha=0x46 darken disc) to eliminate double shadows. */
+    if ((ffxOptions.raytracing == RT_MODE_SHADOWS || ffxOptions.raytracing == RT_MODE_FULL) &&
+        blendMode == HW_BLEND_DST_INV_SRC && !(s->flags & GS_TEXTURE) && ztst >= 2u && s->fbw >= 8) {
+        return;
+    }
     u32 pipeKey = blendMode | (ztst << 5) | (zwrite << 7) | (colorMask << 8);
     u32 fragFlagsY = (s->tfx & 3u) | (ate << 2) | (atst << 3) | (afail << 6) | (aref << 8) | (alphaMode << 16);
     u32 fragFlagsZ = (s->wms & 3u) | ((s->wmt & 3u) << 2);
-    /* In RT_MODE_FULL (Remix Relighting), flatten baked PS2 vertex lighting on opaque 3D geometry
-     * so hardware RT lights, shadows and GI carve true high-contrast modern lighting. */
-    if (ffxOptions.raytracing == RT_MODE_FULL && ztst >= 2u && zwrite && blendMode == HW_BLEND_NONE && (s->flags & GS_TEXTURE)) {
-        fragFlagsZ |= 32u;
-    }
     float fixAlpha = (float)s->fix * (1.0f / 128.0f);
     if (fixAlpha > 1.0f) fixAlpha = 1.0f;
 
@@ -1461,6 +1468,10 @@ static void hwDrawVertices(const GsState *s, const u32 *palette, u32 paletteKey,
         }
     }
 
+    if (ffxOptions.raytracing == RT_MODE_FULL && !texIsRt && !isFeedback &&
+        s->fbw >= 8 && ztst >= 2u && zwrite && blendMode == HW_BLEND_NONE && (s->flags & GS_TEXTURE)) {
+        fragFlagsZ |= 32u;
+    }
     int lin = ((s->flags & GS_MAG_LINEAR) != 0) || (s->mmin >= 1);
     u8 samplerIdx = (u8)((lin ? 1 : 0) | (s->wms == 0 ? 2 : 0) | (s->wmt == 0 ? 4 : 0));
 
@@ -1631,8 +1642,7 @@ static SDL_GPUTexture *applyHardwareRayTracing(SDL_GPUCommandBuffer *commands, S
     if (!scene || !scene->hasProj || scene->triCount == 0) {
         return baseTex;
     }
-    u32 rtScale = (gsScale >= 2) ? 2u : 1u;
-    u32 rtW = dispW * rtScale, rtH = dispH * rtScale;
+    u32 rtW = dispW, rtH = dispH;
     u32 sBytes = rtW * rtH * 4u;
     u32 rBytes = rtW * rtH * 4u * (u32)sizeof(float);
     if (sBytes > s_RtCpuCap) {

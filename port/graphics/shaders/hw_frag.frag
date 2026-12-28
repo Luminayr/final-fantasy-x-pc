@@ -56,10 +56,10 @@ void main()
 
         vec3 vCol = inColor.rgb;
         if ((flags.z & 32u) != 0u) {
-            /* Delighting for RT Remix mode: preserve artistic hue/chroma, flatten baked PS2 light/shadow luminance */
+            /* Gentle delighting for RT mode: preserve artistic mood & avoid flickering on overlapping layers */
             float vLum = dot(vCol, vec3(0.299, 0.587, 0.114));
             if (vLum > 0.015) {
-                float flatLum = mix(vLum, 0.48, 0.62);
+                float flatLum = mix(vLum, 0.48, 0.28);
                 vCol = clamp(vCol * (flatLum / vLum), 0.0, 1.0);
             }
         }
