@@ -665,6 +665,21 @@ void Ch_OptposCalc(Chr *chr)
         }
         chr->optPositions[idx].w = 1.0f;
     }
+    /* High-poly cutscene models (c101-c108, c121) omit battle camera focus optPositions[16/17/18]
+     * (which mirror chest optPositions[3] and hand optPositions[4] on c001-c008). Without them,
+     * Ch_OptposGet falls back to optPositions[0] (root bone at the feet), causing battle zoom-in
+     * cameras for attacks and Overdrives to aim at the character's feet and clip through the floor. */
+    if (ffxFeatures.forceHighPoly || ffxFeatures.weddingYuna) {
+        if (chr->optPositions[16].w == 0.0f && chr->optPositions[3].w != 0.0f) {
+            chr->optPositions[16] = chr->optPositions[3];
+        }
+        if (chr->optPositions[17].w == 0.0f && chr->optPositions[3].w != 0.0f) {
+            chr->optPositions[17] = chr->optPositions[3];
+        }
+        if (chr->optPositions[18].w == 0.0f && chr->optPositions[4].w != 0.0f) {
+            chr->optPositions[18] = chr->optPositions[4];
+        }
+    }
     Ch_OptposGet(chr, 0, &v2);
     chr->cameraRef = v2;
     chr->cameraRef.y -= chr->camHeight;
