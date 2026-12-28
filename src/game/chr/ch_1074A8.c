@@ -263,28 +263,25 @@ void Ch_CalcNormalAutoInit(void)
 void Ch_DrawReserveCalcNorm(void)
 {
     s32 n = 500 - Sg_GetFuka(0);
-    Chr *p;
+    Chr *p, *end;
 
-    if (n < 39) {
-        return;
-    }
-    n /= 40;
+    n = n < 40 ? 1 : n / 40;
     if (g_ChrCalcNormCursor == 0) {
         g_ChrCalcNormCursor = g_ChrPool;
     }
-    p = g_ChrCalcNormCursor;
+    p = end = g_ChrCalcNormCursor;
     while (n != 0) {
         p++;
         if (p >= g_ChrPool + g_ChrPoolCount) {
             p = g_ChrPool;
         }
-        if (p == g_ChrCalcNormCursor) {
-            break;
-        }
         if (p->active && (p->flags.raw & 6) && ((s32)((u64)p->flags.raw >> 38) & 1)) {
             Ch_ReserveCalcNorm2(p);
             n--;
             g_ChrCalcNormCursor = p;
+        }
+        if (p == end) {
+            break;
         }
     }
     if (n != 0) {

@@ -257,7 +257,7 @@ void MsVectorRect2Polar(const void *src, const void *org, float *yaw, float *pit
             exp = _u.u;
         }
         exp &= 0x7F800000;
-        if (exp == 0x7F800000) {
+        if (v[0] == 0.0f) {
             if ((double)v[2] >= 0.0) {
                 *yaw = 1.5707963705062866f;
             } else {
@@ -283,7 +283,7 @@ void MsVectorRect2Polar(const void *src, const void *org, float *yaw, float *pit
             exp = _u.u;
         }
         exp &= 0x7F800000;
-        if (exp == 0x7F800000) {
+        if (len[1] == 0.0f) {
             if ((double)v[1] >= 0.0) {
                 *pitch = 1.5707963705062866f;
             } else {

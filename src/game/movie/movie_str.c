@@ -432,7 +432,7 @@ void MovieViewer_PlayLoop(void)
                 AudioStartOnce(_movm_D_0030DDF0);
                 movie_wait();
             }
-            if (*(s32 *)_movm_D_0030DDF0->w503D4 != 0x12345678) {
+            if (_movm_D_0030DDF0->w503D4 != 0 && *(s32 *)_movm_D_0030DDF0->w503D4 != 0x12345678) {
                 movie_err(g_MovieAssertEndAdrsMagic, g_MovieStrSrcFileName, 0x2C5);
             }
             if ((_movm_D_0030DDF0->w505C0 & 8) != 0) {
@@ -460,7 +460,7 @@ void MovieViewer_PlayLoop(void)
         movie_wait();
     }
     _movm_D_0030DDF0->w506DC = 0;
-    if (*(s32 *)_movm_D_0030DDF0->w503D4 != 0x12345678) {
+    if (_movm_D_0030DDF0->w503D4 != 0 && *(s32 *)_movm_D_0030DDF0->w503D4 != 0x12345678) {
         movie_err(_movm_g_MovieAssertEndAdrsMagic, g_MovieStrSrcFileName, 0x2DF);
     }
     SET_DISP_MODE(0);

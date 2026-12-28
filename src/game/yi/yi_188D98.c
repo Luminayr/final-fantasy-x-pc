@@ -156,7 +156,7 @@ void yiScreff_draw(YiRenderWork *s)
     float ph;
     float ph2;
     float step;
-    float alpha;
+    float alpha = 1.0f;
     float u0;
     float tt;
     float ss;
@@ -242,7 +242,12 @@ void yiScreff_draw(YiRenderWork *s)
         a = fmodf(u0, 6.2831855f);
         b = fmodf(b, 6.2831855f);
         if (i == 0) {
+            ph = fmodf(s->fC0DEC, 6.2831855f);
             for (j = 0; j < 9; j++) {
+                if ((s->wC0DE0 & 3) == 1) {
+                    alpha = ((float)j * 52.0f + off) * 0.0078125f;
+                    alpha = alpha < 0.0f ? 0.0f : alpha > 1.0f ? 1.0f : alpha;
+                }
                 xi = i * 64;
                 yj = j * 52;
                 xi = xi + 0x700;
