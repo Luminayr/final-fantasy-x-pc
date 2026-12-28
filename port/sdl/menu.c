@@ -37,6 +37,7 @@ void sdlFeaturesSync(void)
     ffxFeatures.forceHighPoly = sdlSettings.forceHighPoly;
     ffxFeatures.weddingYuna = sdlSettings.weddingYuna;
     ffxFeatures.fieldYuna = sdlSettings.fieldYuna;
+    ffxFeatures.autoBattle = sdlSettings.autoBattle;
     ffxFeatures.bugfixes = sdlSettings.bugfixes;
     ffxFeatures.fixBlastPunch = sdlSettings.fixBlastPunch;
     ffxFeatures.fixDeltaAttack = sdlSettings.fixDeltaAttack;
@@ -180,6 +181,9 @@ void sdlSettingsStart(int interactive)
     }
     if (ffxCliFeatureMask & FFX_CLI_FIELD_YUNA) {
         sdlSettings.fieldYuna = ffxFeatures.fieldYuna;
+    }
+    if (ffxCliFeatureMask & FFX_CLI_AUTO_BATTLE) {
+        sdlSettings.autoBattle = ffxFeatures.autoBattle;
     }
     if (ffxCliFeatureMask & FFX_CLI_BUGFIXES) {
         sdlSettings.bugfixes = ffxFeatures.bugfixes;
@@ -384,23 +388,27 @@ void sdlShowRate(SDL_GPUCommandBuffer *commands, SDL_GPUTexture *screen, Uint32 
     static MenuImage image;
     static Uint64 since;
     static unsigned frames, fields, presented;
+    static unsigned long long hwFrames0, hwDraws0, hwVerts0, hwTex0;
+    static double hwGpuMs0;
     static int shown;
-    static char lastText[64];
+    static char lastText[96];
     Uint64 now = SDL_GetTicksNS();
     SDL_GPUBlitInfo blit = { .load_op = SDL_GPU_LOADOP_LOAD, .filter = SDL_GPU_FILTER_LINEAR };
-    char text[64];
+    char text[96];
     int showLightning = ffxFeatures.lightningHud && ffxInThunderPlains;
     int showSkip = ffxCutsceneSkipActive;
     int showToast = ffxHudToastTicks > 0 && *ffxHudToastText;
+    int showPerf = ffxPerfmonOn;
+    int showMode = ffxFreeCamOn || ffxFeatures.autoBattle;
 
-    if (!sdlSettings.showFps && !showLightning && !showSkip && !showToast) {
+    if (!sdlSettings.showFps && !showPerf && !showLightning && !showSkip && !showToast && !showMode) {
         shown = 0;
         *lastText = 0;
         return;
     }
     if (!s_Label) {
-        s_Label = newTexture(420, 60);
-        if (!s_Label || menuImageSize(&image, 420, 60) != 0) {
+        s_Label = newTexture(680, 60);
+        if (!s_Label || menuImageSize(&image, 680, 60) != 0) {
             return;
         }
     }
@@ -408,8 +416,51 @@ void sdlShowRate(SDL_GPUCommandBuffer *commands, SDL_GPUTexture *screen, Uint32 
         SDL_strlcpy(text, ffxHudToastText, sizeof(text));
     } else if (showSkip) {
         snprintf(text, sizeof(text), "SKIPPING CUTSCENE");
+    } else if (showPerf) {
+        if (!shown || now - since >= SDL_NS_PER_SECOND / 2) {
+            double seconds = (double)(now - since) / SDL_NS_PER_SECOND;
+            unsigned long long hf = 0, hd = 0, hv = 0, hp = 0, ht = 0;
+            double hms = 0.0;
+            if (hwGpuIsOpen()) {
+                hwGpuGetFrameStats(&hf, &hd, &hv, &hp, &ht, &hms);
+            }
+            if (shown && seconds > 0.05 && seconds < 3.0) {
+                unsigned fpsCount = (ffxOptions.fpsCap > 0 || ffxOptions.interpolate) ? (sdlPresentCount - presented) : (ffxFrameCount - frames);
+                double fps = fpsCount / seconds;
+                if (hwGpuIsOpen() && hf > hwFrames0) {
+                    unsigned long long df = hf - hwFrames0;
+                    unsigned long long dd = (hd - hwDraws0) / df;
+                    double kv = (double)(hv - hwVerts0) / ((double)df * 1000.0);
+                    double ms = (hms - hwGpuMs0) / (double)df;
+                    unsigned long long dt = ht - hwTex0;
+                    snprintf(text, sizeof(text), "%.0ffps | hw | %lludrw %.1fkv | %.2fms | tx+%llu",
+                             fps, dd, kv, ms, dt);
+                } else {
+                    snprintf(text, sizeof(text), "%.0f fps | %s | %.0f Hz",
+                             fps, ffxRendererName(), (ffxVsyncCount - fields) / seconds);
+                }
+            } else {
+                snprintf(text, sizeof(text), "PERFMON (%s)...", ffxRendererName());
+            }
+            since = now;
+            frames = ffxFrameCount;
+            fields = ffxVsyncCount;
+            presented = sdlPresentCount;
+            hwFrames0 = hf;
+            hwDraws0 = hd;
+            hwVerts0 = hv;
+            hwTex0 = ht;
+            hwGpuMs0 = hms;
+        } else {
+            SDL_strlcpy(text, lastText, sizeof(text));
+        }
     } else if (showLightning) {
         snprintf(text, sizeof(text), "Dodges: %d   Best: %d", ffxLightningTotal, ffxLightningBest);
+    } else if (showMode && !sdlSettings.showFps) {
+        snprintf(text, sizeof(text), "%s%s%s",
+                 ffxFreeCamOn ? "FREE CAM" : "",
+                 (ffxFreeCamOn && ffxFeatures.autoBattle) ? " | " : "",
+                 ffxFeatures.autoBattle ? "AUTO-BATTLE" : "");
     } else if (!shown || now - since >= SDL_NS_PER_SECOND) {
         double seconds = (double)(now - since) / SDL_NS_PER_SECOND;
 
@@ -435,11 +486,11 @@ void sdlShowRate(SDL_GPUCommandBuffer *commands, SDL_GPUTexture *screen, Uint32 
         shown = 1;
     }
     blit.source.texture = s_Label;
-    blit.source.w = 420;
+    blit.source.w = 680;
     blit.source.h = 60;
     blit.destination.texture = screen;
     blit.destination.h = h / 24;
-    blit.destination.w = blit.destination.h * 7;
+    blit.destination.w = (blit.destination.h * 680) / 60;
     if (blit.destination.h && blit.destination.w < w) {
         blit.destination.x = w - blit.destination.w;
         SDL_BlitGPUTexture(commands, &blit);

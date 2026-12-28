@@ -4,6 +4,7 @@
  * actors, battle targets, splines, limits, shakes), then to build the camera and screen matrices of each window.
  * Scripts reach it through battle_1543E0.c, battle_155930.c, battle_1561A0.c and ms_1570A0.c. */
 #include "common.h"
+#include "ffx_features.h"
 #include "vu0.h"
 #include "ffx/yi_scene_ext.h"
 #include "ffx/yi_map.h"
@@ -1976,6 +1977,7 @@ int MsScreenProcess(int idx)
             MsScreenMatrix(g_ScreenMatrix, p);
             MsCameraMatrix(ms_camera_matrix, &ms_camera_now->rec[1].v10, &ms_camera_now->rec[0].v10, ms_camera_now, ms_camera_now->fC98);
         }
+        ffxFreeCamApply((float *)ms_camera_matrix);
         if (ms_camera_now->wCB0 != 0) {
             if (ms_screen_now->fD0 != ms_camera_now->wCB4 || ms_screen_now->fD4 != ms_camera_now->wCB8[0] || ms_screen_now->fD8 != ms_camera_now->wCB8[1]) {
                 ms_screen_now->fD0 = ms_camera_now->wCB4;

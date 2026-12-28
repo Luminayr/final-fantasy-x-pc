@@ -5,6 +5,7 @@
  * dark circle at ground height; the other shadow is the model projected flat. */
 #include "common.h"
 #include "ffx_features.h"
+#include "ffx_features.h"
 #include "ffx/host_hooks.h"
 #include "ffx/dma_channel.h"
 #include "ffx/chr_cmd.h"
@@ -317,11 +318,13 @@ s32 Ch_CullByDistance(Chr *chr)
     s32 out[4];
     float d;
     s32 r;
+    int freeCam;
 
     chr->hideFlags &= 0xD7;
     chr->flags.raw &= ~0x10000000LL;
     v = chr->bottom;
     MsCameraGetPosNow(1, &cam.x);
+    freeCam = ffxFreeCamPos(&cam.x);
     v.x -= cam.x;
     v.y -= cam.y;
     v.z -= cam.z;
@@ -338,7 +341,7 @@ s32 Ch_CullByDistance(Chr *chr)
             chr->hideFlags |= 0x8;
             return 1;
         }
-        if (chr->clipZ < d) {
+        if (!freeCam && chr->clipZ < d) {
             chr->hideFlags |= 0x20;
             return 1;
         }

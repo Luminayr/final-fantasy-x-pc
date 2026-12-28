@@ -43,6 +43,8 @@ void gpuFreeCode(const SDL_GPUShaderCreateInfo *info);
 void gpuEnsurePostPipelines(void);
 /* hw_gpu.c: native hardware GPU renderer */
 int hwGpuIsOpen(void);
+void hwGpuGetFrameStats(unsigned long long *frames, unsigned long long *draws, unsigned long long *verts,
+                        unsigned long long *passes, unsigned long long *texUploads, double *gpuMs);
 SDL_GPUTexture *hwGpuDisplay(SDL_GPUCommandBuffer *commands, const FfxDisplayState *display, int *width, int *height);
 /* If a GPU renderer (gs or hw) is on: puts the picture of the display controller into a texture, without a detour through main memory.
  * Returns the texture and its size, or 0. Work that waits is recorded into the command buffer first. */

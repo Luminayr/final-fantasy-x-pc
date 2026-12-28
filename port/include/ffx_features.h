@@ -31,6 +31,7 @@ typedef struct FfxFeatures {
     int forceHighPoly;      /* load high-poly cutscene models (c101-c108) for party + Seymour */
     int weddingYuna;        /* mod: replace Yuna with her Bevelle wedding dress model (c121) */
     int fieldYuna;          /* mod: play as Yuna on field maps (combines with weddingYuna) */
+    int autoBattle;         /* auto-select physical attack on party turns in battle (F7 toggle) */
 
     /* Optional Original Bugfixes */
     int bugfixes;           /* master toggle: 0=Vanilla, 1=Recommended Fixes */
@@ -62,7 +63,8 @@ enum {
     FFX_CLI_FIX_WIDESCREEN_CHR = 1 << 13,
     FFX_CLI_FIX_FPU            = 1 << 14,
     FFX_CLI_WEDDING_YUNA       = 1 << 15,
-    FFX_CLI_FIELD_YUNA         = 1 << 16
+    FFX_CLI_FIELD_YUNA         = 1 << 16,
+    FFX_CLI_AUTO_BATTLE        = 1 << 17
 };
 
 extern FfxFeatures ffxFeatures;
@@ -75,9 +77,12 @@ extern volatile int ffxLightningTotal;      /* total lightning strikes dodged */
 extern volatile int ffxLightningBest;       /* best consecutive lightning dodge streak */
 extern volatile int ffxHudToastTicks;       /* remaining vsyncs to display ffxHudToastText */
 extern char ffxHudToastText[64];            /* temporary HUD status message (e.g. QUICKSAVED) */
+extern volatile int ffxFreeCamOn;           /* 1 while free-flight camera is active (F8 toggle) */
+extern volatile int ffxPerfmonOn;           /* 1 while live performance telemetry HUD is active (F4 toggle) */
 
 void ffxFeaturesSetBugfixes(int on);
 int ffxFeaturesParseEncounters(const char *text);
+void ffxHudToast(const char *text);
 void ffxCutsceneSkipToggle(void);
 void ffxCutsceneSkipStop(void);
 void ffxCutsceneSkipUpdate(int inBattle, int inMenu, int playerControlled);
@@ -86,6 +91,13 @@ void ffxQuickSaveRequest(void);
 void ffxQuickSaveUpdate(int eventId, int mapId, int inBattle, int inMovie, int inMenu);
 void ffxQuickLoadRequest(void);
 void ffxQuickLoadUpdate(void);
+void ffxSaveSphereRequest(void);
+void ffxSaveSphereUpdate(int eventId, int mapId, int inBattle, int inMovie, int inMenu);
+void ffxAutoBattleToggle(void);
+void ffxFreeCamToggle(void);
+void ffxFreeCamDrive(float forward, float right, float up, float yawDelta, float pitchDelta, int speedStep);
+int ffxFreeCamApply(float *m);
+int ffxFreeCamPos(float *xyz);
 void ffxLightningUpdate(int mapId);
 int ffxHiPolyLoadSysMotions(unsigned int sector, unsigned int storedBytes, int compressed, const signed char tblIndex[8], unsigned int out[8][128]);
 

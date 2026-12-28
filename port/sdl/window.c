@@ -432,16 +432,31 @@ static void events(void)
                 sdlSoundApply();
                 sdlSettingsSave();
                 ffxLog("speed: %d%%", sdlSpeed());
+            } else if (e.key.scancode == SDL_SCANCODE_F4) {
+                ffxPerfmonOn = !ffxPerfmonOn;
+                ffxLog("perfmon: %s", ffxPerfmonOn ? "ON" : "OFF");
             } else if (e.key.scancode == SDL_SCANCODE_F5) {
                 ffxCutsceneSkipToggle();
             } else if (e.key.scancode == SDL_SCANCODE_F6) {
                 ffxQuickSaveRequest();
+            } else if (e.key.scancode == SDL_SCANCODE_F7) {
+                ffxAutoBattleToggle();
+                sdlSettings.autoBattle = ffxFeatures.autoBattle;
+                sdlSettingsSave();
+            } else if (e.key.scancode == SDL_SCANCODE_F8) {
+                ffxFreeCamToggle();
             } else if (e.key.scancode == SDL_SCANCODE_F9) {
                 ffxQuickLoadRequest();
+            } else if (e.key.scancode == SDL_SCANCODE_F10) {
+                ffxSaveSphereRequest();
             } else if (e.key.scancode == SDL_SCANCODE_F11) {
                 sdlSettings.fullscreen = !(SDL_GetWindowFlags(s_Window) & SDL_WINDOW_FULLSCREEN);
                 SDL_SetWindowFullscreen(s_Window, sdlSettings.fullscreen);
                 sdlSettingsSave();
+            } else if (ffxFreeCamOn && (e.key.scancode == SDL_SCANCODE_EQUALS || e.key.scancode == SDL_SCANCODE_KP_PLUS)) {
+                ffxFreeCamDrive(0, 0, 0, 0, 0, 1);
+            } else if (ffxFreeCamOn && (e.key.scancode == SDL_SCANCODE_MINUS || e.key.scancode == SDL_SCANCODE_KP_MINUS)) {
+                ffxFreeCamDrive(0, 0, 0, 0, 0, -1);
             } else if (e.key.scancode == SDL_SCANCODE_ESCAPE) {
                 s_OpenMenu = 1;
             }
@@ -640,6 +655,31 @@ static void padOnMain(void *arg)
     const bool *down = SDL_GetKeyboardState(0);
     u16 buttons = 0;
     int i;
+
+    if (ffxFreeCamOn) {
+        /* While Free Camera is active, route WASD/QE/Arrows & gamepad sticks to camera flight
+         * and suppress normal game input so the player character stays put. */
+        float fwd = (down[SDL_SCANCODE_W] ? 1.0f : 0.0f) - (down[SDL_SCANCODE_S] ? 1.0f : 0.0f);
+        float right = (down[SDL_SCANCODE_D] ? 1.0f : 0.0f) - (down[SDL_SCANCODE_A] ? 1.0f : 0.0f);
+        float up = (down[SDL_SCANCODE_E] || down[SDL_SCANCODE_SPACE] ? 1.0f : 0.0f) -
+                   (down[SDL_SCANCODE_Q] || down[SDL_SCANCODE_LCTRL] ? 1.0f : 0.0f);
+        float yaw = ((down[SDL_SCANCODE_RIGHT] ? 1.0f : 0.0f) - (down[SDL_SCANCODE_LEFT] ? 1.0f : 0.0f)) * 0.045f;
+        float pitch = ((down[SDL_SCANCODE_UP] ? 1.0f : 0.0f) - (down[SDL_SCANCODE_DOWN] ? 1.0f : 0.0f)) * 0.035f;
+        if (s_Gamepad) {
+            int lx = SDL_GetGamepadAxis(s_Gamepad, SDL_GAMEPAD_AXIS_LEFTX);
+            int ly = SDL_GetGamepadAxis(s_Gamepad, SDL_GAMEPAD_AXIS_LEFTY);
+            int rx = SDL_GetGamepadAxis(s_Gamepad, SDL_GAMEPAD_AXIS_RIGHTX);
+            int ry = SDL_GetGamepadAxis(s_Gamepad, SDL_GAMEPAD_AXIS_RIGHTY);
+            if (abs(lx) > 6000) right += (float)lx / 32768.0f;
+            if (abs(ly) > 6000) fwd -= (float)ly / 32768.0f;
+            if (abs(rx) > 6000) yaw += ((float)rx / 32768.0f) * 0.055f;
+            if (abs(ry) > 6000) pitch -= ((float)ry / 32768.0f) * 0.045f;
+            if (SDL_GetGamepadButton(s_Gamepad, SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER)) up += 1.0f;
+            if (SDL_GetGamepadButton(s_Gamepad, SDL_GAMEPAD_BUTTON_LEFT_SHOULDER)) up -= 1.0f;
+        }
+        ffxFreeCamDrive(fwd, right, up, yaw, pitch, 0);
+        return;
+    }
 
     for (i = 0; i < PAD_BUTTONS; i++) {
         if (down[sdlSettings.keys[i]] || pressed(sdlSettings.pads[i])) {

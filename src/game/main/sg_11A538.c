@@ -5,6 +5,7 @@
  * screen size and double buffer, and the time counters of the frame. */
 #define g_SgEffectMatrix _hdr_g_SgEffectMatrix
 #include "common.h"
+#include "ffx_features.h"
 #include "ffx/gs_psm.h"
 #include "ffx/effect_overlay.h"
 #include "ffx/dma_channel.h"
@@ -655,6 +656,7 @@ void Sg_MainLoop(void)
                     }
                     yiSetScaleFactor(v);
                     yiSetScreenMatrix(m0);
+                    ffxFreeCamApply((float *)m1);
                     yiSetCameraMatrix(m1);
                     Ch_SysSetCameraMatrix((Blk64 *)m0);
                     Ch_SysSetScreenMatrix((Blk64 *)m1);

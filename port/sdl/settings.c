@@ -47,7 +47,7 @@ static const Number s_Numbers[] = {
     NUMBER(cutsceneSkip, 1), NUMBER(encounters, ENCOUNTERS_COUNT - 1), NUMBER(sharedAp, 1), NUMBER(alwaysSensor, 1),
     NUMBER(autosave, 1), NUMBER(fastSphereGrid, 1), NUMBER(lightningHud, 1),
     NUMBER(capture10x, 1), NUMBER(boostDrops, 1), NUMBER(luluOverdriveFix, 1), NUMBER(forceHighPoly, 1),
-    NUMBER(weddingYuna, 1), NUMBER(fieldYuna, 1),
+    NUMBER(weddingYuna, 1), NUMBER(fieldYuna, 1), NUMBER(autoBattle, 1),
     NUMBER(bugfixes, 1), NUMBER(fixBlastPunch, 1), NUMBER(fixDeltaAttack, 1), NUMBER(fixOpuVran, 1),
     NUMBER(fixMoviePack, 1), NUMBER(fixUnderwaterSfx, 1), NUMBER(fixMiscBugs, 1),
     NUMBER(fixWidescreenChr, 1), NUMBER(fixFpuClamp, 1),

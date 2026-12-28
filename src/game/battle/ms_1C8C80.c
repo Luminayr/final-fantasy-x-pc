@@ -4,6 +4,7 @@
  * defeat or escape to the end of the battle. The rest chooses targets for commands, builds the forced commands of
  * Berserk, Confuse, Provoke and Doom, and handles Mimic; memory clear and fill helpers are at the end. */
 #include "common.h"
+#include "ffx_features.h"
 #include "ffx/battle_excel.h"
 #include "ffx/battle_tables.h"
 #include "ffx/battle_number_event.h"
@@ -952,6 +953,10 @@ void MsBattleProcess_InputCue(void)
                     need_menu = 0;
                 } else if ((c->params.statusFlags >> BTL_ST_CONFUSE) & 1) {
                     MsSetBerserkCommand(id, c, &ent, cue->sub, 1);
+                    need_menu = 0;
+                }
+                if (need_menu != 0 && ffxFeatures.autoBattle && id < 18) {
+                    MsSetBerserkCommand(id, c, &ent, cue->sub, 0);
                     need_menu = 0;
                 }
                 if (need_menu != 0) {

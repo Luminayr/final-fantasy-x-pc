@@ -24,6 +24,7 @@ volatile int ffxHudToastTicks;
 char ffxHudToastText[64];
 static volatile int s_QuickSaveRequested;
 static volatile int s_QuickLoadRequested;
+static volatile int s_SaveSphereRequested;
 
 /* Save/load helpers from src/game/ */
 int MenuSave_PackSave(SaveFile *file, SaveData *src, int slot);
@@ -32,6 +33,9 @@ void TkMenuCopyLoadedSave(SaveData *dst, SaveFile *src);
 void TkRefreshSoundMode(void);
 void TkMenuUpdateAllPara(void);
 void AtelSetEventJumpNoFade(int event, int entry);
+int Sg_MenuSetReserve(s32 a);
+PartySlot *MsGetSavePlayerPtr(int id);
+void SndSepPlaySimple(int handle);
 s8 MsBattleGetStatus(void);
 extern int g_MovieMode, g_TkMenuMainMode;
 
@@ -123,19 +127,26 @@ static int writeBackupSave(const char *filename, SaveData *save, int slot, char 
     return -1;
 }
 
-static void showHudToast(const char *text)
+void ffxHudToast(const char *text)
 {
     snprintf(ffxHudToastText, sizeof(ffxHudToastText), "%s", text);
     ffxHudToastTicks = 150;
 }
 
-/* Write an atomic backup save into <card>/autosave.bin on major map/event transitions.
- * Kept separate from PS2 save slots so user saves are never overwritten. */
+static void showHudToast(const char *text)
+{
+    ffxHudToast(text);
+}
+
+/* Write an atomic backup save into <card>/autosave.bin on major map/event transitions
+ * or every 5 minutes of active field play. Kept separate from PS2 save slots. */
 void ffxAutosaveUpdate(int eventId, int mapId, int inBattle, int inMovie, int inMenu)
 {
     static int lastEvent = -1, lastMap = -1;
+    static s32 lastPlaySeconds = -1;
     SaveData *save;
     char finalPath[1088];
+    int mapChanged, periodicDue;
 
     if (!ffxFeatures.autosave || !ffxOptions.card) {
         return;
@@ -144,18 +155,69 @@ void ffxAutosaveUpdate(int eventId, int mapId, int inBattle, int inMovie, int in
     if (eventId <= 0 || eventId == 23 || mapId <= 0 || inBattle || inMovie || inMenu) {
         return;
     }
-    if (eventId == lastEvent && mapId == lastMap) {
-        return;
-    }
     save = TkGetSaveEventAddress();
     if (!save || save->playSeconds <= 0) {
         return;
     }
+    mapChanged = (eventId != lastEvent || mapId != lastMap);
+    periodicDue = (lastPlaySeconds >= 0 && (save->playSeconds - lastPlaySeconds) >= 300);
+    if (!mapChanged && !periodicDue) {
+        return;
+    }
     lastEvent = eventId;
     lastMap = mapId;
+    lastPlaySeconds = save->playSeconds;
     if (writeBackupSave("autosave.bin", save, 99, finalPath, sizeof(finalPath)) == 0) {
-        ffxLog("autosave: event %d, map %d -> %s", eventId, mapId, finalPath);
+        ffxLog("autosave (%s): event %d, map %d -> %s",
+               mapChanged ? "transition" : "5m timer", eventId, mapId, finalPath);
     }
+}
+
+void ffxSaveSphereRequest(void)
+{
+    s_SaveSphereRequested = 1;
+}
+
+/* Process an F10 Save Sphere Anywhere request on the game thread:
+ * fully restores all 18 party slots (HP, MP, KO recovery), plays the Save Sphere
+ * chime, and opens the native in-game Save menu. */
+void ffxSaveSphereUpdate(int eventId, int mapId, int inBattle, int inMovie, int inMenu)
+{
+    int i;
+
+    if (!s_SaveSphereRequested) {
+        return;
+    }
+    s_SaveSphereRequested = 0;
+    if (eventId <= 0 || eventId == 23 || mapId <= 0 || inBattle || inMovie || inMenu || !g_TkSceneActive) {
+        ffxLog("save sphere: unavailable here (event %d, map %d)", eventId, mapId);
+        showHudToast("SAVE SPHERE UNAVAILABLE");
+        return;
+    }
+    for (i = 0; i < 18; i++) {
+        PartySlot *p = MsGetSavePlayerPtr(i);
+        if (!p) {
+            continue;
+        }
+        p->recoveryBattles = 0;
+        if (p->hp < p->maxHp) {
+            p->hp = p->maxHp;
+        }
+        if (p->mp < p->maxMp) {
+            p->mp = p->maxMp;
+        }
+    }
+    SndSepPlaySimple(0x80000032);
+    Sg_MenuSetReserve(0x200000);
+    ffxLog("save sphere: healed party & opened Save menu (event %d, map %d)", eventId, mapId);
+    showHudToast("PARTY HEALED - SAVE SPHERE");
+}
+
+void ffxAutoBattleToggle(void)
+{
+    ffxFeatures.autoBattle = !ffxFeatures.autoBattle;
+    ffxLog("auto-battle: %s", ffxFeatures.autoBattle ? "ON" : "OFF");
+    showHudToast(ffxFeatures.autoBattle ? "AUTO-BATTLE: ON" : "AUTO-BATTLE: OFF");
 }
 
 void ffxQuickSaveRequest(void)

@@ -79,6 +79,7 @@ static const Choice s_Qol[] = {
     CHOICE("High-poly party", forceHighPoly, s_OffOn, 0, "Use high-poly cutscene models (c101-c108) for party members and Seymour."),
     CHOICE("Wedding Dress Yuna", weddingYuna, s_OffOn, 0, "Mod: Yuna wears her Bevelle wedding dress (c121) with remapped animations & skirt flow."),
     CHOICE("Play as Yuna on field", fieldYuna, s_OffOn, 0, "Mod: Play as Yuna on field maps (combines with Wedding Dress Yuna)."),
+    CHOICE("Auto-battle", autoBattle, s_OffOn, 0, "Automatically attack on party turns in battle. F7 toggles anytime."),
 };
 static const Choice s_Bugfixes[] = {
     CHOICE("Original bugfixes", bugfixes, s_BugfixPreset, 0, "Master preset: Vanilla PS2 behavior or all recommended bugfixes."),
@@ -516,8 +517,9 @@ int menuBindKey(Menu *m, int scancode)
 {
     /* Escape, the function keys and Tab belong to the program */
     if (!m->capturing || scancode == SDL_SCANCODE_ESCAPE || scancode == SDL_SCANCODE_F2 || scancode == SDL_SCANCODE_F3 ||
-        scancode == SDL_SCANCODE_F5 || scancode == SDL_SCANCODE_F6 || scancode == SDL_SCANCODE_F9 ||
-        scancode == SDL_SCANCODE_F11 || scancode == SDL_SCANCODE_TAB || scancode <= 0) {
+        scancode == SDL_SCANCODE_F4 || scancode == SDL_SCANCODE_F5 || scancode == SDL_SCANCODE_F6 ||
+        scancode == SDL_SCANCODE_F7 || scancode == SDL_SCANCODE_F8 || scancode == SDL_SCANCODE_F9 ||
+        scancode == SDL_SCANCODE_F10 || scancode == SDL_SCANCODE_F11 || scancode == SDL_SCANCODE_TAB || scancode <= 0) {
         return 0;
     }
     return bind(m, m->s.keys, PAD_KEYS, bindIndex(m), scancode);

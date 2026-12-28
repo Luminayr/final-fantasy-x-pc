@@ -1802,6 +1802,18 @@ static void hwVsync(void)
     }
 }
 
+void hwGpuGetFrameStats(unsigned long long *frames, unsigned long long *draws, unsigned long long *verts,
+                        unsigned long long *passes, unsigned long long *texUploads, double *gpuMs)
+{
+    double freq = (double)SDL_GetPerformanceFrequency() / 1000.0;
+    if (frames) *frames = s_HwStats.frames;
+    if (draws) *draws = s_HwStats.draws;
+    if (verts) *verts = s_HwStats.verts;
+    if (passes) *passes = s_HwStats.passes;
+    if (texUploads) *texUploads = s_HwStats.texUploads;
+    if (gpuMs) *gpuMs = freq > 0.0 ? (double)(s_HwStats.recordTicks + s_HwStats.fenceTicks) / freq : 0.0;
+}
+
 static void hwReport(void)
 {
     if (s_HwStats.draws || s_HwStats.frames) {

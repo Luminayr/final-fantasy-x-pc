@@ -425,6 +425,9 @@ int main(int argc, char **argv)
         } else if (!strcmp(a, "--field-yuna")) {
             ffxFeatures.fieldYuna = 1;
             ffxCliFeatureMask |= FFX_CLI_FIELD_YUNA;
+        } else if (!strcmp(a, "--auto-battle")) {
+            ffxFeatures.autoBattle = 1;
+            ffxCliFeatureMask |= FFX_CLI_AUTO_BATTLE;
         } else if (!strcmp(a, "--bugfixes")) {
             const char *mode = value(argc, argv, &i);
 

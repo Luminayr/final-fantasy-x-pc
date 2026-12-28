@@ -68,7 +68,7 @@ static void moving(void)
     /* QoL and Bugfixes pages */
     menuOpen(&m);
     menuPage(&m, MENU_QOL);
-    CHECK(menuRows(MENU_QOL) == 13);
+    CHECK(menuRows(MENU_QOL) == 14);
     menuInput(&m, MENU_RIGHT);             /* cutsceneSkip */
     CHECK(m.s.cutsceneSkip == 1);
     menuInput(&m, MENU_DOWN);
@@ -171,8 +171,12 @@ static void binding(void)
     menuInput(&m, MENU_DOWN);
     CHECK(m.capturing && m.row == CROSS_ROW);
     CHECK(!menuBindKey(&m, SDL_SCANCODE_ESCAPE));
+    CHECK(!menuBindKey(&m, SDL_SCANCODE_F4));
     CHECK(!menuBindKey(&m, SDL_SCANCODE_F6));
+    CHECK(!menuBindKey(&m, SDL_SCANCODE_F7));
+    CHECK(!menuBindKey(&m, SDL_SCANCODE_F8));
     CHECK(!menuBindKey(&m, SDL_SCANCODE_F9));
+    CHECK(!menuBindKey(&m, SDL_SCANCODE_F10));
     CHECK(menuBindKey(&m, SDL_SCANCODE_P) && !m.capturing);
     CHECK(m.s.keys[CROSS] == SDL_SCANCODE_P);
     menuInput(&m, MENU_CONFIRM);
@@ -198,7 +202,7 @@ static void file(void)
     a.buttonPrompts = PROMPTS_XBOX,
     a.cutsceneSkip = 1, a.encounters = 2, a.sharedAp = 1, a.alwaysSensor = 1, a.autosave = 1,
     a.fastSphereGrid = 1, a.lightningHud = 1, a.capture10x = 1, a.boostDrops = 1, a.luluOverdriveFix = 1,
-    a.forceHighPoly = 1, a.bugfixes = 1, a.fixBlastPunch = 1, a.fixDeltaAttack = 1,
+    a.forceHighPoly = 1, a.autoBattle = 1, a.bugfixes = 1, a.fixBlastPunch = 1, a.fixDeltaAttack = 1,
     a.fixOpuVran = 1, a.fixMoviePack = 1, a.fixUnderwaterSfx = 1, a.fixMiscBugs = 1,
     a.fixWidescreenChr = 1, a.fixFpuClamp = 1,
     a.dbgEngineDebug = 1, a.dbgEffectDebug = 1, a.dbgMenuDebugHud = 1,
