@@ -20,6 +20,9 @@ import sys
 import threading
 import time
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from atel_decompiler import KNOWN_EVENTS, KNOWN_SYMBOLS, decompile_instructions
+
 try:
     import readline  # type: ignore
 except ImportError:
@@ -985,6 +988,7 @@ class AtelDebuggerCLI:
                 "  status (st)                               Show VM & game status\n"
                 "  workers [ctrl] (w)                        List active ATEL workers\n"
                 "  disasm [worker] [count] [pc] [ctrl] (d)   Disassemble worker bytecode\n"
+                "  decompile [worker] [count] [pc] [ctrl] (dec) Decompile worker to C pseudocode\n"
                 "  regs [worker] [ctrl] (r)                  Dump worker stack & registers\n"
                 "  vars <save|common|share|private|flags> [start] [count] [width] [worker] (v)\n"
                 "  setvar <bank> <index> <value> [width] [worker] (sv)\n"
@@ -995,6 +999,12 @@ class AtelDebuggerCLI:
                 "  bp add <pc|native> <val|name> [worker=N] [ctrl=N] [event=N]\n"
                 "  bp del <id|all>                           Delete breakpoint(s)\n"
                 "  bp list (bl)                              List breakpoints\n"
+                "  wp add <bank> <offset> [width=2] [ctrl=0] [worker=0]  Add variable/memory watchpoint\n"
+                "  wp del <id|all>                           Delete watchpoint(s)\n"
+                "  wp list (wl)                              List watchpoints\n"
+                "  patch <offset> <hexbytes> [worker] [ctrl] Live-patch ATEL bytecode in RAM\n"
+                "  reload [path] [ctrl] [worker]             Hot-reload script file or reload current event\n"
+                "  sym [name offset]                         List or define symbolic variable names\n"
                 "  trace <on|off> (t)                        Stream live native calls & event changes\n"
                 "  jump <event_id> [entry] (j)               Trigger live event jump\n"
                 "  watch [interval_sec]                      Live auto-refreshing dashboard\n"
@@ -1017,6 +1027,94 @@ class AtelDebuggerCLI:
             self.last_worker = worker
             self.last_ctrl = ctrl
             self.print_disasm(self.client.call("disasm", ctrl=ctrl, worker=worker, count=count, pc=pc))
+        elif cmd in ("decompile", "dec"):
+            worker = parse_int(args[0]) if len(args) >= 1 else self.last_worker
+            count = parse_int(args[1]) if len(args) >= 2 else 48
+            pc = parse_int(args[2]) if len(args) >= 3 else -1
+            ctrl = parse_int(args[3]) if len(args) >= 4 else self.last_ctrl
+            self.last_worker = worker
+            self.last_ctrl = ctrl
+            res = self.client.call("disasm", ctrl=ctrl, worker=worker, count=count, pc=pc)
+            if self._print_res(res) and not self.raw_json:
+                lines = decompile_instructions(res.get("instructions", []), ATEL_NATIVES, getattr(self, "user_syms", {}))
+                print(self.c.bold(f"/* Decompiled ctrl={res['ctrl']} worker={res['worker']} (PC=0x{res['pc']:04X}) */"))
+                for ln in lines:
+                    if ln["label"]:
+                        print(self.c.yellow(f"{ln['label']}:"))
+                    mark = self.c.green("=> ") if ln["is_pc"] else "   "
+                    cmt = f"  // {ln['comment']}" if ln["comment"] else ""
+                    print(f"{mark}0x{ln['pc']:04X}  {ln['code']}{cmt}")
+        elif cmd in ("wp", "watch_add", "watch_del", "watch_list", "wl"):
+            sub = "list"
+            sub_args = args
+            if cmd == "watch_add":
+                sub = "add"
+            elif cmd == "watch_del":
+                sub = "del"
+            elif cmd in ("watch_list", "wl"):
+                sub = "list"
+            elif args:
+                sub = args[0].lower()
+                sub_args = args[1:]
+            if sub == "list":
+                res = self.client.call("watch_list")
+                if self._print_res(res) and not self.raw_json:
+                    ws = res.get("watches", [])
+                    if not ws:
+                        print("(no watchpoints)")
+                    for w in ws:
+                        sym = KNOWN_SYMBOLS.get((w["bank"], w["offset"]), "")
+                        stag = f" ({sym})" if sym else ""
+                        print(f"  #{w['id']}  {w['bank']}[0x{w['offset']:X}]{stag} w={w['width']} val={w['value']} (0x{w['value'] & 0xFFFFFFFF:X}) hits={w['hits']}")
+            elif sub == "add":
+                if len(sub_args) < 2:
+                    print("usage: wp add <save|common|share|private|flags|mem> <offset> [width=2] [ctrl=0] [worker=0]")
+                    return True
+                bank = sub_args[0]
+                offset = parse_int(sub_args[1])
+                width = parse_int(sub_args[2]) if len(sub_args) >= 3 else 2
+                ctrl = parse_int(sub_args[3]) if len(sub_args) >= 4 else self.last_ctrl
+                worker = parse_int(sub_args[4]) if len(sub_args) >= 5 else self.last_worker
+                res = self.client.call("watch_add", bank=bank, offset=offset, width=width, ctrl=ctrl, worker=worker)
+                if self._print_res(res) and not self.raw_json:
+                    print(f"added watchpoint #{res['watch_id']}: {res['bank']}[0x{res['offset']:X}] w={res['width']} (current={res['value']})")
+            elif sub in ("del", "rm", "remove"):
+                if not sub_args:
+                    print("usage: wp del <id|all>")
+                    return True
+                target = "all" if sub_args[0].lower() == "all" else parse_int(sub_args[0])
+                res = self.client.call("watch_del", watch_id=target)
+                if self._print_res(res) and not self.raw_json:
+                    print(f"removed {res['removed']} watchpoint(s)")
+        elif cmd == "patch":
+            if len(args) < 2:
+                print("usage: patch <offset> <hexbytes> [worker] [ctrl]")
+                return True
+            offset = parse_int(args[0])
+            hexbytes = args[1]
+            worker = parse_int(args[2]) if len(args) >= 3 else self.last_worker
+            ctrl = parse_int(args[3]) if len(args) >= 4 else self.last_ctrl
+            res = self.client.call("patch", ctrl=ctrl, worker=worker, offset=offset, bytes=hexbytes)
+            if self._print_res(res) and not self.raw_json:
+                print(f"patched ctrl={res['ctrl']} +0x{res['offset']:04X}: {res['old_bytes']} -> {res['new_bytes']}")
+        elif cmd == "reload":
+            path = args[0] if len(args) >= 1 else ""
+            ctrl = parse_int(args[1]) if len(args) >= 2 else self.last_ctrl
+            worker = parse_int(args[2]) if len(args) >= 3 else self.last_worker
+            res = self.client.call("reload", ctrl=ctrl, worker=worker, path=path)
+            if self._print_res(res) and not self.raw_json:
+                print(f"reload ({res.get('mode')}): {res}")
+        elif cmd == "sym":
+            if not hasattr(self, "user_syms"):
+                self.user_syms = {}
+            if len(args) >= 2:
+                self.user_syms[args[0]] = args[1]
+                print(f"symbol {args[0]} = {args[1]}")
+            else:
+                for (b, off), name in sorted(KNOWN_SYMBOLS.items()):
+                    print(f"  {b}[0x{off:04X}]  {name}")
+                for k, v in sorted(self.user_syms.items()):
+                    print(f"  user {k}  {v}")
         elif cmd in ("regs", "r"):
             worker = parse_int(args[0]) if len(args) >= 1 else self.last_worker
             ctrl = parse_int(args[1]) if len(args) >= 2 else self.last_ctrl

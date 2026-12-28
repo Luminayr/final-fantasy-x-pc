@@ -73,6 +73,7 @@ int ffxAtelDbgActive = 0;
 enum {
     DBG_CTRL_COUNT = 7,
     DBG_MAX_BPS = 64,
+    DBG_MAX_WATCHES = 16,
     DBG_RX_CAP = 8192,
     DBG_TX_CAP = 65536
 };
@@ -94,6 +95,19 @@ typedef struct {
     u32 hits;
 } DbgBreakpoint;
 
+typedef struct {
+    int id;
+    int enabled;
+    char bank[24];  /* save, event, common, battle, private, shared, mem */
+    int ctrl;
+    int worker;
+    u32 offset;     /* byte offset in bank, or EE address when bank == "mem" */
+    int width;      /* 1, 2, or 4 */
+    s64 lastVal;
+    int hasLast;
+    u32 hits;
+} DbgWatchpoint;
+
 static dbg_sock_t s_listenSock = DBG_INVALID_SOCK;
 static dbg_sock_t s_clientSock = DBG_INVALID_SOCK;
 static int s_port = 19999;
@@ -103,6 +117,10 @@ static size_t s_rxLen = 0;
 
 static DbgBreakpoint s_bps[DBG_MAX_BPS];
 static int s_nextBpId = 1;
+
+static DbgWatchpoint s_watches[DBG_MAX_WATCHES];
+static int s_nextWatchId = 1;
+static int s_watchCount = 0;
 
 static int s_paused = 0;
 static int s_pauseRequested = 0;
@@ -974,6 +992,250 @@ static void cmd_bp_list(long id)
     sb_free(&sb);
 }
 
+/* ---- variable / memory watchpoints ---- */
+
+static int read_watch_val(const DbgWatchpoint *w, s64 *out)
+{
+    u8 *ptr = NULL;
+    if (!strcmp(w->bank, "mem")) {
+        if (w->offset + (u32)w->width > 0x02000000u) {
+            return 0;
+        }
+        ptr = (u8 *)EE_ADDR(w->offset);
+    } else {
+        u32 totalSize = 0;
+        u8 *base = resolve_var_bank(w->bank, w->ctrl, w->worker, &totalSize);
+        if (!base || w->offset + (u32)w->width > totalSize) {
+            return 0;
+        }
+        ptr = base + w->offset;
+    }
+    if (w->width == 1) {
+        *out = (s64)ptr[0];
+    } else if (w->width == 2) {
+        u16 v = (u16)(ptr[0] | ((u16)ptr[1] << 8));
+        *out = (s64)v;
+    } else {
+        u32 v = (u32)ptr[0] | ((u32)ptr[1] << 8) | ((u32)ptr[2] << 16) | ((u32)ptr[3] << 24);
+        *out = (s64)(s32)v;
+    }
+    return 1;
+}
+
+static void recount_watches(void)
+{
+    int n = 0;
+    for (int i = 0; i < DBG_MAX_WATCHES; i++) {
+        if (s_watches[i].enabled) {
+            n++;
+        }
+    }
+    s_watchCount = n;
+}
+
+static void cmd_watch_add(long id, const char *bank, int ctrl, int worker, u32 offset, int width)
+{
+    if (width != 1 && width != 2 && width != 4) {
+        width = 2;
+    }
+    int slot = -1;
+    for (int i = 0; i < DBG_MAX_WATCHES; i++) {
+        if (!s_watches[i].enabled) {
+            slot = i;
+            break;
+        }
+    }
+    if (slot < 0) {
+        send_error(id, "watchpoint table full (max 16)");
+        return;
+    }
+    DbgWatchpoint *w = &s_watches[slot];
+    memset(w, 0, sizeof(*w));
+    w->id = s_nextWatchId++;
+    w->enabled = 1;
+    snprintf(w->bank, sizeof(w->bank), "%s", bank && *bank ? bank : "save");
+    w->ctrl = ctrl;
+    w->worker = worker;
+    w->offset = offset;
+    w->width = width;
+    w->hasLast = read_watch_val(w, &w->lastVal);
+    recount_watches();
+
+    StrBuf sb;
+    sb_init(&sb, 256);
+    start_reply(&sb, id, 1);
+    sb_appendf(&sb, ",\"watch_id\":%d,\"bank\":\"%s\",\"offset\":%u,\"width\":%d,\"value\":%lld}",
+               w->id, w->bank, w->offset, w->width, (long long)w->lastVal);
+    send_line(sb.data);
+    sb_free(&sb);
+}
+
+static void cmd_watch_del(long id, int watchId, int all)
+{
+    int removed = 0;
+    for (int i = 0; i < DBG_MAX_WATCHES; i++) {
+        if (s_watches[i].enabled && (all || s_watches[i].id == watchId)) {
+            s_watches[i].enabled = 0;
+            removed++;
+        }
+    }
+    recount_watches();
+    if (!all && removed == 0) {
+        send_error(id, "watchpoint not found");
+        return;
+    }
+    StrBuf sb;
+    sb_init(&sb, 128);
+    start_reply(&sb, id, 1);
+    sb_appendf(&sb, ",\"removed\":%d}", removed);
+    send_line(sb.data);
+    sb_free(&sb);
+}
+
+static void cmd_watch_list(long id)
+{
+    StrBuf sb;
+    sb_init(&sb, 2048);
+    start_reply(&sb, id, 1);
+    sb_appendf(&sb, ",\"watches\":[");
+    int first = 1;
+    for (int i = 0; i < DBG_MAX_WATCHES; i++) {
+        DbgWatchpoint *w = &s_watches[i];
+        if (!w->enabled) {
+            continue;
+        }
+        s64 cur = w->lastVal;
+        read_watch_val(w, &cur);
+        sb_appendf(&sb,
+                   "%s{\"id\":%d,\"bank\":\"%s\",\"ctrl\":%d,\"worker\":%d,"
+                   "\"offset\":%u,\"width\":%d,\"value\":%lld,\"hits\":%u}",
+                   first ? "" : ",", w->id, w->bank, w->ctrl, w->worker,
+                   w->offset, w->width, (long long)cur, w->hits);
+        first = 0;
+    }
+    sb_appendf(&sb, "]}");
+    send_line(sb.data);
+    sb_free(&sb);
+}
+
+/* ---- live bytecode patch & script hot-reload ---- */
+
+static int hex_nibble(char c)
+{
+    if (c >= '0' && c <= '9') return c - '0';
+    if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+    if (c >= 'A' && c <= 'F') return c - 'A' + 10;
+    return -1;
+}
+
+static void cmd_patch(long id, int ctrlId, int workerId, u32 offset, const char *hex)
+{
+    EvGameState *saved = NULL;
+    Actor *a = safe_get_actor(ctrlId, workerId, &saved);
+    if (!a || !a->blob) {
+        if (saved) AtelSetCurrentCtrl(saved);
+        send_error(id, "invalid controller or worker");
+        return;
+    }
+    ActorBind *bind = AtelGetSlotBind(a, a->slotIdx);
+    u32 codeBytes = 0;
+    get_pc_offset(a, bind, &codeBytes);
+    u8 *codeBase = (u8 *)a->blob + a->blob->codeOffset;
+
+    u8 newBuf[256];
+    size_t nBytes = 0;
+    const char *p = hex;
+    while (*p && nBytes < sizeof(newBuf)) {
+        while (*p == ' ' || *p == '\t' || *p == ',') p++;
+        if (!*p) break;
+        int hi = hex_nibble(p[0]);
+        int lo = p[1] ? hex_nibble(p[1]) : -1;
+        if (hi < 0 || lo < 0) {
+            AtelSetCurrentCtrl(saved);
+            send_error(id, "invalid hex bytes");
+            return;
+        }
+        newBuf[nBytes++] = (u8)((hi << 4) | lo);
+        p += 2;
+    }
+    if (nBytes == 0 || offset + (u32)nBytes > codeBytes) {
+        AtelSetCurrentCtrl(saved);
+        send_error(id, "patch range out of bounds");
+        return;
+    }
+
+    StrBuf sb;
+    sb_init(&sb, 1024);
+    start_reply(&sb, id, 1);
+    sb_appendf(&sb, ",\"ctrl\":%d,\"worker\":%d,\"offset\":%u,\"length\":%u,\"old_bytes\":\"",
+               ctrlId, workerId, offset, (unsigned)nBytes);
+    for (size_t i = 0; i < nBytes; i++) {
+        sb_appendf(&sb, "%02x", codeBase[offset + i]);
+    }
+    memcpy(codeBase + offset, newBuf, nBytes);
+    sb_appendf(&sb, "\",\"new_bytes\":\"");
+    for (size_t i = 0; i < nBytes; i++) {
+        sb_appendf(&sb, "%02x", codeBase[offset + i]);
+    }
+    sb_appendf(&sb, "\"}");
+    AtelSetCurrentCtrl(saved);
+    send_line(sb.data);
+    sb_free(&sb);
+}
+
+static void cmd_reload(long id, int ctrlId, int workerId, const char *path)
+{
+    if (!path || !*path) {
+        SaveData *save = TkGetSaveEventAddress();
+        if (!save) {
+            send_error(id, "save data unavailable");
+            return;
+        }
+        s_pendingJump = 1;
+        s_pendingJumpEvent = (int)save->location.eventId;
+        s_pendingJumpEntry = 0;
+        s_paused = 0;
+        s_pauseRequested = 0;
+        StrBuf sb;
+        sb_init(&sb, 192);
+        start_reply(&sb, id, 1);
+        sb_appendf(&sb, ",\"mode\":\"event_reload\",\"event_id\":%d}", s_pendingJumpEvent);
+        send_line(sb.data);
+        sb_free(&sb);
+        return;
+    }
+
+    EvGameState *saved = NULL;
+    Actor *a = safe_get_actor(ctrlId, workerId, &saved);
+    if (!a || !a->blob) {
+        if (saved) AtelSetCurrentCtrl(saved);
+        send_error(id, "invalid controller or worker");
+        return;
+    }
+    ActorBind *bind = AtelGetSlotBind(a, a->slotIdx);
+    u32 codeBytes = 0;
+    get_pc_offset(a, bind, &codeBytes);
+    u8 *codeBase = (u8 *)a->blob + a->blob->codeOffset;
+
+    FILE *f = fopen(path, "rb");
+    if (!f) {
+        AtelSetCurrentCtrl(saved);
+        send_error(id, "cannot open script file");
+        return;
+    }
+    size_t got = fread(codeBase, 1, codeBytes, f);
+    fclose(f);
+    AtelSetCurrentCtrl(saved);
+
+    StrBuf sb;
+    sb_init(&sb, 256);
+    start_reply(&sb, id, 1);
+    sb_appendf(&sb, ",\"mode\":\"bytecode_hotreload\",\"ctrl\":%d,\"bytes_loaded\":%u,\"capacity\":%u}",
+               ctrlId, (unsigned)got, codeBytes);
+    send_line(sb.data);
+    sb_free(&sb);
+}
+
 /* ---- command dispatch ---- */
 
 static void handle_line(char *line)
@@ -1157,6 +1419,62 @@ static void handle_line(char *line)
         cmd_bp_del(id, (int)bpId, all);
     } else if (!strcmp(cmd, "bp_list")) {
         cmd_bp_list(id);
+    } else if (!strcmp(cmd, "watch_add") || !strcmp(cmd, "watch")) {
+        char bank[24] = "save";
+        long ctrl = 0, worker = 0, offset = 0, width = 2;
+        if (isJson) {
+            json_get_string(line, "bank", bank, sizeof(bank));
+            json_get_int(line, "ctrl", &ctrl);
+            json_get_int(line, "worker", &worker);
+            json_get_int(line, "offset", &offset);
+            json_get_int(line, "width", &width);
+        } else {
+            sscanf(line, "%*s %23s %li %ld %ld %ld", bank, &offset, &width, &ctrl, &worker);
+        }
+        cmd_watch_add(id, bank, (int)ctrl, (int)worker, (u32)offset, (int)width);
+    } else if (!strcmp(cmd, "watch_del") || !strcmp(cmd, "unwatch")) {
+        long watchId = -1;
+        char allStr[16] = {0};
+        int all = 0;
+        if (isJson) {
+            if (json_get_string(line, "watch_id", allStr, sizeof(allStr)) && !strcmp(allStr, "all")) {
+                all = 1;
+            } else {
+                json_get_int(line, "watch_id", &watchId);
+            }
+        } else {
+            if (sscanf(line, "%*s %15s", allStr) == 1 && !strcmp(allStr, "all")) {
+                all = 1;
+            } else {
+                watchId = strtol(allStr, NULL, 0);
+            }
+        }
+        cmd_watch_del(id, (int)watchId, all);
+    } else if (!strcmp(cmd, "watch_list") || !strcmp(cmd, "watches")) {
+        cmd_watch_list(id);
+    } else if (!strcmp(cmd, "patch")) {
+        long ctrl = 0, worker = 0, offset = 0;
+        char hex[512] = {0};
+        if (isJson) {
+            json_get_int(line, "ctrl", &ctrl);
+            json_get_int(line, "worker", &worker);
+            json_get_int(line, "offset", &offset);
+            json_get_string(line, "bytes", hex, sizeof(hex));
+        } else {
+            sscanf(line, "%*s %ld %li %511s", &ctrl, &offset, hex);
+        }
+        cmd_patch(id, (int)ctrl, (int)worker, (u32)offset, hex);
+    } else if (!strcmp(cmd, "reload")) {
+        long ctrl = 0, worker = 0;
+        char path[512] = {0};
+        if (isJson) {
+            json_get_int(line, "ctrl", &ctrl);
+            json_get_int(line, "worker", &worker);
+            json_get_string(line, "path", path, sizeof(path));
+        } else {
+            sscanf(line, "%*s %511s", path);
+        }
+        cmd_reload(id, (int)ctrl, (int)worker, path);
     } else if (!strcmp(cmd, "trace")) {
         long en = 0;
         char mode[16] = {0};
@@ -1385,6 +1703,42 @@ void ffxAtelDbgShutdown(void)
 #endif
 }
 
+static int check_watchpoints(void)
+{
+    if (s_watchCount == 0) {
+        return 0;
+    }
+    for (int i = 0; i < DBG_MAX_WATCHES; i++) {
+        DbgWatchpoint *w = &s_watches[i];
+        if (!w->enabled) {
+            continue;
+        }
+        s64 cur = 0;
+        if (!read_watch_val(w, &cur)) {
+            continue;
+        }
+        if (!w->hasLast) {
+            w->lastVal = cur;
+            w->hasLast = 1;
+            continue;
+        }
+        if (cur != w->lastVal) {
+            s64 oldVal = w->lastVal;
+            w->lastVal = cur;
+            w->hits++;
+            send_eventf("{\"event\":\"watchpoint\",\"watch_id\":%d,\"bank\":\"%s\","
+                        "\"offset\":%u,\"width\":%d,\"old\":%lld,\"new\":%lld,"
+                        "\"vsync\":%u,\"ctrl\":%d,\"worker\":%d,\"pc\":%d}",
+                        w->id, w->bank, w->offset, w->width,
+                        (long long)oldVal, (long long)cur,
+                        ffxVsyncCount, s_curCtrl, s_curWorker, s_curPc);
+            enter_pause_loop("watchpoint", w->id);
+            return 1;
+        }
+    }
+    return 0;
+}
+
 void ffxAtelDbgVsync(void)
 {
     if (!ffxAtelDbgActive) {
@@ -1416,6 +1770,17 @@ void ffxAtelDbgVsync(void)
     }
 
     poll_network(0);
+
+    if (s_watchCount > 0) {
+        s_curCtrl = -1;
+        s_curWorker = -1;
+        s_curPc = -1;
+        s_curOp = -1;
+        s_curArg = -1;
+        if (check_watchpoints()) {
+            return;
+        }
+    }
 
     if (s_stepFrames > 0) {
         if (--s_stepFrames == 0) {
@@ -1473,6 +1838,12 @@ void ffxAtelDbgBeforeOp(Actor *a, ActorBind *bind, unsigned int op, unsigned int
     /* Explicit pause request */
     if (s_pauseRequested) {
         enter_pause_loop("pause", 0);
+        s_inOp = 0;
+        return;
+    }
+
+    /* Check variable / memory watchpoints */
+    if (s_watchCount > 0 && check_watchpoints()) {
         s_inOp = 0;
         return;
     }

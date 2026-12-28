@@ -112,3 +112,37 @@ Notifications have an `"event"` field and no `"id"`:
 - `jump` (`event_id`, `entry`)
 - `stop_game`
 - `quit`
+
+
+## Advanced Features (PS2 TOOL / ATEL Studio Parity)
+
+### Variable & Memory Watchpoints (`wp`)
+Monitor any variable bank (`save`, `common`, `share`, `private`, `flags`) or raw EE RAM (`mem`) address for live changes. Whenever any ATEL opcode or C native function modifies the watched value, the VM pauses immediately and reports `old -> new` along with the active worker and PC:
+```text
+wp add save 0x0000 2       # watch story_progress (u16)
+wp add mem 0x0031CE70 4    # watch raw EE RAM address (i32)
+wp list
+wp del 1                   # or: wp del all
+```
+
+### Live Bytecode Patching & Hot-Reload (`patch`, `reload`)
+Edit loaded ATEL bytecode in RAM without restarting the game, or hot-reload an entire script binary from host disk (like Sony's `host0:` devkit workflow):
+```text
+patch 0x0120 0000          # replace 2 bytes at PC +0x0120 with NOPs
+reload /path/to/code.bin   # hot-reload bytecode into controller 0
+reload                     # reload current event cleanly from disc / mods/
+```
+
+### Live ATEL-to-C Decompiler & Symbolic Names (`decompile`, `sym`)
+Decompile any worker's bytecode into readable C-like pseudocode with jump labels, native function names, and symbolic variable names:
+```text
+decompile 0 64             # decompile 64 instructions from worker 0
+sym var_12 tidus_talked    # define a custom symbol name
+```
+
+### ATEL Studio Web GUI (`tools/atel_studio.py`)
+Launch the zero-dependency browser IDE connected to `ffx --atel-debug`:
+```sh
+python3 tools/atel_studio.py --open
+```
+Opens `http://127.0.0.1:19998/` with live worker list, click-to-breakpoint Disassembly & Decompiled C tabs, live variable editor + one-click watchpoints, RAM bytecode patcher, hot-reload, and real-time event/trace console.
