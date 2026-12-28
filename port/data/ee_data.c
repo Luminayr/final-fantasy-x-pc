@@ -114,21 +114,33 @@ static const FfxFunction *findFunction(u32 address)
 
 void *ffxHostAddress(u32 address)
 {
-    const FfxObject *o = findObject(address, 0);
+    static u32 s_ObjStart, s_ObjEnd;
+    const FfxObject *o;
     const FfxFunction *f;
 
     if (address < CODE_END) {
         f = findFunction(address);
         return f ? (void *)(uptr)f->host : address ? ffxImage + address : 0;
     }
-    if (o && address - o->ee < o->count * ffxTypes[o->type].ee) {
-        long long offset = convertOffset(o->type, o->count, address - o->ee, 1);
+    if (!s_ObjEnd && ffxObjectCount) {
+        const FfxObject *last = &ffxObjectTable[ffxObjectCount - 1];
+        s_ObjStart = ffxObjectTable[0].ee;
+        s_ObjEnd = last->ee + last->count * ffxTypes[last->type].ee;
+    }
+    if (address >= s_ObjEnd && address < FFX_IMAGE_SIZE) {
+        return ffxImage + address;
+    }
+    if (address >= s_ObjStart && address < s_ObjEnd) {
+        o = findObject(address, 0);
+        if (o && address - o->ee < o->count * ffxTypes[o->type].ee) {
+            long long offset = convertOffset(o->type, o->count, address - o->ee, 1);
 
-        if (offset < 0) {
-            fprintf(stderr, "ffx: address 0x%X is in no member of the object at 0x%X\n", address, o->ee);
-            abort();
+            if (offset < 0) {
+                fprintf(stderr, "ffx: address 0x%X is in no member of the object at 0x%X\n", address, o->ee);
+                abort();
+            }
+            return ffxObjects + o->host + offset;
         }
-        return ffxObjects + o->host + offset;
     }
     if (address - FFX_IMAGE_SIZE < FFX_DEVKIT_SIZE) {
         return ffxDevkit + (address - FFX_IMAGE_SIZE);

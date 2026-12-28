@@ -92,7 +92,7 @@ static void usage(void)
          "  --clock TIME       fixed date and time, YYYYMMDDhhmmss\n"
          "  --frames N         stop after N frames\n"
          "  --vsyncs N         stop after N vertical blanks\n"
-         "  --renderer NAME    gs: GPU; soft: software; null: no picture           (FFX_RENDERER)\n"
+         "  --renderer NAME    hw: native GPU; gs: PS2 GS GPU; soft: CPU; null: none (FFX_RENDERER)\n"
          "  --sound NAME       iop: game driver; native: native C; null: silence   (FFX_SOUND)\n"
          "  --audio-hq         32-bit float SPU2 mixing and cubic interpolation    (FFX_AUDIO_HQ)\n"
          "  --mods PATH        folder with texture/audio/disc replacements         (FFX_MODS)\n"
@@ -556,7 +556,8 @@ int main(int argc, char **argv)
     }
     ffxLog("the memory of the PS2 begins at %p", (void *)ffxImage);
 #ifdef FFX_SDL
-    if (ffxOptions.window || (ffxOptions.renderer && !strcmp(ffxOptions.renderer, ffxRendererGpu.name))) {
+    if (ffxOptions.window || (ffxOptions.renderer && (!strcmp(ffxOptions.renderer, ffxRendererGpu.name) ||
+                                                      !strcmp(ffxOptions.renderer, ffxRendererHw.name)))) {
         sdlRun(game);
     }
 #else

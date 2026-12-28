@@ -68,7 +68,7 @@ static void moving(void)
     /* QoL and Bugfixes pages */
     menuOpen(&m);
     menuPage(&m, MENU_QOL);
-    CHECK(menuRows(MENU_QOL) == 11);
+    CHECK(menuRows(MENU_QOL) == 13);
     menuInput(&m, MENU_RIGHT);             /* cutsceneSkip */
     CHECK(m.s.cutsceneSkip == 1);
     menuInput(&m, MENU_DOWN);

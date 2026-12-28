@@ -125,7 +125,7 @@ void sdlSettingsApply(void)
         SDL_SyncWindow(s_Window);
     }
     presentMode();
-    ffxRendererWant(sdlSettings.software ? "soft" : "gs");
+    ffxRendererWant(sdlSettings.software == 1 ? "soft" : sdlSettings.software == 2 ? "hw" : "gs");
     sdlFeaturesSync();
     sdlSoundApply();
 }

@@ -208,8 +208,8 @@ static int inTile(const GsPrim *p, int tx, int ty)
 
 static void makeTiles(void)
 {
-    enum { ACROSS = 2048 / TILE_W, DOWN = 2048 / TILE_H };
-    static Cell cells[DOWN][ACROSS];
+    enum { ACROSS = 2048 / TILE_W, DOWN = 2048 / TILE_H, ACROSS_SHIFT = 7, ACROSS_MASK = ACROSS - 1 };
+    static Cell cells[DOWN * ACROSS];
     static u32 used[DOWN * ACROSS];
     static struct Pair { u32 cell, prim; } *pairs;
     static u32 room;
@@ -227,8 +227,10 @@ static void makeTiles(void)
         int small = tx1 - tx0 < 2 && ty1 - ty0 < 2;
 
         for (ty = ty0; ty <= ty1; ty++) {
+            u32 rowBase = (u32)ty << ACROSS_SHIFT;
             for (tx = tx0; tx <= tx1; tx++) {
-                Cell *c = &cells[ty][tx];
+                u32 cellIdx = rowBase + (u32)tx;
+                Cell *c = &cells[cellIdx];
 
                 if (!small && !inTile(p, tx, ty)) {
                     continue;
@@ -241,9 +243,9 @@ static void makeTiles(void)
                     }
                 }
                 if (!c->count++) {
-                    used[usedCount++] = (u32)(ty * ACROSS + tx);
+                    used[usedCount++] = cellIdx;
                 }
-                pairs[count].cell = (u32)(ty * ACROSS + tx);
+                pairs[count].cell = cellIdx;
                 pairs[count++].prim = i;
             }
         }
@@ -256,10 +258,11 @@ static void makeTiles(void)
         u32 (*tiles)[4] = append(TILES, usedCount * 16), at = 0;
 
         for (i = 0; i < usedCount; i++) {
-            Cell *c = &cells[used[i] / ACROSS][used[i] % ACROSS];
+            u32 u = used[i];
+            Cell *c = &cells[u];
 
-            tiles[i][0] = used[i] % ACROSS * TILE_W;
-            tiles[i][1] = used[i] / ACROSS * TILE_H;
+            tiles[i][0] = (u & ACROSS_MASK) * TILE_W;
+            tiles[i][1] = (u >> ACROSS_SHIFT) * TILE_H;
             tiles[i][2] = first + at;
             tiles[i][3] = c->count;
             c->first = at;
@@ -268,7 +271,7 @@ static void makeTiles(void)
         }
     }
     for (i = 0; i < count; i++) {
-        entries[cells[pairs[i].cell / ACROSS][pairs[i].cell % ACROSS].first++] = pairs[i].prim;
+        entries[cells[pairs[i].cell].first++] = pairs[i].prim;
     }
     s_FirstPrim = last;
     s_Stats.tiles += usedCount;
@@ -354,8 +357,8 @@ static void *compileHlsl(const char *text, const char *profile, size_t *size)
 }
 #endif
 
-static void shaderCode(SDL_GPUShaderCreateInfo *info, const unsigned int *spirv, size_t spirvSize, const char *msl,
-                       const char *hlsl, const char *profile)
+void gpuShaderCode(SDL_GPUShaderCreateInfo *info, const unsigned int *spirv, size_t spirvSize, const char *msl,
+                   const char *hlsl, const char *profile)
 {
     SDL_GPUShaderFormat formats = SDL_GetGPUShaderFormats(s_Device);
 
@@ -376,11 +379,22 @@ static void shaderCode(SDL_GPUShaderCreateInfo *info, const unsigned int *spirv,
     }
 }
 
-static void freeCode(const SDL_GPUShaderCreateInfo *info)
+void gpuFreeCode(const SDL_GPUShaderCreateInfo *info)
 {
     if (info->format == SDL_GPU_SHADERFORMAT_DXBC) {
         free((void *)info->code);
     }
+}
+
+static void shaderCode(SDL_GPUShaderCreateInfo *info, const unsigned int *spirv, size_t spirvSize, const char *msl,
+                       const char *hlsl, const char *profile)
+{
+    gpuShaderCode(info, spirv, spirvSize, msl, hlsl, profile);
+}
+
+static void freeCode(const SDL_GPUShaderCreateInfo *info)
+{
+    gpuFreeCode(info);
 }
 
 static SDL_GPUComputePipeline *pipeline(const unsigned int *spirv, size_t spirvSize, const char *msl, const char *hlsl, u32 readOnly,
@@ -542,23 +556,26 @@ static void sendArrays(SDL_GPUCopyPass *pass)
     }
 }
 
-static void takeSnapshot(SDL_GPUCommandBuffer *commands, const GsPages *pages)
+static void takeSnapshot(SDL_GPUCommandBuffer *commands, const GsPages *pages, const GsPages *finePages)
 {
     SDL_GPUCopyPass *pass = SDL_BeginGPUCopyPass(commands);
     u32 i, n, copy;
 
     for (i = 0; i < GS_PAGES; i += n) {
-        for (n = 0; i + n < GS_PAGES && pages->bits[(i + n) / 64] >> (i + n) % 64 & 1; n++) {
-        }
-        if (n) {
-            for (copy = 0; copy < (u32)s_Copies; copy++) {
-                u32 at = copy * MEMORY_BYTES + i * PAGE_BYTES;
-                SDL_GPUBufferLocation from = { s_Memory, at }, to = { s_Snapshot, at };
-
-                SDL_CopyGPUBufferToBuffer(pass, &from, &to, n * PAGE_BYTES, false);
-            }
-        } else {
+        if (!(pages->bits[i / 64] >> (i % 64) & 1)) {
             n = 1;
+            continue;
+        }
+        int isFine = (int)(finePages->bits[i / 64] >> (i % 64) & 1);
+        for (n = 1; i + n < GS_PAGES && (pages->bits[(i + n) / 64] >> ((i + n) % 64) & 1) &&
+                    (int)(finePages->bits[(i + n) / 64] >> ((i + n) % 64) & 1) == isFine; n++) {
+        }
+        u32 copies = isFine ? (u32)s_Copies : 1u;
+        for (copy = 0; copy < copies; copy++) {
+            u32 at = copy * MEMORY_BYTES + i * PAGE_BYTES;
+            SDL_GPUBufferLocation from = { s_Memory, at }, to = { s_Snapshot, at };
+
+            SDL_CopyGPUBufferToBuffer(pass, &from, &to, n * PAGE_BYTES, false);
         }
     }
     SDL_EndGPUCopyPass(pass);
@@ -601,7 +618,7 @@ static void record(SDL_GPUCommandBuffer *commands)
                                 s->target.writesZ, (u32)gsScale, anisoTaps };
 
             if (s->feedback) {
-                takeSnapshot(commands, &s->copied);
+                takeSnapshot(commands, &s->copied, &s_Fine);
                 s_Stats.feedback++;
             }
             pass = SDL_BeginGPUComputePass(commands, 0, 0, &memory, 1);
@@ -682,6 +699,30 @@ static void submit(void *unused)
 
 /* ---- the module ---- */
 
+void gpuEnsurePostPipelines(void)
+{
+    if (!s_Device || s_LinearSampler) {
+        return;
+    }
+    SDL_GPUSamplerCreateInfo samplerInfo = {
+        .min_filter = SDL_GPU_FILTER_LINEAR, .mag_filter = SDL_GPU_FILTER_LINEAR,
+        .mipmap_mode = SDL_GPU_SAMPLERMIPMAPMODE_NEAREST,
+        .address_mode_u = SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE,
+        .address_mode_v = SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE,
+        .address_mode_w = SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE,
+    };
+    s_LinearSampler = SDL_CreateGPUSampler(s_Device, &samplerInfo);
+    s_BloomFormat = SDL_GPUTextureSupportsFormat(s_Device, SDL_GPU_TEXTUREFORMAT_R16G16B16A16_FLOAT, SDL_GPU_TEXTURETYPE_2D,
+                                                 SDL_GPU_TEXTUREUSAGE_SAMPLER | SDL_GPU_TEXTUREUSAGE_COLOR_TARGET)
+                        ? SDL_GPU_TEXTUREFORMAT_R16G16B16A16_FLOAT
+                        : SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM;
+    s_BloomDown = fullscreenPipeline(bloom_down_spv, sizeof(bloom_down_spv), bloom_down_msl, bloom_down_hlsl, 1, 0, s_BloomFormat);
+    s_BloomBlur = fullscreenPipeline(bloom_blur_spv, sizeof(bloom_blur_spv), bloom_blur_msl, bloom_blur_hlsl, 1, 0, s_BloomFormat);
+    s_PostPipeline = fullscreenPipeline(post_spv, sizeof(post_spv), post_msl, post_hlsl, 2, 0, SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM);
+    s_InterpPipeline = fullscreenPipeline(interp_spv, sizeof(interp_spv), interp_msl, interp_hlsl, 2, 0, SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM);
+    s_Error[0] = 0; /* post-processing & interpolation pipelines are optional */
+}
+
 static void openOnMain(void *result)
 {
     const char **error = result;
@@ -707,23 +748,7 @@ static void openOnMain(void *result)
         s_Display = pipeline(display_spv, sizeof(display_spv), display_msl, display_hlsl, 1, 0, 1, 8, 8);
     }
     if (s_BlockWriter && !s_LinearSampler) {
-        SDL_GPUSamplerCreateInfo samplerInfo = {
-            .min_filter = SDL_GPU_FILTER_LINEAR, .mag_filter = SDL_GPU_FILTER_LINEAR,
-            .mipmap_mode = SDL_GPU_SAMPLERMIPMAPMODE_NEAREST,
-            .address_mode_u = SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE,
-            .address_mode_v = SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE,
-            .address_mode_w = SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE,
-        };
-        s_LinearSampler = SDL_CreateGPUSampler(s_Device, &samplerInfo);
-        s_BloomFormat = SDL_GPUTextureSupportsFormat(s_Device, SDL_GPU_TEXTUREFORMAT_R16G16B16A16_FLOAT, SDL_GPU_TEXTURETYPE_2D,
-                                                     SDL_GPU_TEXTUREUSAGE_SAMPLER | SDL_GPU_TEXTUREUSAGE_COLOR_TARGET)
-                            ? SDL_GPU_TEXTUREFORMAT_R16G16B16A16_FLOAT
-                            : SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM;
-        s_BloomDown = fullscreenPipeline(bloom_down_spv, sizeof(bloom_down_spv), bloom_down_msl, bloom_down_hlsl, 1, 0, s_BloomFormat);
-        s_BloomBlur = fullscreenPipeline(bloom_blur_spv, sizeof(bloom_blur_spv), bloom_blur_msl, bloom_blur_hlsl, 1, 0, s_BloomFormat);
-        s_PostPipeline = fullscreenPipeline(post_spv, sizeof(post_spv), post_msl, post_hlsl, 2, 0, SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM);
-        s_InterpPipeline = fullscreenPipeline(interp_spv, sizeof(interp_spv), interp_msl, interp_hlsl, 2, 0, SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM);
-        s_Error[0] = 0; /* post-processing & interpolation pipelines are optional */
+        gpuEnsurePostPipelines();
     }
     if (!s_Raster || !s_BlockWriter || (!s_Display && !s_Present)) {
         *error = s_Error[0] ? s_Error : "a shader does not compile";
@@ -1254,60 +1279,69 @@ SDL_GPUTexture *gpuDisplay(SDL_GPUCommandBuffer *commands, const FfxDisplayState
 {
     GsDisplay d;
     GsPages pages = { 0 };
+    SDL_GPUTexture *baseTex = NULL;
 
-    if (!s_Open) {
-        return 0;
-    }
-    gsDescribeDisplay(&d, display);
-    gsDisplayPages(&pages, &d);
-    uploadPending(&pages);
-    record(commands);
-    if (!d.width || !d.height) {
-        return 0;
-    }
-    if (!s_Picture || s_PictureScale != gsScale) {
-        SDL_GPUTextureCreateInfo info = {
-            .type = SDL_GPU_TEXTURETYPE_2D, .format = SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM,
-            .usage = SDL_GPU_TEXTUREUSAGE_SAMPLER | (s_Present ? SDL_GPU_TEXTUREUSAGE_COLOR_TARGET : SDL_GPU_TEXTUREUSAGE_COMPUTE_STORAGE_WRITE),
-            .width = (u32)(FFX_PICTURE_WIDTH * gsScale), .height = (u32)(FFX_PICTURE_HEIGHT * gsScale), .layer_count_or_depth = 1, .num_levels = 1,
-        };
-
-        SDL_ReleaseGPUTexture(s_Device, s_Picture);
-        s_PictureScale = gsScale;
-        s_Picture = SDL_CreateGPUTexture(s_Device, &info);
-        if (!s_Picture) {
-            ffxFatal("GPU: %s", SDL_GetError());
+    if (hwGpuIsOpen()) {
+        baseTex = hwGpuDisplay(commands, display, width, height);
+        if (!baseTex) {
+            return 0;
         }
-    }
-    if (s_Present) {
-        SDL_GPUColorTargetInfo target = {
-            .texture = s_Picture, .load_op = SDL_GPU_LOADOP_DONT_CARE, .store_op = SDL_GPU_STOREOP_STORE, .cycle = true,
-        };
-        SDL_Rect area = { 0, 0, d.width * gsScale, d.height * gsScale };
-        SDL_GPURenderPass *pass = SDL_BeginGPURenderPass(commands, &target, 1, NULL);
-
-        SDL_BindGPUGraphicsPipeline(pass, s_Present);
-        SDL_SetGPUScissor(pass, &area);
-        SDL_BindGPUFragmentStorageBuffers(pass, 0, &s_Memory, 1);
-        SDL_PushGPUFragmentUniformData(commands, 0, d.uniforms, sizeof(d.uniforms));
-        SDL_DrawGPUPrimitives(pass, 3, 1, 0, 0);
-        SDL_EndGPURenderPass(pass);
     } else {
-        SDL_GPUStorageTextureReadWriteBinding to = { .texture = s_Picture, .cycle = true };
-        SDL_GPUComputePass *pass = SDL_BeginGPUComputePass(commands, &to, 1, 0, 0);
+        if (!s_Open) {
+            return 0;
+        }
+        gsDescribeDisplay(&d, display);
+        gsDisplayPages(&pages, &d);
+        uploadPending(&pages);
+        record(commands);
+        if (!d.width || !d.height) {
+            return 0;
+        }
+        if (!s_Picture || s_PictureScale != gsScale) {
+            SDL_GPUTextureCreateInfo info = {
+                .type = SDL_GPU_TEXTURETYPE_2D, .format = SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM,
+                .usage = SDL_GPU_TEXTUREUSAGE_SAMPLER | (s_Present ? SDL_GPU_TEXTUREUSAGE_COLOR_TARGET : SDL_GPU_TEXTUREUSAGE_COMPUTE_STORAGE_WRITE),
+                .width = (u32)(FFX_PICTURE_WIDTH * gsScale), .height = (u32)(FFX_PICTURE_HEIGHT * gsScale), .layer_count_or_depth = 1, .num_levels = 1,
+            };
 
-        SDL_BindGPUComputePipeline(pass, s_Display);
-        SDL_BindGPUComputeStorageBuffers(pass, 0, &s_Memory, 1);
-        SDL_PushGPUComputeUniformData(commands, 0, d.uniforms, sizeof(d.uniforms));
-        SDL_DispatchGPUCompute(pass, (u32)(d.width * gsScale + 7) / 8, (u32)(d.height * gsScale + 7) / 8, 1);
-        SDL_EndGPUComputePass(pass);
+            SDL_ReleaseGPUTexture(s_Device, s_Picture);
+            s_PictureScale = gsScale;
+            s_Picture = SDL_CreateGPUTexture(s_Device, &info);
+            if (!s_Picture) {
+                ffxFatal("GPU: %s", SDL_GetError());
+            }
+        }
+        if (s_Present) {
+            SDL_GPUColorTargetInfo target = {
+                .texture = s_Picture, .load_op = SDL_GPU_LOADOP_DONT_CARE, .store_op = SDL_GPU_STOREOP_STORE, .cycle = true,
+            };
+            SDL_Rect area = { 0, 0, d.width * gsScale, d.height * gsScale };
+            SDL_GPURenderPass *pass = SDL_BeginGPURenderPass(commands, &target, 1, NULL);
+
+            SDL_BindGPUGraphicsPipeline(pass, s_Present);
+            SDL_SetGPUScissor(pass, &area);
+            SDL_BindGPUFragmentStorageBuffers(pass, 0, &s_Memory, 1);
+            SDL_PushGPUFragmentUniformData(commands, 0, d.uniforms, sizeof(d.uniforms));
+            SDL_DrawGPUPrimitives(pass, 3, 1, 0, 0);
+            SDL_EndGPURenderPass(pass);
+        } else {
+            SDL_GPUStorageTextureReadWriteBinding to = { .texture = s_Picture, .cycle = true };
+            SDL_GPUComputePass *pass = SDL_BeginGPUComputePass(commands, &to, 1, 0, 0);
+
+            SDL_BindGPUComputePipeline(pass, s_Display);
+            SDL_BindGPUComputeStorageBuffers(pass, 0, &s_Memory, 1);
+            SDL_PushGPUComputeUniformData(commands, 0, d.uniforms, sizeof(d.uniforms));
+            SDL_DispatchGPUCompute(pass, (u32)(d.width * gsScale + 7) / 8, (u32)(d.height * gsScale + 7) / 8, 1);
+            SDL_EndGPUComputePass(pass);
+        }
+        *width = d.width * gsScale;
+        *height = d.height * gsScale;
+        baseTex = s_Picture;
     }
-    *width = d.width * gsScale;
-    *height = d.height * gsScale;
     if (postEnabled() && s_PostPipeline && s_LinearSampler) {
         int actW = *width, actH = *height;
         int texW = FFX_PICTURE_WIDTH * gsScale, texH = FFX_PICTURE_HEIGHT * gsScale;
-        SDL_GPUTexture *bloomSource = s_Picture;
+        SDL_GPUTexture *bloomSource = baseTex;
 
         if (!s_PostTex || s_PostScale != gsScale) {
             SDL_GPUTextureCreateInfo info = {
@@ -1349,7 +1383,7 @@ SDL_GPUTexture *gpuDisplay(SDL_GPUCommandBuffer *commands, const FfxDisplayState
                 SDL_GPUColorTargetInfo target = {
                     .texture = s_BloomA, .load_op = SDL_GPU_LOADOP_DONT_CARE, .store_op = SDL_GPU_STOREOP_STORE, .cycle = true,
                 };
-                SDL_GPUTextureSamplerBinding bind = { .texture = s_Picture, .sampler = s_LinearSampler };
+                SDL_GPUTextureSamplerBinding bind = { .texture = baseTex, .sampler = s_LinearSampler };
                 float downUniforms[8] = {
                     1.0f / (float)texW, 1.0f / (float)texH, thresholds[bl], 0.25f,
                     (float)actW / (float)texW, (float)actH / (float)texH, 0.0f, 0.0f,
@@ -1400,7 +1434,7 @@ SDL_GPUTexture *gpuDisplay(SDL_GPUCommandBuffer *commands, const FfxDisplayState
             };
             SDL_Rect area = { 0, 0, actW, actH };
             SDL_GPUTextureSamplerBinding binds[2] = {
-                { .texture = s_Picture, .sampler = s_LinearSampler },
+                { .texture = baseTex, .sampler = s_LinearSampler },
                 { .texture = bloomSource, .sampler = s_LinearSampler },
             };
             float postUniforms[12] = {
@@ -1421,7 +1455,7 @@ SDL_GPUTexture *gpuDisplay(SDL_GPUCommandBuffer *commands, const FfxDisplayState
     }
 capture_interp_post:;
     {
-        SDL_GPUTexture *finalTex = (postEnabled() && s_PostPipeline && s_LinearSampler && s_PostTex) ? s_PostTex : s_Picture;
+        SDL_GPUTexture *finalTex = (postEnabled() && s_PostPipeline && s_LinearSampler && s_PostTex) ? s_PostTex : baseTex;
 
         if ((ffxOptions.interpolate || ffxOptions.fpsCap > 0) && s_LinearSampler) {
             int texW = FFX_PICTURE_WIDTH * gsScale, texH = FFX_PICTURE_HEIGHT * gsScale;
@@ -1478,7 +1512,7 @@ capture_interp_post:;
 
 SDL_GPUTexture *gpuDisplayInterpolated(SDL_GPUCommandBuffer *commands, float alpha, int *width, int *height)
 {
-    if (!s_Open || !s_CurrFrame || !s_LastActW || !s_LastActH) {
+    if ((!s_Open && !hwGpuIsOpen()) || !s_CurrFrame || !s_LastActW || !s_LastActH) {
         return 0;
     }
     *width = s_LastActW;

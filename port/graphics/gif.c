@@ -18,6 +18,12 @@ static u64 s_Prim, s_PrMode, s_PrModeCont, s_TexClut, s_TexA, s_FogCol, s_Dimx, 
 static u64 s_BitBltBuf, s_TrxPos, s_TrxReg, s_TrxDir = 3;
 static u32 s_CsaBase[2];
 static u16 s_Clut[512];                 /* the palette memory: 512 x 16 bits; for 32 bits, the upper halves are 256 further on */
+static struct {
+    int valid;
+    u32 cbp, cpsm, csm, csa, entries;
+    u64 texClut;
+    GsPages pages;
+} s_ClutCache;
 
 /* ---- what waits for the module ---- */
 
@@ -124,6 +130,14 @@ static void loadClut(u64 tex0)
     } else if (cld == 3 || cld == 5) {
         s_CsaBase[1] = cbp;
     }
+    if (!ffxOptions.textureList && s_ClutCache.valid &&
+        s_ClutCache.cbp == cbp && s_ClutCache.cpsm == cpsm && s_ClutCache.csm == csm &&
+        s_ClutCache.csa == csa && s_ClutCache.entries == entries &&
+        (!csm || s_ClutCache.texClut == s_TexClut) &&
+        !gsPagesMeet(&s_ClutCache.pages, &s_Targets) &&
+        (!module || !module->targets || !gsPagesMeet(&s_ClutCache.pages, (const GsPages *)module->targets))) {
+        return;
+    }
     psmClut = cpsm;
     if (csm) {
         gsPagesOf(&pages, psmClut, cbp, s_TexClut & 63, (s_TexClut >> 6 & 63) * 16, s_TexClut >> 12 & 1023, entries, 1);
@@ -181,6 +195,14 @@ static void loadClut(u64 tex0)
             s_Clut[(csa * 16 + i) & 511] = (u16)color;
         }
     }
+    s_ClutCache.valid = 1;
+    s_ClutCache.cbp = cbp;
+    s_ClutCache.cpsm = cpsm;
+    s_ClutCache.csm = csm;
+    s_ClutCache.csa = csa;
+    s_ClutCache.entries = entries;
+    s_ClutCache.texClut = s_TexClut;
+    s_ClutCache.pages = pages;
 }
 
 static void buildPalette(u64 tex0)
@@ -455,6 +477,13 @@ static void drawPrimitive(int kind, const GsVertex *v, int gouraud)
             v = narrow;
         }
     }
+    if (frontModule()->drawVertices) {
+        finishWrites();
+        frontModule()->drawVertices(&s_States[s_StateCount - 1], s_Indexed ? s_Palettes[s_PaletteIndex] : NULL,
+                                    s_Indexed ? s_PaletteKey : 0, kind, v, gouraud, &s_Window);
+        frontCount(1);
+        return;
+    }
     if (gsSetup(&s_Prims[s_PrimCount], kind, v, gouraud, &s_States[s_StateCount - 1], &s_Window)) {
         s_Prims[s_PrimCount].state = s_StateCount - 1;
         s_Prims[s_PrimCount].palette = s_Indexed ? s_PaletteIndex : 0;
@@ -559,6 +588,7 @@ static void finishWrites(void)
     if (!s_BlockCount) {
         return;
     }
+    s_ClutCache.valid = 0;
     for (i = 0; i < s_BlockCount; i++) {
         const u32 *mask = &s_Mask[s_Blocks[i] * 64];
 
@@ -656,6 +686,8 @@ static void uploadImage(const Texture *image, u32 base)
 {
     static FfxBlockWrite blocks[GS_BLOCKS];
     u32 count = image->bytes / 256;
+
+    s_ClutCache.valid = 0;
 
     if (base % 32 == 0 && (!frontModule() || frontModule()->imagePages)) {
         textureDefer(image, base / 32);
@@ -1156,4 +1188,5 @@ void gifWrite(int path, const void *data, u32 quadwords)
 void gifReset(void)
 {
     memset(s_Paths, 0, sizeof(s_Paths));
+    s_ClutCache.valid = 0;
 }

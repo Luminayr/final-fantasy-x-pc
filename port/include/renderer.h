@@ -50,11 +50,14 @@ typedef struct FfxRenderer {
     void (*imagePages)(u32 first, u32 count);
     /* Pages whose current colours may include results of drawing. */
     const u64 *targets;
+    /* Optional native hardware vertex path: receives raw screen-space GsVertex directly, bypassing gsSetup(). */
+    void (*drawVertices)(const GsState *state, const u32 *palette, u32 paletteKey, int kind, const void *verts, int gouraud, const void *window);
 } FfxRenderer;
 
 extern const FfxRenderer ffxRendererSoft;
 #ifdef FFX_SDL
 extern const FfxRenderer ffxRendererGpu;
+extern const FfxRenderer ffxRendererHw;
 #endif
 
 /* Called by main.c. name is one of the modules, or 0 for the default. */

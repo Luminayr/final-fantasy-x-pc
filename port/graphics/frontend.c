@@ -13,6 +13,7 @@
 static const FfxRenderer *const s_Modules[] = {
 #ifdef FFX_SDL
     &ffxRendererGpu,
+    &ffxRendererHw,
 #endif
     &ffxRendererSoft,
 };
@@ -42,7 +43,7 @@ void frontCount(u32 primitives)
 static int scaleOf(const FfxRenderer *module)
 {
 #ifdef FFX_SDL
-    if (module == &ffxRendererGpu && ffxOptions.scale > 1) {
+    if ((module == &ffxRendererGpu || module == &ffxRendererHw) && ffxOptions.scale > 1) {
         return ffxOptions.scale;
     }
 #endif

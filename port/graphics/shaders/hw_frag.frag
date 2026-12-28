@@ -1,0 +1,109 @@
+#version 450
+/* Native hardware GPU renderer fragment shader (Metal / Vulkan / D3D12 via SDL3 GPU). */
+#ifdef FOR_METAL
+#define SAMPLED_TEX(n) layout(set = 0, binding = n) uniform sampler2D
+#define FUNIFORMS layout(std140, set = 0, binding = 0) uniform
+#else
+#define SAMPLED_TEX(n) layout(set = 2, binding = n) uniform sampler2D
+#define FUNIFORMS layout(std140, set = 3, binding = 0) uniform
+#endif
+
+SAMPLED_TEX(0) uTex;
+
+FUNIFORMS FragParams {
+    uvec4 flags;    /* x: gsFlags, y: tfx|(ate<<2)|(atst<<3)|(afail<<6)|(aref<<8)|(alphaMode<<16), z: wms|(wmt<<2)|(isRT<<4), w: fogCol */
+    vec4 texSize;   /* texW, texH, invTexW, invTexH */
+    vec4 texClamp;  /* minu, maxu, minv, maxv */
+};
+
+layout(location = 0) in vec2 inUV;
+layout(location = 1) in vec4 inColor;
+layout(location = 2) in float inFog;
+
+layout(location = 0) out vec4 outColor;
+
+float wrapCoord(float coord, uint mode, float size, float invSize, float lo, float hi)
+{
+    if (mode == 0u) {
+        return coord * invSize;
+    }
+    if (mode == 1u) {
+        return clamp(coord, 0.5, size - 0.5) * invSize;
+    }
+    if (mode == 2u) {
+        return clamp(coord, lo + 0.5, hi + 0.5) * invSize;
+    }
+    float f = coord - floor(coord);
+    int c = int(floor(coord));
+    int r = (c & int(lo)) | int(hi);
+    return (float(r) + f) * invSize;
+}
+
+void main()
+{
+    uint gsFlags = flags.x;
+    vec4 col = inColor;
+
+    if ((gsFlags & 1u) != 0u) {
+        uint wms = flags.z & 3u;
+        uint wmt = (flags.z >> 2u) & 3u;
+        vec2 uv;
+        uv.x = wrapCoord(inUV.x, wms, texSize.x, texSize.z, texClamp.x, texClamp.y);
+        uv.y = wrapCoord(inUV.y, wmt, texSize.y, texSize.w, texClamp.z, texClamp.w);
+        vec4 tex = texture(uTex, uv);
+        uint tfx = flags.y & 3u;
+        bool tcc = (gsFlags & 16u) != 0u;
+
+        if (tfx == 0u) {
+            col.rgb = tex.rgb * inColor.rgb * (255.0 / 128.0);
+            col.a = tcc ? (tex.a * inColor.a * (255.0 / 128.0)) : inColor.a;
+        } else if (tfx == 1u) {
+            col.rgb = tex.rgb;
+            col.a = tcc ? tex.a : inColor.a;
+        } else if (tfx == 2u) {
+            col.rgb = tex.rgb * inColor.rgb * (255.0 / 128.0) + vec3(inColor.a);
+            col.a = tcc ? (inColor.a + tex.a) : inColor.a;
+        } else {
+            col.rgb = tex.rgb * inColor.rgb * (255.0 / 128.0) + vec3(inColor.a);
+            col.a = tcc ? tex.a : inColor.a;
+        }
+    }
+
+    col = clamp(col, 0.0, 1.0);
+
+    uint ate = (flags.y >> 2u) & 1u;
+    if (ate != 0u) {
+        uint atst = (flags.y >> 3u) & 7u;
+        uint afail = (flags.y >> 6u) & 3u;
+        uint aref = (flags.y >> 8u) & 255u;
+        uint a255 = uint(clamp(floor(col.a * 255.0 + 0.5), 0.0, 255.0));
+        bool pass = true;
+
+        if (atst == 0u) pass = false;
+        else if (atst == 1u) pass = true;
+        else if (atst == 2u) pass = (a255 < aref);
+        else if (atst == 3u) pass = (a255 <= aref);
+        else if (atst == 4u) pass = (a255 == aref);
+        else if (atst == 5u) pass = (a255 >= aref);
+        else if (atst == 6u) pass = (a255 > aref);
+        else pass = (a255 != aref);
+
+        if (!pass && (afail == 0u || afail == 2u)) {
+            discard;
+        }
+    }
+
+    if ((gsFlags & 2u) != 0u) {
+        vec3 fogRgb = vec3(float(flags.w & 255u), float((flags.w >> 8u) & 255u), float((flags.w >> 16u) & 255u)) * (1.0 / 255.0);
+        col.rgb = mix(fogRgb, col.rgb, clamp(inFog, 0.0, 1.0));
+    }
+
+    uint alphaMode = (flags.y >> 16u) & 3u;
+    if (alphaMode == 1u) {
+        col.a = clamp(col.a * (255.0 / 128.0), 0.0, 1.0);
+    } else if ((gsFlags & 512u) != 0u) {
+        col.a = max(col.a, 128.0 / 255.0);
+    }
+
+    outColor = col;
+}

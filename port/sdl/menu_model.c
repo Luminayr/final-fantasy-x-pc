@@ -26,7 +26,7 @@ static const char *const s_ColorGrade[] = { "PS2 Authentic", "De-band", "Subtle"
 static const char *const s_Crt[] = { "Off", "Scanlines", "Trinitron" };
 static const char *const s_Aniso[] = { "Off", "4x", "8x" };
 static const char *const s_FpsCap[] = { "Original (50/60 Hz)", "60 FPS", "120 FPS", "144 FPS", "Monitor Refresh" };
-static const char *const s_Renderer[] = { "GPU", "Software" };
+static const char *const s_Renderer[] = { "GS Accurate", "Software", "Native GPU" };
 static const char *const s_Speed[] = { "1x", "1.5x", "2x", "3x", "4x", "8x" };
 static const char *const s_Encounters[] = { "Normal", "None", "More (3x)" };
 static const char *const s_BugfixPreset[] = { "Vanilla", "Recommended" };
@@ -52,7 +52,7 @@ static const Choice s_Graphics[] = {
     CHOICE("Frame rate", fpsCap, s_FpsCap, 1, "Presentation refresh rate. Game logic stays deterministic at 50/60 Hz."),
     CHOICE("Interpolation", interpolate, s_OffOn, 0, "Interpolate camera and character transforms between logic ticks."),
     CHOICE("VSync", vsync, s_Vsync, 0, "On waits for the screen. Off may tear. The game's speed stays."),
-    CHOICE("Renderer", software, s_Renderer, 0, "Software draws the same picture on the processor, more slowly."),
+    CHOICE("Renderer", software, s_Renderer, 0, "Native GPU: fast hardware Metal/Vulkan/D3D12. GS Accurate: PS2 compute. Software: CPU."),
     CHOICE("Frame counter", showFps, s_OffOn, 0, "Show how many pictures the game draws in a second."),
 };
 static const Choice s_Audio[] = {

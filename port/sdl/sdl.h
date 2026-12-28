@@ -37,7 +37,14 @@ int sdlSoundAdjust(void);      /* nanoseconds to add to the next field */
 /* gpu.c: one device for the renderer and the window. NULL if there is none; sdlDeviceError says why. */
 SDL_GPUDevice *sdlDevice(void);
 const char *sdlDeviceError(void);
-/* If the GPU renderer is on: puts the picture of the display controller into a texture, without a detour through main memory.
+void gpuShaderCode(SDL_GPUShaderCreateInfo *info, const unsigned int *spirv, size_t spirvSize, const char *msl,
+                   const char *hlsl, const char *profile);
+void gpuFreeCode(const SDL_GPUShaderCreateInfo *info);
+void gpuEnsurePostPipelines(void);
+/* hw_gpu.c: native hardware GPU renderer */
+int hwGpuIsOpen(void);
+SDL_GPUTexture *hwGpuDisplay(SDL_GPUCommandBuffer *commands, const FfxDisplayState *display, int *width, int *height);
+/* If a GPU renderer (gs or hw) is on: puts the picture of the display controller into a texture, without a detour through main memory.
  * Returns the texture and its size, or 0. Work that waits is recorded into the command buffer first. */
 SDL_GPUTexture *gpuDisplay(SDL_GPUCommandBuffer *commands, const FfxDisplayState *display, int *width, int *height);
 SDL_GPUTexture *gpuDisplayInterpolated(SDL_GPUCommandBuffer *commands, float alpha, int *width, int *height);

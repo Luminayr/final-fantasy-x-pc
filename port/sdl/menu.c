@@ -135,9 +135,9 @@ void sdlSettingsStart(int interactive)
     }
     ffxOptions.interpolate = sdlSettings.interpolate;
     if (ffxOptions.renderer) {
-        sdlSettings.software = !strcmp(ffxOptions.renderer, "soft");
+        sdlSettings.software = !strcmp(ffxOptions.renderer, "soft") ? 1 : !strcmp(ffxOptions.renderer, "hw") ? 2 : 0;
     } else {
-        ffxOptions.renderer = sdlSettings.software ? "soft" : 0;
+        ffxOptions.renderer = sdlSettings.software == 1 ? "soft" : sdlSettings.software == 2 ? "hw" : 0;
     }
     if (ffxCliFeatureMask & FFX_CLI_CUTSCENE_SKIP) {
         sdlSettings.cutsceneSkip = ffxFeatures.cutsceneSkip;
@@ -751,7 +751,7 @@ void sdlMenuRun(SDL_Window *window)
     sdlSoundPause(1);
     sdlRumble(0, 0);
     s_Menu.s = sdlSettings;
-    s_Menu.s.software = !strcmp(ffxRendererName(), "soft");
+    s_Menu.s.software = !strcmp(ffxRendererName(), "soft") ? 1 : !strcmp(ffxRendererName(), "hw") ? 2 : 0;
     s_Menu.disc = ffxOptions.disc;
     s_Menu.card = ffxOptions.card;
     s_Menu.detectedPrompts = sdlGamepadPromptStyle();
