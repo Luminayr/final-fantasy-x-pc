@@ -1,6 +1,7 @@
 /* The window: presents pictures at the rate of a PAL television, and reads the keyboard and controllers. */
 #include "sdl.h"
 #include "ffx_features.h"
+#include "movie_display.h"
 #include "../graphics/interp.h"
 int TkGetNowEventJumpId(void);
 #include <stdio.h>
@@ -278,9 +279,27 @@ static void present(const Shown *shown)
     }
     if (screen && source) {
         /* the picture fills a screen of this shape, whatever its number of pixels */
-        float aspect = ffxAspects[shown->display->aspect], across = (float)h * aspect;
+        float aspect = ffxAspects[shown->display->aspect];
+        int srcY = 0, srcH = height;
+        if (ffxOptions.aspect != FFX_ASPECT_4_3 && shown->display->aspect == FFX_ASPECT_4_3) {
+            int cTop = 0, cBot = 0, mw = 0, mh = 0;
+            if (ffxMovieCrop(&cTop, &cBot, &mw, &mh) && mh > 0) {
+                int activeH = mh - cTop - cBot;
+                if (activeH > mh / 2) {
+                    float fmvAspect = (4.0f / 3.0f) * (480.0f / (float)activeH);
+                    float maxAspect = ffxAspects[ffxOptions.aspect];
+                    if (fmvAspect > maxAspect) fmvAspect = maxAspect;
+                    if (fmvAspect > aspect) {
+                        aspect = fmvAspect;
+                        srcY = (cTop * height) / mh;
+                        srcH = height - ((cTop + cBot) * height) / mh;
+                    }
+                }
+            }
+        }
+        float across = (float)h * aspect;
         SDL_GPUBlitInfo blit = {
-            .source = { .texture = source, .w = (Uint32)width, .h = (Uint32)height }, .load_op = SDL_GPU_LOADOP_CLEAR,
+            .source = { .texture = source, .y = (Uint32)srcY, .w = (Uint32)width, .h = (Uint32)srcH }, .load_op = SDL_GPU_LOADOP_CLEAR,
             .clear_color = { 0, 0, 0, 1 }, .filter = SDL_GPU_FILTER_LINEAR,
         };
 
