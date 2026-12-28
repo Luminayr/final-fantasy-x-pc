@@ -67,7 +67,8 @@ static Timer s_Timers[4];
 static struct { u32 handler, argument; int enabled, pending; } s_Irqs[IRQS];
 static u64 s_Time = IOP_CLOCK;             /* cycles; the driver takes 0 for "not yet" */
 static u32 s_ImportCount, s_ServerCount, s_Order, s_Stack = STACK_TOP, s_Free = 0x10000, s_Exports, s_ExportCount;
-static int s_InInterrupt, s_InterruptsOff, s_Switch;
+static int s_InInterrupt, s_InterruptsOff, s_Switch, s_DelayedCount;
+static u64 s_IrqPendingMask;
 static Thread *s_Current;
 static unsigned long long s_Instructions;
 
@@ -418,6 +419,7 @@ static u32 threadCall(Cpu *c, u32 ordinal)      /* thbase */
     case 33:     /* microseconds */
         s_Current->until = s_Time + (u64)a[0] * IOP_CLOCK / 1000000;
         block(DELAYED);
+        s_DelayedCount++;
         return 0;
     case 34:
         put32(a[0], (u32)s_Time);
@@ -877,20 +879,38 @@ static u32 interrupt(u32 handler, u32 argument)
     return cpu.r[V0];
 }
 
+static int ctz64(u64 x)
+{
+#if defined(_MSC_VER)
+    unsigned long idx;
+    _BitScanForward64(&idx, x);
+    return (int)idx;
+#else
+    return __builtin_ctzll(x);
+#endif
+}
+
 void iopInterrupt(int irq)
 {
     s_Irqs[irq].pending = 1;
+    s_IrqPendingMask |= 1ull << (unsigned)irq;
 }
 
 static void interrupts(void)
 {
     int i;
 
-    for (i = 0; i < IRQS; i++) {
-        if (s_Irqs[i].pending && s_Irqs[i].enabled) {
-            s_Irqs[i].pending = 0;
-            if (s_Irqs[i].handler) {
-                interrupt(s_Irqs[i].handler, s_Irqs[i].argument);
+    if (s_IrqPendingMask) {
+        u64 pending = s_IrqPendingMask;
+        while (pending) {
+            i = ctz64(pending);
+            pending &= pending - 1;
+            if (s_Irqs[i].pending && s_Irqs[i].enabled) {
+                s_Irqs[i].pending = 0;
+                s_IrqPendingMask &= ~(1ull << (unsigned)i);
+                if (s_Irqs[i].handler) {
+                    interrupt(s_Irqs[i].handler, s_Irqs[i].argument);
+                }
             }
         }
     }
@@ -967,9 +987,12 @@ void iopStep(void)
     if (!s_InterruptsOff) {
         interrupts();
     }
-    for (t = s_Threads + 1; t < s_Threads + MAX_THREADS; t++) {
-        if (t->state == DELAYED && s_Time >= t->until) {
-            ready(t);
+    if (s_DelayedCount > 0) {
+        for (t = s_Threads + 1; t < s_Threads + MAX_THREADS; t++) {
+            if (t->state == DELAYED && s_Time >= t->until) {
+                s_DelayedCount--;
+                ready(t);
+            }
         }
     }
     run(SLICE);

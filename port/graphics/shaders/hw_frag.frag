@@ -16,7 +16,7 @@ FUNIFORMS FragParams {
     vec4 texClamp;  /* minu, maxu, minv, maxv */
 };
 
-layout(location = 0) in vec2 inUV;
+layout(location = 0) in vec3 inSTQ;
 layout(location = 1) in vec4 inColor;
 layout(location = 2) in float inFog;
 
@@ -47,9 +47,11 @@ void main()
     if ((gsFlags & 1u) != 0u) {
         uint wms = flags.z & 3u;
         uint wmt = (flags.z >> 2u) & 3u;
+        float invQ = (inSTQ.z > 1e-6) ? (1.0 / inSTQ.z) : 1.0;
+        vec2 texCoord = inSTQ.xy * invQ;
         vec2 uv;
-        uv.x = wrapCoord(inUV.x, wms, texSize.x, texSize.z, texClamp.x, texClamp.y);
-        uv.y = wrapCoord(inUV.y, wmt, texSize.y, texSize.w, texClamp.z, texClamp.w);
+        uv.x = wrapCoord(texCoord.x, wms, texSize.x, texSize.z, texClamp.x, texClamp.y);
+        uv.y = wrapCoord(texCoord.y, wmt, texSize.y, texSize.w, texClamp.z, texClamp.w);
         vec4 tex = texture(uTex, uv);
         uint tfx = flags.y & 3u;
         bool tcc = (gsFlags & 16u) != 0u;

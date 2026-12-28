@@ -13,6 +13,9 @@
 #include "../graphics/shaders/generated/hw_frag.hlsl.h"
 #include "../graphics/shaders/generated/hw_frag.msl.h"
 #include "../graphics/shaders/generated/hw_frag.spv.h"
+#include "../graphics/shaders/generated/hw_frag_opaque.hlsl.h"
+#include "../graphics/shaders/generated/hw_frag_opaque.msl.h"
+#include "../graphics/shaders/generated/hw_frag_opaque.spv.h"
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -426,7 +429,7 @@ static HwDepth *getOrCreateDepth(u32 zbp, u32 lw, u32 lh)
 /* ---- GPU objects & pipeline cache ---- */
 
 static int s_HwOpen;
-static SDL_GPUShader *s_VertShader, *s_FragShader;
+static SDL_GPUShader *s_VertShader, *s_FragShader, *s_FragOpaqueShader;
 static SDL_GPUBuffer *s_VertBuffer;
 static u32 s_VertBufferSize;
 static SDL_GPUTransferBuffer *s_VertTransfer, *s_TexTransfer;
@@ -641,6 +644,7 @@ static SDL_GPUGraphicsPipeline *getPipeline(u32 key)
     u32 ztst = (key >> 5) & 3u;
     u32 zwrite = (key >> 7) & 1u;
     u32 colorMask = (key >> 8) & 15u;
+    u32 hasDiscard = (key >> 12) & 1u;
 
     SDL_GPUVertexBufferDescription vbDesc = {
         .slot = 0,
@@ -667,7 +671,7 @@ static SDL_GPUGraphicsPipeline *getPipeline(u32 key)
     };
     SDL_GPUGraphicsPipelineCreateInfo info = {
         .vertex_shader = s_VertShader,
-        .fragment_shader = s_FragShader,
+        .fragment_shader = hasDiscard ? s_FragShader : s_FragOpaqueShader,
         .vertex_input_state = {
             .vertex_buffer_descriptions = &vbDesc,
             .num_vertex_buffers = 1,
@@ -1109,7 +1113,15 @@ static void hwOpenOnMain(void *arg)
             gpuFreeCode(&fi);
         }
     }
-    if (!s_VertShader || !s_FragShader) {
+    if (!s_FragOpaqueShader) {
+        SDL_GPUShaderCreateInfo fi = { .stage = SDL_GPU_SHADERSTAGE_FRAGMENT, .num_samplers = 1, .num_uniform_buffers = 1 };
+        gpuShaderCode(&fi, hw_frag_opaque_spv, sizeof(hw_frag_opaque_spv), hw_frag_opaque_msl, hw_frag_opaque_hlsl, "ps_5_1");
+        if (fi.code) {
+            s_FragOpaqueShader = SDL_CreateGPUShader(dev, &fi);
+            gpuFreeCode(&fi);
+        }
+    }
+    if (!s_VertShader || !s_FragShader || !s_FragOpaqueShader) {
         *error = "hw shader compilation failed";
         return;
     }
@@ -1312,7 +1324,8 @@ static void hwDrawVertices(const GsState *s, const u32 *palette, u32 paletteKey,
     }
     u32 alphaMode = 0;
     u32 blendMode = (s->flags & GS_BLEND) ? classifyBlend(s->alpha, &alphaMode) : HW_BLEND_NONE;
-    u32 pipeKey = blendMode | (ztst << 5) | (zwrite << 7) | (colorMask << 8);
+    u32 hasDiscard = (ate && atst != 1u && !(atst == 0u && afail == 2u)) ? 1u : 0u;
+    u32 pipeKey = blendMode | (ztst << 5) | (zwrite << 7) | (colorMask << 8) | (hasDiscard << 12);
     u32 fragFlagsY = (s->tfx & 3u) | (ate << 2) | (atst << 3) | (afail << 6) | (aref << 8) | (alphaMode << 16);
     u32 fragFlagsZ = (s->wms & 3u) | ((s->wmt & 3u) << 2);
     float fixAlpha = (float)s->fix * (1.0f / 128.0f);

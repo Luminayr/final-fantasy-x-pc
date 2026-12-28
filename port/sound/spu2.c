@@ -431,19 +431,28 @@ static void reverbStep(int core, const s32 in[2], s32 out[2])
         return;
     }
     s_Cores[core].reverbAt %= size;
+    /* Stage 1: Same-side and cross-side IIR reflections across both L & R before comb taps.
+     * Clamp the IIR input (x + wall), NOT the difference (iirIn - old), matching real PS2 SPU2. */
     for (side = 0; side < 2; side++) {
-        s32 x = in[side] * COEF(IN_L + side) >> 15, old, sum, a;
+        s32 x = in[side] * COEF(IN_L + side) >> 15;
         s32 same = AT(M_LSAME + side), different = AT(M_LDIFF + side);
+        s32 iir = COEF(IIR), invIir = 0x8000 - iir;
+        s32 old, iirIn;
 
         old = WORD(same - 1);
-        a = x + (WORD(AT(D_LSAME + side)) * COEF(WALL) >> 15) - old;
-        PUT(same, (s32)((s64)clamp16(a) * COEF(IIR) >> 15) + old);
-        old = WORD(different - 1);
-        a = x + (WORD(AT(D_LDIFF + !side)) * COEF(WALL) >> 15) - old;
-        PUT(different, (s32)((s64)clamp16(a) * COEF(IIR) >> 15) + old);
+        iirIn = clamp16(x + (WORD(AT(D_LSAME + side)) * COEF(WALL) >> 15));
+        PUT(same, (s32)(((s64)iirIn * iir + (s64)old * invIir) >> 15));
 
-        sum = (WORD(AT(M_LCOMB1 + side)) * COEF(COMB1) >> 15) + (WORD(AT(M_LCOMB2 + side)) * COEF(COMB2) >> 15) +
-              (WORD(AT(M_LCOMB3 + side)) * COEF(COMB3) >> 15) + (WORD(AT(M_LCOMB4 + side)) * COEF(COMB4) >> 15);
+        old = WORD(different - 1);
+        iirIn = clamp16(x + (WORD(AT(D_LDIFF + !side)) * COEF(WALL) >> 15));
+        PUT(different, (s32)(((s64)iirIn * iir + (s64)old * invIir) >> 15));
+    }
+    /* Stage 2: Comb filter accumulation (clamped to 16-bit) and cascaded APF1 / APF2 */
+    for (side = 0; side < 2; side++) {
+        s32 old, sum;
+
+        sum = clamp16((WORD(AT(M_LCOMB1 + side)) * COEF(COMB1) >> 15) + (WORD(AT(M_LCOMB2 + side)) * COEF(COMB2) >> 15) +
+                      (WORD(AT(M_LCOMB3 + side)) * COEF(COMB3) >> 15) + (WORD(AT(M_LCOMB4 + side)) * COEF(COMB4) >> 15));
         old = WORD(AT(M_LAPF1 + side) - AT(D_APF1));
         sum = clamp16(sum - (old * COEF(APF1) >> 15));
         PUT(AT(M_LAPF1 + side), sum);
@@ -461,7 +470,7 @@ static void reverbStep(int core, const s32 in[2], s32 out[2])
 }
 
 /* A low-pass with 39 taps at half the rate */
-static s32 halfBand(const s32 *line, u32 newest)
+static s32 halfBand(const s32 *line, u32 newest, int shift)
 {
     static const s32 taps[10] = { -1, 2, -10, 35, -103, 266, -616, 1332, -2960, 10246 };
     s64 sum = (s64)line[(newest - 19) & 63] * 0x4000;
@@ -470,7 +479,7 @@ static s32 halfBand(const s32 *line, u32 newest)
     for (i = 0; i < 10; i++) {
         sum += (s64)taps[i] * (line[(newest - i * 2) & 63] + line[(newest - 38 + i * 2) & 63]);
     }
-    return (s32)(sum >> 15);
+    return (s32)(sum >> shift);
 }
 
 static void reverb(int core, const s32 in[2], s32 out[2])
@@ -478,19 +487,24 @@ static void reverb(int core, const s32 in[2], s32 out[2])
     Core *c = &s_Cores[core];
     int side;
 
+    /* Fast skip when reverb output volume is 0 and reverb RAM writes are disabled */
+    if (!VOLUME(core, EVOLL) && !VOLUME(core, EVOLR) && !(CORE(core, R_ATTR) & 0x80)) {
+        out[0] = out[1] = 0;
+        return;
+    }
     for (side = 0; side < 2; side++) {
         c->down[side][s_Position & 63] = in[side];
         c->up[side][s_Position & 63] = 0;
     }
     if (s_Position & 1) {
-        s32 x[2] = { clamp16(halfBand(c->down[0], s_Position)), clamp16(halfBand(c->down[1], s_Position)) }, y[2];
+        s32 x[2] = { clamp16(halfBand(c->down[0], s_Position, 15)), clamp16(halfBand(c->down[1], s_Position, 15)) }, y[2];
 
         reverbStep(core, x, y);
         c->up[0][s_Position & 63] = y[0];
         c->up[1][s_Position & 63] = y[1];
     }
     for (side = 0; side < 2; side++) {
-        out[side] = clamp16(2 * halfBand(c->up[side], s_Position));
+        out[side] = clamp16(halfBand(c->up[side], s_Position, 14));
     }
 }
 
@@ -740,6 +754,13 @@ static void mixFloat(int core, const float outside[2], float out[2])
     dma(core);
     noise(c, CORE(core, R_ATTR) >> 8 & 63);
     for (i = 0; i < VOICES; i++) {
+        if (c->voices[i].phase == OFF && !(noisy >> i & 1)) {
+            c->voices[i].out = 0;
+            if (i == 1 || i == 3) {
+                *soundWord(area + (i == 3 ? 0x200 : 0) + s_Position) = 0;
+            }
+            continue;
+        }
         float x = voiceFloat(core, i, i ? c->voices[i - 1].out : 0, i && (modulated >> i & 1), noisy >> i & 1);
 
         for (side = 0; side < 2; side++) {
@@ -757,7 +778,7 @@ static void mixFloat(int core, const float outside[2], float out[2])
         }
     }
     for (i = 0; i < 4; i++) {
-        *soundWord((core ? 0x1800 : 0x1000) + i * 0x200 + (int)s_Position) = softClamp16(sums[i]);
+        *soundWord((core ? 0x1800 : 0x1000) + i * 0x200 + (int)s_Position) = (s16)clamp16((s32)sums[i]);
     }
     for (side = 0; side < 2; side++) {
         float direct = (float)(*soundWord(0x2000 + core * 0x400 + side * 0x200 + s_Position)) *
@@ -769,7 +790,7 @@ static void mixFloat(int core, const float outside[2], float out[2])
                        (select >> (3 - side) & 1 ? other : 0.0f);
         wetIn = (select >> (9 - side) & 1 ? sums[2 + side] : 0.0f) + (select >> (5 - side) & 1 ? direct : 0.0f) +
                 (select >> (1 - side) & 1 ? other : 0.0f);
-        in[side] = clamp16((s32)wetIn);
+        in[side] = softClamp16(wetIn);
     }
     reverb(core, in, wet);
     for (side = 0; side < 2; side++) {
