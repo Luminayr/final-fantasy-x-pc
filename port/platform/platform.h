@@ -56,6 +56,7 @@ typedef struct FfxOptions {
     int cameraSmooth;          /* camera matrix smoothing with cut detection */
     int fpsCap;                /* 0 original (50/60 Hz), 1 60 FPS, 2 120 FPS, 3 144 FPS, 4 monitor refresh */
     int interpolate;           /* sub-frame camera/character interpolation between logic vsyncs */
+    int raytracing;            /* hardware ray tracing: 0 off, 1 shadows, 2 reflections, 3 full */
     const char *dumpVideo;     /* record MP4 video directly via ffmpeg pipe */
     unsigned int videoFrom;    /* start vertical blank for --dump-video */
     unsigned int videoEvery;   /* capture every N vertical blanks (default 1 = 50fps) */

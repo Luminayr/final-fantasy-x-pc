@@ -111,6 +111,7 @@ static void usage(void)
          "  --camera-smooth    subtle camera matrix smoothing with cut detection\n"
          "  --fps-cap MODE     presentation refresh: original, 60, 120, 144, auto\n"
          "  --interpolate      interpolate camera and character transforms between logic ticks\n"
+         "  --raytracing MODE  hardware ray tracing: off, shadows, reflections, full (or 0-3)\n"
          "  --enhance          preset: --sharpen medium --bloom subtle --color subtle --aniso 8x\n"
          "  --fast             with a window: as fast as possible\n"
          "  --cutscene-skip    allow F5 / Start+Select to fast-forward cutscenes and dialogue\n"
@@ -363,6 +364,15 @@ int main(int argc, char **argv)
             ffxOptions.fpsCap = v;
         } else if (!strcmp(a, "--interpolate")) {
             ffxOptions.interpolate = 1;
+        } else if (!strcmp(a, "--raytracing") || !strcmp(a, "--rt")) {
+            static const char *const names[] = { "off", "shadows", "reflections", "full" };
+            int v = parseLevel(value(argc, argv, &i), names, 4);
+
+            if (v < 0) {
+                usage();
+                return 2;
+            }
+            ffxOptions.raytracing = v;
         } else if (!strcmp(a, "--enhance") || !strcmp(a, "--enhanced")) {
             ffxOptions.sharpen = 2;
             ffxOptions.bloom = 1;

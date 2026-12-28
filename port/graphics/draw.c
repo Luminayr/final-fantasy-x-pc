@@ -2,6 +2,7 @@
 #include "draw.h"
 #include "character_geometry.h"
 #include "interp.h"
+#include "scene3d.h"
 #include "../platform/platform.h"
 
 void drawMesh(const DrawMesh *mesh, const DrawMaterial *material, const DrawMatrices *matrices, const DrawLights *lights)
@@ -25,6 +26,10 @@ void drawMesh(const DrawMesh *mesh, const DrawMaterial *material, const DrawMatr
     if (ffxOptions.interpolate && matrices && matrices->screen && matrices->clip) {
         uintptr_t key = (uintptr_t)mesh->vertices ^ ((uintptr_t)mesh->count << 3);
         ffxInterpRecordCharacter(key, (const float (*)[4])matrices->screen, (const float (*)[4])matrices->clip, ffxFrameCount);
+    }
+    if (ffxOptions.raytracing && matrices && matrices->screen) {
+        scene3dAddCharacterMesh(mesh->vertices, mesh->count, mesh->list,
+                                (const float *)matrices->screen, material->colour);
     }
     CharacterMesh part = { mesh->vertices, mesh->count, mesh->list };
     CharacterPass pass = {

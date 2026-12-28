@@ -3,6 +3,7 @@
 #include "draw.h"
 #include "map_geometry.h"
 #include "interp.h"
+#include "scene3d.h"
 #include "../platform/platform.h"
 #include <math.h>
 
@@ -84,6 +85,13 @@ static void submitGroup(const MapGroup *group, const MapMatrices *matrices, cons
     /* The first group can change the material. The following groups may reuse it. */
     if (h[2][0] & 0x7FFF) {
         gifWrite(GIF_PATH2, h + 2, 5);
+    }
+    if (ffxOptions.raytracing) {
+        u32 primBits = h[8][1] >> 15 & 0x7FF;
+        int isTranslucent = (primBits & 0x40u) != 0u; /* PRIM.ABE */
+        scene3dSetProjection((const float *)pass->projection);
+        scene3dAddMapTriangles((const float *)mesh.position, (const float *)mesh.colour, count,
+                               (const float *)matrices->view, pass->environment, isTranslucent);
     }
     mapProject(matrices, pass, &mesh, surface);
     gsDrawSurface(h[8][1] >> 15 & 0x7FF, surface, vertices, 1);

@@ -23,7 +23,7 @@ typedef struct Settings {
     int resolution;             /* times the original, minus 1 */
     int fullscreen, vsync, scaling, software, showFps;
     int sharpen, bloom, colorGrade, crt, aniso;
-    int smoothPacing, cameraSmooth, fpsCap, interpolate;
+    int smoothPacing, cameraSmooth, fpsCap, interpolate, raytracing;
     int volume;                 /* 0 to VOLUME_STEPS */
     int mute, muteInBackground;
     int speed;                  /* index of settingsSpeeds */

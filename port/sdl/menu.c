@@ -134,6 +134,10 @@ void sdlSettingsStart(int interactive)
         sdlSettings.interpolate = ffxOptions.interpolate;
     }
     ffxOptions.interpolate = sdlSettings.interpolate;
+    if (ffxOptions.raytracing) {
+        sdlSettings.raytracing = ffxOptions.raytracing;
+    }
+    ffxOptions.raytracing = sdlSettings.raytracing;
     if (ffxOptions.renderer) {
         sdlSettings.software = !strcmp(ffxOptions.renderer, "soft") ? 1 : !strcmp(ffxOptions.renderer, "hw") ? 2 : 0;
     } else if (ffxOptions.window) {
