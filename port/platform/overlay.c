@@ -4,6 +4,7 @@
  *
  * An overlay that is not available gets a stand-in, which shows nothing and ends at once. */
 #include "platform.h"
+#include "region.h"
 #include "ffx/effect_overlay.h"
 #include "overlay_functions.h"
 #include <string.h>
@@ -76,6 +77,7 @@ static BattleEffectOverlay *standIn(int file)
 
 #ifdef FFX_OVERLAYS
 static const OvlOverlay *s_Next;                 /* the game is reading this one */
+static u8 s_RelocOps[(FFX_OVERLAY_SPACE / 4 + 7) / 8];
 
 static const OvlOverlay *find(int file)
 {
@@ -94,6 +96,7 @@ static void load(const OvlOverlay *o)
     u32 i, j;
 
     s_File = o->file;
+    memset(s_RelocOps, 0, sizeof(s_RelocOps));
     if (o->file == 44) {
         /* This unused overlay has 25 old particle records of 15 words each. Convert to the ten words
          * read by _pppInitPdt. The old second word is onFrame. Only pppDrawShape runs a whole class. */
@@ -195,4 +198,42 @@ u8 *ffxEffectHeap(u8 *base, int *size)
 int ffxLegacyParticle(const void *ops)
 {
     return s_File == 44 && ops == ffxImage + FFX_OVERLAY_START + 0x40;
+}
+
+/* Non-PAL disc effect overlays embed target-region resident ppp* function pointers in their
+ * T6_PrOps tables (e.g. g_particle_prop_ops in ovl_09682_0a10). Translate each 10-word entry
+ * once per overlay load so EE_GET() resolves them through the PAL function table. */
+void ffxRelocateOverlayParticleOps(void *opsEntry)
+{
+    uptr base = (uptr)(ffxImage + FFX_OVERLAY_START);
+    uptr p = (uptr)opsEntry;
+    u32 off, idx, i;
+    u32 *words;
+
+    if (!ffxRegion || ffxRegion->id == FFX_REGION_PAL) {
+        return;
+    }
+    if (p < base || p + 40 > base + FFX_OVERLAY_SPACE) {
+        return;
+    }
+    off = (u32)(p - base);
+    idx = off >> 2;
+    if (idx < sizeof(s_RelocOps) * 8) {
+        if (s_RelocOps[idx >> 3] & (1u << (idx & 7))) {
+            return;
+        }
+        s_RelocOps[idx >> 3] |= (u8)(1u << (idx & 7));
+    }
+    words = (u32 *)opsEntry;
+    for (i = 0; i < 10; i++) {
+        u32 w = words[i];
+
+        if (w >= 0x100000u && w < ffxRegion->textEnd) {
+            u32 palFn = ffxRegionTargetFuncToPal(ffxRegion, w);
+
+            if (palFn) {
+                words[i] = palFn;
+            }
+        }
+    }
 }

@@ -350,6 +350,7 @@ void _pppInitPdt(PppPdt *pdt, T6_PrOps *ops)
     s32 classCount = (classes++)->count;
     s32 i, j;
     HOST_ONLY(extern int ffxLegacyParticle(const void *ops);)
+    HOST_ONLY(extern void ffxRelocateOverlayParticleOps(void *opsEntry);)
     HOST_ONLY(int legacy = ffxLegacyParticle(ops);)
 
     if (node->next == 0) {
@@ -365,8 +366,10 @@ void _pppInitPdt(PppPdt *pdt, T6_PrOps *ops)
         DISC_STORE(node->next, DISC_ADDR(node->next) + base);
         for (i = 0; i < node->n; i++) {
             T6_PrEnt *item = &node->ent[i];
+            T6_PrOps *entry = &ops[DISC_ADDR(item->ops)];
+            HOST_ONLY(ffxRelocateOverlayParticleOps(entry);)
             DISC_STORE(item->initialEvent, DISC_ADDR(item->initialEvent) + base);
-            DISC_STORE(item->ops, &ops[DISC_ADDR(item->ops)]);
+            DISC_STORE(item->ops, entry);
             DISC_STORE(item->slot, DISC_ADDR(item->slot) + base);
         }
         next = DISC_PTR(T6_PrDef, node->next);
@@ -378,7 +381,9 @@ void _pppInitPdt(PppPdt *pdt, T6_PrOps *ops)
     node->next = 0;
 
     for (j = 0; j < callbackCount; j++) {
-        DISC_STORE(callbacks[j].ops, &ops[callbacks[j].index]);
+        T6_PrOps *entry = &ops[callbacks[j].index];
+        HOST_ONLY(ffxRelocateOverlayParticleOps(entry);)
+        DISC_STORE(callbacks[j].ops, entry);
     }
     for (j = 0; j < classCount; j++) {
         DISC_STORE(classes[j].def, classes[j].offset + (uptr)base);

@@ -1492,6 +1492,8 @@ void TkMenuPause(int flag)
         TkMenuDrawEnv();
         TkMenuDrawKick();
         TkVU1SyncPath();
+        ffxWidePart(FFX_WIDE_SCENE);
+        ffxWidePainted();
         TkMn2DrawScreenStrips(0x80, 0x80, 0, 0);
         TkSyncV(0);
         TkMenuSwapDBuffDc(db, g_TkMenuFrameCount);
@@ -1499,6 +1501,8 @@ void TkMenuPause(int flag)
         TkMenuDrawEnv();
         TkMenuDrawKick();
         TkVU1SyncPath();
+        ffxWidePart(FFX_WIDE_SCENE);
+        ffxWidePainted();
         TkMn2DrawScreenStrips(0x80, 0x80, 0, 0);
         MenuMain_RestoreVram7Blocks();
         TkSyncV(0);

@@ -431,6 +431,25 @@ const char *ffxLoadExecutable(const void *file, unsigned long long size)
                     }
                 }
             }
+            /* Also relocate g_AbmapPppProps (stored as FFX_BYTES in ffxObjects at 0x17ae0, 1280 bytes). */
+            {
+                const FfxObject *abmap = findObject(0x3271C0u, 0);
+
+                if (abmap && abmap->ee == 0x3271C0u && abmap->type == FFX_BYTES) {
+                    for (a = 0; a < abmap->count; a += 4) {
+                        u32 word;
+
+                        memcpy(&word, ffxObjects + abmap->host + a, 4);
+                        if (word >= CODE && word < region->textEnd) {
+                            u32 palFn = ffxRegionTargetFuncToPal(region, word);
+
+                            if (palFn) {
+                                memcpy(ffxObjects + abmap->host + a, &palFn, 4);
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
     return 0;
