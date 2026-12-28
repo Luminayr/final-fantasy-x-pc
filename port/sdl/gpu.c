@@ -57,7 +57,7 @@ enum { STATES, PALETTES, PRIMS, TILES, ENTRIES, BLOCKS, WORDS, ARRAYS };
 static Array s_Arrays[ARRAYS];
 /* Images and their palette tables are immutable once submitted. Append to
  * the same GPU buffer until it fills. Start over only between submissions. */
-enum { IMAGE_BUFFER_BYTES = 16 * 1024 * 1024, HD_IMAGE_BUFFER_BYTES = 64 * 1024 * 1024 };
+enum { IMAGE_BUFFER_BYTES = 32 * 1024 * 1024, HD_IMAGE_BUFFER_BYTES = 256 * 1024 * 1024 };
 static struct {
     u64 serial;
     u32 offset;

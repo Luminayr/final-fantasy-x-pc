@@ -27,7 +27,7 @@ static struct {
 
 /* ---- what waits for the module ---- */
 
-enum { MAX_PRIMS = 8192, MAX_STATES = 1024, MAX_PALETTES = 512 };
+enum { MAX_PRIMS = 65536, MAX_STATES = 4096, MAX_PALETTES = 2048 };
 static GsPrim s_Prims[MAX_PRIMS];
 static GsState s_States[MAX_STATES];
 static u32 s_Palettes[MAX_PALETTES][256];

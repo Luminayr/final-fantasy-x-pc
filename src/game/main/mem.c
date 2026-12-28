@@ -193,15 +193,13 @@ void Sg_MemSetup(void)
     g_SgMemHeaps[1].flag01 = 0;
     Sg_MemSetCheck(1U);
     Sg_MemSetFast(0);
+    Sg_MemInit(0, EE_INT(0xA00000), EE_INT(0x01B00000));
+    /* Always enable the 45 MB extended EE heap (0x03000000..0x05D00000 in ffxDevkit)
+     * so high-poly models and heavy scenes never hit the PS2 32 MB RAM wall. */
+    Sg_MemInit(1, EE_INT(0x03000000), EE_INT(0x05D00000));
     if (ffx_debugmode != 0)
     {
-        Sg_MemInit(0, EE_INT(0xA00000), EE_INT(0x01B00000));
-        Sg_MemInit(1, EE_INT(0x03000000), EE_INT(0x05D00000));
         Sg_MemClearStrAll();
-    }
-    else
-    {
-        Sg_MemInit(0, EE_INT(0xA00000), EE_INT(0x01B00000));
     }
     Sg_MemSetMoveHeapStartAddr(g_SgMemHeaps->first);
 }
@@ -478,6 +476,9 @@ not_found:
         return 0;
     }
     if (heap_id != 0 || (Ch_MemMove_Over() == 0 && Cache_OverFlow() != 0)) {
+        if (heap_id == 0 && g_SgMemHeaps[1].flag01 != 0) {
+            return Sg_MemGet(from_tail, 1, kind, size, name);
+        }
         DebugPrintf(
             g_SgMemNotEnoughFmt,
             (heap_id != 0) ? g_SgMemDebugPrefix : g_SgMemEmptyName,

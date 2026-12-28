@@ -50,6 +50,7 @@ src/game/chr/ch_116CB8.c
 src/game/chr/chr.c
 src/game/chr/chr_10EA50.c
 src/game/chr/chr_packet.h
+src/game/chr/tex_anim.c
 src/game/libmscd.c
 src/game/main/mem.c
 src/game/main/sg_1194E0.c

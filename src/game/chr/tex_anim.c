@@ -330,7 +330,7 @@ void chr_texanim_main_sub_new(int idx)
     if (hdr == 0) {
         return;
     }
-    if (DISC_ADDR(hdr) > 0x1FFFFFFU) {
+    if (DISC_ADDR(hdr) > 0x07FFFFFFU) {
         w = r->work;
         w->status = 1;
         return;
@@ -375,7 +375,7 @@ void chr_texanim_main_sub_new(int idx)
                     }
                 }
                 w = r->work;
-                if (DISC_ADDR(w) > 0x1FFFFFFU) {
+                if (DISC_ADDR(w) > 0x07FFFFFFU) {
                     w->status = 2;
                     return;
                 }
@@ -389,18 +389,18 @@ void chr_texanim_main_sub_new(int idx)
                             u8 *dat_p;
                             TaNewData *dat;
 
-                            if (data_ofs > 0x1FFFFFFU) {
+                            if (data_ofs > 0x07FFFFFFU) {
                                 w->status = 3;
                                 return;
                             }
 
                             dat_p = (u8 *)hdr + data_ofs;
-                            if (DISC_ADDR(dat_p) > 0x1FFFFFFU) {
+                            if (DISC_ADDR(dat_p) > 0x07FFFFFFU) {
                                 w->status = 4;
                                 return;
                             }
                             dat_p += i * sizeof(TaNewData);
-                            if (DISC_ADDR(dat_p) > 0x1FFFFFFU) {
+                            if (DISC_ADDR(dat_p) > 0x07FFFFFFU) {
                                 w->status = 5;
                                 return;
                             }

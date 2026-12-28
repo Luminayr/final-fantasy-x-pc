@@ -84,7 +84,7 @@ static void *growArray(void *ptr, u32 *room, u32 need, size_t elemSize)
 
 /* ---- texture cache (CPU key lookup + GPU SDL_GPUTexture) ---- */
 
-enum { TEX_CACHE_SIZE = 1024, TEX_HASH_SIZE = 4096, TEX_HASH_MASK = TEX_HASH_SIZE - 1 };
+enum { TEX_CACHE_SIZE = 4096, TEX_HASH_SIZE = 16384, TEX_HASH_MASK = TEX_HASH_SIZE - 1 };
 
 typedef struct HwTexEntry {
     u64 key;
@@ -271,7 +271,7 @@ static void decodeGsMemoryTexture(u32 *dst, const GsState *s, const u32 *pal, u3
 
 /* ---- render target & depth buffer caches ---- */
 
-enum { MAX_RTS = 64, MAX_DEPTHS = 16 };
+enum { MAX_RTS = 128, MAX_DEPTHS = 32 };
 
 typedef struct HwRT {
     u32 fbp, fbw;
