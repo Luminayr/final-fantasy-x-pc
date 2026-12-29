@@ -54,7 +54,7 @@ extern char g_TkMenuDebugNoTaskStr[];
 /* Memory card path separator including its terminator. */
 extern char g_MenuSavePathSlash[2];
 
-extern u8 g_TkMenuLoadMode;
+extern u8 g_TkMenuWritingSave;
 extern s16 g_TkMn2IShopGilPlatePos[2];
 void TkMn2DrawGillPlate(int x, int y, int gil);
 void op_oef2_tex_clut_ovl_clear(u32 mask);
@@ -111,7 +111,7 @@ extern s16 g_TkMn2IShopChoPlateWidth;
 extern ExcelTable *g_MenuWShopAbilityPriceTable;
 extern ExcelTable *g_MenuWShopStockTable;
 Task *MenuWShop_OpenSubWindow4(void);
-Task *MenuIShop_OpenWindow3(void);
+Task *MenuIShop_OpenGilWindow(void);
 void MenuMain_StoreFrameBlock(void *buffer, int y, int size);
 
 /* PAL group 47. Item and equipment shops use parallel stock tables. */

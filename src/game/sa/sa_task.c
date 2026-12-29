@@ -1,6 +1,6 @@
 /* tu_121 0x171530-0x171ce8: low; sa_task (config/tu_map.tsv) */
 /* Cooperative tasks in up to eight groups; each group has its own memory, scheduler and task slots. The file creates
- * a group, adds tasks to it, runs it once and frees it; the switching itself is in sa_170BC4.c. The CD reader in
+ * a group, adds tasks to it, runs it once and frees it; the switching itself is in sa_movie_task.c. The CD reader in
  * libmscd.c and the movie player run their tasks this way. It also holds the function that redirects printf and the
  * one that packs movie pixels from 32 to 24 bits. */
 #include "common.h"
@@ -178,7 +178,7 @@ void sa_task_delete_in_group(int n)
     SaTaskGroup *task = slot->group;
 
     if (task->owned != 0) {
-        user_free(task, 0xA);
+        user_free(task, MEM_OWNER_SASA);
     }
     slot->group = 0;
 }
@@ -302,5 +302,41 @@ SaTaskGroup *sa_task_init2(int n, SaTaskGroup *grp, int owned)
 
 SaTaskGroup *sa_task_init(int n)
 {
-    return sa_task_init2(n, user_malloc(sa_task_buff_size_get(n), 10, g_SaTaskSrcFileName, 0x11A), 1);
+    return sa_task_init2(n, user_malloc(sa_task_buff_size_get(n), MEM_OWNER_SASA, g_SaTaskSrcFileName, 0x11A), 1);
 }
+
+#ifndef FFX_PARTIAL_EE
+/* sa_task_init2 copies the three slots at the allocated group index. */
+SaStartSlot g_SaGroupStartSlots[8] PAL_DATA("sa_start") = {
+    { .start = sa_task_create_g0 },
+    { .start = sa_task_create_g1 },
+    { .start = sa_task_create_g2 },
+    { .start = sa_task_create_g3 },
+    { .start = sa_task_create_g4 },
+    { .start = sa_task_create_g5 },
+    { .start = sa_task_create_g6 },
+    { .start = task_create_group7 },
+};
+
+SaHookSlot g_SaGroupEnterHooks[8] PAL_DATA("sa_enter") = {
+    { .fn = sa_task_run_g0 },
+    { .fn = sa_task_run_g1 },
+    { .fn = sa_task_run_g2 },
+    { .fn = sa_task_run_g3 },
+    { .fn = sa_task_run_g4 },
+    { .fn = sa_task_run_g5 },
+    { .fn = sa_task_run_g6 },
+    { .fn = sa_task_run_g7 },
+};
+
+SaHookSlot g_SaGroupLeaveHooks[8] PAL_DATA("sa_leave") = {
+    { .fn = sa_task_delete_g0 },
+    { .fn = sa_task_delete_g1 },
+    { .fn = sa_task_delete_g2 },
+    { .fn = sa_task_delete_g3 },
+    { .fn = sa_task_delete_g4 },
+    { .fn = sa_task_delete_g5 },
+    { .fn = sa_task_delete_g6 },
+    { .fn = sa_task_delete_g7 },
+};
+#endif

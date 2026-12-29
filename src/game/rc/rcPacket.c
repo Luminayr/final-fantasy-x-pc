@@ -1,5 +1,5 @@
 /* tu_146 0x18fce0-0x190e38: medium; rcPacket (config/tu_map.tsv) */
-/* Small GS packets of the rc module. The packet helpers open, close and send a DMA packet; rcef_19FC00.c uses them
+/* Small GS packets of the rc module. The packet helpers open, close and send a DMA packet; rcefMain.c uses them
  * for its color overlay. The rcPacket shapes write a rectangle, circle, line or 3D point strip into an open packet
  * for the debug display in rcbgDebug.c. The rcPrim shapes (box, triangle, cross, line and more) are sent at once and
  * draw the marks of the minimap in rcbgGuide.c. */
@@ -477,7 +477,7 @@ void rcPrimCircle(float *a, float cx, float cy, float r) {
     rcPrimDraw2D(0x45, &v[0][0], 0x12, a);
 }
 
-void rcPrimCircleLine(float *a3, float cx, float cy, float r) {
+void rcPrimCircleLine(float *color, float cx, float cy, float r) {
     float v[17][4];
     unsigned int ang = 0;
     float *p = &v[0][0];
@@ -490,7 +490,7 @@ void rcPrimCircleLine(float *a3, float cx, float cy, float r) {
         ang += 0x1000;
         p += 4;
     }
-    rcPrimDraw2D(0x42, &v[0][0], 0x11, a3);
+    rcPrimDraw2D(0x42, &v[0][0], 0x11, color);
 }
 
 void rcPrimBatu(float *a, float cx, float cy, float r)

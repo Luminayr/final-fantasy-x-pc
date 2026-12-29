@@ -37,7 +37,7 @@ typedef union BattleCondition {
         s8 death;
         s8 escaped;
         s8 stone;
-        s8 fA8F;
+        s8 shattered; /* died while stone */
     } bytes;
     u32 packed;
 } BattleCondition;
@@ -100,7 +100,7 @@ typedef struct BattleCommand {
     u8 cueState;
     u8 reflectStep;
     u8 actionKind;
-    u8 f7;
+    u8 priority;
     BattleAction actions[4];
 } BattleCommand;
 
@@ -113,6 +113,12 @@ typedef struct BattleCommandQueue {
     u8 ctbInterval;
 } BattleCommandQueue;
 
+/* Wakka's four reel results. Hit lists are concatenated in BtlChr.hitTargets. */
+typedef struct BattleReelEntry {
+    u8 result;
+    u8 hitCount;
+    u16 commandId;
+} BattleReelEntry;
 
 /* ======== types from the 0x1A8850-0x1D0D48 battle/party/system code (w4) ======== */
 
@@ -149,6 +155,15 @@ enum BattleStatusBit {
     BTL_ST_DEATH, BTL_ST_ZOMBIE, BTL_ST_STONE, BTL_ST_POISON, BTL_ST_POWER_BREAK,
     BTL_ST_MAGIC_BREAK, BTL_ST_ARMOR_BREAK, BTL_ST_MENTAL_BREAK, BTL_ST_CONFUSE, BTL_ST_BERSERK,
     BTL_ST_PROVOKE, BTL_ST_THREATEN
+};
+
+/* Attack and resistance tables put timed effects immediately after the flag bits. */
+enum {
+    BTL_TIMED_FIRST = BTL_ST_THREATEN + 1,
+    BTL_STATUS_RATE_COUNT = BTL_TIMED_FIRST + BTL_TIMED_COUNT,
+    BTL_STATUS_TURNS_FIXED = 0xFE, /* Neither 0xFE nor 0xFF ticks down. */
+    BTL_STATUS_TURNS_MAX = BTL_STATUS_TURNS_FIXED - 1,
+    BTL_STATUS_TURNS_PERMANENT = 0xFF
 };
 
 /* Bit numbers of statusFlags2, "flags2" and extraStatusResist. */
@@ -195,9 +210,36 @@ enum BattleStatusEffectFlags {
     BTL_STATUS_GROUP_80 = 0x80
 };
 
+/* Weapon and command damageFormula values handled by MsCalcDamageCommand. */
+enum BattleDamageFormula {
+    BTL_FORMULA_PHYSICAL = 1,
+    BTL_FORMULA_IGNORE_DEFENSE = 2,
+    BTL_FORMULA_MAGIC = 3,
+    BTL_FORMULA_IGNORE_MAGIC_DEFENSE = 4,
+    BTL_FORMULA_CURRENT_RATIO = 5,
+    BTL_FORMULA_FIXED = 6,
+    BTL_FORMULA_MAGIC_RECOVERY = 7,
+    BTL_FORMULA_MAX_RATIO = 8,
+    BTL_FORMULA_FIXED_RANDOM = 9,
+    BTL_FORMULA_MAX_MP_RATIO = 10,
+    BTL_FORMULA_BASE_CTB_RATIO = 11,
+    BTL_FORMULA_CURRENT_MP_RATIO = 12,
+    BTL_FORMULA_CURRENT_CTB_RATIO = 13,
+    BTL_FORMULA_STRENGTH_LIMIT = 14,
+    BTL_FORMULA_MAGIC_CUBED = 15,
+    BTL_FORMULA_CASTER_MAX_HP = 16,
+    BTL_FORMULA_SCALE_WITH_HP = 17,
+    BTL_FORMULA_SCALE_WITH_MP = 18,
+    BTL_FORMULA_SCALE_WITH_LOST_HP = 19,
+    BTL_FORMULA_MAGIC_LIMIT = 20,
+    BTL_FORMULA_GIL = 21,
+    BTL_FORMULA_TARGET_KILLS = 22,
+    BTL_FORMULA_MULTIPLE_OF_9999 = 23
+};
+
 /* Rate indices 0..11 select status bits. Indices 12..24 have turn counters. */
 typedef struct BattleStatusRates {
-    u8 rate[25];
+    u8 rate[BTL_STATUS_RATE_COUNT];
     u8 turns[BTL_TIMED_COUNT];
 } BattleStatusRates;
 
@@ -253,6 +295,99 @@ typedef struct BattleAutoAbility {
     u8 variant;
 } BattleAutoAbility;
 
+/* Bit indices in BattleActionData.flags and .attackFlags. */
+enum BattleActionBit {
+    BTL_ACTION_DARKNESS_PENALTY = 6,
+    BTL_ACTION_REFLECTABLE = 7,
+    BTL_ACTION_DRAIN = 8,
+    BTL_ACTION_STEAL = 9,
+    BTL_ACTION_HALF_DELAY = 13,
+    BTL_ACTION_FULL_DELAY = 14,
+    BTL_ACTION_RANDOM_TARGETS = 15,
+    BTL_ACTION_IGNORE_ARMOR = 16,
+    BTL_ACTION_BLOCKED_BY_SILENCE = 17,
+    BTL_ACTION_USE_WEAPON = 18,
+    BTL_ACTION_REQUIRE_DEAD_OR_ZOMBIE = 23,
+    BTL_ACTION_RAISES_OVERDRIVE = 24,
+    BTL_ACTION_TRANSFER_OVERDRIVE = 25
+};
+
+/* The two low bits of attackFlags. Protect halves physical damage, Shell magical damage. */
+enum BattleAttackType {
+    BTL_TYPE_PHYSICAL = 1,
+    BTL_TYPE_MAGICAL = 2,
+    BTL_TYPE_MASK = 3
+};
+
+/* Bit numbers of specialFlags, the stat_sp_* values of a monster. */
+enum BattleSpecialBit {
+    BTL_SPECIAL_ARMORED,
+    BTL_SPECIAL_NO_FRACTIONAL_DAMAGE,
+    BTL_SPECIAL_NO_LIFE,
+    BTL_SPECIAL_NO_SENSOR,
+    BTL_SPECIAL_NO_SCAN,
+    BTL_SPECIAL_NO_PHYSICAL,
+    BTL_SPECIAL_NO_MAGIC,
+    BTL_SPECIAL_NO_DAMAGE,
+    BTL_SPECIAL_NO_DELAY,
+    BTL_SPECIAL_NO_ZANMATO,
+    BTL_SPECIAL_NO_BRIBE
+};
+
+enum BattleAttackBit {
+    BTL_ATTACK_CAN_CRIT = 2,
+    BTL_ATTACK_WEAPON_CRIT = 3,
+    BTL_ATTACK_HEALS = 4,
+    BTL_ATTACK_CURES = 5,
+    BTL_ATTACK_CAP_9999 = 6,
+    BTL_ATTACK_CAP_99999 = 7,
+    BTL_ATTACK_STEAL_GIL = 8
+};
+
+/* Low bits shared by command damageFlags and the hit and effect masks. */
+enum {
+    BTL_DAMAGE_HP = 1,
+    BTL_DAMAGE_MP = 2,
+    BTL_DAMAGE_CTB = 4
+};
+
+/* DmgCalc records the reaction and any status immunities for MsSetHitFlagEffect. */
+enum BattleHitFlags {
+    BTL_HIT_DEFEND = 0x08,
+    BTL_HIT_SENTINEL = 0x10,
+    BTL_HIT_SHELL = 0x20,
+    BTL_HIT_PROTECT = 0x40,
+    BTL_HIT_OVERKILL_THRESHOLD = 0x80,
+    BTL_HIT_CRITICAL = 0x100,
+    BTL_HIT_IMMUNE_SLEEP = 0x200,
+    BTL_HIT_IMMUNE_SILENCE = 0x400,
+    BTL_HIT_IMMUNE_DARKNESS = 0x800,
+    BTL_HIT_IMMUNE_ZOMBIE = 0x2000,
+    BTL_HIT_IMMUNE_STONE = 0x4000,
+    BTL_HIT_SHIELD = 0x8000
+};
+
+/* DmgCalc_ResultType supplies the motion selector consumed by MsDamageSetMotion. */
+enum BattleHitReaction {
+    BTL_REACT_NONE,
+    BTL_REACT_EVADE,
+    BTL_REACT_RECOVER,
+    BTL_REACT_MAGIC_GUARD,
+    BTL_REACT_PHYSICAL_GUARD,
+    BTL_REACT_DAMAGE,
+    BTL_REACT_CRITICAL,
+    BTL_REACT_STATUS_RECOVERY,
+    BTL_REACT_STATUS_DAMAGE,
+    BTL_REACT_STATUS_APPLIED,
+    BTL_REACT_STATUS_REMOVED,
+    BTL_REACT_GROUP20_APPLIED,
+    BTL_REACT_GROUP20_REMOVED,
+    BTL_REACT_DAMAGE_POSITIVE,
+    BTL_REACT_DAMAGE_NEGATIVE,
+    BTL_REACT_CRITICAL_POSITIVE,
+    BTL_REACT_CRITICAL_NEGATIVE
+};
+
 /* One hit. MsMergeDamage sums HP, MP and CTB changes across a slot. */
 typedef struct BtlDamageEntry {
     s8 result;
@@ -289,7 +424,7 @@ typedef struct BtlDamageSlot {
 #endif
     u8 overdriveKind;
     u8 limitMode;
-    u8 b16;
+    u8 statusChanges;
     u8 lastTarget;
     BtlDamageEntry ent[16];
 } BtlDamageSlot;
@@ -346,7 +481,7 @@ typedef struct MonsterData {
     s32 mp;
     s32 overkill;
     u8 stats[8];
-    u16 specialFlags; /* stat_sp_*, see BattleChrParams.specialFlags */
+    u16 specialFlags; /* BTL_SPECIAL_* are bit numbers */
     u8 poisonPercent;
     u8 elements[4];
     u8 statusResist[25];
@@ -365,9 +500,9 @@ typedef struct MonsterData {
     u8 text[1];
 } MonsterData;
 
-/* Record of a monster in the help menu, 0x1D8 bytes; g_KernelSlotRecords points at the array read from disc.
+/* Record of a monster in the help menu, 0x1D8 bytes; g_KernelMonsterRecords points at the array read from disc.
  * 0x00 is laid out as MonsterData, 0x80 as BtlItemSlot; the member names are taken over from there. */
-typedef struct KernelSlotRecord {
+typedef struct KernelMonsterRecord {
     u8  pad_00[0x14];
     s32 maxHp;            /* MonsterData.hp */
     u8  pad_18[8];
@@ -396,7 +531,7 @@ typedef struct KernelSlotRecord {
     u8  pad_192[2];
     s32 gilCost;          /* 0x194, padding in BtlItemSlot */
     u8  name[0x40];       /* 0x198 */
-} KernelSlotRecord;
+} KernelMonsterRecord;
 
 /* The same character slot owns a monster bundle or a sound bank. */
 typedef struct BattleSoundBank {
@@ -436,7 +571,7 @@ typedef struct BattleChrParams {
     u8 luck;
     u8 evasion, accuracy;
     u8 statBonuses[8];
-    u16 specialFlags; /* stat_sp_*: 0 armored, 1 no fractional damage, 2 no Life, 3 no Sensor, 4 no Scan, 5 no physical, 6 no magic, 7 no damage, 8 no delay, 9 no Zanmato, 10 no bribe */
+    u16 specialFlags; /* BTL_SPECIAL_* are bit numbers */
     u8 poisonPercent; /* stat_poison_per */
     u8 overdriveMode; /* stat_limit_type */
     u8 overdrive;
@@ -511,7 +646,7 @@ typedef struct BattleChrParams {
     u8 blockedHit; /* Defend, Sentinel or Shield cut the damage */
     u8 attackCount; /* stat_attack_num */
     u8 counterPending;
-    u8 f39D;
+    u8 useCurrentPos; /* being countered: aim at the current place, not the battle position */
     u8 mimicPending; /* the next command is replaced by 0x3028 */
     u8 actionsTaken;
     u8 consent; /* stat_consent, Yojimbo */
@@ -563,18 +698,30 @@ typedef struct BattleChrParams {
     u8 pad3EA[0x2];
 } BattleChrParams;
 
-/* Phases 0 and 1 supply the two motion and camera requests for an action. */
+/* MsParseCommand clears both arrays in a single four-step loop. The
+ * first two camera slots hold request IDs, the last two their arguments. */
+enum BattleCameraSlot {
+    BTL_CAMERA_FIRST, BTL_CAMERA_SECOND, BTL_CAMERA_FIRST_ARG, BTL_CAMERA_SECOND_ARG
+};
 typedef struct BattleActionPresentation {
-    u8 motion[2];
-    u8 pad02[2];
-    u16 camera[2];
-    u16 cameraArg[2];
+    u8 motion[4]; /* two phases followed by two padding bytes, reset together */
+    u16 camera[4];
 } BattleActionPresentation;
 
 typedef struct BattleScreenPoint {
     s32 x;
     s32 y;
 } BattleScreenPoint;
+
+/* BtlChr.flags. Scripts set them and use more bits than these. */
+enum BtlChrFlag {
+    BTL_CHR_NO_ACTION_MOTION = 0x10,  /* the command only records its motion and camera */
+    BTL_CHR_KEEP_NEXT_HOKAN = 0x80,   /* a new motion keeps the pending interpolation */
+    BTL_CHR_ATTACK_NEAR = 0x1000,     /* another motion time if the target stands close */
+    BTL_CHR_EVADE_IN_PLACE = 0x4000,
+    BTL_CHR_NO_GROUND_CHECK = 0x8000,
+    BTL_CHR_FIXED_IN_ACTION = 0x10000 /* others cannot push it while its command runs */
+};
 
 typedef struct BtlChr {
     Chr *chr; /* 3D model character (Ch_GetWaitMotion/Ch_EffectGetEffectLevel take it) */
@@ -681,14 +828,14 @@ typedef struct BtlChr {
     s8 footSoundVariant;
     u8 defensePosOn;
     u8 moveFlag; /* stat_move_flag */
-    u8 fD3;
-    u8 fD4;
+    u8 moveActors; /* the effect lets characters move */
+    u8 clearMotionSignals;
     u8 moveMode;
     u8 moveTargetId;
     u8 moveTargetPosSet;
     u8 moveAttack;
     s8 moveArc;
-    u8 fDA;
+    u8 skipHitMotion; /* the last hit found the character in stone */
     u8 directionFixFlag; /* stat_direction_fix_flag */
     u8 directionChangeFlag; /* stat_direction_change_flag */
     u8 directionChangeEffect; /* stat_direction_change_effect */
@@ -704,9 +851,9 @@ typedef struct BtlChr {
     u8 blockedIdleFrames;
     u8 idleFrames;
     u8 motionSignalCount;
-    u8 fEA;
+    u8 turnSign;
     u8 directionMode;
-    u8 fEC;
+    u8 keepTurnSide;
     u8 directionCached;
     u8 directionFramesLeft;
     u8 directionRampFrames;
@@ -714,8 +861,8 @@ typedef struct BtlChr {
     u8 directionTargetId;
     s8 motionPlaying;
     s8 hitTerminateFlag; /* stat_hit_terminate_flag */
-    s8 fF4;
-    s8 fF5;
+    s8 motionNotStarted; /* the last motion had no frames */
+    s8 mixMotion; /* until the script ends the effect */
     s8 dying;
     u8 neckTargetFlag; /* stat_neck_target_flag */
     u8 headTargetId;
@@ -733,7 +880,7 @@ typedef struct BtlChr {
     u8 commandType; /* stat_command_type */
     s8 hitReactionFlags;
     s8 waitMotionFlag; /* stat_wait_motion_flag */
-    u8 f109;
+    u8 effectEndMode; /* picks the death motion */
     s8 nearMotion; /* stat_near_motion */
     s8 nearMotionSet; /* stat_near_motion_set */
     s8 thicknessSet;
@@ -760,12 +907,14 @@ typedef struct BtlChr {
     float pitchAccel;
     float targetOffset;
     float f14C;
-    float f150[3];
+    float direction;
+    float turnDelta;          /* of the last turn, keeps the way round (MsDirTurn) */
+    float moveHeightScale;    /* part of the target's height */
     float targetDirection;
     float distanceMoved;
     float moveDistance;
     float verticalAccel;
-    u32 flags;
+    u32 flags; /* enum BtlChrFlag */
     u16 turnFrames, returnTurnFrames; /* stat_round_return; stat_round, scaled by motionSpeedNormal */
     u8 ownAttackNear; /* stat_own_attack_near */
     u8 weaponAttachable;
@@ -807,7 +956,8 @@ typedef struct BtlChr {
     s8 battleDirectionIndex;
     s8 battleDirectionFixed;
     u8 pad1D3;
-    float battleDirections[8];
+    float battleDirections[4];
+    float battleDirectionsY[4]; /* second component returned by MsGetChrInfoOne */
     float battleHeight;
     float battleHeightOffset;
     float forcedTargetDirection;
@@ -818,7 +968,7 @@ typedef struct BtlChr {
     u8 f9E5;
     u8 limitBonusOn;
     u8 pad9E7[0x1];
-    s32 f9E8;
+    s32 limitInputResult;
     float limitBonusValue;
     float limitBonusBase;
     s32 damageHp, damageMp, damageCtb; /* stat_damage_ctb; stat_damage_mp; stat_damage_hp */
@@ -861,22 +1011,22 @@ typedef struct BtlChr {
     u8 inputCueCount;
     u8 commandCueCount;
     u8 commandCtbCost;
-    u8 fAA9;
+    u8 commandRunning; /* until the last damage is done */
     s8 actionKind;
     u8 stealCount; /* stat_steal_count */
     u8 willDie; /* stat_will_die */
     s8 actionSourceId;
     s8 deathSourceId;
-    u8 fAAF;
+    u8 evadedSourceId; /* never read */
     s8 actionState;
     s8 activeCommandSub;
-    u8 fAB2;
+    u8 actionPending;
     s8 autoInput;
-    u8 fAB4;
+    u8 scriptedCommand; /* a battle script carries it out */
     s8 scriptBin;
     s8 scriptActorCount;
     s8 inputActionRequested; /* suppress duplicate requests while the input cue waits */
-    s8 fAB8;
+    u8 switchedOut; /* lbu in MsDeleteInputCue */
     s8 cursorElement; /* stat_cursor_element */
     u8 padABA;
     s8 effectState;
@@ -906,7 +1056,7 @@ typedef struct BtlChr {
     u16 chrEffectSerial;
     u16 magicStartEffectSerial;
     u16 reflectEffectSerial;
-    u8 padAE8[0x2];
+    u16 weaponEffectSerial;
     u16 nextEffectSerial;
     s32 effectLevel; /* Ch_EffectSetEffectLevel */
     s32 statusEffects[24];
@@ -968,7 +1118,11 @@ typedef struct BtlWeapon {
 
 enum {
     BTL_CHR_MAX = 31,
+    BTL_NO_ACTOR = 0xFF,
     BTL_MON_TOP = 20, /* first monster among the characters */
+    BTL_MON_COUNT = 8,
+    BTL_CTB_DEFAULT_RANK = 3,
+    BTL_CTB_LIST_SIZE = 32,
     BTL_WEAPON_MAX = 2 * BTL_CHR_MAX /* all first weapons, then all second weapons */
 };
 

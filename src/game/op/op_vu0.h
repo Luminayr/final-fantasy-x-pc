@@ -12,7 +12,7 @@
  * Evidence: a dead `li $3, 4` (unused channel mask), impossible from C at -O2, and fixed registers in every copy. */
 #define OP_GIF_DMA_KICK(buf) \
     (DMA_GIF_CHANNEL->qwc = 0, DMA_GIF_CHANNEL->tadr = DMA_SCRATCHPAD_ADDR((u8 *)(buf) + 0x100), \
-     DMA_GIF_CHANNEL->chcr.word = 0x105)
+     DMA_GIF_CHANNEL->chcr.word = DMA_CHCR_SEND_CHAIN)
 
 /* One step of filling four parallel tables with the quadword q: stores it at all four pointers and advances
  * them. One statement: the two nops before the branch of the original loops are the compiler's padding of a short loop, which
@@ -102,7 +102,7 @@ static inline void op_light_blend_color(void *light, const void *base, u32 limit
 #define OPUS_RESET_TASKS(sub) (vu0m_zero((sub)->tasks, sizeof((sub)->tasks)), vu0m_zero((sub)->waitTicks, sizeof((sub)->waitTicks)))
 #define OP_CHR_STATUS_CLEAR(status) vu0m_zero(status, sizeof(*(status)))
 
-/* ---- command slots (opus_294CD8.c) ----
+/* ---- command slots (opus.c) ----
  * p points at six vectors: position[2], velocity[2], acceleration[2] of a ScriptSub, followed by its pos.
  * $vf20/$vf21 = position, $vf22/$vf23 = velocity, $vf26x = scale of the final position.
  * No "memory" clobber: opu_main_host does not reload ScriptThread.secondPass after them. */
@@ -126,7 +126,7 @@ static inline void OPUS_MOTION_INTEGRATE(void *p)
 #define OPUS_MOTION_STORE_POS(p) \
     vu0m_store((Vu0Vec *)(p) + 6, vu0_regs.vf[21] = vu0m_scalev(vu0_regs.vf[21], vu0_regs.vf[26].f[0], 4))
 
-/* ---- random numbers (op_2B33F8.c, opp_vu0.h) ----
+/* ---- random numbers (op_scratch.c, opp_vu0.h) ----
  * r = next number of the VU0 generator, in [1, 2). The value is r * 2 - 3 (signed, [-1, 1)) or r - 1 (unsigned, [0, 1)),
  * times range. The generator restarts from the bits of r - 1.8872: 23 bits, the exponent does not matter. */
 static inline float vu0m_op_rand(int signedRange)
@@ -167,7 +167,7 @@ extern void func_20673A0(const char *fmt, ...);
         } \
     } while (0)
 
-/* ---- vectors (op_2B4FF8.c) ---- */
+/* ---- vectors (op_math.c) ---- */
 
 /* d.xz = a.xz - b.xz, d.y and d.w are those of b. save keeps $vf30/$vf31 for OP_MIRROR_END. */
 static inline void OP_MIRROR_BEGIN(void *d, const void *a, const void *b, void *save)
@@ -267,7 +267,7 @@ static inline void vu0m_grow_box(const void *m, const void *v)
     }
 }
 
-/* ---- Added with op_2B6B50.c: the light set of a character for the model drawers ---- */
+/* ---- Added with op_md.c: the light set of a character for the model drawers ---- */
 
 /* dir[k] = (-dir[k].xyz, 1) for the three light directions ($vf28-$vf30). The original sets w twice: with vmove.w, and
  * with the three sw behind the vectors. */

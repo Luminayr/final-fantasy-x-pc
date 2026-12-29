@@ -137,23 +137,23 @@ int Ch_ModelPurgePacket(Chr *chr, int level)
     s32 i;
     s32 size;
 
-    if ((s32)((u64)chr->flags.raw >> 37) & 1) {
+    if ((s32)((u64)chr->flags.raw >> CHR_FLAG_PACKET_FREED) & 1) {
         return 0;
     }
-    chr->flags.raw |= (u64)1 << 37;
+    chr->flags.raw |= (u64)1 << CHR_FLAG_PACKET_FREED;
     size = 0;
     for (i = 0; i < chr->hdr->modelCount; i++) {
         ChrEnt *entry = &chr->ents[i];
 
         size += Sg_MemGetSize((u8 *)entry->positions);
         size += Sg_MemGetSize((u8 *)entry->normals);
-        user_free(entry->positions, 6);
+        user_free(entry->positions, MEM_OWNER_SUGI);
         entry->positions = 0;
-        user_free(entry->normals, 6);
+        user_free(entry->normals, MEM_OWNER_SUGI);
         entry->normals = 0;
         if (level > 0) {
             size += Sg_MemGetSize(entry->work0C);
-            user_free(entry->work0C, 6);
+            user_free(entry->work0C, MEM_OWNER_SUGI);
             entry->work0C = 0;
         }
     }
@@ -198,11 +198,11 @@ void Ch_ModelCreatePacket(Chr *chr)
     int reset = 0;
 
 #ifdef FFX_TARGET_OPM
-    if ((s32)((u64)chr->flags.raw >> 37) & 1) {
+    if ((s32)((u64)chr->flags.raw >> CHR_FLAG_PACKET_FREED) & 1) {
         DebugPrintf(g_ChrPacketTrace, chr->name);
     }
 #endif
-    chr->flags.raw |= 1ULL << 43;
+    chr->flags.raw |= 1ULL << CHR_FLAG_MAKING_PACKET;
     for (i = 0; i < chr->hdr->modelCount; i++) {
         ChrEnt *entry = &chr->ents[i];
         ChrPackedVector *src;
@@ -215,7 +215,7 @@ void Ch_ModelCreatePacket(Chr *chr)
                 Sg_AssertMsg(1, g_ChrPacketVertexCheck, CHR_PACKET_FILE, 0xA5, 0, ra);
             }
 #endif
-            entry->positions = user_malloc(entry->data->vertexCount * sizeof(Vec4), 6, CHR_PACKET_FILE, CHR_VERTEX_LINE);
+            entry->positions = user_malloc(entry->data->vertexCount * sizeof(Vec4), MEM_OWNER_SUGI, CHR_PACKET_FILE, CHR_VERTEX_LINE);
             src = DISC_GET(ChrPackedVector, entry->data->positions);
             for (j = 0; j < entry->data->vertexCount; j++, src++) {
                 entry->positions[j].x = src->x;
@@ -225,10 +225,10 @@ void Ch_ModelCreatePacket(Chr *chr)
             }
             sprintf(buf, D_00568F08, chr->name);
             Sg_MemSetStr(entry->positions, buf, i);
-            Sg_MemSetType(entry->positions, 1);
+            Sg_MemSetType(entry->positions, MEM_SUGI_CHR_WORK);
         }
         if (entry->normals == 0) {
-            entry->normals = user_malloc(entry->data->normalCount * sizeof(Vec4), 6, CHR_PACKET_FILE, CHR_NORMAL_LINE);
+            entry->normals = user_malloc(entry->data->normalCount * sizeof(Vec4), MEM_OWNER_SUGI, CHR_PACKET_FILE, CHR_NORMAL_LINE);
             src = DISC_GET(ChrPackedVector, entry->data->normals);
             for (j = 0; j < entry->data->normalCount; j++, src++) {
                 entry->normals[j].x = src->x;
@@ -239,7 +239,7 @@ void Ch_ModelCreatePacket(Chr *chr)
             }
             sprintf(buf, D_00568F10, chr->name);
             Sg_MemSetStr(entry->normals, buf, i);
-            Sg_MemSetType(entry->normals, 1);
+            Sg_MemSetType(entry->normals, MEM_SUGI_CHR_WORK);
         }
         if (entry->work0C == 0 && entry->data->groupCount != 0) {
             int k;
@@ -250,16 +250,16 @@ void Ch_ModelCreatePacket(Chr *chr)
                 count += groups[k].vertexCount + groups[k].fixedCount;
             }
             entry->clothVertexCount = count;
-            entry->work0C = user_malloc(count * 3 * sizeof(Vec4), 6, CHR_PACKET_FILE, CHR_PHYSICS_LINE);
+            entry->work0C = user_malloc(count * 3 * sizeof(Vec4), MEM_OWNER_SUGI, CHR_PACKET_FILE, CHR_PHYSICS_LINE);
             sprintf(buf, D_00568F18, chr->name);
             Sg_MemSetStr(entry->work0C, buf, i);
-            Sg_MemSetType(entry->work0C, 1);
+            Sg_MemSetType(entry->work0C, MEM_SUGI_CHR_WORK);
             reset = 1;
         }
     }
-    if (((s32)((u64)chr->flags.raw >> 37) & 1) && reset) {
+    if (((s32)((u64)chr->flags.raw >> CHR_FLAG_PACKET_FREED) & 1) && reset) {
         Ch_ClothReset(chr);
     }
-    FLAGS_SET(chr, 43, 0);
-    FLAGS_SET(chr, 37, 0);
+    FLAGS_SET(chr, CHR_FLAG_MAKING_PACKET, 0);
+    FLAGS_SET(chr, CHR_FLAG_PACKET_FREED, 0);
 }

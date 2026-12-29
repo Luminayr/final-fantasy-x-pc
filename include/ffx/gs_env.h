@@ -3,6 +3,28 @@
 
 #include "ffx/types.h"
 
+/* Model packets set the count and address in a single doubleword store. */
+typedef struct {
+    u64 tag, upper;
+} DmaTagPair;
+
+/* GIFtag written as two doublewords. The low nibble of registers is REGS0. */
+typedef struct GifPacketTag {
+    u64 tag, registers;
+} GifPacketTag;
+
+/* YI issues four individual word stores for both the GIFtag and A+D
+ * writes. The doubleword forms change the stores and constant loads. */
+typedef struct {
+    u32 tagLo, tagHi;
+    u32 regsLo, regsHi;
+} GifTagWords;
+
+typedef struct {
+    u32 dataLo, dataHi;
+    u32 regLo, regHi;
+} GsAdWords;
+
 typedef union {
     GsAdPacket ad;
     u_long128 quad;
@@ -12,7 +34,10 @@ typedef union {
 /* The two packets use the same GS context with different Z write masks. */
 typedef struct {
     OpChain10 dma;
-    Qword gif;
+    union {
+        GifPacketTag fields;
+        u_long128 quad;
+    } gif;
     GsEnvEntry frame;
     GsEnvEntry zbuf;
     GsEnvEntry xyoffset;

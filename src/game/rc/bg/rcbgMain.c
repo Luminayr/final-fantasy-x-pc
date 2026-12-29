@@ -2,7 +2,7 @@
 /* Main file of the map background module (rcbg). It creates and frees the main work with the guide map, runs and
  * draws the current scene each frame, and reads the chunks of the background data into scenes, layers, models and
  * textures. It also adds the field particle object of the current map and lets other code add, find and delete scene
- * objects. The Yn_ functions in yn_19BAD8.c start it, load the data and run it each frame. */
+ * objects. The Yn_ functions in ynBg.c start it, load the data and run it each frame. */
 #include "common.h"
 #include "ffx/yi_scene_ext.h"
 #include "ffx/yi_map.h"
@@ -12,9 +12,17 @@
 #include "ffx/rc_bg_ext.h"
 #include "ffx/battle_fx_ext.h"
 
+/* Keep these indices in the order of g_rcbgChunkTags. */
+enum RcbgChunkId {
+    RCBG_YNDT, RCBG_YNPR, RCBG_YNSC, RCBG_YNTX, RCBG_YNTM,
+    RCBG_YNSM, RCBG_YNST, RCBG_YNSP, RCBG_YNTT, RCBG_YNSE,
+    RCBG_YNFT, RCBG_YNGM, RCBG_YNED
+};
+
+/* A texture transfer consists of the image and a separate palette. */
 void rcbgTrxTexLoad(RcbgTrxTex *o, RcdtParse *r) {
-    rcdtParseGetBin(r, &o->width, 2);
-    rcdtParseGetBin(r, &o->height, 2);
+    rcdtParseGetBin(r, &o->width, sizeof(o->width));
+    rcdtParseGetBin(r, &o->height, sizeof(o->height));
     rcdtParseAdvance(r, 12);
     rcbgTrxLoad(&o->image, r);
     rcbgTrxLoad(&o->palette, r);
@@ -24,7 +32,7 @@ void rcbgInit(void) {
     if (g_pMainWork != 0) {
         rcbgFini();
     }
-    g_pMainWork = _rcCalloc(1, 0x1C, g_RcbgMainSrcFileName, 46);
+    g_pMainWork = _rcCalloc(1, sizeof(*g_pMainWork), g_RcbgMainSrcFileName, 46);
     g_pMainWork->guide = rcbgGuideNew();
     sceVu0UnitMatrix(g_RcbgWorldMatrix);
     sceVu0UnitMatrix(g_RcbgScreenWorldMatrix);
@@ -94,12 +102,12 @@ void rcbgDrawLayerChadist(void) {
 }
 
 void Yn_BattleCaptureNum(void) {
-    int v;
+    int battleNum;
 
     if (g_pMainWork->battleNum == 0) {
-        v = MsBattleGetNum();
-        if (v != 0) {
-            g_pMainWork->battleNum = v;
+        battleNum = MsBattleGetNum();
+        if (battleNum != 0) {
+            g_pMainWork->battleNum = battleNum;
             g_pMainWork->fpAdded = 0;
         }
     }
@@ -116,115 +124,118 @@ void rcbgPreAddFpObjects(void) {
     g_pMainWork->fpAdded = 1;
 }
 
+/* Only these three battle numbers reuse a map's sea particle controller.
+ * The comparison includes the low halfword of the battle number. */
 int rcbgPreGetMapNo(void) {
-    int v = MsBattleGetNum();
+    int mapNo = MsBattleGetNum();
 
-    if (v != 0) {
-        switch (v) {
-        case 0x610000:
-            v = 0x61;
+    if (mapNo != 0) {
+        switch (mapNo) {
+        case 97 << 16:
+            mapNo = 97;
             break;
-        case 0x2350000:
-            v = 0x235;
+        case 565 << 16:
+            mapNo = 565;
             break;
-        case 0x2360000:
-            v = 0x236;
+        case 566 << 16:
+            mapNo = 566;
             break;
         default:
-            v = 0;
+            mapNo = 0;
             break;
         }
     } else {
-        v = AtelGetNowEventJumpMapNo();
+        mapNo = AtelGetNowEventJumpMapNo();
     }
-    return v;
+    return mapNo;
 }
 
-void rcbgPreAddFp(int id) {
-    switch (id) {
-    case 0x235:
-    case 0x236:
+void rcbgPreAddFp(int mapNo) {
+    switch (mapNo) {
+    case 565:
+    case 566:
         rcbgPreAddObject(rcbgFPm565New());
         break;
-    case 0x61:
+    case 97:
         rcbgPreAddObject(rcbgFPm097New());
         break;
-    case 0xAD:
+    case 173:
         rcbgPreAddObject(rcbgFPm173New());
         break;
     }
 }
 
-void rcbgPreAddObject(void *a) {
+void rcbgPreAddObject(void *object) {
     RcbgPre *core = RCBG_PRE();
 
     if (core == 0) {
         rcbgPreDummyInit();
     }
-    rcbgSceneAddObject(RCBG_SCENE(), a);
+    rcbgSceneAddObject(RCBG_SCENE(), object);
 }
 
-extern int rcbgSceneCountObjects(RcbgScene *p, int a);
+extern int rcbgSceneCountObjects(RcbgScene *scene, int id);
 
-int Yn_SceneCountObjects(int a) {
-    RcbgPre *c;
-    int ret;
-    RcbgScene *p;
+int Yn_SceneCountObjects(int id) {
+    RcbgPre *core;
+    int count;
+    RcbgScene *scene;
 
-    c = RCBG_PRE();
-    ret = 0;
-    if (c != 0) {
-        p = RCBG_SCENE();
-        if (p != 0) {
-            ret = rcbgSceneCountObjects(p, a);
+    core = RCBG_PRE();
+    count = 0;
+    if (core != 0) {
+        scene = RCBG_SCENE();
+        if (scene != 0) {
+            count = rcbgSceneCountObjects(scene, id);
         }
     }
-    return ret;
+    return count;
 }
 
-void *Yn_SceneGetObject(int a, int b) {
-    RcbgPre *c;
-    void *ret;
-    RcbgScene *p;
+void *Yn_SceneGetObject(int id, int index) {
+    RcbgPre *core;
+    void *object;
+    RcbgScene *scene;
 
-    c = RCBG_PRE();
-    ret = 0;
-    if (c != 0) {
-        p = RCBG_SCENE();
-        if (p != 0) {
-            ret = rcbgSceneGetObject(p, a, b);
+    core = RCBG_PRE();
+    object = 0;
+    if (core != 0) {
+        scene = RCBG_SCENE();
+        if (scene != 0) {
+            object = rcbgSceneGetObject(scene, id, index);
         }
     }
-    return ret;
+    return object;
 }
 
-RcbgObject *Yn_SceneFindObject(int a, int b) {
-    RcbgPre *c;
-    RcbgObject *ret;
-    RcbgScene *p;
+/* Each scene counts matches of id from zero, including the fallback pools. */
+RcbgObject *Yn_SceneFindObject(int id, int index) {
+    RcbgPre *core;
+    RcbgObject *object;
+    RcbgScene *scene;
     int i;
 
-    c = RCBG_PRE();
-    ret = 0;
-    if (c != 0) {
-        p = RCBG_SCENE();
-        if (p != 0) {
-            ret = rcbgSceneGetObject(p, a, b);
-            if (ret == 0) {
-                for (i = 0; i < c->npool; i++) {
-                    ret = rcbgSceneGetObject(&c->pools[i], a, b);
-                    if (ret != 0) {
+    core = RCBG_PRE();
+    object = 0;
+    if (core != 0) {
+        scene = RCBG_SCENE();
+        if (scene != 0) {
+            object = rcbgSceneGetObject(scene, id, index);
+            if (object == 0) {
+                for (i = 0; i < core->npool; i++) {
+                    object = rcbgSceneGetObject(&core->pools[i], id, index);
+                    if (object != 0) {
                         break;
                     }
                 }
             }
         }
     }
-    return ret;
+    return object;
 }
 
-void rcbgDelObject(void *a) {
-    rcbgSceneDelObject(RCBG_SCENE(), a);
+void rcbgDelObject(void *object) {
+    rcbgSceneDelObject(RCBG_SCENE(), object);
 }
 
 void rcbgDelObjects(int id) {
@@ -240,83 +251,85 @@ void rcbgDelObjects(int id) {
     }
 }
 
-void rcbgLoadBin(YnChunk *c) {
+/* Scene chunks advance the pool in file order. A YNGM model instead
+ * selects a scene explicitly using the index in its own header. */
+void rcbgLoadBin(YnChunk *chunk) {
     RcdtChunk blk;
     RcdtParse rd;
     RcbgScene *pool;
-    RcbgScene *p;
+    RcbgScene *scene;
     RcbgPre *core;
-    YnChunk *h;
-    void *o;
-    int npool;
+    YnChunk *header;
+    void *object;
+    int nextPool;
     int id;
-    int size;
+    int payloadBytes;
 
     pool = 0;
-    if (rcbgChkId(c->tag) != 0) {
+    if (rcbgChkId(chunk->tag) != RCBG_YNDT) {
         return;
     }
-    c++;
-    npool = 0;
+    chunk++;
+    nextPool = 0;
     for (;;) {
-        h = c;
-        id = rcbgChkId(c->tag);
-        size = c->size * 16;
-        c++;
-        rcdtChunkSetBin(&blk, c);
+        header = chunk;
+        id = rcbgChkId(chunk->tag);
+        payloadBytes = chunk->size * sizeof(Qword);
+        chunk++;
+        rcdtChunkSetBin(&blk, chunk);
         rcdtParseInit(&rd);
         rcdtParseSet(&rd, &blk);
         switch (id) {
-        case 1:
+        case RCBG_YNPR:
             rcbgPreInit();
             rcbgPreLoad(&rd);
             break;
-        case 2:
-            pool = &RCBG_PRE()->pools[npool++];
+        case RCBG_YNSC:
+            pool = &RCBG_PRE()->pools[nextPool++];
             rcbgSceneLoad(pool, &rd);
             break;
-        case 5:
+        case RCBG_YNSM:
             rcbgSceneModelLoad(pool, &rd);
             break;
-        case 6:
+        case RCBG_YNST:
             rcbgSceneTrxLoad(pool, &rd);
             break;
-        case 8:
-            o = rcbgTrxTexNew();
-            rcbgTrxTexLoad(o, &rd);
-            rcbgPreAddObject(o);
+        case RCBG_YNTT:
+            object = rcbgTrxTexNew();
+            rcbgTrxTexLoad(object, &rd);
+            rcbgPreAddObject(object);
             break;
-        case 10:
-            o = rcbgFpTrxTexNew();
-            rcbgTrxTexLoad(o, &rd);
-            rcbgPreAddObject(o);
+        case RCBG_YNFT:
+            object = rcbgFpTrxTexNew();
+            rcbgTrxTexLoad(object, &rd);
+            rcbgPreAddObject(object);
             break;
-        case 11:
+        case RCBG_YNGM:
             core = RCBG_PRE();
             if (core == 0) {
                 rcbgPreDummyInit();
                 core = RCBG_PRE();
             }
-            p = &core->pools[h->index];
-            if (p->items[p->numItems] != 0) {
-                rcbgModelDelete(p->items[p->numItems]);
+            scene = &core->pools[header->index];
+            if (scene->items[scene->numItems] != 0) {
+                rcbgModelDelete(scene->items[scene->numItems]);
             }
-            o = rcbgModelNew();
-            rcbgModelLoad(o, &rd);
-            p->items[p->numItems] = o;
-            p->numItems++;
+            object = rcbgModelNew();
+            rcbgModelLoad(object, &rd);
+            scene->items[scene->numItems] = object;
+            scene->numItems++;
             break;
-        case 7:
+        case RCBG_YNSP:
             break;
-        case 12:
+        case RCBG_YNED:
             return;
         default:
-            rcPrint(g_RcbgMainErrorFmt, g_RcbgMainSrcFileName, 0x1F1);
+            rcPrint(g_RcbgMainErrorFmt, g_RcbgMainSrcFileName, 497);
             rcPrint(g_RcbgBinHeaderErrorMsg);
             break;
         }
         rcdtParseFini(&rd);
-        c = (YnChunk *)((u8 *)c + size);
+        chunk = (YnChunk *)((u8 *)chunk + payloadBytes);
     }
 }
 
@@ -336,3 +349,18 @@ int rcbgChkId(char *tag) {
     }
     return r;
 }
+
+#ifndef FFX_PARTIAL_EE
+/* rcbgChkId returns the index of the first matching four-character tag.
+ * The strings themselves belong to the background loader's .rodata. */
+extern char g_RcbgTagYNDT[], g_RcbgTagYNPR[], g_RcbgTagYNSC[], g_RcbgTagYNTX[];
+extern char g_RcbgTagYNTM[], g_RcbgTagYNSM[], g_RcbgTagYNST[], g_RcbgTagYNSP[];
+extern char g_RcbgTagYNTT[], g_RcbgTagYNSE[], g_RcbgTagYNFT[], g_RcbgTagYNGM[], g_RcbgTagYNED[];
+
+char *g_rcbgChunkTags[] PAL_DATA("rcbg_chunk_tags") = {
+    g_RcbgTagYNDT, g_RcbgTagYNPR, g_RcbgTagYNSC, g_RcbgTagYNTX,
+    g_RcbgTagYNTM, g_RcbgTagYNSM, g_RcbgTagYNST, g_RcbgTagYNSP,
+    g_RcbgTagYNTT, g_RcbgTagYNSE, g_RcbgTagYNFT, g_RcbgTagYNGM, g_RcbgTagYNED,
+    0,
+};
+#endif

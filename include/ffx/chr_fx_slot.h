@@ -127,7 +127,7 @@ extern char g_CacheAssertModuleName[], g_CacheNotFoundFmt[], g_CacheKindNameMot[
 char *ch_create_name(int v);
 void Cache_SortSweepList(int n, int desc);
 
-/* GS register writers of sg_11D750.c */
+/* GS register writers of sggs_packet.c */
 void Sg_GsXYOFFSET2(int x, int y);
 void Sg_GsXYOFFSET(int x, int y);
 void Sg_GsSCISSOR2(int x0, int x1, int y0, int y1);
@@ -136,13 +136,13 @@ void Sg_GsXYZF2(int x, int y);
 
 /* src/game/main/mem.c: heap block helpers */
 void *memmove(void *dst, const void *source, int count); /* memmove */
-void Sg_MemSetFree(R0Blk *blk);
+void Sg_MemSetFree(MemBlk *blk);
 void *Sg_MemCache_SlideNextFree(void *mem);
-R0Blk *Sg_MemMergeFree(R0Blk *blk);
+MemBlk *Sg_MemMergeFree(MemBlk *blk);
 void *Sg_MemCache_MoveToFree(void *a, void *b);
 extern char g_SgMemAlreadyFreeMsg[], g_SgMemOwnerDiffersMsg[];
 void Sg_MemClearStr(void *p);
-void Sg_MemErrMCB(R0Blk *blk, char *msg, int c);
+void Sg_MemErrMCB(MemBlk *blk, char *msg, int c);
 
 /* c_101B70: character pool setup */
 ChrSlotData *Ch_ModelGetData(int i, int a, int b);

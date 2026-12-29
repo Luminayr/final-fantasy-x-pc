@@ -1,8 +1,8 @@
 #ifndef FFX_ANIMA_SUMMON_SCENE_H
 #define FFX_ANIMA_SUMMON_SCENE_H
 
-#include "ego_init.h"
-#include "character_node_init.h"
+#include "shared/ego/task_and_control_init.h"
+#include "shared/character/character_node_init.h"
 
 /* The camera task follows this work area at 0x01B05330. */
 typedef struct AnimaScene {
@@ -34,8 +34,8 @@ typedef struct AnimaScene {
 extern struct Oef2Hdr *g_effect_oef2, *g_model_se_oef2;
 extern struct HeapMgr g_particle_heap_mgr;
 extern struct HeapCfg *g_particle_cfg;
-extern EgoNode D_01B00B20;
-extern EgoStdMat D_01B01FC0;
+extern EgoNode g_scene_root;
+extern EgoStdMat g_prop_mat;
 extern EgoFloat4 g_anima_start_pos;
 extern EgoIVec g_anima_rot;
 extern EgoChr g_ego_chrs[2];

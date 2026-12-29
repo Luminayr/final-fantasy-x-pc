@@ -2,6 +2,7 @@
 #define FFX_GS_VALUES_H
 
 /* Values of GIF tags and GS registers. The user brings the type u64. */
+#define GIF_TAG_EOP 0x8000
 #define SCE_GIF_SET_TAG(nloop, eop, pre, prim, flg, nreg) \
     ((u64)(nloop) | ((u64)(eop) << 15) | ((u64)(pre) << 46) | ((u64)(prim) << 47) | \
      ((u64)(flg) << 58) | ((u64)(nreg) << 60))
@@ -59,8 +60,10 @@
 #define GIF_REG_XYZF2  4ULL
 #define GIF_REG_XYZ2   5ULL
 #define GIF_REG_TEX0_1 6ULL
+#define GIF_REG_CLAMP_1 8ULL
 #define GIF_REG_AD     14ULL
 #define GIF_REG_NOP    15ULL
+#define GIF_REGS_AD(n) (0xEEEEEEEEEEEEEEEEULL >> (64 - 4 * (n)))
 #define GIF_REGS2(a, b) ((a) | ((b) << 4))
 #define GIF_REGS3(a, b, c) (GIF_REGS2(a, b) | ((c) << 8))
 #define GIF_REGS4(a, b, c, d) (GIF_REGS2(a, b) | (GIF_REGS2(c, d) << 8))

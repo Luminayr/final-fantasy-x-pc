@@ -17,6 +17,9 @@
 #include "ffx/battle_fx_ext.h"
 #include "ffx/rc_vu0.h"
 
+/* Bits of g_GuideFlags. Bit 3 has a setter but nothing in this file reads it. */
+enum { GUIDE_VISIBLE = 1, GUIDE_DRAW_MODEL = 0x100 };
+
 void rcbgModelSetTestReg(int a);
 
 void rcbgModelCreateOnePrimH(S2Vt *model, int type, int count, int vertices, int normals) {
@@ -33,7 +36,7 @@ void rcbgModelCreateOnePrimH(S2Vt *model, int type, int count, int vertices, int
     rcbgModelCreate(model, &desc);
 }
 
-void rcbgModelCreateMesh(S2Vt *o, s32 n, float size)
+void rcbgModelCreateMesh(S2Vt *o, s32 cells, float size)
 {
     float fv[4];
     s32 iv[4];
@@ -48,12 +51,12 @@ void rcbgModelCreateMesh(S2Vt *o, s32 n, float size)
     s32 x;
 
     half = size * 0.5f;
-    rcbgModelCreateOnePrimH(o, OMD_GT4, n * n, (n + 1) * (n + 1), 0);
+    rcbgModelCreateOnePrimH(o, OMD_GT4, cells * cells, (cells + 1) * (cells + 1), 0);
     p = (RcQuad *)rcbgModelGetPrim(o, 0);
-    for (y = 0; y < n; y++) {
-        for (x = 0; x < n; x++) {
-            s32 v0 = y * (n + 1) + x;
-            s32 v1 = (y + 1) * (n + 1) + x;
+    for (y = 0; y < cells; y++) {
+        for (x = 0; x < cells; x++) {
+            s32 v0 = y * (cells + 1) + x;
+            s32 v1 = (y + 1) * (cells + 1) + x;
 
             p->color[0] = 0x80;
             p->color[1] = 0x80;
@@ -87,21 +90,21 @@ void rcbgModelCreateMesh(S2Vt *o, s32 n, float size)
         }
     }
 
-    bbox = o->v90.min;
+    bbox = o->bounds.min;
     bbox[0] = bbox[2] = -half;
     bbox[4] = bbox[6] = half;
     bbox[1] = bbox[5] = 0.0f;
-    sc = rcBBoxGetShortConvertScale(&o->v90);
+    sc = rcBBoxGetShortConvertScale(&o->bounds);
 
     inv = 1.0f / sc;
     omd = o->data;
     vtx = (s16 *)((u8 *)omd + omd->verticesOffset);
     fv[1] = fv[3] = 0.0f;
-    for (y = 0; y <= n; y++) {
-        for (x = 0; x <= n; x++) {
+    for (y = 0; y <= cells; y++) {
+        for (x = 0; x <= cells; x++) {
             float *fvp = fv;
-            fv[0] = (size * (float)x / (float)n - half) * inv;
-            fv[2] = -((size * (float)y / (float)n - half) * inv);
+            fv[0] = (size * (float)x / (float)cells - half) * inv;
+            fv[2] = -((size * (float)y / (float)cells - half) * inv);
             vu0_ftoi0_vf31(iv, fvp);
             vtx[0] = iv[0];
             vtx[1] = iv[1];
@@ -116,23 +119,23 @@ void rcbgModelCreateFromOMD(S2Vt *model, void *omd) {
     model->data = omd;
 }
 
-void rcbgModelSetScale(void *p, float v) {
+void rcbgModelSetScale(void *p, float scale) {
     S2Vt *o = p;
 
-    v = v * 10.0f;
-    rcMat4fSetScale(o->matC0, v, v, v);
+    scale = scale * 10.0f;
+    rcMat4fSetScale(o->localMatrix, scale, scale, scale);
 }
 
 float rcbgModelGetScale(void *p) {
     S2Vt *o = p;
 
-    return o->matC0[0] / 10.0f;
+    return o->localMatrix[0] / 10.0f;
 }
 
-void rcbgModelResetTex0(void *p, u64 v) {
+void rcbgModelResetTex0(void *p, u64 tex0) {
     S2Vt *o = p;
 
-    op_md_tex0_reset(o->data, v);
+    op_md_tex0_reset(o->data, tex0);
 }
 
 void rcbgModelSetAlpha(S2Vt *model, s32 alpha) {
@@ -172,12 +175,12 @@ void rcbgModelDraw(S2Vt *o)
     int ki;
 
     if ((o->flags & 4) == 0) {
-        sceVu0MulMatrix(m, o->mat100, o->matC0);
+        sceVu0MulMatrix(m, o->worldMatrix, o->localMatrix);
         rcbgSetWorldMatrix(m);
         rcbgUpdateMatrix();
     }
     if (o->flags & 1) {
-        float *p90 = o->v90.min;
+        float *p90 = o->bounds.min;
         int ki;
         float *v0p;
         float *v1p;
@@ -187,7 +190,7 @@ void rcbgModelDraw(S2Vt *o)
         inv = 1.0f / sc;
         RC_VEC3_SCALE_F(v0p, p90, inv, ki);
         v1p = v[1];
-        pA0 = o->v90.max;
+        pA0 = o->bounds.max;
         VU0_SCALE_XYZ_VF31(v1p, pA0, ki);
         v[2][0] = v[0][0];
         v[2][1] = v[0][1];
@@ -205,19 +208,19 @@ void rcbgModelDraw(S2Vt *o)
     rcbgRestoreReg();
 }
 
-RcModelPartHdr *rcbgModelGetPrimHeader(S2Vt *o, int n) {
+RcModelPartHdr *rcbgModelGetPrimHeader(S2Vt *o, int part) {
     RcModelHdr *hdr = o->data;
     RcModelPartHdr *p = (RcModelPartHdr *)((u8 *)hdr + hdr->partsOffset);
     int i;
 
-    for (i = 0; i < n; i++) {
+    for (i = 0; i < part; i++) {
         p = (RcModelPartHdr *)((u8 *)p + (g_rcbgPrimSizeTable[p->type] * p->count + sizeof(*p)));
     }
     return p;
 }
 
-u8 *rcbgModelGetPrim(S2Vt *o, int n) {
-    return (u8 *)(rcbgModelGetPrimHeader(o, n) + 1);
+u8 *rcbgModelGetPrim(S2Vt *o, int part) {
+    return (u8 *)(rcbgModelGetPrimHeader(o, part) + 1);
 }
 
 u8 *rcbgModelGetNormalsEnd(S2Vt *o) {
@@ -240,7 +243,7 @@ void rcbgModelSetTestReg(int a) {
     rcbgSetReg(regs);
 }
 
-void rcbgModelFToS0(void *dst, Vec4 *src, int n, float scale)
+void rcbgModelFToS0(void *dst, Vec4 *src, int count, float scale)
 {
     float fv[4];
     int iv[4];
@@ -248,7 +251,7 @@ void rcbgModelFToS0(void *dst, Vec4 *src, int n, float scale)
     int i;
 
     inv = 1.0f / scale;
-    for (i = 0; i < n; i++) {
+    for (i = 0; i < count; i++) {
         VU0_SCALE_XYZ_VF31(fv, src, inv);
         vu0_ftoi0_vf31(iv, fv);
         ((s16 *)dst)[0] = iv[0];
@@ -259,13 +262,13 @@ void rcbgModelFToS0(void *dst, Vec4 *src, int n, float scale)
     }
 }
 
-void rcbgModelDump(float *dst, s16 *src, int n, float scale)
+void rcbgModelDump(float *dst, s16 *src, int count, float scale)
 {
     int iv[4];
     u_long128 fv;
     int i;
 
-    for (i = 0; i < n; i++) {
+    for (i = 0; i < count; i++) {
         iv[0] = src[0];
         iv[1] = src[1];
         iv[2] = src[2];
@@ -305,8 +308,8 @@ void rcbgGuideInit(void *p) {
     struct RcbgGuide *o = p;
 
     memset(o, 0, sizeof(*o));
-    o->f6C = 350.0f;
-    g_GuideFlags |= 0x100;
+    o->maxCameraHeight = 350.0f;
+    g_GuideFlags |= GUIDE_DRAW_MODEL;
     Guide_FadeOff();
 }
 
@@ -377,9 +380,9 @@ void rcbgGuideMakeModelFromId(struct RcbgGuide *g) {
             v[i].y = 0.0f;
             v[i].z = DISC_PTR(GuideVtx, src->vtx)[i].z * inv;
         }
-        rcBBoxSet(&m->v90, v, nv);
+        rcBBoxSet(&m->bounds, v, nv);
         data = (u8 *)m->data + m->data->verticesOffset;
-        f = rcBBoxGetShortConvertScale(&m->v90);
+        f = rcBBoxGetShortConvertScale(&m->bounds);
         rcbgModelFToS0(data, v, nv, f);
         rcbgModelSetScale(m, f);
         q = (GuidePoly *)rcbgModelGetPrim(m, 0);
@@ -412,7 +415,7 @@ void rcBBoxGetCenter(float *a, float *out);
 void rcbgGuideSetWalkFog(struct RcbgGuide *g);
 void rcbgGuideSetModelSub(struct RcbgGuide *g) {
     S2Vt *model = Guide_MeshObject(g);
-    float *bounds = model->v90.min;
+    float *bounds = model->bounds.min;
     float width, depth, extent;
 
     model->drawState.request.matrix = g->matrix;
@@ -565,9 +568,9 @@ extern s32 g_RcbgGuideFadeFrames;
 extern s32 g_RcbgGuideFadeCounter;
 extern s32 g_RcbgGuideFadeAlpha;
 
-void Guide_FadeStep(int a0)
+void Guide_FadeStep(int hold)
 {
-    if (a0 != 0) {
+    if (hold != 0) {
         switch (g_RcbgGuideFadeState) {
         case 0:
             g_RcbgGuideHoldCounter++;
@@ -636,7 +639,7 @@ void sceVu0DivVectorXYZ(void *dst, const void *src, float divisor);
 void rcPrimBatu(float *col, float cx, float cy, float radius);
 void rcbgSetViewMatrix(void *out, float *eye, float *target, void *up, float angle);
 void rcbgGuideGetScreen(void *, float *, float *);
-float rcbgSetProjectionMatrixSub(void *out, int a1, float fov, float *out_f, float ox, float oy);
+float rcbgSetProjectionMatrixSub(void *out, int unused, float fov, float *out_f, float ox, float oy);
 void rcPrimBox(float cx, float cy, float w, float h, float *col);
 void rcPrimLine(float x0, float y0, float x1, float y1, float *col);
 void rcbgGuideUpdateWalk(struct RcbgGuide *, void *, float *);
@@ -644,7 +647,7 @@ void Guide_RevealFog(struct RcbgGuide *, float, float);
 /* GS SCISSOR_1 register value (the libgraph SCE_GS_SET_SCISSOR form). */
 #define G640_SCISSOR(a, b, c, d) ((u64)(a) | ((u64)(b) << 16) | ((u64)(c) << 32) | ((u64)(d) << 48))
 
-void rcbgGuideUpdateEx(struct RcbgGuide *sub, int a)
+void rcbgGuideUpdateEx(struct RcbgGuide *sub, int hold)
 {
     /* GS register lists (value, register); the compiler emits both initialisers and the pooled
      * constant for (float)gh into this unit's .rodata (config/c_rodata.json). */
@@ -694,24 +697,24 @@ void rcbgGuideUpdateEx(struct RcbgGuide *sub, int a)
     if (m == 0) {
         return;
     }
-    if (!(g_GuideFlags & 1)) {
+    if (!(g_GuideFlags & GUIDE_VISIBLE)) {
         Guide_FadeOff();
         return;
     }
-    Guide_FadeStep(a);
+    Guide_FadeStep(hold);
     if (g_RcbgGuideFadeAlpha == 0) {
         return;
     }
     alpha = (float)g_RcbgGuideFadeAlpha * (1.0f / 128.0f);
     setup = &m->drawState.setup;
-    setup->b08 = 0x48;
-    setup->c18[0] = 0x20;
-    setup->c18[1] = 0x20;
-    setup->c18[2] = 0x40;
-    setup->c18[3] = (g_RcbgGuideFadeAlpha * 0x60) / 128;
-    m->drawState.request.flags &= ~8;
+    setup->alphaMode = 0x48;
+    setup->color[0] = 0x20;
+    setup->color[1] = 0x20;
+    setup->color[2] = 0x40;
+    setup->color[3] = (g_RcbgGuideFadeAlpha * 0x60) / 128;
+    m->drawState.request.flags &= ~MODEL_REQ_MODEL_ZBUF;
     pool = RCBG_SCENE();
-    zoom = pool->fFC;
+    zoom = pool->worldScale;
     rot = AtelGetGuideMapAngEx(pool->curItem);
     rcbgGuideGetScreen(sub, &scale, pos);
     up[0] = 0.0f;
@@ -721,8 +724,8 @@ void rcbgGuideUpdateEx(struct RcbgGuide *sub, int a)
     RC_VEC4_COPY(v, sub->center);
     RC_VEC4_COPY(tgt, sub->center);
     v[1] -= sub->extent * 4.0f / scale;
-    if (v[1] < -sub->f6C) {
-        v[1] = -sub->f6C;
+    if (v[1] < -sub->maxCameraHeight) {
+        v[1] = -sub->maxCameraHeight;
         n = AtelGetGideMapActorNumber();
         for (i = 0; i < n; i++) {
             if (AtelGetGideMapActorInfo(i, &info) && (info.flags & 0x800)) {
@@ -747,12 +750,12 @@ void rcbgGuideUpdateEx(struct RcbgGuide *sub, int a)
     rcMat4fSetTranslateVec3f(ms, sv);
     sceVu0UnitMatrix(mr);
     MsRotMatrixY(mr, mr, rot);
-    sceVu0MulMatrix(m->mat100, mr, mt);
-    sceVu0MulMatrix(m->mat100, ms, m->mat100);
-    sceVu0MulMatrix(sub->matrix, m->mat100, m->matC0);
+    sceVu0MulMatrix(m->worldMatrix, mr, mt);
+    sceVu0MulMatrix(m->worldMatrix, ms, m->worldMatrix);
+    sceVu0MulMatrix(sub->matrix, m->worldMatrix, m->localMatrix);
     sceVu0MulMatrix(sub->matrix, view, sub->matrix);
     sceVu0MulMatrix(sub->matrix, proj, sub->matrix);
-    sceVu0MulMatrix(mvp, view, m->mat100);
+    sceVu0MulMatrix(mvp, view, m->worldMatrix);
     sceVu0MulMatrix(mvp, proj, mvp);
     gs0[0] = 0x30000;
     gs0[2] = 0x131000108;
@@ -824,7 +827,7 @@ void rcbgGuideUpdateEx(struct RcbgGuide *sub, int a)
         rcbgGuideUpdateWalk(sub, mvp, rect);
         gs0[4] = 0x44;
     }
-    if (g_GuideFlags & 0x100) {
+    if (g_GuideFlags & GUIDE_DRAW_MODEL) {
         rcbgModelDraw(m);
     }
     idx = -1;
@@ -937,7 +940,7 @@ void rcbgGuideUpdateEx(struct RcbgGuide *sub, int a)
 }
 
 
-void rcbgGuideUpdateWalk(struct RcbgGuide *arg0, void *mtx, float *pos)
+void rcbgGuideUpdateWalk(struct RcbgGuide *guide, void *mtx, float *pos)
 {
     R2Pkt pkt;
     float va[4];
@@ -960,10 +963,10 @@ void rcbgGuideUpdateWalk(struct RcbgGuide *arg0, void *mtx, float *pos)
     float neg = -40.0f;
     float step = 40.0f;
 
-    m = Guide_MeshObject(arg0);
-    va[0] = (m->v90.min[0] - 2.0f) * 10.0f;
+    m = Guide_MeshObject(guide);
+    va[0] = (m->bounds.min[0] - 2.0f) * 10.0f;
     va[1] = 0.0f;
-    va[2] = (m->v90.max[2] + 2.0f) * 10.0f;
+    va[2] = (m->bounds.max[2] + 2.0f) * 10.0f;
     va[3] = 1.0f;
     rcPacketDataInit(&pkt);
     rcPacketDataOpenAdr(&pkt, g_SgPacketPtr);
@@ -998,7 +1001,7 @@ void rcbgGuideUpdateWalk(struct RcbgGuide *arg0, void *mtx, float *pos)
         if (vd[1] < lo) {
             continue;
         }
-        bits = arg0->walkBits + i * 8;
+        bits = guide->walkBits + i * 8;
         mask = 1;
         byte = *bits++;
         q->d.lo = 0x40 | ((u64)0x40224000 << 32);
@@ -1069,16 +1072,16 @@ typedef struct GuideOff13 {
 extern GuideOff13 g_RcbgGuideRevealFogOfsX;
 extern GuideOff13 g_GuideRevealCellOffsetsZ;
 
-void Guide_RevealFog(struct RcbgGuide *arg0, float fx, float fz) {
+void Guide_RevealFog(struct RcbgGuide *guide, float fx, float fz) {
     GuideOff13 ox = g_RcbgGuideRevealFogOfsX;
     GuideOff13 oz = g_GuideRevealCellOffsetsZ;
     float v[4];
-    S2Vt *m = Guide_MeshObject(arg0);
+    S2Vt *m = Guide_MeshObject(guide);
     int gx, gz, i;
 
-    v[0] = m->v90.min[0] * 10.0f;
+    v[0] = m->bounds.min[0] * 10.0f;
     v[1] = 0.0f;
-    v[2] = m->v90.max[2] * 10.0f;
+    v[2] = m->bounds.max[2] * 10.0f;
     v[3] = 1.0f;
     gx = (int)((fx - v[0]) / 40.0f);
     gz = (int)((v[2] - fz) / 40.0f);
@@ -1090,7 +1093,7 @@ void Guide_RevealFog(struct RcbgGuide *arg0, float fx, float fz) {
         z = gz + oz.b[i];
         z = (z < 0) ? 0 : (z > 63 ? 63 : z);
         idx = x + (z << 6);
-        arg0->walkBits[idx >> 3] |= 1 << (idx & 7);
+        guide->walkBits[idx >> 3] |= 1 << (idx & 7);
     }
 }
 
@@ -1100,9 +1103,9 @@ void rcbgGuideGetScreen(void *unused, float *scale, float *pos) {
     pos[1] = g_GuidePosY - 208.0f;
 }
 
-void rcbgGuideSetTarget(struct RcbgGuide *sub, int a) {
-    g_GuideTarget = a;
-    switch (a) {
+void rcbgGuideSetTarget(struct RcbgGuide *sub, int place) {
+    g_GuideTarget = place;
+    switch (place) {
     case 0:
         rcbgGuideSetSize(sub, 0x80);
         rcbgGuideSetPos(sub, 0x50, 0x40);
@@ -1126,45 +1129,45 @@ void rcbgGuideSetTarget(struct RcbgGuide *sub, int a) {
     }
 }
 
-void rcbgGuideSetSize(struct RcbgGuide *sub, int a) {
-    g_GuideSize = a;
+void rcbgGuideSetSize(struct RcbgGuide *sub, int size) {
+    g_GuideSize = size;
 }
 
-void rcbgGuideSetPos(struct RcbgGuide *sub, int a, int b) {
-    g_GuidePosX = a;
-    g_GuidePosY = b;
+void rcbgGuideSetPos(struct RcbgGuide *sub, int x, int y) {
+    g_GuidePosX = x;
+    g_GuidePosY = y;
 }
 
-void rcbgGuideSetFlag3(struct RcbgGuide *sub, int a) {
-    if (a != 0) {
+void rcbgGuideSetFlag3(struct RcbgGuide *sub, int on) {
+    if (on != 0) {
         g_GuideFlags |= 8;
     } else {
         g_GuideFlags &= ~8U;
     }
 }
 
-void rcbgGuideSetDispProg(struct RcbgGuide *sub, int a) {
-    if (a != 0) {
-        g_GuideFlags |= 1;
+void rcbgGuideSetDispProg(struct RcbgGuide *sub, int on) {
+    if (on != 0) {
+        g_GuideFlags |= GUIDE_VISIBLE;
     } else {
-        g_GuideFlags &= ~1U;
+        g_GuideFlags &= ~(u32)GUIDE_VISIBLE;
     }
 }
 
-void rcbgGuideSetFlag8(struct RcbgGuide *sub, int a) {
-    if (a != 0) {
-        g_GuideFlags |= 0x100;
+void rcbgGuideSetFlag8(struct RcbgGuide *sub, int on) {
+    if (on != 0) {
+        g_GuideFlags |= GUIDE_DRAW_MODEL;
     } else {
-        g_GuideFlags &= ~0x100U;
+        g_GuideFlags &= ~(u32)GUIDE_DRAW_MODEL;
     }
 }
 
-void rcbgGuideSetFlags(struct RcbgGuide *sub, int a) {
-    g_GuideFlags |= a;
+void rcbgGuideSetFlags(struct RcbgGuide *sub, int flags) {
+    g_GuideFlags |= flags;
 }
 
-void rcbgGuideClearFlags(struct RcbgGuide *sub, int a) {
-    g_GuideFlags &= ~a;
+void rcbgGuideClearFlags(struct RcbgGuide *sub, int flags) {
+    g_GuideFlags &= ~flags;
 }
 
 int Guide_HasMeshObject(struct RcbgGuide *sub) {
@@ -1180,12 +1183,12 @@ S2Vt *Guide_MeshObject(struct RcbgGuide *sub) {
     return model;
 }
 
-void rcbgGuideSetLimit(struct RcbgGuide *sub, float f) {
-    sub->f6C = f;
+void rcbgGuideSetLimit(struct RcbgGuide *sub, float height) {
+    sub->maxCameraHeight = height;
 }
 
 float rcbgGuideGetLimit(struct RcbgGuide *sub) {
-    return sub->f6C;
+    return sub->maxCameraHeight;
 }
 
 int rcbgGuideGetFlags(void) {
@@ -1195,3 +1198,37 @@ int rcbgGuideGetFlags(void) {
 int rcbgGuideGetTarget(void) {
     return g_GuideTarget;
 }
+
+#ifndef FFX_PARTIAL_EE
+/* rcbgGuideSetTarget preset 3 places the half-size guide at bottom right. */
+int g_GuideFlags PAL_DATA("rcbg_guide_flags") = 0x10d;
+int g_GuideTarget PAL_DATA("rcbg_guide_target") = 3;
+int g_GuideSize PAL_DATA("rcbg_guide_size") = 0x80;
+int g_GuidePosX PAL_DATA("rcbg_guide_x") = 0x1b0;
+int g_GuidePosY PAL_DATA("rcbg_guide_y") = 0x160;
+
+/* Guide_FadeStep counts the hold and fade intervals independently. */
+s32 g_RcbgGuideHoldLimit PAL_DATA("rcbg_guide_hold") = 2;
+s32 g_RcbgGuideFadeFrames PAL_DATA("rcbg_guide_fade") = 6;
+
+/* The low two nibbles of the actor flags select RGBA vectors for the
+ * symbol and its ring. g_RcbgGuideMarkerColors starts at vector 3. */
+float g_RcbgGuideColorTable[16 * 4] PAL_DATA("rcbg_guide_colors") = {
+     64,  64,  64, 128,
+    192,  80,  80, 128,
+     64, 192,  64, 128,
+    192, 192,  64, 128,
+     64,  64, 192, 128,
+    192,  64, 192, 128,
+     64, 192, 192, 128,
+    192, 192, 192, 128,
+    128, 128, 128, 128,
+    255, 128, 128, 128,
+    128, 255, 128, 128,
+    255, 255, 128, 128,
+    128, 128, 255, 128,
+    255, 128, 255, 128,
+    128, 255, 255, 128,
+    192, 192, 192, 128,
+};
+#endif

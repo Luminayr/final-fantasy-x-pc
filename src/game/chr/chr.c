@@ -5,6 +5,7 @@
  * file also sets up character drawing at boot and resets it when an event is loaded or removed. */
 #include "ffx/source_lines.h"
 #include "common.h"
+#include "ffx/ee_regs.h"
 #include "ffx/chr_shade.h"
 #include "vu0.h"
 #include "ffx/chr_cmd.h"
@@ -27,7 +28,7 @@ extern char g_ChrMoveFmt[], g_ChrMoveEventFmt[], g_ChrMoveLightFmt[], g_ChrSizeF
 extern char g_ChrHistoryTitle[], g_ChrHistoryFmt[];
 extern char g_ChrJumpDispose[], g_ChrJumpDisposeDone[], g_ChrJumpInitFmt[], g_ChrJumpInitDone[];
 extern int g_ChrDisposeCaller;
-void Ch_FunctionHistoryPush(s32 *a0);
+void Ch_FunctionHistoryPush(s32 *chr);
 void DebugPrintfEuc(char *fmt, ...);
 char *Sg_GetFuncName(uptr a);
 void Sg_AssertMsg(int flag, const char *expr, const char *file, int line, char *fmt, int pc, ...);
@@ -68,29 +69,29 @@ void SG_InitBones(Chr *chr)
     ChrHdr *hdr = chr->hdr;
     s32 i;
 
-    chr->slots = user_malloc(hdr->boneCount * sizeof(ChrSlot), 6, CHR_ALLOC_FILE, 0xE1 + CHR_INIT_LINE);
+    chr->slots = user_malloc(hdr->boneCount * sizeof(ChrSlot), MEM_OWNER_SUGI, CHR_ALLOC_FILE, 0xE1 + CHR_INIT_LINE);
     sprintf(buf, g_ChrFmtElem, chr->name);
     Sg_MemSetStr(chr->slots, buf, -1);
-    Sg_MemSetType(chr->slots, 1);
+    Sg_MemSetType(chr->slots, MEM_SUGI_CHR_WORK);
     CALL_bzero_INT(chr->slots, hdr->boneCount * sizeof(ChrSlot));
 
-    chr->channels = user_malloc(hdr->boneCount * 9 * sizeof(ChrFcurve), 6, CHR_ALLOC_FILE, 0xE7 + CHR_INIT_LINE);
+    chr->channels = user_malloc(hdr->boneCount * 9 * sizeof(ChrFcurve), MEM_OWNER_SUGI, CHR_ALLOC_FILE, 0xE7 + CHR_INIT_LINE);
     sprintf(buf, g_ChrFmtFcv, chr->name);
     Sg_MemSetStr(chr->channels, buf, -1);
-    Sg_MemSetType(chr->channels, 1);
+    Sg_MemSetType(chr->channels, MEM_SUGI_CHR_WORK);
     bzero((u8 *)chr->channels, hdr->boneCount * 9 * sizeof(ChrFcurve));
 
-    chr->ents = user_malloc(hdr->modelCount * sizeof(ChrEnt), 6, CHR_ALLOC_FILE, 0xED + CHR_INIT_LINE);
+    chr->ents = user_malloc(hdr->modelCount * sizeof(ChrEnt), MEM_OWNER_SUGI, CHR_ALLOC_FILE, 0xED + CHR_INIT_LINE);
     sprintf(buf, g_ChrFmtMdl, chr->name);
     Sg_MemSetStr(chr->ents, buf, -1);
-    Sg_MemSetType(chr->ents, 1);
+    Sg_MemSetType(chr->ents, MEM_SUGI_CHR_WORK);
     CALL_bzero_INT(chr->ents, hdr->modelCount * sizeof(ChrEnt));
 
     if (hdr->collisionCount != 0) {
-        chr->collisionWork = user_malloc(hdr->collisionCount * 0x60, 6, CHR_ALLOC_FILE, 0xF4 + CHR_INIT_LINE);
+        chr->collisionWork = user_malloc(hdr->collisionCount * 0x60, MEM_OWNER_SUGI, CHR_ALLOC_FILE, 0xF4 + CHR_INIT_LINE);
         sprintf(buf, g_ChrFmtCollision, chr->name);
         Sg_MemSetStr(chr->collisionWork, buf, -1);
-        Sg_MemSetType(chr->collisionWork, 1);
+        Sg_MemSetType(chr->collisionWork, MEM_SUGI_CHR_WORK);
         CALL_bzero_INT(chr->collisionWork, hdr->collisionCount * 0x30);
     }
 
@@ -160,11 +161,11 @@ void SG_InitBones(Chr *chr)
 
         p->data = res = Ch_ModelGetData(i, hdr->models, hdr->version);
         p->alpha = 1.0f;
-        flag = FLAGS_BIT(chr, 21);
+        flag = FLAGS_BIT(chr, CHR_FLAG_HAS_CLOTH);
         if (res->groupCount != 0) {
             flag |= 1;
         }
-        FLAGS_SET(chr, 21, flag);
+        FLAGS_SET(chr, CHR_FLAG_HAS_CLOTH, flag);
     }
     Ch_ModelCreatePacket(chr);
 }
@@ -351,10 +352,10 @@ ChrParam *Ch_BlkAllocate(s32 id, ParamTbl *arc)
 #ifdef FFX_TARGET_OPM
         DebugPrintf(g_ChrEffectSizeFmt, ch_create_chrname(id), r->effectSize);
 #endif
-        r->residentEffect = user_malloc(r->effectSize, 6, CHR_ALLOC_FILE, 0x19E + CHR_INIT_LINE);
+        r->residentEffect = user_malloc(r->effectSize, MEM_OWNER_SUGI, CHR_ALLOC_FILE, 0x19E + CHR_INIT_LINE);
         sprintf(g_SgStringWorkBuf, g_ChrFmtEffectData, ch_create_chrname(id));
         Sg_MemSetStr(r->residentEffect, g_SgStringWorkBuf, -1);
-        Sg_MemSetType(r->residentEffect, 5);
+        Sg_MemSetType(r->residentEffect, MEM_SUGI_CHR_EFFECT);
         memcpy(r->residentEffect, r->effectSource, r->effectSize);
     }
     return r;
@@ -658,24 +659,24 @@ void Ch_BlkDispose(ChrParam *r)
             ChN_DisposeSystemMGRP(r->id, 3);
             Cache_Unuse(1, r->id);
             if (r->residentEffect != 0) {
-                user_free(r->residentEffect, 6);
+                user_free(r->residentEffect, MEM_OWNER_SUGI);
                 r->residentEffect = 0;
             }
         } else {
-            user_free(r->hdr, 6);
-            user_free(r->textures, 6);
-            user_free(r->p10C, 6);
-            user_free(r->p108, 6);
+            user_free(r->hdr, MEM_OWNER_SUGI);
+            user_free(r->textures, MEM_OWNER_SUGI);
+            user_free(r->boneRemapTable, MEM_OWNER_SUGI);
+            user_free(r->oldMotions, MEM_OWNER_SUGI);
         }
         if ((r->identity.flagsWord & 3) == 3) {
-            user_free(r->tbl6C, 6);
+            user_free(r->tbl6C, MEM_OWNER_SUGI);
             if (r->identity.flagsWord & 4) {
-                user_free(r->textures, 6);
+                user_free(r->textures, MEM_OWNER_SUGI);
             }
         }
-        user_free(r->work11C, 6);
-        user_free(r->work68, 6);
-        user_free(r->viewer.clip.samples, 6);
+        user_free(r->work11C, MEM_OWNER_SUGI);
+        user_free(r->work68, MEM_OWNER_SUGI);
+        user_free(r->viewer.clip.samples, MEM_OWNER_SUGI);
         r->viewer.clip.samples = 0;
         r->id = -1;
     }
@@ -751,9 +752,9 @@ extern char g_ChrFmtAnmFile[];
 extern char g_ChrPathFmtAnmFile[];
 
 #ifdef FFX_TARGET_JP
-void Ch_ReadMotionViewer(Chr *chr, char *a3)
+void Ch_ReadMotionViewer(Chr *chr, char *motion)
 #else
-void Ch_ReadMotionViewer(Chr *chr, char *a1, char *a2, char *a3)
+void Ch_ReadMotionViewer(Chr *chr, char *folder, char *model, char *motion)
 #endif
 {
     char path[0x80];
@@ -765,19 +766,19 @@ void Ch_ReadMotionViewer(Chr *chr, char *a1, char *a2, char *a3)
     s32 i;
 #endif
 
-    chr->flags.raw &= ~0x80000000ULL;
+    chr->flags.raw &= ~(1ULL << CHR_FLAG_RAW_CLIP);
     if (r->isFallback != 0) {
         return;
     }
 #ifdef FFX_TARGET_JP
-    sprintf(path, g_ChrFmtAnmFile, r->motionName, a3);
+    sprintf(path, g_ChrFmtAnmFile, r->motionName, motion);
 #elif defined(FFX_MSG_EARLY)
-    sprintf(path, g_ChrPathFmtAnmFile, a1, a2, a3);
+    sprintf(path, g_ChrPathFmtAnmFile, folder, model, motion);
 #else
     if ((chr->id & 0xF000) == 0xF000) {
-        sprintf(path, g_ChrFmtAnmFile, r->motionName, a3);
+        sprintf(path, g_ChrFmtAnmFile, r->motionName, motion);
     } else {
-        sprintf(path, g_ChrPathFmtAnmFile, a1, a2, a3);
+        sprintf(path, g_ChrPathFmtAnmFile, folder, model, motion);
     }
 #endif
     data = Sg_PcRead(path);
@@ -786,21 +787,21 @@ void Ch_ReadMotionViewer(Chr *chr, char *a1, char *a2, char *a3)
     }
     slot = &r->viewer;
     if (slot->clip.samples != 0) {
-        user_free(slot->clip.samples, 6);
+        user_free(slot->clip.samples, MEM_OWNER_SUGI);
         slot->clip.samples = 0;
     }
     slot->clip.samples = (s16 *)data;
-    slot->name = Sg_StrDup(a3);
+    slot->name = Sg_StrDup(motion);
     if (data[4] < 2) {
         slot->clip.frameCount = data[0];
         chr->motionFrame = 0;
         chr->frameStep = 0x100;
-        chr->flags.raw |= 0x80000000ULL;
+        chr->flags.raw |= (1ULL << CHR_FLAG_RAW_CLIP);
     } else {
         Ch_SetMotionSeq(chr, slot->clip.samples, 0, 0, -1);
     }
 #ifndef FFX_TARGET_JP
-    num = (sg_getdbnum(a2[0]) << 12) | atoi(a2 + 1);
+    num = (sg_getdbnum(model[0]) << 12) | atoi(model + 1);
     chr->boneRemap = 0;
     if (r->boneRemaps != 0) {
         for (i = 0; i < r->boneRemapCount; i++) {
@@ -815,7 +816,7 @@ void Ch_ReadMotionViewer(Chr *chr, char *a1, char *a2, char *a3)
         }
     }
 #endif
-    chr->flags.raw |= 0x40;
+    chr->flags.raw |= (1 << CHR_FLAG_CLIP_MOTION);
     chr->hokanFrames = 4;
     chr->motionClip = &slot->clip;
 }
@@ -823,9 +824,9 @@ void Ch_ReadMotionViewer(Chr *chr, char *a1, char *a2, char *a3)
 void Ch_ChrMemHeapSet(void)
 {
 #ifdef FFX_TARGET_JP
-    void *h = user_malloc(0x1000, 6, CHR_ALLOC_FILE, 0x317);
+    void *h = user_malloc(0x1000, MEM_OWNER_SUGI, CHR_ALLOC_FILE, 0x317);
 #else
-    void *h = user_malloc(0x1000, 6, CHR_ALLOC_FILE, 0x31A + CHR_POOL_LINE);
+    void *h = user_malloc(0x1000, MEM_OWNER_SUGI, CHR_ALLOC_FILE, 0x31A + CHR_POOL_LINE);
 #endif
 
     SgRealloc(h, 0);
@@ -843,7 +844,7 @@ void Ch_DisposeAll(void)
                 Ch_Dispose(p);
             }
         }
-        user_free(g_ChrPool, 6);
+        user_free(g_ChrPool, MEM_OWNER_SUGI);
         g_ChrPool = 0;
         g_ChrPoolCount = 0;
     }
@@ -855,7 +856,7 @@ void Ch_Allocate_InitAll(int n)
 
     g_ChrAllocateErr = 0;
     g_ChrPoolCount = n;
-    g_ChrPool = user_malloc(n * 0x1080, 6, CHR_ALLOC_FILE, 0x332 + CHR_POOL_LINE);
+    g_ChrPool = user_malloc(n * 0x1080, MEM_OWNER_SUGI, CHR_ALLOC_FILE, 0x332 + CHR_POOL_LINE);
     for (i = 0; i < g_ChrPoolCount; i++) {
         g_ChrPool[i].active = 0;
     }
@@ -972,27 +973,27 @@ void Ch_WorkRestore(Chr *dst, Chr *src)
     dst->drawSituation = src->drawSituation;
     dst->pointLightEnable = src->pointLightEnable;
 
-    COPY_FLAG_LO(dst, src, 0);
-    COPY_FLAG_LO(dst, src, 1);
-    COPY_FLAG_LO(dst, src, 2);
-    COPY_FLAG_LO(dst, src, 6);
-    COPY_FLAG_LO(dst, src, 7);
-    COPY_FLAG_LO(dst, src, 8);
-    COPY_FLAG_LO(dst, src, 11);
-    COPY_FLAG_LO(dst, src, 18);
-    COPY_FLAG_LO(dst, src, 19);
-    COPY_FLAG_LO(dst, src, 20);
-    COPY_FLAG_LO(dst, src, 21);
-    COPY_FLAG_LO(dst, src, 22);
-    COPY_FLAG_LO(dst, src, 29);
-    COPY_FLAG_LO(dst, src, 30);
-    COPY_FLAG_LO(dst, src, 31);
-    COPY_FLAG_HI(dst, src, 33);
-    COPY_FLAG_HI(dst, src, 34);
-    COPY_FLAG_HI(dst, src, 35);
-    COPY_FLAG_HI(dst, src, 39);
-    COPY_FLAG_HI(dst, src, 40);
-    dst->flags.raw = (dst->flags.raw & ~(1ULL << 41)) | ((s64)(((s32)((u64)src->flags.raw >> 41)) & 1) << 41);
+    COPY_FLAG_LO(dst, src, CHR_FLAG_CALC_NORMALS);
+    COPY_FLAG_LO(dst, src, CHR_FLAG_NORMALS_IN_TURN_ID);
+    COPY_FLAG_LO(dst, src, CHR_FLAG_NORMALS_IN_TURN);
+    COPY_FLAG_LO(dst, src, CHR_FLAG_CLIP_MOTION);
+    COPY_FLAG_LO(dst, src, CHR_FLAG_NO_MAP_ID);
+    COPY_FLAG_LO(dst, src, CHR_FLAG_NO_BODY_HIT);
+    COPY_FLAG_LO(dst, src, CHR_FLAG_CLIP);
+    COPY_FLAG_LO(dst, src, CHR_FLAG_MAP_SHADE);
+    COPY_FLAG_LO(dst, src, CHR_FLAG_CULL);
+    COPY_FLAG_LO(dst, src, CHR_FLAG_KEEP_FPS);
+    COPY_FLAG_LO(dst, src, CHR_FLAG_HAS_CLOTH);
+    COPY_FLAG_LO(dst, src, CHR_FLAG_CLOTH_ON);
+    COPY_FLAG_LO(dst, src, CHR_FLAG_UNDER_WATER);
+    COPY_FLAG_LO(dst, src, CHR_FLAG_HEIGHT_HIT);
+    COPY_FLAG_LO(dst, src, CHR_FLAG_RAW_CLIP);
+    COPY_FLAG_HI(dst, src, CHR_FLAG_WIND);
+    COPY_FLAG_HI(dst, src, CHR_FLAG_CHOCOBO);
+    COPY_FLAG_HI(dst, src, CHR_FLAG_CLIP_MODE);
+    COPY_FLAG_HI(dst, src, CHR_FLAG_FIXED_TEXTURE);
+    COPY_FLAG_HI(dst, src, CHR_FLAG_TEXTURE_ANIM);
+    dst->flags.raw = (dst->flags.raw & ~(1ULL << CHR_FLAG_BATTLE_TEXTURE_ANIM)) | ((s64)(((s32)((u64)src->flags.raw >> CHR_FLAG_BATTLE_TEXTURE_ANIM)) & 1) << CHR_FLAG_BATTLE_TEXTURE_ANIM);
 
     dst->bindElement = src->bindElement;
     *(ChrVec16 *)dst->bindOffset = *(ChrVec16 *)src->bindOffset;
@@ -1010,11 +1011,11 @@ void Ch_WorkRestore(Chr *dst, Chr *src)
     dst->fixHeight = src->fixHeight;
     dst->camHeight = src->camHeight;
     dst->hiju = src->hiju;
-    dst->f508 = src->f508;
+    dst->groundDistance = src->groundDistance;
     dst->weight = src->weight;
-    dst->f820 = src->f820;
-    dst->f824 = src->f824;
-    dst->u828.s.f828 = src->u828.s.f828;
+    dst->clothFollowY = src->clothFollowY;
+    dst->clothFollowXZ = src->clothFollowXZ;
+    dst->clothState.s.maxFollow = src->clothState.s.maxFollow;
 
     *(ChrBlk54 *)dst->tweens = *(ChrBlk54 *)src->tweens;
     *(ChrBlk80 *)dst->moves = *(ChrBlk80 *)src->moves;
@@ -1155,7 +1156,7 @@ Chr *Ch_Allocate(s32 inputId)
     chr->param = blk;
     chr->active = 1;
     Ch_CbMapping(chr, blk);
-    chr->w7F0 = -1;
+    chr->missingSequence = -1;
     chr->eventCharId = -1;
     chr->bindTargetId = -1;
     Ch_SetPos3(chr, 0.0f, 0.0f, 0.0f);
@@ -1200,7 +1201,7 @@ Chr *Ch_Allocate(s32 inputId)
     Ch_SetOrgMatrixScale(chr, 1.0f);
     /* DEBT(CAST): called unprototyped in the original: the code after it needs an int result, the definition can only be void */
     EE_PROTO(int (*)(s32, s32, s32), Cache_SetLock)(1, id, 1);
-    chr->flags.raw |= 1ULL << 42;
+    chr->flags.raw |= 1ULL << CHR_FLAG_INITIALIZING;
     SG_InitBones(chr);
     Ch_TextureSetup(chr);
     Ch_TextureSetImageBase(chr, -1, -1);
@@ -1208,7 +1209,7 @@ Chr *Ch_Allocate(s32 inputId)
     op_et_monster_init(chr, id);
     Ch_EffectSetEffectLevel(chr, 1);
     Cache_SetLock(1, id, 0);
-    chr->flags.raw &= ~(1ULL << 42);
+    chr->flags.raw &= ~(1ULL << CHR_FLAG_INITIALIZING);
     switch (chr->id >> 12) {
     case 0:
     case 1:
@@ -1223,7 +1224,7 @@ Chr *Ch_Allocate(s32 inputId)
         break;
     case 15:
         Ch_SetShadowMode(chr, 3);
-        chr->flags.raw |= 0x40;
+        chr->flags.raw |= (1 << CHR_FLAG_CLIP_MOTION);
         break;
     }
     Ch_MouthInit(chr);
@@ -1237,15 +1238,15 @@ Chr *Ch_Allocate(s32 inputId)
         u32 k;
         for (i = 0; (u32)i < 0x62; i++, p++) {
             if (chr->id == *p) {
-                chr->flags.raw |= 2;
+                chr->flags.raw |= (1 << CHR_FLAG_NORMALS_IN_TURN_ID);
             }
         }
-        chr->f820 = g_ChrIdFloats[0].f4;
-        chr->f824 = g_ChrIdFloats[0].f8;
+        chr->clothFollowY = g_ChrIdFloats[0].f4;
+        chr->clothFollowXZ = g_ChrIdFloats[0].f8;
         for (k = 1; k < 13; k++) {
             if (chr->id == g_ChrIdFloats[k].id) {
-                chr->f820 = g_ChrIdFloats[k].f4;
-                chr->f824 = g_ChrIdFloats[k].f8;
+                chr->clothFollowY = g_ChrIdFloats[k].f4;
+                chr->clothFollowXZ = g_ChrIdFloats[k].f8;
             }
         }
     }
@@ -1253,7 +1254,7 @@ Chr *Ch_Allocate(s32 inputId)
     case 0x1088:
     case 0x1089:
     case 0x108C:
-        chr->flags.raw |= (1ULL << 39);
+        chr->flags.raw |= (1ULL << CHR_FLAG_FIXED_TEXTURE);
         break;
     }
     switch (chr->id) {
@@ -1269,14 +1270,14 @@ Chr *Ch_Allocate(s32 inputId)
     case 0x3009:
     case 0x300A:
     case 0x300B:
-        chr->flags.raw |= (1ULL << 41);
+        chr->flags.raw |= (1ULL << CHR_FLAG_BATTLE_TEXTURE_ANIM);
         break;
     }
 #ifdef FFX_TARGET_OPM
     if (Sg_GetViewerMode() && (strcmp(chr->name, g_ChrViewerM136) == 0 ||
                                strcmp(chr->name, g_ChrViewerM137) == 0 ||
                                strcmp(chr->name, g_ChrViewerM140) == 0)) {
-        chr->flags.raw |= (1ULL << 39);
+        chr->flags.raw |= (1ULL << CHR_FLAG_FIXED_TEXTURE);
     }
 #endif
     return chr;
@@ -1328,18 +1329,18 @@ void Ch_Dispose(Chr *chr)
         hdr = chr->hdr;
         for (i = 0; i < hdr->modelCount; i++) {
             ChrEnt *entry = &chr->ents[i];
-            user_free(entry->normals, 6);
-            user_free(entry->positions, 6);
-            user_free(entry->work0C, 6);
+            user_free(entry->normals, MEM_OWNER_SUGI);
+            user_free(entry->positions, MEM_OWNER_SUGI);
+            user_free(entry->work0C, MEM_OWNER_SUGI);
         }
         if (chr->textureAnim != 0) {
             chr_texanim_del(chr->textureAnimSlot);
         }
-        user_free(chr->slots, 6);
-        user_free(chr->ents, 6);
-        user_free(chr->channels, 6);
-        user_free(chr->work6E8, 6);
-        user_free(chr->collisionWork, 6);
+        user_free(chr->slots, MEM_OWNER_SUGI);
+        user_free(chr->ents, MEM_OWNER_SUGI);
+        user_free(chr->channels, MEM_OWNER_SUGI);
+        user_free(chr->work6E8, MEM_OWNER_SUGI);
+        user_free(chr->collisionWork, MEM_OWNER_SUGI);
         Ch_MemMoveSetTrigger();
     }
 }
@@ -1379,7 +1380,7 @@ s32 Ch_MemMove(void)
         }
         {
             u64 f = c->flags.raw;
-            if (((u32)(f >> 42) & 1) || ((u32)(f >> 43) & 1)) {
+            if (((u32)(f >> CHR_FLAG_INITIALIZING) & 1) || ((u32)(f >> CHR_FLAG_MAKING_PACKET) & 1)) {
                 continue;
             }
         }
@@ -1539,12 +1540,12 @@ void Ch_FunctionHistoryDump(void)
     }
 }
 
-void Ch_FunctionHistoryPush(s32 *a0)
+void Ch_FunctionHistoryPush(s32 *chr)
 {
     s32 ra_save;
 
     MIPS_STORE_RA_T7(&ra_save);
-    strncpy((u8 *)&g_ChrFunctionHistory[g_ChrFunctionHistoryIdx], DISC_PTR(void, a0[1]), 7);
+    strncpy((u8 *)&g_ChrFunctionHistory[g_ChrFunctionHistoryIdx], DISC_PTR(void, chr[1]), 7);
     g_ChrFunctionHistory[g_ChrFunctionHistoryIdx].ra = ra_save;
     g_ChrFunctionHistory[g_ChrFunctionHistoryIdx].arg = g_SgFrameCount;
     g_ChrFunctionHistoryIdx = (g_ChrFunctionHistoryIdx + 1) & 0x7F;
@@ -1563,8 +1564,8 @@ s32 Sg_PacketGetSize(void)
 void Sg_InitAll(void)
 {
     Sg_LoadVramResource();
-    *(volatile u32 *)0x10000010 = 0x83; /* EE timer 0 mode register */
-    *(volatile u32 *)0x10000810 = 0x83; /* EE timer 1 mode register */
+    EE_T0_MODE = EE_TIMER_COUNT_HBLANK;
+    EE_T1_MODE = EE_TIMER_COUNT_HBLANK;
     g_SgPacketPtr = (void *)0x1F00000;
     if (ffx_debugmode) {
         func_2026AC0();
@@ -1663,3 +1664,49 @@ void Sg_EventjumpInit(s32 n)
     DebugPrintf(g_ChrJumpInitDone);
 #endif
 }
+
+#ifndef FFX_PARTIAL_EE
+/* Ch_Allocate tests this list for flag 2 before applying the ID overrides.
+ * The count is fixed and there is no sentinel. */
+s16 g_ChrFlag2Ids[0x62] PAL_DATA("chr_flag2_ids") = {
+    0x1003, 0x1010, 0x1011, 0x1012, 0x1013, 0x1014, 0x1015, 0x1016,
+    0x1017, 0x1018, 0x1019, 0x101a, 0x101b, 0x1033, 0x1034, 0x104d,
+    0x104e, 0x104f, 0x1050, 0x1051, 0x1052, 0x1053, 0x10ad, 0x10ae,
+    0x10d1, 0x10db, 0x10e8, 0x10ef, 0x10f3, 0x10f5, 0x1124, 0x1127,
+    0x1128, 0x1132, 0x1009, 0x100a, 0x100b, 0x100c, 0x100d, 0x100e,
+    0x100f, 0x101c, 0x101d, 0x101e, 0x1027, 0x1028, 0x1029, 0x102a,
+    0x102b, 0x1037, 0x1038, 0x1039, 0x103b, 0x103c, 0x103d, 0x103e,
+    0x103f, 0x1044, 0x1045, 0x1046, 0x1047, 0x1048, 0x1049, 0x104a,
+    0x104b, 0x104c, 0x1097, 0x109b, 0x109c, 0x10dd, 0x10e7, 0x10e9,
+    0x10ea, 0x1126, 0x1129, 0x112e, 0x112f, 0x1023, 0x1024, 0x1025,
+    0x1026, 0x10e1, 0x10f2, 0x10f7, 0x101f, 0x1020, 0x1021, 0x1022,
+    0x1001, 0x1002, 0x1004, 0x1005, 0x103a, 0x1073, 0x1074, 0x301a,
+    0x301b, 0x301c
+};
+
+/* Row zero supplies both defaults when no character ID matches. */
+RecC_3005C8 g_ChrIdFloats[13] PAL_DATA("chr_id_floats") = {
+    { -1, 1.0f, 0.5f },
+    { 2, 1.0f, 0.2f },
+    { 6, 1.6f, 0.15f },
+    { 7, 1.0f, 0.3f },
+    { 41, 1.0f, 0.2f },
+    { 43, 1.0f, 0.05f },
+    { 44, 1.0f, 0.1f },
+    { 45, 1.0f, 0.1f },
+    { 121, 1.0f, 0.05f },
+    { 122, 1.0f, 0.1f },
+    { 102, 1.0f, 0.1f },
+    { 106, 1.6f, 0.1f },
+    { 107, 1.0f, 0.3f }
+};
+
+/* Ch_InitAll clears all forty shared model blocks and resets the
+ * separately allocated character pool. */
+Chr *g_ChrPool PAL_DATA("chr_pool") = 0;
+s32 g_ChrPoolCount PAL_DATA("chr_pool_count") = 0;
+ChrParam chrblk[40] PAL_DATA("chr_blocks") = { 0 };
+
+/* Sg_InitAll resets the packet workspace to the last MiB of EE RAM. */
+void *g_SgPacketPtr PAL_DATA("sg_packet_ptr") = (void *)0x1F00000;
+#endif

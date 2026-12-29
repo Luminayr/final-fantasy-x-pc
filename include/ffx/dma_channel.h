@@ -38,6 +38,25 @@ typedef struct DmaChannelRegs {
 
 typedef volatile DmaChannelRegs DmaChannel; /* volatile: DMA channel registers (HW MMIO) */
 
+/* CHCR. STR also reads back as one while a transfer is in progress. */
+#define DMA_CHCR_DIR 0x01  /* transfer from memory */
+#define DMA_CHCR_TTE 0x40  /* tag transfer enable */
+#define DMA_CHCR_TIE 0x80  /* tag interrupt enable */
+#define DMA_CHCR_STR 0x100
+#define DMA_CHCR_SEND_CHAIN (DMA_CHCR_STR | 0x5)
+
+enum {
+    DMA_CHAN_VIF0 = 0, DMA_CHAN_VIF1 = 1, DMA_CHAN_GIF = 2,
+    DMA_CHAN_FROM_SPR = 8, DMA_CHAN_TO_SPR = 9
+};
+
+/* Wire format, including on hosts with 64-bit pointers. */
+typedef struct OpDmaTag {
+    u32 tag;
+    u32 address;
+    u32 upper[2];
+} OpDmaTag;
+
 /* The three graphics channels are addressed relative to VIF0 at 0x10008000. */
 typedef struct DmaRegisterMap {
     DmaChannel vif0;
@@ -64,8 +83,9 @@ typedef struct DmaRegisterMap {
     } while (0)
 
 /* MADR and TADR select scratchpad memory with bit 31. */
-#define DMA_SCRATCHPAD_ADDR(packet) ((u32)(uptr)(packet) | 0x80000000U)
-#define DMA_SCRATCHPAD_CHAIN(packet) ((const void *)((uptr)(packet) | 0x80000000U))
+#define DMA_SPR_BIT 0x80000000U
+#define DMA_SCRATCHPAD_ADDR(packet) ((u32)(uptr)(packet) | DMA_SPR_BIT)
+#define DMA_SCRATCHPAD_CHAIN(packet) ((const void *)((uptr)(packet) | DMA_SPR_BIT))
 
 /* The top four bits of an EE address choose the cached, uncached or scratchpad view of the memory. DMA addresses
  * leave them out. DMA_SCRATCHPAD_CPU turns a scratchpad DMA address back into the pointer it was made from.
@@ -96,7 +116,7 @@ typedef struct DmaRegisterMap {
 static inline void dmaWaitGif(void)
 {
 wait:
-    if (*(volatile u32 *)0x1000A000 & 0x100) { /* volatile: DMA D2_CHCR (GIF) (HW MMIO) */
+    if (*(volatile u32 *)0x1000A000 & DMA_CHCR_STR) { /* volatile: DMA D2_CHCR (GIF) (HW MMIO) */
         goto wait; /* DEBT(GOTO): the original builds the address again in every round; gcc moves it out of a while or do loop */
     }
 }

@@ -33,8 +33,8 @@ int MenuAbility_CommandTargetMask(int id);
 void TkMenuMainFreeWindowGroup(int group);
 void MenuItem_OpenTargetWindow(int kind, int mode, int side);
 void MenuAbility_ApplyHeal(int chr, int user);
-void TkMenuItemCloseWindow2(void);
-void TkMenuItemCloseWindow(void);
+void TkMenuItemCloseTargetWindow(void);
+void TkMenuItemCloseListWindow(void);
 
 /* ---- AbmapPadDrawList (list window draw) ---- */
 #ifndef SCE_GS_SET_SCISSOR
@@ -87,7 +87,7 @@ int MsCameraIsCurrentID(int h);
 typedef int (*EntFilterFn)(AbmNode *);
 void AbmapFreeCursorStep(EntFilterFn cb);
 void AbmapTryChangePlayer(void);
-void AbmapSelectNode(int id, float f);
+void AbmapSelectNode(int id, float step);
 void AbmapPadQuitHandler(AbmMenuWindow *chr, AbmMenuEntry *sub, int sel, int ok);
 
 /* ---- opu_et_etc (script opcode: conditional jumps) ---- */
@@ -172,11 +172,12 @@ s8 pppSRandDownHCV_Scale(s16 a, float s);
 
 /* ---- ppp_mdl_rev_random_flags ---- */
 
+#define PARTICLE_NO_RESOURCE 0xFFFF
 #define PARTICLE_RESOURCE(index) \
     ((T6_LtRes *)((u8 *)g_PppCurrentHeapMgr->res + ((u32)(index) << 5)))
 
 /* Model events start with the trigger time and a resource index.
- * The draw options follow the optional draw ID or UV animation data. */
+ * The draw options follow the optional blend mode or UV animation data. */
 typedef struct ParticleModelOptions {
     u8 flags;
     u8 enable200;
@@ -192,12 +193,12 @@ typedef struct ParticleModelKey {
     u8 randomize[3];
 } ParticleModelKey;
 
-typedef struct ParticleDrawIdKey {
+typedef struct ParticleAlphaBlendKey {
     s32 triggerTime;
     u32 resIdx;
-    u16 drawId;
+    u16 alphaBlend;
     ParticleModelOptions options;
-} ParticleDrawIdKey;
+} ParticleAlphaBlendKey;
 
 /* The image and palette share a frame. Initializing frame to count
  * makes the first advance wrap to frame zero. */
@@ -330,13 +331,22 @@ typedef struct ParticleShapeKey {
     u8 randomMask;
 } ParticleShapeKey;
 
+/* The current event of an object: a slot in its event table. */
+#define PARTICLE_SHAPE_EVENT_SLOT(object, def, index) \
+    ((ParticleShapeKey **)((u8 *)(object) + (def)->eventTableOffset + (index) * 4))
+
+typedef struct ParticleShapeFrameWork {
+    u16 time;
+    u16 frame;
+} ParticleShapeFrameWork;
+
 /* ---- pppSRandUpCV ---- */
 float pppSRandUpCV_Draw(u8 range);
 s8 pppSRandUpCV_Scale(s8 a, float s);
 
-void pppPartCall10(T6_ColMgr *grp);
-void pppPartCall14(T6_ColMgr *grp);
-void pppPartCall18(T6_ColMgr *grp);
+void pppPartCallOnStart(T6_ColMgr *grp);
+void pppPartCallBeforeStep(T6_ColMgr *grp);
+void pppPartCallAfterStep(T6_ColMgr *grp);
 extern T6_ColMgr *ppvMng;
 
 #define SCRIPT_CLASS_NONE 0xFFFFFFFFU
@@ -599,7 +609,7 @@ void AbmapFlagConnectedLinks(u8 mask);
 int AbmapCalcMoveCost(u16 id, u16 dist);
 
 /* ---- AbmapCalcLinkPoints ---- */
-AbmGridPoint *AbmapInitPlyTag(int i, int idx, float f, int a2, int a3, int a4);
+AbmGridPoint *AbmapInitPlyTag(int i, int idx, float f40, int color0, int color1, int color2);
 AbmGridPoint *AbmapPositionPlyTag(int i);
 #ifdef FFX_ABM_FIXED_TAGS
 void AbmapRefreshTagShapes(void);
@@ -632,7 +642,7 @@ extern int g_AbmapCjkText;
 #endif
 void AbmapInitChoosingMoveTarget(void);
 void AbmapEnterItemMenu(void);
-void abmap_start_window_tween(int i, int a, int b, int c, int d);
+void abmap_start_window_tween(int slot, int x, int y, int columns, int rows);
 
 /* ---- AbmapSelectNode ---- */
 void AbmapEnterCommandMenu(void);
@@ -659,7 +669,8 @@ int sceSifDmaStat(int a);
 /* ---- SqsReportStandbyStatus ---- */
 /* One command for the IOP sound driver */
 typedef struct {
-    int w0, w4, w8, wC, w10, w14, w18, w1C;
+    int id;             /* SQS_CMD_* */
+    int args[7];
 } SqsCmdPkt;
 extern SqsCmdPkt *g_SqsCmdPacketBase;
 extern SqsCmdPkt *g_SqsCmdPacketCursor;
@@ -703,8 +714,16 @@ typedef union KeThAttrWork {
 } KeThAttrWork;
 
 /* ---- abmap_alloc_draw_work ---- */
-typedef struct AbmStripPoint {
+typedef struct AbmStripPosition {
     int x, y, z, w;
+} AbmStripPosition;
+
+/* Link strips emit just XY, but carry the whole projected point forward
+ * as one quadword for the next pair of samples. */
+typedef union AbmStripPoint {
+    AbmStripPosition pos;
+    s64 xy;
+    u_long128 quad;
 } AbmStripPoint;
 
 typedef union AbmColorQuad {
@@ -717,11 +736,11 @@ typedef union AbmColorQuad {
 typedef struct AbmPlainStrip {
     float input[3][4];
     float projected[3][4];
-    AbmStripPoint previous[7];
-    AbmStripPoint current[7];
+    AbmStripPosition previous[7];
+    AbmStripPosition current[7];
     int colors[8];
     u8 pad160[0x80];
-    int abe, z, outerZ;
+    int primitive, z, outerZ;
 } AbmPlainStrip;
 
 typedef struct AbmLitStrip {
@@ -735,19 +754,19 @@ typedef struct AbmLitStrip {
     AbmColorQuad pulse;
     u8 pad1B0[0x10];
     AbmColorQuad alternate[2];
-    int abe;
+    int primitive;
     int z;
     int outerZ;
     int w1EC;
 } AbmLitStrip;
 
-typedef union T6_AbmDrawWork {
+typedef union AbmDrawWork {
     AbmPlainStrip plain;
     AbmLitStrip lit;
     struct {
         u8 pad[0x140];
         AbmColorQuad colors[2];
     } packed;
-} T6_AbmDrawWork;
+} AbmDrawWork;
 
 #endif

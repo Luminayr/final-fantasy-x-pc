@@ -5,6 +5,20 @@
 
 /* ======== types from the 0x278000-0x2A0718 event-script VM support (w9) ======== */
 
+/* Destination of the two parameter W lanes in shape and model draws. */
+enum { OPP_SCALE = 1, OPP_ALPHA, OPP_OFFSET_U, OPP_OFFSET_V };
+
+/* ope_anm and the trail setup start with the same draw flags.
+ * The last frame and the script can independently request repetition. */
+enum {
+    OPP_SHAPE_DEFAULT_FLAGS = 0x80,
+    OPP_SHAPE_LOCAL_OFFSET = 0x100,
+    OPP_TRAIL_HOLD_PHASE = 0x4000,
+    OPP_SHAPE_REPEAT = 0x8000,
+    OPP_SHAPE_ENDED = 0x8000,
+    OPP_FRAME_TICKS = 0x200
+};
+
 /* Fixed-size node pool with an intrusive free list; nodes follow a 0x10 byte header. */
 typedef struct KeThBP KeThBP;
 typedef struct KeThVtx KeThVtx;
@@ -41,8 +55,10 @@ enum {
     OPUS_TASK_COUNT = 4,
     OPUS_EXEC_LIST_COUNT = 3,
     OPUS_VISIBILITY_COUNT = 32,
+    OPUS_MODE_MASK = 0xF000, /* command-specific selector in ScriptThread.flags */
     OPUS_ALT_MATRIX = 0x80,
     OPUS_PARTICLE_DRAW = 3,
+    OPUS_BLUR_DRAW = 7,
     OPUS_ANIM_LIST_DRAW = 9,
     OPUS_POOL_DRAW = 0x80
 };
@@ -124,7 +140,7 @@ typedef struct ScriptSub {
         u16 *p;
         u16 operands[2];
         s16 *drawArgs;
-        s8 drawModes[2];        /* the two w lanes control scale, alpha or UV offsets */
+        s8 drawModes[3];        /* W lanes, then the XYZ rotation switch from ope_anm */
         struct OppAnimList *animations;
         struct MdcBreakWork *breakWork;
         u32 trailColor;
@@ -133,7 +149,7 @@ typedef struct ScriptSub {
         s16 h;
         s8 b;
         u8 ub[4];               /* two 3-bit fields stored by ope_md */
-    } a8;                       /* 0xA8: scratch word, accessed at several widths */
+    } scratch;                  /* 0xA8, accessed at several widths */
     u16 *pAC;                   /* jump target saved by opu_et_ovl */
     OpusSlotFlags flags;
     union {
@@ -147,7 +163,7 @@ typedef struct ScriptSub {
     u8 drawSelector;            /* OPUS_POOL_DRAW selects the pool callback table */
     OpusSlotWork work;
     union {
-        float localMatrix[4][4];
+        MatrixRows localMatrix;
         struct {
             u8 padC0[2];
             s16 alphaMode;
@@ -161,7 +177,7 @@ typedef struct ScriptSub {
         struct {
             u16 flags;
             union {
-                u16 drawId;
+                u16 alphaBlend;
                 struct {
                     u8 low, high;
                 } alpha;
@@ -276,6 +292,13 @@ typedef struct IdList {
     u16 max_used;
 } IdList;
 
+enum {
+    OP_POOL_RESIDENT = 0,
+    OP_POOL_OVERLAY = 1,
+    OP_RESOURCE_COUNT = 16,
+    OP_NO_RESOURCE = 0xFF
+};
+
 typedef union OpusResource {
     struct Oef2Hdr *effect;
     struct OppAnmBlk *animation;
@@ -292,7 +315,7 @@ typedef struct OpusPool {
     u8 *packetCursor;
     u8 *packetBase;             /* NULL selects the shared packet buffer at g_OpEffectPacketBufPtr */
     int camera;
-    OpusResource resources[16];
+    OpusResource resources[OP_RESOURCE_COUNT];
     u8 *buffer;
     int bufferSize;
     void *heap;
@@ -309,7 +332,7 @@ typedef union OpusPoolHeader {
     u_long128 clear[16];
 } OpusPoolHeader;
 
-enum { OPUS_RESIDENT_CAPACITY = 512 };
+enum { OPUS_RESIDENT_CAPACITY = 512, OPUS_HEAP_SIZE = 0x60000 };
 
 typedef s16 OpusResidentList[OPUS_RESIDENT_CAPACITY];
 
@@ -340,15 +363,15 @@ typedef struct ScriptThread {
     float translation[4];
     /* The parent or bone matrix of a command, or up to four work vectors. */
     union {
-        float values[4][4];
+        MatrixRows values;
         Vec4 vectors[4];
     } workMatrix;
-    float modelMatrix[4][4];            /* matrices built by opu_mdmap */
-    float drawMatrix[4][4];
+    MatrixRows modelMatrix;            /* matrices built by opu_mdmap */
+    MatrixRows drawMatrix;
     /* Character transforms and draw setup reuse this scratch area.
        Keep the thread's four-byte alignment despite the packed UV pair. */
     union {
-        float matrix[4][4];
+        MatrixRows matrix;
         OpMdDrawReq draw __attribute__((packed));
         u8 bytes[0x110];
     } scratch;
@@ -366,8 +389,8 @@ typedef struct ScriptThread {
     ScriptSub *sub;
     s16 *activeList;
     u8 pad228[0x58];
-    float localMatrix[4][4];
-    float screenMatrix[4][4];
+    MatrixRows localMatrix;
+    MatrixRows screenMatrix;
     OpusPool pool;              /* copied in and out as a whole OpusPoolHeader */
 } ScriptThread;
 
@@ -494,6 +517,17 @@ typedef struct OpPaletteSnapshot {
     OpHsv colors[0];
 } OpPaletteSnapshot;
 
+/* opu_et_end dispatches by the high nibble. Character effects use bits
+ * 8..15 for an entry or sequence, and the low byte for the status index.
+ * A plain battle key uses the handle instead (op_et_chr_slot). */
+#define OP_KEY_TYPE_MASK 0xF0000000U
+enum {
+    OP_KEY_WEAPON = 0x30000000,
+    OP_KEY_BIND = 0x40000000,
+    OP_KEY_BIND2 = 0x50000000,
+    OP_KEY_STATUS = 0x60000000
+};
+
 enum { OP_EFFECT_STATUS_COUNT = 0x200 };
 
 /* Script thread slot table (0x20 byte records). */
@@ -511,25 +545,27 @@ typedef struct OpEffectStatus {
     u8 pad1E[2];
 } OpEffectStatus;
 
+enum { OP_MONSTER_COUNT = 8, OP_MONSTER_TEX_SLOTS = 2, OP_WEAPON_COUNT = 4 };
+
 /* ops_init_work clears 0x100 bytes. Each of the eight resource handles
  * owns two texture/palette pairs, reloaded together by op_tex_pool_load. */
 typedef struct HandlePool {
     struct Oef2Hdr *cur;
     struct Oef2Hdr *ovl;
     struct Oef2Hdr *encounter;
-    u8 flags[4];
-    struct Oef2Hdr *weapon[4];              /* 0x10 */
+    u8 flags[OP_WEAPON_COUNT];
+    struct Oef2Hdr *weapon[OP_WEAPON_COUNT]; /* 0x10 */
     u8 pad20[0x20];
-    struct Oef2Hdr *resources[8];           /* 0x40 */
+    struct Oef2Hdr *resources[OP_MONSTER_COUNT]; /* 0x40 */
     union {
-        u8 bits[8];             /* opus_get_monster_gstex and opus_get_monster_gsclut */
-        s8 used[8];             /* opu_tc_load tests bit 7 */
+        u8 bits[OP_MONSTER_COUNT]; /* opus_get_monster_gstex and opus_get_monster_gsclut */
+        s8 used[OP_MONSTER_COUNT]; /* opu_tc_load tests bit 7 */
     } textureMask;              /* 0x60 */
-    u8 weaponSequence[4];       /* 0x68 */
-    s8 weaponLevel[4];          /* 0x6C */
+    u8 weaponSequence[OP_WEAPON_COUNT]; /* 0x68 */
+    s8 weaponLevel[OP_WEAPON_COUNT];    /* 0x6C */
     u8 pad70[0x10];
-    struct Oef2Texture *tex[8][2]; /* 0x80 */
-    struct Oef2Clut *clut[8][2];   /* 0xC0 */
+    struct Oef2Texture *tex[OP_MONSTER_COUNT][OP_MONSTER_TEX_SLOTS]; /* 0x80 */
+    struct Oef2Clut *clut[OP_MONSTER_COUNT][OP_MONSTER_TEX_SLOTS];   /* 0xC0 */
 } HandlePool;
 
 enum {
@@ -598,7 +634,7 @@ typedef struct HwRegs2008250 {
     s8 b0B;
     u8 pad0C[0x34];
     u16 resourceMask; /* OP_TEST_* resource mask */
-    s16 h42;
+    s16 textBlock; /* video memory of the debug text, in units of 256 */
     s16 maxCameraDistance;
     u8 pad46[0x3A];
     OpTestResource battle;
@@ -620,20 +656,36 @@ typedef struct HwRegs2008250 {
 } HwRegs2008250;
 
 
-/* g_OpSysFlags. DEBT(NAME): the members named by letter and offset. */
+/* Byte indices in g_OpSysFlags.b, also addressed through individual
+ * symbols such as g_OpEtTexLoadTrigger and g_OpWotTrigger. */
+enum {
+    OP_SYS_PRAY_WAIT = 1,
+    OP_SYS_ET_TEXTURE_LOAD = 3,
+    OP_SYS_FULL_FRAME_TEXTURE = 4,
+    OP_SYS_BIND_DISABLED = 5,
+    OP_SYS_VDISP_TEXTURE_LOAD = 6,
+    OP_SYS_WOT = 7
+};
+
+/* The overlay and battle lifetimes overlap. op_ovl_effect_free leaves
+ * the shared SEP references in place while the battle effect is live. */
 typedef struct SysFlags {
     u8 b[8];
     u8 hasSavedFocus; /* opus_ffxfocus_off, opus_ffxfocus_free */
     u8 savedFocus;
-    u8 bA;
-    u8 padB[1];
+    u8 overlayActive;
+    u8 eventActive;
     u16 hC;
-    u8 bE;
+    u8 conditionFlags;
     u8 hasSavedBackColor;
     int savedBackColor[4];
-    u16 h20;
-    u8 b22;
-    u8 b23;
+    u16 bindDefaultFlags;
+    u8 battleActive;
+    u8 battleStreamOn;
+    /* ops_init_work clears the whole 0x40-byte region. The key is also
+     * addressed directly at +0x24 as g_OpuKind1EffectKey by opu_init. */
+    int kind1EffectKey;
+    u8 pad28[0x18];
 } SysFlags;
 
 /* Message passed to the attach-style opcode handlers. */

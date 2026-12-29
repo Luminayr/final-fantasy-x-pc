@@ -9,9 +9,9 @@
 typedef struct GsEnt8 { /* 8-byte entry: id/sub pair */
     u8 id;
     u8 sub;
-    u8 f2;
-    u8 f3;
-    u8 f4;
+    u8 turnInput;
+    u8 cueState;
+    u8 priority;
     u8 pad5[3];
 } GsEnt8;
 
@@ -69,17 +69,24 @@ enum {
     BTL_MESSAGE_CAPACITY = 4
 };
 
+/* Command, theft and capture messages accept a button press once fewer
+ * than BTL_MSG_SKIP_BELOW frames remain of their standard duration. */
+enum {
+    BTL_MSG_SKIP_BELOW = 27,
+    BTL_MSG_DURATION = 35
+};
+
 typedef struct BattleMessage {
     u8 op;
     u8 skipBelow;
     u8 duration;
     u8 pad3;
 #ifdef FFX_BTL_LEGACY
-    u16 arg0;
-    s16 arg1;
+    u16 subject;
+    s16 detail;
 #else
-    s32 arg0;
-    s32 arg1;
+    s32 subject;
+    s32 detail;
 #endif
 } BattleMessage;
 
@@ -203,8 +210,7 @@ typedef struct BattleReadCue {
    About a hundred named globals between 0x3172F0 and 0x319438 (g_BtlCameraState, g_BtlDebugCameraSleepOn, ...) are
    members of it, and those members have their names.
    DEBT(NAME): the meaning of the members named by letter and offset is unknown: f25, f37 and f4F are never written,
-   f58, f5B, f151C and f151D are only cleared, p6C is only freed, f2103 and f2104 count two unknown kinds of
-   numbers, and f2109 is the unexplained first argument of MsBattleExe. The other names follow the use. */
+   f58, f5B, f151C and f151D are only cleared, p6C is only freed, and f2109 is the unexplained first argument of MsBattleExe. The other names follow the use. */
 typedef struct GameState {
     /* Set by a script (Native_70a5), used instead of yiGetBattleCenter while mapCenterOn is set. */
 #ifdef FFX_TARGET_JP
@@ -330,7 +336,7 @@ typedef struct GameState {
     u8 pad151F;
     BattleCommand previewCommand;
     BattleCommand mimicCommand;
-    u8 reelEntries[4][4]; /* MsGetReelEntry */
+    BattleReelEntry reelEntries[4]; /* MsGetReelEntry */
     s32 commandGil;
     s32 mimicGil;
     void *effectMemory; /* MsGetEffectMemory */
@@ -398,8 +404,8 @@ typedef struct GameState {
     s8 pauseCount;
     s8 titleWindowFrames;
     s8 titleWindowDuration;
-    s8 f2103;
-    s8 f2104;
+    s8 damageNumbersPending;
+    s8 endNumbersPending;
     s8 numberCount;
     s8 effectWait;
     s8 effectCameraOn;

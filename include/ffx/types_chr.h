@@ -267,8 +267,8 @@ struct ChrParam {
     s8 isFallback; /* the block of model 1 stands in for a model that is not loaded */
     u8 padF9[3];
     ChrViewerSlot viewer;
-    MotionTblOld1 *p108;
-    MotionTblOld2 *p10C;
+    MotionTblOld1 *oldMotions;
+    MotionTblOld2 *boneRemapTable;
     s16 boneRemapCount;
     u8 pad112[2];
     u32 *boneRemaps; /* addresses of ChrBoneRemap */
@@ -279,26 +279,84 @@ struct ChrParam {
     s32 effectSize;
 };
 
+/* Chr.hideFlags: who hides the character. */
+enum ChrHideFlag {
+    CHR_HIDE_EVENT = 1,
+    CHR_HIDE_EFFECT = 2,
+    CHR_HIDE_OFF_SCREEN = 8,
+    CHR_HIDE_BATTLE = 0x10,
+    CHR_HIDE_DISTANCE = 0x20
+};
+
+/* Bit numbers of Chr.flags. */
+enum ChrFlagBit {
+    CHR_FLAG_CALC_NORMALS,        /* recalculate the normals in every frame */
+    CHR_FLAG_NORMALS_IN_TURN_ID,  /* as the next one, set for the models in g_ChrFlag2Ids */
+    CHR_FLAG_NORMALS_IN_TURN,     /* a few such characters get new normals per frame, in turn */
+    CHR_FLAG_NORMALS_REQUESTED,   /* once, within the budget of g_ChrCalcNormalRequest */
+    CHR_FLAG_NORMALS_ONCE,        /* once, without a budget */
+    CHR_FLAG_PUSHED,              /* moved away from another character */
+    CHR_FLAG_CLIP_MOTION,         /* plays motionClip; no walking motions and no sequence */
+    CHR_FLAG_NO_MAP_ID,           /* does not collide with the ground and walls */
+    CHR_FLAG_NO_BODY_HIT,         /* does not push other characters */
+    CHR_FLAG_PLAYER,
+    CHR_FLAG_SMOOTH_TURN,         /* rot approaches dir in steps */
+    CHR_FLAG_CLIP,                /* not drawn when it is off the screen */
+    CHR_FLAG_SKINNED,             /* the vertices fit the current pose */
+    CHR_FLAG_EFFECT_DRAWS,        /* an effect draws it, the character pass skips it */
+    CHR_FLAG_PLAYER_PUSH,         /* the moving player touches it */
+    CHR_FLAG_PLAYER_PUSH_LAST,    /* PLAYER_PUSH of the last frame */
+    CHR_FLAG_HOKAN_ACTIVE,        /* interpolate only the active channels */
+    CHR_FLAG_RUNNING,             /* speed above runSpeed */
+    CHR_FLAG_MAP_SHADE,           /* shaded by the map triangle below */
+    CHR_FLAG_CULL,
+    CHR_FLAG_KEEP_FPS,            /* steps follow the real frame time */
+    CHR_FLAG_HAS_CLOTH,           /* a model has cloth groups */
+    CHR_FLAG_CLOTH_ON,
+    CHR_FLAG_CLOTH_RESET,         /* the cloth takes over the next position without speed */
+    CHR_FLAG_ANIMATED,            /* its motion ran in this frame */
+    CHR_FLAG_MOVED,               /* its position changed in this frame */
+    CHR_FLAG_STAND_MOTION,        /* the standing motion was chosen; never read */
+    CHR_FLAG_MOVE_MOTION,         /* the walking or running motion was chosen */
+    CHR_FLAG_ON_SCREEN,
+    CHR_FLAG_UNDER_WATER,         /* 8.5 units below the water surface */
+    CHR_FLAG_HEIGHT_HIT,          /* no push if the other one is above or below */
+    CHR_FLAG_RAW_CLIP,            /* motionClip holds plain samples */
+    CHR_FLAG_EFFECT_DRAW_ON,      /* op_et_chr_draw_on was called */
+    CHR_FLAG_WIND,                /* own wind in place of the global one */
+    CHR_FLAG_CHOCOBO,             /* blocked by map triangles with attribute 13 */
+    CHR_FLAG_CLIP_MODE,           /* argument of Sg_CalcViewClipMatrix */
+    CHR_FLAG_SHADOW_READY,        /* drawn in this frame, so the shadow pass can use it */
+    CHR_FLAG_PACKET_FREED,        /* Ch_ModelPurgePacket released the drawing buffers */
+    CHR_FLAG_DRAWN,               /* in the draw list of this frame */
+    CHR_FLAG_FIXED_TEXTURE,       /* Ch_TextureUploadFixed */
+    CHR_FLAG_TEXTURE_ANIM,
+    CHR_FLAG_BATTLE_TEXTURE_ANIM, /* battle motion 16 starts a texture animation */
+    CHR_FLAG_INITIALIZING,        /* its memory must not move */
+    CHR_FLAG_MAKING_PACKET        /* its memory must not move */
+};
+
+/* The bit fields repeat bits of enum ChrFlagBit. */
 typedef union ChrFlagWord {
     s64 raw;
     struct {
         u32 pad0 : 5;
-        u32 b5 : 1;
+        u32 pushed : 1;
         u32 pad6 : 1;
-        u32 b7 : 1;
-        u32 b8 : 1;
-        u32 b9 : 1;
+        u32 noMapId : 1;
+        u32 noBodyHit : 1;
+        u32 player : 1;
         u32 pad10 : 4;
-        u32 b14 : 1;
-        u32 b15 : 1;
+        u32 playerPush : 1;
+        u32 playerPushLast : 1;
         u32 pad16 : 14;
-        u32 b30 : 1;
+        u32 heightHit : 1;
     } collision;
     struct { /* the same word written as 64-bit fields (Ch_CalcMain) */
         unsigned long long pad0 : 17;
-        unsigned long long running : 1;    /* speed above runSpeed */
+        unsigned long long running : 1;
         unsigned long long pad18 : 11;
-        unsigned long long underWater : 1; /* 8.5 units below the water surface */
+        unsigned long long underWater : 1;
     } motion;
 } ChrFlagWord;
 
@@ -407,6 +465,14 @@ typedef struct ChrMotionEvent {
 
 typedef void (*ChrMotionCallback)(s32 context, s32 value);
 
+/* Bits of Chr.clothState.flags */
+enum {
+    CHR_CLOTH_MOVES_Y = 32,       /* the cloth follows vertical movement */
+    CHR_CLOTH_MOTION_CHANGED = 33,
+    CHR_CLOTH_SETTLE = 34,        /* run the extra passes */
+    CHR_CLOTH_GROUND_PLANE = 35   /* collide with the ground */
+};
+
 struct Chr {
     u16 id;
     s8 active;
@@ -448,7 +514,7 @@ struct Chr {
     float clipZ; /* Ch_SetClipZ, compared with cameraDistance */
     float cameraDistance;
     float shadowHeight; /* Ch_ShadowSetHeight */
-    s8 hideFlags; /* Chr_SetHideFlags */
+    s8 hideFlags; /* CHR_HIDE_* */
     s8 hideCalc; /* calculate it although it is hidden, Ch_SetHideCalc */
     s8 gravityMode;
     s8 shadowMode;
@@ -505,7 +571,7 @@ struct Chr {
     float fixHeight;
     float camHeight;
     float hiju; /* Ch_SetHiju, not read */
-    float f508;
+    float groundDistance; /* height above the ground, follows bottomDistance or thickness */
     float weight; /* Ch_SetWeight, a negative one is not pushed away */
     float grav; /* falling speed, Ch_GetGrav, Ch_AddGrav */
     u8 pad514[8];
@@ -519,7 +585,7 @@ struct Chr {
     ChrVector bottom;
     ChrVector top;
     ChrVector cameraRef;
-    ChrVector v6D0;
+    ChrVector lightTarget; /* near the top, direction of point lights */
     s32 drawOrderZ; /* screen z, sort key of Ch_CompareDrawOrder */
     s32 shadowDirH; /* degrees, 0 takes g_ChrShadowDirAngle */
     u8 *work6E8; /* link records followed by CLUT uploads and image uploads */
@@ -549,7 +615,7 @@ struct Chr {
     u8 pad7B8[0x7E8 - 0x7B8];
     s32 channelFrame; /* frame the channels were stepped to */
     s32 motionFps; /* 0x1E00 is 30 frames a second */
-    s32 w7F0;
+    s32 missingSequence; /* last sequence reported as missing, -1: none */
     sptr motionGroup; /* address of the current motion group */
     s8 b7F8;
     s8 b7F9, b7FA;
@@ -564,21 +630,27 @@ struct Chr {
     float windSpeed;
     s16 clothFast; /* Ch_ClothSetFast */
     s16 clothFastRepeat;
-    float f820;
-    float f824;
+    float clothFollowY; /* how much the cloth follows the body */
+    float clothFollowXZ;
     union {
-        u64 flags2;
+        u64 flags; /* CHR_CLOTH_* are bit numbers */
         struct {
-            float f828;
+            float maxFollow; /* 0: no limit */
             u8 pad82C[0x2];
             s16 triangleIndex; /* in g_SgIdTriangles or -1, Ch_IdGetPNum */
         } s;
-    } u828;
+    } clothState;
     s32 surface; /* cached triangle flags, read as u32 to extract RGB555 */
     u8 pad834[0xC];
 };
 
-typedef struct { s8 b0; s8 size; s16 off; } RegEntry; /* value in g_SgRegBytes: 1 byte, 2 bytes or a string of up to `size` bytes */
+/* Entries of g_SgRegTable with a known use */
+enum {
+    SG_REG_MAP_DIR0 = 5, SG_REG_MAP_NAME0, SG_REG_MAP_DIR1, SG_REG_MAP_NAME1,
+    SG_REG_RESOURCE9_OFF, /* the inverse of Sg_SetResource9 */
+    SG_REG_MAP_DIR2 = 12, SG_REG_MAP_NAME2, SG_REG_MAP_SELECT
+};
+typedef struct { s8 id; s8 size; s16 off; } RegEntry; /* value in g_SgRegBytes: 1 byte, 2 bytes or a string of up to `size` bytes */
 
 typedef struct EffectVtx {
     u16 v, n; /* position and normal indices */

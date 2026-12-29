@@ -3,7 +3,7 @@
 
 /*
  * Reconstructed VU0/MMI shape-drawing and OT-linking macros for op_shape_draw.
- * The original function in op_2B6B50.c was written in C (ee-gcc 2.95) with
+ * The original function in op_md.c was written in C (ee-gcc 2.95) with
  * inline-asm macros for the six VU0 transform loops and the OT packet linker.
  * Raw .word encodings are VU0 instructions ee-as 2.9 cannot encode (vclipw with a partial dest field, vsqrt Q);
  * each carries its mnemonic in a comment.
@@ -24,7 +24,7 @@ static inline void OP_OT_LINK_PACKET(void *table, void *packet, s32 index, s32 q
 {
     u32 tag[4] = { 0, 0, 0, 0 };
 
-    tag[0] = 0x20000000 | (qwc - 1);
+    tag[0] = DMA_TAG_NEXT(qwc - 1);
     __builtin_memcpy(packet, tag, sizeof(tag));
     opMdLinkPacket((OpChain10 *)table + index, packet, packet);
 }
