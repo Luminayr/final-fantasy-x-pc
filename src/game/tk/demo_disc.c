@@ -38,8 +38,8 @@ void TkLaunchDemoDisc(int mode)
 {
     char *arg = g_TkDemoArgv[9];
     /* Disable background colour and display output before returning to SCE_DD. */
-    *(volatile unsigned long long *)0x120000e0 = 0;
-    *(volatile unsigned long long *)0x12000000 = 0;
+    *(volatile unsigned long long *)EE_ADDR(0x120000e0) = 0;
+    *(volatile unsigned long long *)EE_ADDR(0x12000000) = 0;
     sprintf(arg, g_TkDemoModeFmt, mode);
     LoadExecPS2(g_TkDemoLauncher, g_TkDemoArgc, g_TkDemoArgv);
 }

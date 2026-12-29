@@ -150,7 +150,7 @@ double fptodp(float arg_a); /* libgcc fp-bit.c __extendsfdf2 */
 double atof(const char *s);
 int atoi(const char *s);
 long long atol(const char *s);
-void bzero(u8 *p, u32 n);
+void bzero(u8 *p, LIBC_SIZE(u32) n);
 int *__errno(void); /* the address of errno (newlib) */
 void _cleanup(void);
 void srand(u32 seed);
@@ -241,7 +241,7 @@ void func_202CF08(char *command, ...);
 
 /* SDK and C library */
 void *memcpy(void *dst, const void *src, __SIZE_TYPE__ size);
-int memcmp(const void *a, const void *b, int size); /* memcmp */
+int memcmp(const void *a, const void *b, LIBC_SIZE(int) size); /* memcmp */
 int strcmp(const void *a, const void *b); /* strcmp */
 int printf(const char *format, ...); /* printf */
 s32 sceOpen(const char *name, s32 flags, ...);

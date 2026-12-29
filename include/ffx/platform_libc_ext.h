@@ -61,7 +61,7 @@ extern int g_SceLoadFileBindState;
 extern char D_795368[4]; /* version of the module loader on the IOP, compared with memcmp */
 int _sceSifSendCmd(u32 command, int flags, void *packet, int packetSize, void *source, u32 iopAddress, int dataSize);
 
-int strncmp(const char *a, const char *b, unsigned n);
+int strncmp(const char *a, const char *b, LIBC_SIZE(unsigned) n);
 
 int isatty(int fd); /* isatty */
 struct V7Stat;
@@ -84,6 +84,6 @@ typedef struct V7Stat {
     s64 st_spare4[2];
 } V7Stat;
 
-void *memmove(void *dst, const void *src, int n); /* memmove */
+void *memmove(void *dst, const void *src, LIBC_SIZE(int) n); /* memmove */
 
 #endif

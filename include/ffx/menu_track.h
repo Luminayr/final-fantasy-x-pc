@@ -7,8 +7,8 @@ void TOBtlStandbyLimitTimer(void);
 float TOBtlGetLimitTimerNowTime(void);
 float TOBtlGetLimitTimerStartTime(void);
 
-int memcmp(const void *a, const void *b, int n);
-void *memmove(void *dst, const void *source, int count);
+int memcmp(const void *a, const void *b, LIBC_SIZE(int) n);
+void *memmove(void *dst, const void *source, LIBC_SIZE(int) count);
 
 /* stick-rotation patterns (c_21A660): copied from the rodata object; the original was likely a local
    initialiser, which would put a gcc .rodata block into a switch chunk */
