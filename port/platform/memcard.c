@@ -134,12 +134,18 @@ int sceMcSeek(int fd, int offset, int whence)
 
 int sceMcRead(int fd, void *buffer, int size)
 {
-    return done(READ, file(fd) ? (int)fread(buffer, 1, size, file(fd)) : NO_ENTRY);
+    if (size <= 0) {
+        return done(READ, file(fd) ? 0 : NO_ENTRY);
+    }
+    return done(READ, file(fd) ? (int)fread(buffer, 1, (size_t)size, file(fd)) : NO_ENTRY);
 }
 
 int sceMcWrite(int fd, void *buffer, int size)
 {
-    return done(WRITE, file(fd) ? (int)fwrite(buffer, 1, size, file(fd)) : NO_ENTRY);
+    if (size <= 0) {
+        return done(WRITE, file(fd) ? 0 : NO_ENTRY);
+    }
+    return done(WRITE, file(fd) ? (int)fwrite(buffer, 1, (size_t)size, file(fd)) : NO_ENTRY);
 }
 
 int sceMcFlush(int fd)

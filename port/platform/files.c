@@ -91,6 +91,9 @@ int sceRead(int fd, void *buffer, int size)
     if (!f) {
         return BAD_FILE;
     }
+    if (size <= 0) {
+        return 0;
+    }
     if (f->hostFile) {
         u32 remain = f->position < f->size ? f->size - f->position : 0;
         u32 want = (u32)size < remain ? (u32)size : remain;

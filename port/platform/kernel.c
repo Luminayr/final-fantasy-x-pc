@@ -494,8 +494,12 @@ void saHostTaskResume(SaTask *slot)
 void saHostTaskYield(SaTask *slot)
 {
     HostTask *task = findTask(slot);
-    HostCoro *resumer = task->resumer;
+    HostCoro *resumer;
 
+    if (!task) {
+        ffxFatal("a task yields that was not started");
+    }
+    resumer = task->resumer;
     task->coro = hostCoroSelf();
     hostCoroSwitch(resumer);
 }
