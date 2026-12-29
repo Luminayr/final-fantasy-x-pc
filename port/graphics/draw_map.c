@@ -223,7 +223,9 @@ static CachedMapNode *buildCachedMapNode(CachedMapNode *slot, const void *data, 
             if (vertCount + vertices > vertRoom) {
                 vertRoom = vertRoom ? vertRoom * 2 : 256;
                 while (vertRoom < vertCount + vertices) vertRoom *= 2;
-                verts = realloc(verts, (size_t)vertRoom * sizeof(*verts));
+                HwMapVertex *nv = realloc(verts, (size_t)vertRoom * sizeof(*verts));
+                if (!nv) { cacheable = 0; goto done; }
+                verts = nv;
             }
             u8 hasMat = (group.header[2][0] & 0x7FFF) != 0;
             u32 prim = (group.header[8][1] >> 15) & 0x7FF;
@@ -253,7 +255,9 @@ static CachedMapNode *buildCachedMapNode(CachedMapNode *slot, const void *data, 
             } else {
                 if (cmdCount == cmdRoom) {
                     cmdRoom = cmdRoom ? cmdRoom * 2 : 16;
-                    cmds = realloc(cmds, (size_t)cmdRoom * sizeof(*cmds));
+                    CachedMapCmd *nc = realloc(cmds, (size_t)cmdRoom * sizeof(*cmds));
+                    if (!nc) { cacheable = 0; goto done; }
+                    cmds = nc;
                 }
                 CachedMapCmd *cg = &cmds[cmdCount];
                 memset(cg, 0, sizeof(*cg));
@@ -287,7 +291,9 @@ static CachedMapNode *buildCachedMapNode(CachedMapNode *slot, const void *data, 
             if ((u32)(end - p) < size * 4) { cacheable = 0; goto done; }
             if (cmdCount == cmdRoom) {
                 cmdRoom = cmdRoom ? cmdRoom * 2 : 16;
-                cmds = realloc(cmds, (size_t)cmdRoom * sizeof(*cmds));
+                CachedMapCmd *nc = realloc(cmds, (size_t)cmdRoom * sizeof(*cmds));
+                if (!nc) { cacheable = 0; goto done; }
+                cmds = nc;
             }
             CachedMapCmd *cg = &cmds[cmdCount++];
             memset(cg, 0, sizeof(*cg));
