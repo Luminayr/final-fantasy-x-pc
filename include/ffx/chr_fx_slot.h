@@ -135,7 +135,7 @@ void Sg_GsSCISSOR(int x0, int x1, int y0, int y1);
 void Sg_GsXYZF2(int x, int y);
 
 /* src/game/main/mem.c: heap block helpers */
-void *memmove(void *dst, const void *source, int count); /* memmove */
+void *memmove(void *dst, const void *source, LIBC_SIZE(int) count); /* memmove */
 void Sg_MemSetFree(R0Blk *blk);
 void *Sg_MemCache_SlideNextFree(void *mem);
 R0Blk *Sg_MemMergeFree(R0Blk *blk);

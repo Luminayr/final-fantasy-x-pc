@@ -8,7 +8,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-enum { FILE_BASE = 0xFF000, DATA_START = 0x300500, DATA_END = 0x57CB0C, BSS_END = 0x795368 }; /* PAL layout */
+enum { FILE_BASE = 0xFF000, DATA_START = 0x300500, DATA_END = 0x57CB0C, BSS_END = 0x7953E8 }; /* PAL layout */
 
 /* Storage of the scratchpad and of the hardware registers and VU memories that the program can address */
 #ifdef _WIN32
@@ -394,15 +394,12 @@ const char *ffxLoadExecutable(const void *file, unsigned long long size)
             }
             {
                 u32 objBytes = o->count * ffxTypes[o->type].ee;
-                u32 targetEe = ffxRegionPalToTarget(region, o->ee);
 
-                if (targetEe >= region->dataStart && targetEe + objBytes <= region->dataEnd) {
-                    u32 fileOff = targetEe - region->fileBase;
-
-                    if ((unsigned long long)fileOff + objBytes <= size) {
-                        convertRegion(region, ffxObjects + o->host, data + fileOff, o->type, o->count);
-                    }
-                }
+                /* Assemble object bytes across delta-run boundaries (e.g. btl on USA/JP,
+                 * D_00325F10 on JP) before converting to host layout. */
+                copyRegionBytes(region, data, size, o->ee, o->ee + objBytes);
+                convertRegion(region, ffxObjects + o->host, ffxImage + o->ee, o->type, o->count);
+                memset(ffxImage + o->ee, 0, objBytes);
                 at = o->ee + objBytes;
             }
         }
@@ -428,6 +425,12 @@ const char *ffxLoadExecutable(const void *file, unsigned long long size)
                         if (palFn) {
                             memcpy(ffxImage + a, &palFn, 4);
                         }
+                    } else if (t == 2 && word >= region->dataStart && word < region->bssEnd) {
+                        u32 palAddr = ffxRegionTargetToPal(region, word);
+
+                        if (palAddr) {
+                            memcpy(ffxImage + a, &palAddr, 4);
+                        }
                     }
                 }
             }
@@ -445,6 +448,25 @@ const char *ffxLoadExecutable(const void *file, unsigned long long size)
 
                             if (palFn) {
                                 memcpy(ffxObjects + abmap->host + a, &palFn, 4);
+                            }
+                        }
+                    }
+                }
+            }
+            /* Relocate g_OpusPools (2 EE_PTR words stored as FFX_BYTES at 0x54d5e8). */
+            {
+                const FfxObject *pools = findObject(0x54d5e8u, 0);
+
+                if (pools && pools->ee == 0x54d5e8u && pools->type == FFX_BYTES) {
+                    for (a = 0; a + 4 <= pools->count; a += 4) {
+                        u32 word;
+
+                        memcpy(&word, ffxObjects + pools->host + a, 4);
+                        if (word >= region->dataStart && word < region->bssEnd) {
+                            u32 palAddr = ffxRegionTargetToPal(region, word);
+
+                            if (palAddr) {
+                                memcpy(ffxObjects + pools->host + a, &palAddr, 4);
                             }
                         }
                     }

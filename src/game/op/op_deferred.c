@@ -62,7 +62,7 @@ void op_ot_draw(void) {
             control = gif->chcr.word;
         } while (control & 0x100);
         if (address != -1) {
-            gif->tadr = (u32)(uptr)head;
+            gif->tadr = EE_PUT(head);
         }
         {
 

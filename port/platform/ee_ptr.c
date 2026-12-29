@@ -54,19 +54,20 @@ EePtr ffxOverlayWord(const void *pointer)
     uptr p = (uptr)pointer, start = p >> WINDOW_BITS << WINDOW_BITS;
     u32 i, word;
 
-    if (p >= (uptr)-0x10000) {
+    if (p < 0x100000 || p >= (uptr)-0x10000) {
         return (EePtr)p;
     }
-    if (p >> 32 == 0) {
 #ifdef _WIN32
-        /* Give low stack pointers the same window as a high stack, even if a
-         * different fiber will read the word. Other small numbers are EE words. */
-        if (!hostOnStack(pointer))
-#endif
-            return (EePtr)p;
-    } else if (ffxFindEeAddress(pointer, &word)) {
+    /* Give low stack pointers the same window as a high stack, even if a
+     * different fiber will read the word. */
+    if (!hostOnStack(pointer) && ffxFindEeAddress(pointer, &word)) {
         return word;
     }
+#else
+    if (ffxFindEeAddress(pointer, &word)) {
+        return word;
+    }
+#endif
     for (i = 0; i < s_WindowCount && s_Windows[i] != start; i++) {
     }
     if (i == s_WindowCount) {

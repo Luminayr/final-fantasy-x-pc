@@ -99,6 +99,19 @@ static void load(const OvlOverlay *o)
     s_File = o->file;
     ffxCrashOverlayId = o->file;
     memset(s_RelocOps, 0, sizeof(s_RelocOps));
+    if (ffxRegion && ffxRegion->id != FFX_REGION_PAL) {
+        /* Translate resident EE function pointers embedded in the overlay header (0x01B00000..0x01B00080). */
+        u32 *hdr = (u32 *)(ffxImage + FFX_OVERLAY_START);
+        for (i = 0; i < 32; i++) {
+            u32 w = hdr[i];
+            if (w >= 0x100000u && w < ffxRegion->textEnd) {
+                u32 palFn = ffxRegionTargetFuncToPal(ffxRegion, w);
+                if (palFn) {
+                    hdr[i] = palFn;
+                }
+            }
+        }
+    }
     if (o->file == 44) {
         /* This unused overlay has 25 old particle records of 15 words each. Convert to the ten words
          * read by _pppInitPdt. The old second word is onFrame. Only pppDrawShape runs a whole class. */
