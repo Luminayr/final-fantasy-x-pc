@@ -56,9 +56,20 @@ static void tryImage(void *folder, const char *name)
     size_t n = strlen(name);
     char path[2048];
 
-    if (!s_File && n > 4 && name[n - 4] == '.' && tolower(name[n - 3]) == 'i' && tolower(name[n - 2]) == 's' && tolower(name[n - 1]) == 'o') {
-        snprintf(path, sizeof(path), "%s/%s", (const char *)folder, name);
-        openImage(path);
+    if (!s_File && n > 4 && name[n - 4] == '.' &&
+        tolower((unsigned char)name[n - 3]) == 'i' &&
+        tolower((unsigned char)name[n - 2]) == 's' &&
+        tolower((unsigned char)name[n - 1]) == 'o') {
+        if ((size_t)snprintf(path, sizeof(path), "%s/%s", (const char *)folder, name) >= sizeof(path)) {
+            return;
+        }
+        if (openImage(path) == 0) {
+            u32 sec, sz;
+            if (ffxDiscFindExecutable(0, 0, &sec, &sz, 0) != 0) {
+                fclose(s_File);
+                s_File = 0;
+            }
+        }
     }
 }
 
@@ -166,6 +177,10 @@ int ffxDiscFind(const char *path, u32 *sector, u32 *size)
                 return -1;
             }
             for (i = 0; i < DISC_SECTOR && data[i]; i += data[i]) {
+                u32 recLen = data[i];
+                if (recLen < 33 || i + recLen > DISC_SECTOR || 33u + data[i + 32] > recLen) {
+                    break;
+                }
                 if (sameName((const char *)data + i + 33, data[i + 32], path)) {
                     *sector = word(data + i + 2);
                     *size = word(data + i + 10);

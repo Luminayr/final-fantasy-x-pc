@@ -310,7 +310,7 @@ void ffxQuickLoadUpdate(void)
     packed.body.checksum = 0;
     calcCrc = (u16)TkCalcCrc16(sizeof(SaveData), (u8 *)&packed.body);
     packed.body.checksum = savedCrc;
-    if (packed.summary.checksum != 0 && (calcCrc != packed.summary.checksum || savedCrc != packed.summary.checksum)) {
+    if (packed.summary.checksum == 0 || calcCrc != packed.summary.checksum || savedCrc != packed.summary.checksum) {
         ffxLog("quickload: CRC mismatch in %s", path);
         showHudToast("QUICKSAVE CORRUPT");
         return;
@@ -396,6 +396,11 @@ int ffxHiPolyLoadSysMotions(unsigned int sector, unsigned int storedBytes, int c
             return -1;
         }
         if (raw[0] == 0) {
+            if (fileBytes > (size_t)sectors * DISC_SECTOR - 5) {
+                free(decoded);
+                free(raw);
+                return -1;
+            }
             memcpy(decoded, raw + 5, fileBytes);
         } else {
             sa_decode(decoded, raw);
@@ -408,7 +413,8 @@ int ffxHiPolyLoadSysMotions(unsigned int sector, unsigned int storedBytes, int c
     arc = (const ParamTbl *)data;
     for (g = 0; g < 8; g++) {
         int entryIdx = tblIndex[g];
-        if (entryIdx >= 0 && (u32)entryIdx < arc->count) {
+        if (entryIdx >= 0 && (u32)entryIdx < arc->count &&
+            offsetof(ParamTbl, entries) + ((size_t)entryIdx + 1) * sizeof(arc->entries[0]) <= fileBytes) {
             u32 addr = arc->entries[entryIdx].address;
             if (addr != 0 && addr >= arc->base) {
                 u32 off = addr - arc->base;

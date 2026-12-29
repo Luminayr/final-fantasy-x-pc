@@ -87,13 +87,14 @@ static void watch(void)
 {
     static unsigned int last;
     static int seconds;
+    unsigned int now = __atomic_load_n(&ffxVsyncCount, __ATOMIC_RELAXED);
+    int paused = __atomic_load_n(&ffxPaused, __ATOMIC_RELAXED);
 
-    seconds = ffxVsyncCount == last && !ffxPaused ? seconds + 1 : 0;
-    last = ffxVsyncCount;
+    seconds = now == last && !paused ? seconds + 1 : 0;
+    last = now;
     if (seconds >= ffxOptions.hangSeconds) {
-        ffxLog("hang: no vertical blank for %d seconds", seconds);
-        ffxReport();
-        ffxStubSummary();
+        ffxLog("hang: no vertical blank for %d seconds (vsync=%u, frame=%u)", seconds, now,
+               __atomic_load_n(&ffxFrameCount, __ATOMIC_RELAXED));
         abort();
     }
 }

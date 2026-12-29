@@ -258,6 +258,12 @@ static void send_raw(const char *data, size_t len)
                 close_client();
                 return;
             }
+#ifndef _WIN32
+            if (s_clientSock >= FD_SETSIZE) {
+                close_client();
+                return;
+            }
+#endif
             fd_set wfds;
             struct timeval tv;
             FD_ZERO(&wfds);
@@ -274,6 +280,9 @@ static void send_raw(const char *data, size_t len)
 
 static void send_line(const char *json)
 {
+    if (!json) {
+        return;
+    }
     send_raw(json, strlen(json));
     send_raw("\n", 1);
 }
@@ -836,10 +845,11 @@ static void cmd_vars(long id, const char *bank, int ctrlId, int workerId, int st
 
     int emitted = 0;
     for (int i = 0; i < count; i++) {
-        u32 off = (u32)start + (u32)(i * width);
-        if (off + (u32)width > totalSize) {
+        u64 off64 = (u64)(u32)start + (u64)(u32)i * (u64)(u32)width;
+        if (off64 + (u64)(u32)width > (u64)totalSize) {
             break;
         }
+        u32 off = (u32)off64;
         u32 val = 0;
         if (width == 1) {
             val = base[off];
@@ -868,7 +878,7 @@ static void cmd_setvar(long id, const char *bank, int ctrlId, int workerId, int 
         send_error(id, "variable bank unavailable");
         return;
     }
-    if (index < 0 || (u32)index + (u32)width > totalSize) {
+    if (index < 0 || (u32)width > totalSize || (u32)index > totalSize - (u32)width) {
         send_error(id, "variable index out of range");
         return;
     }
@@ -998,14 +1008,14 @@ static int read_watch_val(const DbgWatchpoint *w, s64 *out)
 {
     u8 *ptr = NULL;
     if (!strcmp(w->bank, "mem")) {
-        if (w->offset + (u32)w->width > 0x02000000u) {
+        if ((u32)w->width > 0x02000000u || w->offset > 0x02000000u - (u32)w->width) {
             return 0;
         }
         ptr = (u8 *)EE_ADDR(w->offset);
     } else {
         u32 totalSize = 0;
         u8 *base = resolve_var_bank(w->bank, w->ctrl, w->worker, &totalSize);
-        if (!base || w->offset + (u32)w->width > totalSize) {
+        if (!base || (u32)w->width > totalSize || w->offset > totalSize - (u32)w->width) {
             return 0;
         }
         ptr = base + w->offset;
@@ -1158,7 +1168,7 @@ static void cmd_patch(long id, int ctrlId, int workerId, u32 offset, const char 
         newBuf[nBytes++] = (u8)((hi << 4) | lo);
         p += 2;
     }
-    if (nBytes == 0 || offset + (u32)nBytes > codeBytes) {
+    if (nBytes == 0 || (u32)nBytes > codeBytes || offset > codeBytes - (u32)nBytes) {
         AtelSetCurrentCtrl(saved);
         send_error(id, "patch range out of bounds");
         return;
@@ -1612,7 +1622,11 @@ static void poll_network(int waitMs)
 {
     accept_if_ready();
     if (s_clientSock == DBG_INVALID_SOCK) {
-        if (waitMs > 0 && s_listenSock != DBG_INVALID_SOCK) {
+        if (waitMs > 0 && s_listenSock != DBG_INVALID_SOCK
+#ifndef _WIN32
+            && s_listenSock < FD_SETSIZE
+#endif
+        ) {
             fd_set rfds;
             struct timeval tv;
             FD_ZERO(&rfds);
@@ -1625,13 +1639,21 @@ static void poll_network(int waitMs)
         return;
     }
 
-    if (waitMs > 0) {
+    if (waitMs > 0
+#ifndef _WIN32
+        && s_clientSock < FD_SETSIZE
+#endif
+    ) {
         fd_set rfds;
         struct timeval tv;
         FD_ZERO(&rfds);
         FD_SET(s_clientSock, &rfds);
         dbg_sock_t maxfd = s_clientSock;
-        if (s_listenSock != DBG_INVALID_SOCK) {
+        if (s_listenSock != DBG_INVALID_SOCK
+#ifndef _WIN32
+            && s_listenSock < FD_SETSIZE
+#endif
+        ) {
             FD_SET(s_listenSock, &rfds);
             if (s_listenSock > maxfd) {
                 maxfd = s_listenSock;
