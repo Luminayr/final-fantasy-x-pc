@@ -369,6 +369,7 @@ typedef struct HwRT {
     u32 lw, lh;             /* logical PS2 size */
     int scale;
     SDL_GPUTexture *tex;
+    u32 lastUsedFrame;
     u8 valid, drawn, cleared, cpuDirty;
 } HwRT;
 
@@ -377,6 +378,7 @@ typedef struct HwDepth {
     u32 lw, lh;
     int scale;
     SDL_GPUTexture *tex;
+    u32 lastUsedFrame;
     u8 valid, cleared;
 } HwDepth;
 
@@ -427,6 +429,7 @@ static HwRT *getOrCreateRT(u32 fbp, u32 fbw)
                 if (!s_RTs[i].drawn && rtHasCpuDirtyPages(fbp)) {
                     s_RTs[i].cpuDirty = 1;
                 }
+                s_RTs[i].lastUsedFrame = ffxFrameCount;
                 return &s_RTs[i];
             }
             if (s_RTs[i].tex) {
@@ -442,9 +445,14 @@ static HwRT *getOrCreateRT(u32 fbp, u32 fbw)
     }
     if (freeSlot < 0) {
         freeSlot = 0;
-        if (s_RTs[0].tex) {
-            SDL_ReleaseGPUTexture(sdlDevice(), s_RTs[0].tex);
-            s_RTs[0].tex = NULL;
+        for (int i = 1; i < MAX_RTS; i++) {
+            if (s_RTs[i].lastUsedFrame < s_RTs[freeSlot].lastUsedFrame) {
+                freeSlot = i;
+            }
+        }
+        if (s_RTs[freeSlot].tex) {
+            SDL_ReleaseGPUTexture(sdlDevice(), s_RTs[freeSlot].tex);
+            s_RTs[freeSlot].tex = NULL;
         }
     }
     SDL_GPUTextureCreateInfo info = {
@@ -468,6 +476,7 @@ static HwRT *getOrCreateRT(u32 fbp, u32 fbw)
         ffxFatal("hw: RT create failed: %s", SDL_GetError());
     }
     rt->valid = 1;
+    rt->lastUsedFrame = ffxFrameCount;
     rt->cpuDirty = (u8)rtHasCpuDirtyPages(fbp);
     return rt;
 }
@@ -479,6 +488,7 @@ static HwDepth *getOrCreateDepth(u32 zbp, u32 lw, u32 lh)
     for (int i = 0; i < MAX_DEPTHS; i++) {
         if (s_Depths[i].valid && s_Depths[i].zbp == zbp &&
             s_Depths[i].lw == lw && s_Depths[i].lh == lh && s_Depths[i].scale == gsScale && s_Depths[i].tex) {
+            s_Depths[i].lastUsedFrame = ffxFrameCount;
             return &s_Depths[i];
         }
         if (!s_Depths[i].valid && freeSlot < 0) {
@@ -487,9 +497,14 @@ static HwDepth *getOrCreateDepth(u32 zbp, u32 lw, u32 lh)
     }
     if (freeSlot < 0) {
         freeSlot = 0;
-        if (s_Depths[0].tex) {
-            SDL_ReleaseGPUTexture(sdlDevice(), s_Depths[0].tex);
-            s_Depths[0].tex = NULL;
+        for (int i = 1; i < MAX_DEPTHS; i++) {
+            if (s_Depths[i].lastUsedFrame < s_Depths[freeSlot].lastUsedFrame) {
+                freeSlot = i;
+            }
+        }
+        if (s_Depths[freeSlot].tex) {
+            SDL_ReleaseGPUTexture(sdlDevice(), s_Depths[freeSlot].tex);
+            s_Depths[freeSlot].tex = NULL;
         }
     }
     SDL_GPUTextureCreateInfo info = {
@@ -512,6 +527,7 @@ static HwDepth *getOrCreateDepth(u32 zbp, u32 lw, u32 lh)
         ffxFatal("hw: depth create failed: %s", SDL_GetError());
     }
     d->valid = 1;
+    d->lastUsedFrame = ffxFrameCount;
     return d;
 }
 
@@ -1019,9 +1035,10 @@ static void hwRecord(SDL_GPUCommandBuffer *commands)
                         .size = bytes,
                     };
                     s_BgTb = SDL_CreateGPUTransferBuffer(dev, &ti);
-                    s_BgTbSize = bytes;
+                    s_BgTbSize = s_BgTb ? bytes : 0;
                 }
-                u32 *dst = SDL_MapGPUTransferBuffer(dev, s_BgTb, true);
+                u32 *dst = (s_BgTex && s_BgTb) ? SDL_MapGPUTransferBuffer(dev, s_BgTb, true) : NULL;
+                if (dst) {
                 u32 psm = dc->fpsm;
                 for (u32 y = 0; y < lh; y++) {
                     u32 *row = dst + (size_t)y * lw;
@@ -1052,6 +1069,7 @@ static void hwRecord(SDL_GPUCommandBuffer *commands)
                     .filter = SDL_GPU_FILTER_LINEAR,
                 };
                 SDL_BlitGPUTexture(commands, &blit);
+                }
                 curRt->cpuDirty = 0;
                 curRt->cleared = 1;
                 s_HwStats.cpuDirtyTicks += SDL_GetPerformanceCounter() - tCd0;
@@ -1163,7 +1181,7 @@ static void hwRecord(SDL_GPUCommandBuffer *commands)
                     texH = (float)curRt->lh;
                 } else {
                     HwRT *srcRt = findRT(dc->texRtFbp, 0);
-                    if (srcRt && srcRt->tex) {
+                    if (srcRt && srcRt->tex && srcRt->drawn && srcRt->scale == gsScale) {
                         tex = srcRt->tex;
                         texW = (float)srcRt->lw;
                         texH = (float)srcRt->lh;

@@ -521,6 +521,9 @@ static void sendArrays(SDL_GPUCopyPass *pass)
         }
         total += (a->size - a->sent + 255) & ~255u;
     }
+    if (total == 0) {
+        return;
+    }
     if (total > s_UploadSize) {
         if (s_Upload) {
             SDL_ReleaseGPUTransferBuffer(s_Device, s_Upload);
@@ -801,6 +804,14 @@ static const char *gpuOpen(void)
 static void gpuClose(void)
 {
     textureSuspend(&s_Fine, &s_Upper);
+    s_StepCount = 0;
+    s_FirstPrim = 0;
+    for (u32 i = 0; i < ARRAYS; i++) {
+        s_Arrays[i].size = 0;
+        s_Arrays[i].sent = 0;
+    }
+    memset(s_BlockAt, 0, sizeof(s_BlockAt));
+    memset(s_Images, 0, sizeof(s_Images));
     s_Open = 0;
 }
 
@@ -1517,7 +1528,7 @@ capture_interp_post:;
 
 SDL_GPUTexture *gpuDisplayInterpolated(SDL_GPUCommandBuffer *commands, float alpha, int *width, int *height)
 {
-    if ((!s_Open && !hwGpuIsOpen()) || !s_CurrFrame || !s_LastActW || !s_LastActH) {
+    if ((!s_Open && !hwGpuIsOpen()) || !s_CurrFrame || !s_LastActW || !s_LastActH || s_InterpScale != gsScale) {
         return 0;
     }
     *width = s_LastActW;

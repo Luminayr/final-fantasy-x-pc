@@ -268,10 +268,13 @@ static void vifWrite(int channel, const u32 *words, u32 count)
     }
 }
 
+static u32 s_FifoLeft;
+
 void vifReset(void)
 {
     memset(s_Channels, 0, sizeof(s_Channels));
     s_HalfCount = 0;
+    s_FifoLeft = 0;
 }
 
 /* ---- DMA ---- */
@@ -389,16 +392,15 @@ void vifDma(const FfxDma *transfer)
 /* The MFIFO: the chain comes in pieces, and a tag's data may be in the next one. */
 void vifFifo(const void *data, u32 quadwords)
 {
-    static u32 s_Left;
     const u32 *p = data;
 
     while (quadwords) {
         u32 id, n;
 
-        if (s_Left) {
-            n = s_Left < quadwords ? s_Left : quadwords;
+        if (s_FifoLeft) {
+            n = s_FifoLeft < quadwords ? s_FifoLeft : quadwords;
             vifWrite(FFX_DMA_VIF1, p, n * 4);
-            s_Left -= n;
+            s_FifoLeft -= n;
             p += n * 4;
             quadwords -= n;
             continue;
@@ -416,7 +418,7 @@ void vifFifo(const void *data, u32 quadwords)
                 vifWrite(FFX_DMA_VIF1, source, n * 4);
             }
         } else if (id == CNT || id == END || id == NEXT) {      /* NEXT leads to the data that follows in the ring */
-            s_Left = n;
+            s_FifoLeft = n;
         } else {
             badTag(p, "the MFIFO");
         }
