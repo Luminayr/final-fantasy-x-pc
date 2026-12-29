@@ -2124,52 +2124,73 @@ SDL_GPUTexture *hwGpuDisplay(SDL_GPUCommandBuffer *commands, const FfxDisplaySta
             SDL_BlitGPUTexture(commands, &blit);
         }
     } else {
-        /* CPU-uploaded screen (FMV movie, SquareSoft logo, static bitmap): read via gsReadDisplay and upload */
-        static u32 cpuPixels[FFX_PICTURE_WIDTH * FFX_PICTURE_HEIGHT];
-        static SDL_GPUTransferBuffer *cpuTb;
-        FfxPicture pic = { .pixels = cpuPixels, .stride = FFX_PICTURE_WIDTH };
+        /* CPU-uploaded screen (FMV movie, SquareSoft logo, static bitmap): only read gsMemory
+         * if CPU/IPU actually uploaded to these display pages since hwOpen(); otherwise clear
+         * to black so stale gsMemory from a gs -> hw renderer switch never flashes on screen. */
         GsPages pages = { 0 };
+        int hasCpu = 0;
 
         gsDisplayPages(&pages, &d);
-        textureRestore(&pages);
-        gsReadDisplay(display, &pic);
-        if (pic.width > 0 && pic.height > 0) {
-            if (!cpuTb) {
-                SDL_GPUTransferBufferCreateInfo ti = {
-                    .usage = SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD,
-                    .size = FFX_PICTURE_WIDTH * FFX_PICTURE_HEIGHT * 4,
-                };
-                cpuTb = SDL_CreateGPUTransferBuffer(dev, &ti);
+        for (int i = 0; i < GS_PAGES / 64; i++) {
+            if (pages.bits[i] & s_CpuDirtyPages.bits[i]) {
+                hasCpu = 1;
+                break;
             }
-            static SDL_GPUTexture *cpuTex;
-            if (!cpuTex) {
-                SDL_GPUTextureCreateInfo ti = {
-                    .type = SDL_GPU_TEXTURETYPE_2D,
-                    .format = SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM,
-                    .usage = SDL_GPU_TEXTUREUSAGE_SAMPLER,
-                    .width = FFX_PICTURE_WIDTH, .height = FFX_PICTURE_HEIGHT,
-                    .layer_count_or_depth = 1, .num_levels = 1,
-                };
-                cpuTex = SDL_CreateGPUTexture(dev, &ti);
-            }
-            u8 *dst = SDL_MapGPUTransferBuffer(dev, cpuTb, true);
-            for (int y = 0; y < pic.height; y++) {
-                memcpy(dst + (size_t)y * (size_t)pic.width * 4, pic.pixels + (size_t)y * (size_t)pic.stride, (size_t)pic.width * 4);
-            }
-            SDL_UnmapGPUTransferBuffer(dev, cpuTb);
-            SDL_GPUCopyPass *cp = SDL_BeginGPUCopyPass(commands);
-            SDL_GPUTextureTransferInfo from = { .transfer_buffer = cpuTb, .offset = 0 };
-            SDL_GPUTextureRegion to = { .texture = cpuTex, .w = (u32)pic.width, .h = (u32)pic.height, .d = 1 };
-            SDL_UploadToGPUTexture(cp, &from, &to, true);
-            SDL_EndGPUCopyPass(cp);
-
-            SDL_GPUBlitInfo blit = {
-                .source = { .texture = cpuTex, .w = (u32)pic.width, .h = (u32)pic.height },
-                .destination = { .texture = s_DisplayTex, .w = outW, .h = outH },
-                .load_op = SDL_GPU_LOADOP_DONT_CARE,
-                .filter = SDL_GPU_FILTER_LINEAR,
+        }
+        if (!hasCpu) {
+            SDL_GPUColorTargetInfo clearTarget = {
+                .texture = s_DisplayTex,
+                .load_op = SDL_GPU_LOADOP_CLEAR,
+                .clear_color = { 0, 0, 0, 1 },
+                .store_op = SDL_GPU_STOREOP_STORE,
             };
-            SDL_BlitGPUTexture(commands, &blit);
+            SDL_GPURenderPass *clearPass = SDL_BeginGPURenderPass(commands, &clearTarget, 1, NULL);
+            SDL_EndGPURenderPass(clearPass);
+        } else {
+            static u32 cpuPixels[FFX_PICTURE_WIDTH * FFX_PICTURE_HEIGHT];
+            static SDL_GPUTransferBuffer *cpuTb;
+            FfxPicture pic = { .pixels = cpuPixels, .stride = FFX_PICTURE_WIDTH };
+
+            textureRestore(&pages);
+            gsReadDisplay(display, &pic);
+            if (pic.width > 0 && pic.height > 0) {
+                if (!cpuTb) {
+                    SDL_GPUTransferBufferCreateInfo ti = {
+                        .usage = SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD,
+                        .size = FFX_PICTURE_WIDTH * FFX_PICTURE_HEIGHT * 4,
+                    };
+                    cpuTb = SDL_CreateGPUTransferBuffer(dev, &ti);
+                }
+                static SDL_GPUTexture *cpuTex;
+                if (!cpuTex) {
+                    SDL_GPUTextureCreateInfo ti = {
+                        .type = SDL_GPU_TEXTURETYPE_2D,
+                        .format = SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM,
+                        .usage = SDL_GPU_TEXTUREUSAGE_SAMPLER,
+                        .width = FFX_PICTURE_WIDTH, .height = FFX_PICTURE_HEIGHT,
+                        .layer_count_or_depth = 1, .num_levels = 1,
+                    };
+                    cpuTex = SDL_CreateGPUTexture(dev, &ti);
+                }
+                u8 *dst = SDL_MapGPUTransferBuffer(dev, cpuTb, true);
+                for (int y = 0; y < pic.height; y++) {
+                    memcpy(dst + (size_t)y * (size_t)pic.width * 4, pic.pixels + (size_t)y * (size_t)pic.stride, (size_t)pic.width * 4);
+                }
+                SDL_UnmapGPUTransferBuffer(dev, cpuTb);
+                SDL_GPUCopyPass *cp = SDL_BeginGPUCopyPass(commands);
+                SDL_GPUTextureTransferInfo from = { .transfer_buffer = cpuTb, .offset = 0 };
+                SDL_GPUTextureRegion to = { .texture = cpuTex, .w = (u32)pic.width, .h = (u32)pic.height, .d = 1 };
+                SDL_UploadToGPUTexture(cp, &from, &to, true);
+                SDL_EndGPUCopyPass(cp);
+
+                SDL_GPUBlitInfo blit = {
+                    .source = { .texture = cpuTex, .w = (u32)pic.width, .h = (u32)pic.height },
+                    .destination = { .texture = s_DisplayTex, .w = outW, .h = outH },
+                    .load_op = SDL_GPU_LOADOP_DONT_CARE,
+                    .filter = SDL_GPU_FILTER_LINEAR,
+                };
+                SDL_BlitGPUTexture(commands, &blit);
+            }
         }
     }
 
