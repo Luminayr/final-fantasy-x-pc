@@ -198,6 +198,7 @@ def main():
         "--sharpen", "medium",
         "--bloom", "subtle",
         "--color", "subtle",
+        "--camera-smooth",
     ]
     new_game_pad = os.path.join(repo, "tests", "new_game.pad")
     besaid_pad = os.path.join(repo, "tests", "besaid.pad")

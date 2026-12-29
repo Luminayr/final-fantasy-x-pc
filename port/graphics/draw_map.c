@@ -11,6 +11,7 @@
 static void smoothCameraMatrix(F4 out[4], const F4 in[4])
 {
     static F4 prev[4];
+    static F4 frameRawIn[4];
     static int valid;
     static unsigned int lastFrame;
 
@@ -19,14 +20,40 @@ static void smoothCameraMatrix(F4 out[4], const F4 in[4])
         valid = 0;
         return;
     }
+    /* Never smooth skybox/origin-locked layers (zero translation); pass them through untouched. */
+    float transMag2 = in[3][0] * in[3][0] + in[3][1] * in[3][1] + in[3][2] * in[3][2];
+    if (transMag2 < 1e-3f) {
+        memcpy(out, in, sizeof(F4) * 4);
+        return;
+    }
+    /* If another map node in the SAME frame uses a different camera matrix (e.g. parallax
+     * background vs foreground terrain), pass it through untouched instead of overwriting it
+     * with the first node's camera! */
+    if (valid && ffxFrameCount == lastFrame) {
+        float sameDiff = 0.0f;
+        for (int col = 0; col < 4; col++) {
+            for (int row = 0; row < 3; row++) {
+                float d = in[col][row] - frameRawIn[col][row];
+                sameDiff += d * d;
+            }
+        }
+        if (sameDiff > 1e-4f) {
+            memcpy(out, in, sizeof(F4) * 4);
+            return;
+        }
+        memcpy(out, prev, sizeof(F4) * 4);
+        return;
+    }
     if (!valid) {
         memcpy(prev, in, sizeof(F4) * 4);
+        memcpy(frameRawIn, in, sizeof(F4) * 4);
         memcpy(out, in, sizeof(F4) * 4);
         lastFrame = ffxFrameCount;
         valid = 1;
         return;
     }
-    /* Detect camera cuts via rotation/translation delta so scene cuts snap immediately. */
+    /* Detect camera cuts or fast pans via rotation/translation delta so cuts snap immediately
+     * and terrain never desyncs from characters or CPU frustum culling. */
     float rotDiff = 0.0f, transDiff = 0.0f;
     for (int col = 0; col < 3; col++) {
         for (int row = 0; row < 3; row++) {
@@ -38,21 +65,18 @@ static void smoothCameraMatrix(F4 out[4], const F4 in[4])
         float d = in[3][row] - prev[3][row];
         transDiff += d * d;
     }
-    if (rotDiff > 0.12f || transDiff > 1600.0f) {
+    memcpy(frameRawIn, in, sizeof(F4) * 4);
+    lastFrame = ffxFrameCount;
+    if (rotDiff > 0.01f || transDiff > 16.0f) {
         memcpy(prev, in, sizeof(F4) * 4);
         memcpy(out, in, sizeof(F4) * 4);
-        lastFrame = ffxFrameCount;
         return;
     }
-    /* Smooth only once per rendered frame so all map groups in a frame share the exact same camera. */
-    const float alpha = 0.65f;
-    if (ffxFrameCount != lastFrame) {
-        for (int col = 0; col < 4; col++) {
-            for (int row = 0; row < 4; row++) {
-                prev[col][row] = prev[col][row] + (in[col][row] - prev[col][row]) * alpha;
-            }
+    const float alpha = 0.75f;
+    for (int col = 0; col < 4; col++) {
+        for (int row = 0; row < 4; row++) {
+            prev[col][row] = prev[col][row] + (in[col][row] - prev[col][row]) * alpha;
         }
-        lastFrame = ffxFrameCount;
     }
     memcpy(out, prev, sizeof(F4) * 4);
 }
