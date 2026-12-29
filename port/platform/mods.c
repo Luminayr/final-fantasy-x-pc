@@ -133,11 +133,14 @@ void ffxModsInit(const char *explicitPath, const char *argv0)
 #elif defined(__APPLE__)
         const char *home = getenv("HOME");
         if (home && *home) {
-            snprintf(candidate, sizeof(candidate), "%s/Library/Application Support/ffx/mods", home);
-            if (isDir(candidate)) {
-                snprintf(s_ModsDir, sizeof(s_ModsDir), "%s", candidate);
-                s_Enabled = 1;
-                return;
+            static const char *const appDirs[] = { "ffx-pc", "ffx" };
+            for (size_t di = 0; di < sizeof(appDirs) / sizeof(appDirs[0]); di++) {
+                snprintf(candidate, sizeof(candidate), "%s/Library/Application Support/%s/mods", home, appDirs[di]);
+                if (isDir(candidate)) {
+                    snprintf(s_ModsDir, sizeof(s_ModsDir), "%s", candidate);
+                    s_Enabled = 1;
+                    return;
+                }
             }
         }
 #else

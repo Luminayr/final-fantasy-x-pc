@@ -344,7 +344,7 @@ static void show(SDL_Window *window)
     if (!commands) {
         return;
     }
-    if (!SDL_WaitAndAcquireGPUSwapchainTexture(commands, window, &screen, &w, &h) || !screen) {
+    if (!SDL_WaitAndAcquireGPUSwapchainTexture(commands, window, &screen, &w, &h) || !screen || !w || !h) {
         SDL_SubmitGPUCommandBuffer(commands);
         SDL_Delay(10);      /* minimized */
         return;

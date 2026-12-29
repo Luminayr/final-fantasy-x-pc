@@ -530,13 +530,12 @@ static SDL_GPUSampler *s_Samplers[16]; /* bit0: magLin, bit1: minLin, bit2: repe
 static int s_SamplerAniso = -1;
 static SDL_GPUFence *s_HwFences[2];
 
-enum { MAX_PIPES = 256 };
 typedef struct HwPipeEntry {
     u32 key;
     SDL_GPUGraphicsPipeline *pipe;
 } HwPipeEntry;
-static HwPipeEntry s_Pipes[MAX_PIPES];
-static u32 s_PipeCount;
+static HwPipeEntry *s_Pipes;
+static u32 s_PipeCount, s_PipeRoom;
 
 static struct {
     unsigned long long frames, draws, verts, texUploads, texHits, feedbacks, passes, cpuDirtys;
@@ -797,11 +796,10 @@ static SDL_GPUGraphicsPipeline *getPipeline(u32 key)
     if (!p) {
         ffxFatal("hw: graphics pipeline failed: %s", SDL_GetError());
     }
-    if (s_PipeCount < MAX_PIPES) {
-        s_Pipes[s_PipeCount].key = key;
-        s_Pipes[s_PipeCount].pipe = p;
-        s_PipeCount++;
-    }
+    s_Pipes = growArray(s_Pipes, &s_PipeRoom, s_PipeCount + 1, sizeof(*s_Pipes));
+    s_Pipes[s_PipeCount].key = key;
+    s_Pipes[s_PipeCount].pipe = p;
+    s_PipeCount++;
     return p;
 }
 
@@ -1259,6 +1257,7 @@ static void hwRecord(SDL_GPUCommandBuffer *commands)
     s_PendingStaticCount = 0;
     s_StaticStagingCount = 0;
     if (s_StaticVertCursor > (STATIC_VB_CAP * 3) / 4) {
+        SDL_WaitForGPUIdle(dev);
         memset(s_StaticMeshes, 0, sizeof(s_StaticMeshes));
         s_StaticVertCursor = 0;
     }
@@ -1354,6 +1353,7 @@ static void hwOpenOnMain(void *arg)
     ensureSamplers();
     memset(&s_DrawnPages, 0, sizeof(s_DrawnPages));
     memset(&s_CpuDirtyPages, 0, sizeof(s_CpuDirtyPages));
+    memset(s_RtDrawnPageMask, 0, sizeof(s_RtDrawnPageMask));
     for (int i = 0; i < MAX_RTS; i++) {
         s_RTs[i].drawn = 0;
         s_RTs[i].cleared = 0;
