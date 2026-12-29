@@ -141,7 +141,8 @@ static void usage(void)
          "  --wav PATH         write the sound to a file\n"
          "  --window           show the picture; keys: see docs/RENDERER.md\n"
          "  --fullscreen       the same, on the whole screen\n"
-         "  --aspect SHAPE     4:3, 16:10, 16:9 or 21:9: scenes show more at the sides (FFX_ASPECT)\n"
+         "  --aspect SHAPE     4:3, 16:10, 16:9, 21:9 or auto: scenes show more at the sides (FFX_ASPECT)\n"
+         "  --wide-hud-edge    pin the field minimap to the widescreen edge (default: 4:3 safe area)\n"
          "  --scale N          internal resolution of the GPU renderer, 1 to 5 times the original   (FFX_SCALE)\n"
          "  --sharpen LEVEL    CAS sharpening: off, subtle, medium, strong (or 0-3)\n"
          "  --bloom LEVEL      bloom glow: off, subtle, medium, strong (or 0-3)\n"
@@ -273,7 +274,7 @@ int main(int argc, char **argv)
         ffxOptions.atelDebug = 1;
     }
     if (getenv("FFX_ASPECT") && ffxAspectSelect(getenv("FFX_ASPECT")) != 0) {
-        fputs("ffx: FFX_ASPECT is none of 4:3, 16:10, 16:9, 21:9\n", stderr);
+        fputs("ffx: FFX_ASPECT is none of 4:3, 16:10, 16:9, 21:9, auto\n", stderr);
         return 2;
     }
     if (getenv("FFX_SCALE") && ffxScaleSelect(getenv("FFX_SCALE")) != 0) {
@@ -346,6 +347,8 @@ int main(int argc, char **argv)
                 usage();
                 return 2;
             }
+        } else if (!strcmp(a, "--wide-hud-edge")) {
+            ffxOptions.wideHudEdge = 1;
         } else if (!strcmp(a, "--scale")) {
             if (ffxScaleSelect(value(argc, argv, &i)) != 0) {
                 usage();

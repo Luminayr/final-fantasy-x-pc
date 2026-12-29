@@ -440,6 +440,101 @@ u32 Yn_DepthToScreen(float z);
 void rcCalcTex0Prm(int w, int h, int *tw, int *th, int *tbw);
 R2Qw *rcbgTrxPacketMake(RcbgTrx *img, R2Qw *p);
 void op_packet_add_ot_model(void *p, int qwc, int a, int b);
+enum { RCBG_WIDE_KEEP = 0, RCBG_WIDE_STRETCH = 1, RCBG_WIDE_MASK_SIDES = 2 };
+
+static u32 rcbgSampleTexel(const u8 *px, const u32 *pal, int w, int h, int x, int y)
+{
+    int idx;
+    if (x < 0) x = 0;
+    if (x >= w) x = w - 1;
+    if (y < 0) y = 0;
+    if (y >= h) y = h - 1;
+    idx = px[y * w + x];
+    idx = (idx & 0xE7) | ((idx & 8) << 1) | ((idx & 16) >> 1);
+    return pal[idx];
+}
+
+static int rcbgColorNear(u32 a, u32 b)
+{
+    int dr = (int)(a & 0xFF) - (int)(b & 0xFF);
+    int dg = (int)((a >> 8) & 0xFF) - (int)((b >> 8) & 0xFF);
+    int db = (int)((a >> 16) & 0xFF) - (int)((b >> 16) & 0xFF);
+    int da = (int)((a >> 24) & 0xFF) - (int)((b >> 24) & 0xFF);
+    if (dr < 0) dr = -dr;
+    if (dg < 0) dg = -dg;
+    if (db < 0) db = -db;
+    if (da < 0) da = -da;
+    return dr <= 24 && dg <= 24 && db <= 24 && da <= 24;
+}
+
+static int rcbgIsGrey(u32 c)
+{
+    int r = c & 0xFF, g = c >> 8 & 0xFF, b = c >> 16 & 0xFF;
+
+    return r - g <= 12 && g - r <= 12 && g - b <= 12 && b - g <= 12;
+}
+
+/* A painted room ends at the sides of the 4:3 picture, and what lies over it has to end there as well */
+static int rcbgHasPaintedRoom(const RcbgScene *pool)
+{
+    int i;
+
+    for (i = 0; i < pool->count; i++) {
+        const RcbgLayer *l = &pool->layers[i];
+
+        if (!(l->flags & 0x43) && l->i04 >= 504) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+/* How a picture over the 3D scene (flag 0x40, in front: z < 1) that covers the whole 4:3 screen fills a wide one:
+ * - a grey haze, half transparent up to all edges (dreams and memories: events 107, 252, 391) is stretched,
+ *   except over a painted room (event 297)
+ * - a mask, opaque in one colour at the edges with a hole in the middle (the binoculars, layer 6 of event 301) keeps
+ *   its shape, and its edge continues to the sides
+ * - everything else, such as the world maps, stays 4:3 */
+static int rcbgWideOverlayMode(const RcbgLayer *v, const RcbgScene *pool, const float *rect)
+{
+    const u8 *px;
+    const u32 *pal;
+    int w, h, i, alpha = 0, visible = 0, grey = 1, uniform = 1;
+    u32 edge, middle;
+
+    if (ffxWide >= 1.0f || !(v->flags & 0x40) || v->f14 >= 1.0f) {
+        return RCBG_WIDE_KEEP;
+    }
+    if (rect[0] > 8.0f || rect[0] + rect[2] < 504.0f || rect[3] < 400.0f) {
+        return RCBG_WIDE_KEEP;
+    }
+    w = v->i04;
+    h = v->i08;
+    if (!v->sub90.img || !v->palette.img || w < 16 || h < 16) {
+        return RCBG_WIDE_KEEP;
+    }
+    px = rcbgTrxGetEntryData(v->sub90.img, 0);
+    pal = (const u32 *)rcbgTrxGetEntryData(v->palette.img, 0);
+    edge = rcbgSampleTexel(px, pal, w, h, 2, h / 2);
+    middle = rcbgSampleTexel(px, pal, w, h, w / 2, h / 2);
+    for (i = 1; i <= 7; i++) {
+        u32 left = rcbgSampleTexel(px, pal, w, h, 2, h * i / 8);
+        u32 right = rcbgSampleTexel(px, pal, w, h, w - 3, h * i / 8);
+
+        uniform &= rcbgColorNear(edge, left) && rcbgColorNear(edge, right);
+        grey &= rcbgIsGrey(left) && rcbgIsGrey(right) && rcbgIsGrey(rcbgSampleTexel(px, pal, w, h, w * i / 8, h / 2));
+        visible += (left >> 24 > 8) + (right >> 24 > 8);
+        alpha += (left >> 24) + (right >> 24);
+    }
+    alpha /= 14;
+    if (alpha >= 0x70) {
+        return uniform && middle >> 24 < 0x10 ? RCBG_WIDE_MASK_SIDES : RCBG_WIDE_KEEP;
+    }
+    return grey && visible == 14 && !rcbgHasPaintedRoom(pool) ? RCBG_WIDE_STRETCH : RCBG_WIDE_KEEP;
+}
+
+static int s_RcbgWideMode = RCBG_WIDE_KEEP;
+
 R2Qw *rcbgLayerPackQuad(R2Qw *q, float *rect, float *zp, float ang, float sx, float sy);
 R2Qw *rcbgLayerPackGrid(R2Qw *q, float *rect, float *zp, float ang, float sx, float sy);
 
@@ -1073,11 +1168,13 @@ void rcbgLayerDrawUpload(RcbgLayer *v, RcbgScene *pool, float *rect)
         q->d.hi = GS_REG_ZBUF_1;
         q++;
     }
+    s_RcbgWideMode = rcbgWideOverlayMode(v, pool, rect);
     if (b2 == 0) {
         q = rcbgLayerPackQuad(q, rect, &v->f14, pool->fB4, pool->fB8, pool->fBC);
     } else {
         q = rcbgLayerPackGrid(q, rect, &v->f14, pool->fB4, pool->fB8, pool->fBC);
     }
+    s_RcbgWideMode = RCBG_WIDE_KEEP;
     q->d.lo = 0x8000 | ((u64)1 << 60);
     q->d.hi = 0;
     q++;
@@ -1145,11 +1242,13 @@ void rcbgLayerDrawResident(RcbgLayer *v, RcbgScene *pool, float *rect)
     q->d.lo = 0x5000F;
     q->d.hi = GS_REG_TEST_1;
     q++;
+    s_RcbgWideMode = rcbgWideOverlayMode(v, pool, rect);
     if (b2 == 0) {
         q = rcbgLayerPackQuad(q, rect, &v->f14, pool->fB4, pool->fB8, pool->fBC);
     } else {
         q = rcbgLayerPackGrid(q, rect, &v->f14, pool->fB4, pool->fB8, pool->fBC);
     }
+    s_RcbgWideMode = RCBG_WIDE_KEEP;
     q = rcbgRestoreRegPacket(q);
     q->d.lo = 0x8000 | ((u64)1 << 60);
     q->d.hi = 0;
@@ -1193,6 +1292,9 @@ R2Qw *rcbgLayerPackQuad(R2Qw *q, float *rect, float *zp, float ang, float sx, fl
     x0 = rect[0] - 256.0f;
     y0 = rect[1] - 208.0f;
     x1 = x0 + rect[2];
+    if (s_RcbgWideMode == RCBG_WIDE_STRETCH) {
+        x1 += 0.5f;      /* the packet moves everything half a pixel left; above 1x that leaves a gap at the right */
+    }
     y1 = y0 + rect[3];
     u0 = rect[4];
     v0 = rect[5];
@@ -1203,13 +1305,14 @@ R2Qw *rcbgLayerPackQuad(R2Qw *q, float *rect, float *zp, float ang, float sx, fl
     q->d.hi = 0x53535353ULL;
     q++;
 
+    float wide = s_RcbgWideMode == RCBG_WIDE_STRETCH ? 1.0f : ffxWide;
     fv[0] = u0;
     fv[1] = v0;
     sceVu0FTOI4Vector(iv, fv);
     q->w[0] = iv[0];
     q->w[1] = iv[1];
     q++;
-    fv[0] = (x0 * c - y0 * s_xy) * ffxWide;
+    fv[0] = (x0 * c - y0 * s_xy) * wide;
     fv[1] = y0 * c + x0 * s_yx;
     sceVu0FTOI4Vector(iv, fv);
     iv[0] += 0x7FF8;
@@ -1226,7 +1329,7 @@ R2Qw *rcbgLayerPackQuad(R2Qw *q, float *rect, float *zp, float ang, float sx, fl
     q->w[0] = iv[0];
     q->w[1] = iv[1];
     q++;
-    fv[0] = (x0 * c - y1 * s_xy) * ffxWide;
+    fv[0] = (x0 * c - y1 * s_xy) * wide;
     fv[1] = y1 * c + x0 * s_yx;
     sceVu0FTOI4Vector(iv, fv);
     iv[0] += 0x7FF8;
@@ -1243,7 +1346,7 @@ R2Qw *rcbgLayerPackQuad(R2Qw *q, float *rect, float *zp, float ang, float sx, fl
     q->w[0] = iv[0];
     q->w[1] = iv[1];
     q++;
-    fv[0] = (x1 * c - y0 * s_xy) * ffxWide;
+    fv[0] = (x1 * c - y0 * s_xy) * wide;
     fv[1] = y0 * c + x1 * s_yx;
     sceVu0FTOI4Vector(iv, fv);
     iv[0] += 0x7FF8;
@@ -1260,7 +1363,7 @@ R2Qw *rcbgLayerPackQuad(R2Qw *q, float *rect, float *zp, float ang, float sx, fl
     q->w[0] = iv[0];
     q->w[1] = iv[1];
     q++;
-    fv[0] = (x1 * c - y1 * s_xy) * ffxWide;
+    fv[0] = (x1 * c - y1 * s_xy) * wide;
     fv[1] = y1 * c + x1 * s_yx;
     sceVu0FTOI4Vector(iv, fv);
     iv[0] += 0x7FF8;
@@ -1270,6 +1373,28 @@ R2Qw *rcbgLayerPackQuad(R2Qw *q, float *rect, float *zp, float ang, float sx, fl
     q->w[2] = z;
     q->w[3] = 0;
     q++;
+
+    if (s_RcbgWideMode == RCBG_WIDE_MASK_SIDES && wide < 1.0f) {
+        /* Pad left and right outside the 4:3 aperture mask with its exact border texel column */
+        float lx0 = -256.0f, lx1 = x0 * wide + 0.5f;
+        float rx0 = x1 * wide - 0.5f, rx1 = 256.5f;
+        float sides[2][3] = { { lx0, lx1, u0 + 1.0f }, { rx0, rx1, u1 - 2.0f } };
+        int si;
+        for (si = 0; si < 2; si++) {
+            float sx0 = sides[si][0], sx1 = sides[si][1], su = sides[si][2];
+            q->d.lo = 0x80AA400000000001ULL;
+            q->d.hi = 0x53535353ULL;
+            q++;
+            fv[0] = su; fv[1] = v0; sceVu0FTOI4Vector(iv, fv); q->w[0] = iv[0]; q->w[1] = iv[1]; q++;
+            fv[0] = sx0; fv[1] = y0; sceVu0FTOI4Vector(iv, fv); q->w[0] = iv[0] + 0x7FF8; q->w[1] = iv[1] + 0x7FF8; q->w[2] = z; q->w[3] = 0; q++;
+            fv[0] = su; fv[1] = v1; sceVu0FTOI4Vector(iv, fv); q->w[0] = iv[0]; q->w[1] = iv[1]; q++;
+            fv[0] = sx0; fv[1] = y1; sceVu0FTOI4Vector(iv, fv); q->w[0] = iv[0] + 0x7FF8; q->w[1] = iv[1] + 0x7FF8; q->w[2] = z; q->w[3] = 0; q++;
+            fv[0] = su; fv[1] = v0; sceVu0FTOI4Vector(iv, fv); q->w[0] = iv[0]; q->w[1] = iv[1]; q++;
+            fv[0] = sx1; fv[1] = y0; sceVu0FTOI4Vector(iv, fv); q->w[0] = iv[0] + 0x7FF8; q->w[1] = iv[1] + 0x7FF8; q->w[2] = z; q->w[3] = 0; q++;
+            fv[0] = su; fv[1] = v1; sceVu0FTOI4Vector(iv, fv); q->w[0] = iv[0]; q->w[1] = iv[1]; q++;
+            fv[0] = sx1; fv[1] = y1; sceVu0FTOI4Vector(iv, fv); q->w[0] = iv[0] + 0x7FF8; q->w[1] = iv[1] + 0x7FF8; q->w[2] = z; q->w[3] = 0; q++;
+        }
+    }
 
     return q;
 }
@@ -1320,6 +1445,7 @@ R2Qw *rcbgLayerPackGrid(R2Qw *q, float *rect, float *zp, float ang, float sx, fl
     int i;
     int j;
     u32 z;
+    float wide = s_RcbgWideMode == RCBG_WIDE_STRETCH ? 1.0f : ffxWide;
 
     fv[2] = fv[3] = 0.0f;
     iv[3] = 0;
@@ -1386,7 +1512,7 @@ R2Qw *rcbgLayerPackGrid(R2Qw *q, float *rect, float *zp, float ang, float sx, fl
         q->w[0] = iv[0];
         q->w[1] = iv[1];
         q++;
-        fv[0] = (xc0 - y0s) * ffxWide;
+        fv[0] = (xc0 - y0s) * wide;
         fv[1] = y0c + xs0;
         y1s = y * s_xy;
         y1c = y * c;
@@ -1406,7 +1532,7 @@ R2Qw *rcbgLayerPackGrid(R2Qw *q, float *rect, float *zp, float ang, float sx, fl
         q->w[0] = iv[0];
         q->w[1] = iv[1];
         q++;
-        fv[0] = (xc0 - y1s) * ffxWide;
+        fv[0] = (xc0 - y1s) * wide;
         fv[1] = y1c + xs0;
         sceVu0FTOI4Vector(iv, fv);
         iv[0] += 0x7FF8;
@@ -1432,7 +1558,7 @@ R2Qw *rcbgLayerPackGrid(R2Qw *q, float *rect, float *zp, float ang, float sx, fl
             q->w[0] = iv[0];
             q->w[1] = iv[1];
             q++;
-            fv[0] = (xc - yt * s_xy) * ffxWide;
+            fv[0] = (xc - yt * s_xy) * wide;
             fv[1] = yt * c + xs;
             sceVu0FTOI4Vector(iv, fv);
             iv[0] += 0x7FF8;
@@ -1450,7 +1576,7 @@ R2Qw *rcbgLayerPackGrid(R2Qw *q, float *rect, float *zp, float ang, float sx, fl
             q->w[0] = iv[0];
             q->w[1] = iv[1];
             q++;
-            fv[0] = (xc - y1s) * ffxWide;
+            fv[0] = (xc - y1s) * wide;
             fv[1] = y1c + xs;
             sceVu0FTOI4Vector(iv, fv);
             iv[0] += 0x7FF8;

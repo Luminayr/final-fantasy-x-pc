@@ -211,7 +211,7 @@ static void videoRecord(unsigned int count)
     if (!s_VideoPipe) {
         char cmd[2048];
         int fps = 50 / (int)every;
-        float aspect = ffxAspects[ffxOptions.aspect];
+        float aspect = ffxAspectValue(ffxOptions.aspect);
         int outH = pic->height >= 1080 ? 1080 : (pic->height & ~1);
         int outW = ((int)(outH * aspect + 0.5f) + 1) & ~1;
 
@@ -345,7 +345,7 @@ static void frontVsync(unsigned int count)
 }
 
 static const FfxGraphics s_Graphics = {
-    frontReset, frontDma, frontFifo, frontDisplay, frontSolid, gsSqueeze, frontStore, ipuCommand, frontVsync,
+    frontReset, frontDma, frontFifo, frontDisplay, frontSolid, gsSqueeze, frontStore, ipuCommand, frontVsync, gsHudShift,
 };
 
 int ffxRendererSelect(const char *name)

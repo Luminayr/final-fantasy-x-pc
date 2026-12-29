@@ -16,6 +16,7 @@
 #include "ffx/rc_bg_ext.h"
 #include "ffx/battle_fx_ext.h"
 #include "ffx/rc_vu0.h"
+#include "ffx/host_hooks.h"
 
 void rcbgModelSetTestReg(int a);
 
@@ -714,6 +715,18 @@ void rcbgGuideUpdateEx(struct RcbgGuide *sub, int a)
     zoom = pool->fFC;
     rot = AtelGetGuideMapAngEx(pool->curItem);
     rcbgGuideGetScreen(sub, &scale, pos);
+    {
+        int hudShift = 0;
+        if (ffxWide < 1.0f && ffxWideHudEdge()) {
+            int edgeDelta = (int)((1.0f - ffxWide) * 256.0f + 0.5f);
+            if (pos[0] < -32.0f) {
+                hudShift = -edgeDelta;
+            } else if (pos[0] > 32.0f) {
+                hudShift = edgeDelta;
+            }
+        }
+        ffxWideHudShift(hudShift);
+    }
     up[0] = 0.0f;
     up[2] = 1.0f;
     up[1] = 0.0f;
@@ -933,6 +946,7 @@ void rcbgGuideUpdateEx(struct RcbgGuide *sub, int a)
     gs1[0] = G640_SCISSOR(0, 511, 0, 415);
     rcbgSetReg(gs1);
     rcbgRestoreReg();
+    ffxWideHudShift(0);
     sub->frame++;
 }
 

@@ -17,7 +17,8 @@
 | `--frames N`, `--vsyncs N` | | stop after so many swaps of the display buffer, or vertical blanks |
 | `--window`, `--fullscreen` | | open a window or use the whole screen (SDL 3) |
 | `--fast` | | skip the 50 Hz wait in a window |
-| `--aspect SHAPE` | `FFX_ASPECT` | 4:3, 16:10, 16:9 or 21:9, see [wide screens](RENDERER.md#wide-screens) (default 4:3) |
+| `--aspect SHAPE` | `FFX_ASPECT` | 4:3, 16:10, 16:9, 21:9 or auto (matches window ratio), see [wide screens](RENDERER.md#wide-screens) (default 4:3) |
+| `--wide-hud-edge` | | pin the corner field minimap to the widescreen edge instead of the 4:3 safe area (default off) |
 | `--scale N` | `FFX_SCALE` | [internal resolution](RENDERER.md#internal-resolution) of the GPU renderer, 1 to 5 times the original (default 1) |
 | `--menu N KEYS` | | with a window: open the [Escape menu](#escape-menu) at vertical blank N and press these keys |
 | | `FFX_CONFIG` | the settings file, also for runs that otherwise use none |

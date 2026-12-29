@@ -64,6 +64,7 @@ static GsWindow s_Window;
 enum { SCREEN_WIDTH = 512, EDGE = 8, SCREEN_SECOND = 0x68 * 32 };
 static int squeezed(const GsState *s);
 static int squeezeX(int x, int center);
+static int s_HudShift;
 static int s_StateDirty = 1, s_PaletteDirty = 1, s_Indexed;
 static u32 s_PaletteIndex, s_PaletteKey;
 static GsPages s_Targets;               /* that the waiting primitives draw to */
@@ -460,8 +461,10 @@ static void buildState(void)
         s_Window.x1 = (int)s->fbw * 64;
     }
     if (squeezed(s) && (s_Window.x0 > EDGE || s_Window.x1 < SCREEN_WIDTH - EDGE)) {
-        s_Window.x0 = squeezeX(s_Window.x0, SCREEN_WIDTH / 2);
-        s_Window.x1 = squeezeX(s_Window.x1, SCREEN_WIDTH / 2);
+        s_Window.x0 = squeezeX(s_Window.x0, SCREEN_WIDTH / 2) + s_HudShift;
+        s_Window.x1 = squeezeX(s_Window.x1, SCREEN_WIDTH / 2) + s_HudShift;
+        if (s_Window.x0 < 0) s_Window.x0 = 0;
+        if (s_Window.x1 > SCREEN_WIDTH) s_Window.x1 = SCREEN_WIDTH;
     }
     if (squeezed(s) && gsScale == 1) {
         s->flags |= GS_MAG_LINEAR | GS_NARROW;      /* letters lose columns at 1x otherwise */
@@ -492,11 +495,18 @@ static void buildState(void)
 /* ---- windows on a wide screen ---- */
 
 static float s_Squeeze = 1.0f;
+static int s_HudShift;
 
 void gsSqueeze(float width)
 {
     s_StateDirty |= width != s_Squeeze;
     s_Squeeze = width;
+}
+
+void gsHudShift(int pixels)
+{
+    s_StateDirty |= pixels != s_HudShift;
+    s_HudShift = pixels;
 }
 
 /* Only what goes to one of the two frame buffers: the game also draws into textures */
@@ -546,7 +556,7 @@ static void drawPrimitive(int kind, const GsVertex *v, int gouraud)
         if (!isFullScreenEffect || left - s_Window.ofx > EDGE * 16 || right - s_Window.ofx < (SCREEN_WIDTH - EDGE) * 16) {
             memcpy(narrow, v, count * sizeof(*v));
             for (i = 0; i < count; i++) {
-                narrow[i].x = squeezeX(v[i].x, s_Window.ofx + SCREEN_WIDTH / 2 * 16);
+                narrow[i].x = squeezeX(v[i].x, s_Window.ofx + SCREEN_WIDTH / 2 * 16) + s_HudShift * 16;
             }
             if (kind == GS_SPRITE && narrow[0].x == narrow[1].x && v[0].x != v[1].x) {
                 narrow[v[0].x < v[1].x].x++;

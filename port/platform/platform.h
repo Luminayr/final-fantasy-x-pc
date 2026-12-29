@@ -68,6 +68,7 @@ typedef struct FfxOptions {
     const char *menuKeys;      /* open the Escape menu at vertical blank menuAt and press these keys there */
     unsigned int menuAt;
     int aspect;                /* FFX_ASPECT_*, the shape of the picture */
+    int wideHudEdge;           /* pin field minimap to widescreen edge instead of 4:3 safe area */
     int scale;                 /* internal resolution of the GPU renderer, 1 to FFX_SCALES times the original, 0: not chosen */
     int atelDebug;             /* enable embedded ATEL remote debug server */
     int atelDebugPort;         /* TCP port for ATEL remote debug server (default 19999) */
@@ -77,9 +78,11 @@ void ffxStop(const char *reason);      /* prints how far the program came and ex
 extern unsigned int ffxFrameCount;     /* swaps of the display buffer */
 /* ---- wide screens (wide.c), see docs/RENDERER.md ---- */
 enum { FFX_SCALES = 5 };
-enum { FFX_ASPECT_4_3, FFX_ASPECT_16_10, FFX_ASPECT_16_9, FFX_ASPECT_21_9, FFX_ASPECTS };
+enum { FFX_ASPECT_4_3, FFX_ASPECT_16_10, FFX_ASPECT_16_9, FFX_ASPECT_21_9, FFX_ASPECT_AUTO, FFX_ASPECTS };
 extern const char *const ffxAspectNames[FFX_ASPECTS];
 extern const float ffxAspects[FFX_ASPECTS];      /* width divided by height */
+float ffxAspectValue(int aspect);                /* effective ratio (window ratio for FFX_ASPECT_AUTO) */
+void ffxSetWindowAspect(float aspect);           /* called by SDL window on create/resize/present */
 int ffxAspectSelect(const char *name);           /* 0 on success */
 int ffxWideSwap(void);                           /* at a swap: is the finished frame a wide one? */
 extern volatile int ffxPaused;         /* the player has stopped the game: no hang */
