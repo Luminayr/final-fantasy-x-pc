@@ -170,6 +170,7 @@ typedef struct HwTexEntry {
     u32 lastUsed;
     SDL_GPUTexture *gpuTex;
     u32 gpuW, gpuH;
+    u8 gpuMipLevels;
     u8 valid;
 } HwTexEntry;
 
@@ -839,10 +840,12 @@ static void ensureSamplers(void)
         SDL_GPUSamplerCreateInfo si = {
             .min_filter = minLin ? SDL_GPU_FILTER_LINEAR : SDL_GPU_FILTER_NEAREST,
             .mag_filter = magLin ? SDL_GPU_FILTER_LINEAR : SDL_GPU_FILTER_NEAREST,
-            .mipmap_mode = SDL_GPU_SAMPLERMIPMAPMODE_NEAREST,
+            .mipmap_mode = (allowAniso && minLin) ? SDL_GPU_SAMPLERMIPMAPMODE_LINEAR : SDL_GPU_SAMPLERMIPMAPMODE_NEAREST,
             .address_mode_u = repU ? SDL_GPU_SAMPLERADDRESSMODE_REPEAT : SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE,
             .address_mode_v = repV ? SDL_GPU_SAMPLERADDRESSMODE_REPEAT : SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE,
             .address_mode_w = SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE,
+            .min_lod = 0.0f,
+            .max_lod = (allowAniso && minLin) ? 1000.0f : 0.0f,
             .enable_anisotropy = (magLin && minLin && allowAniso && aniso > 0),
             .max_anisotropy = aniso >= 2 ? 8.0f : 4.0f,
         };
@@ -952,20 +955,26 @@ static void hwRecord(SDL_GPUCommandBuffer *commands)
         for (u32 i = 0; i < s_PendingTexCount; i++) {
             HwPendingTex *pt = &s_PendingTex[i];
             HwTexEntry *e = &s_TexCache[pt->slot];
-            if (!e->gpuTex || e->gpuW != pt->width || e->gpuH != pt->height) {
+            u32 levels = 1;
+            for (u32 dim = pt->width > pt->height ? pt->width : pt->height; dim >= 16 && levels < 6; dim >>= 1) {
+                levels++;
+            }
+            if (!e->gpuTex || e->gpuW != pt->width || e->gpuH != pt->height || e->gpuMipLevels != (u8)levels) {
                 if (e->gpuTex) SDL_ReleaseGPUTexture(dev, e->gpuTex);
                 SDL_GPUTextureCreateInfo ti = {
                     .type = SDL_GPU_TEXTURETYPE_2D,
                     .format = SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM,
-                    .usage = SDL_GPU_TEXTUREUSAGE_SAMPLER,
+                    .usage = levels > 1 ? (SDL_GPU_TEXTUREUSAGE_SAMPLER | SDL_GPU_TEXTUREUSAGE_COLOR_TARGET)
+                                        : SDL_GPU_TEXTUREUSAGE_SAMPLER,
                     .width = pt->width,
                     .height = pt->height,
                     .layer_count_or_depth = 1,
-                    .num_levels = 1,
+                    .num_levels = levels,
                 };
                 e->gpuTex = SDL_CreateGPUTexture(dev, &ti);
                 e->gpuW = pt->width;
                 e->gpuH = pt->height;
+                e->gpuMipLevels = (u8)levels;
             }
             SDL_GPUTextureTransferInfo from = { .transfer_buffer = s_TexTransfer, .offset = pt->byteOffset };
             SDL_GPUTextureRegion to = { .texture = e->gpuTex, .w = pt->width, .h = pt->height, .d = 1 };
@@ -973,6 +982,12 @@ static void hwRecord(SDL_GPUCommandBuffer *commands)
             s_HwStats.texUploads++;
         }
         SDL_EndGPUCopyPass(copy);
+        for (u32 i = 0; i < s_PendingTexCount; i++) {
+            HwTexEntry *e = &s_TexCache[s_PendingTex[i].slot];
+            if (e->gpuTex && e->gpuMipLevels > 1) {
+                SDL_GenerateMipmapsForGPUTexture(commands, e->gpuTex);
+            }
+        }
     }
 
     /* 2. Execute hardware render passes, batching consecutive draws that share (fbp, fbw, zbp) */
@@ -1695,10 +1710,11 @@ static void hwDrawVertices(const GsState *s, u32 stateGen, const u32 *palette, u
 
     int magLin = (s->flags & GS_MAG_LINEAR) != 0;
     int minLin = (s->mmin >= 1);
-    /* REGION_CLAMP (2) and REGION_REPEAT (3) wrap UVs manually inside an atlas sub-rect in the
-     * fragment shader; hardware anisotropy computes derivatives across the wrap seam / sub-rect
-     * border and samples into adjacent atlas texels, causing dotted lines on foliage/cutouts. */
-    int allowAniso = (s->wms < 2 && s->wmt < 2);
+    /* Only enable mipmaps + anisotropy on 3D full-texture draws (never on 2D GS_FIXED_UV fonts/UI
+     * or partial REGION_CLAMP / REGION_REPEAT atlas sub-rects where derivatives cross sub-rect edges). */
+    int fullU = (s->wms < 2) || (s->wms == 2 && s->minu == 0 && s->maxu + 1 >= (1u << s->tw));
+    int fullV = (s->wmt < 2) || (s->wmt == 2 && s->minv == 0 && s->maxv + 1 >= (1u << s->th));
+    int allowAniso = !fixedUv && fullU && fullV;
     u8 samplerIdx = (u8)((magLin ? 1 : 0) | (minLin ? 2 : 0) | (s->wms == 0 ? 4 : 0) | (s->wmt == 0 ? 8 : 0) | (allowAniso ? 16 : 0));
 
     /* Vertices were already written directly to s_Verts[s_VertCount..s_VertCount+nVerts) */
@@ -1913,10 +1929,11 @@ static void hwDrawStaticMap(const GsState *s, u32 stateGen, const u32 *palette, 
 
     int magLin = (s->flags & GS_MAG_LINEAR) != 0;
     int minLin = (s->mmin >= 1);
-    /* REGION_CLAMP (2) and REGION_REPEAT (3) wrap UVs manually inside an atlas sub-rect in the
-     * fragment shader; hardware anisotropy computes derivatives across the wrap seam / sub-rect
-     * border and samples into adjacent atlas texels, causing dotted lines on foliage/cutouts. */
-    int allowAniso = (s->wms < 2 && s->wmt < 2);
+    /* Only enable mipmaps + anisotropy on 3D full-texture draws (never on 2D GS_FIXED_UV fonts/UI
+     * or partial REGION_CLAMP / REGION_REPEAT atlas sub-rects where derivatives cross sub-rect edges). */
+    int fullU = (s->wms < 2) || (s->wms == 2 && s->minu == 0 && s->maxu + 1 >= (1u << s->tw));
+    int fullV = (s->wmt < 2) || (s->wmt == 2 && s->minv == 0 && s->maxv + 1 >= (1u << s->th));
+    int allowAniso = fullU && fullV;
     u8 samplerIdx = (u8)((magLin ? 1 : 0) | (minLin ? 2 : 0) | (s->wms == 0 ? 4 : 0) | (s->wmt == 0 ? 8 : 0) | (allowAniso ? 16 : 0));
 
     s_Uniforms3d = growArray(s_Uniforms3d, &s_Uniform3dRoom, s_Uniform3dCount + 1, sizeof(*s_Uniforms3d));
