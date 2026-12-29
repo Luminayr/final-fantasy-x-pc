@@ -1,5 +1,6 @@
 /* What the game is doing, for the log and the smoke test. */
 #include "platform.h"
+#include "crash_report.h"
 #include "ffx_features.h"
 #include "common.h"
 #include "game_libc.h"
@@ -138,6 +139,11 @@ void ffxWatchGame(void)
     }
     change("movie mode", &movie, g_MovieMode);
     change("menu mode", &menu, g_TkMenuMainMode);
+    ffxCrashEventId = save->location.eventId;
+    ffxCrashMapId = save->location.map;
+    ffxCrashBattleStatus = battle;
+    ffxCrashMovieMode = movie;
+    ffxCrashMenuMode = menu;
     ffxCutsceneSkipUpdate(battle == 1, menu != 0, Sg_GetPlayer() != 0);
     ffxAutosaveUpdate(save->location.eventId, save->location.map, battle == 1, movie != 0, menu != 0);
     ffxQuickSaveUpdate(save->location.eventId, save->location.map, battle == 1, movie != 0, menu != 0);
@@ -200,8 +206,10 @@ void ffxReport(void)
     const SaveData *save = TkGetSaveEventAddress();
 
     ffxLog("frames %u, vertical blanks %u", ffxFrameCount, ffxVsyncCount);
-    ffxLog("event %d, map %d, battle status %d, movie mode %d", save->location.eventId, save->location.map,
-           MsBattleGetStatus(), g_MovieMode);
+    if (save) {
+        ffxLog("event %d, map %d, battle status %d, movie mode %d", save->location.eventId, save->location.map,
+               MsBattleGetStatus(), g_MovieMode);
+    }
     for (i = 0; g_ChrPool && i < (u32)g_ChrPoolCount; i++) {
         const Chr *c = &g_ChrPool[i];
 

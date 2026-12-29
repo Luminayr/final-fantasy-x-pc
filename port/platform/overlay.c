@@ -4,6 +4,7 @@
  *
  * An overlay that is not available gets a stand-in, which shows nothing and ends at once. */
 #include "platform.h"
+#include "crash_report.h"
 #include "region.h"
 #include "ffx/effect_overlay.h"
 #include "overlay_functions.h"
@@ -96,6 +97,7 @@ static void load(const OvlOverlay *o)
     u32 i, j;
 
     s_File = o->file;
+    ffxCrashOverlayId = o->file;
     memset(s_RelocOps, 0, sizeof(s_RelocOps));
     if (o->file == 44) {
         /* This unused overlay has 25 old particle records of 15 words each. Convert to the ten words

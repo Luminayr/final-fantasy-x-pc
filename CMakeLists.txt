@@ -137,6 +137,10 @@ add_executable(test_file_source tests/file_source.c port/platform/file_source.c)
 target_include_directories(test_file_source PRIVATE port/include include port/platform)
 add_test(NAME file_source COMMAND test_file_source)
 
+add_executable(test_crash_report tests/crash_report.c port/platform/crash_report.c)
+target_include_directories(test_crash_report PRIVATE port/include include port/platform)
+add_test(NAME crash_report COMMAND test_crash_report)
+
 add_executable(test_regions tests/regions.c port/data/region.c port/data/ee_region_tables.c)
 target_include_directories(test_regions PRIVATE port/include include port/data)
 add_test(NAME regions COMMAND test_regions)
