@@ -91,7 +91,7 @@ extern char g_AbmapDumpPanelFmt[];
 typedef struct R6Ptr0 { void *p0; } R6Ptr0;
 
 
-void AbmapDrawGridTexture(int a, int b);
+void AbmapDrawGridTexture(int alpha, int depth);
 
 typedef struct Oef2SoundRef { int id; int flags; } Oef2SoundRef;
 extern Oef2SoundRef g_OpOef2SepRefTable[OEF2_CUE_CAPACITY];
@@ -113,7 +113,7 @@ void func_206C440(sptr heap, int b);
 typedef struct R6Vec3 { float x; float y; float z; } R6Vec3;
 
 
-extern R6Vec3 g_OpuDebugCamTarget;
+extern Vec4 g_OpuDebugCamTarget;
 void opu_dbg_draw_sprite(ScriptThread *th, ScriptSub *sub, u16 *target);
 
 #endif

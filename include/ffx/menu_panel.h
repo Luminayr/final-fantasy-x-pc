@@ -72,7 +72,7 @@ enum {
     LULU_WIN_END = 9
 };
 
-/* Work of the overdrive windows (src/game/menu/to/to_218A78.c). */
+/* Work of the overdrive windows (src/game/menu/to/to_btl_hud.c). */
 typedef struct TidusLimitWindow { /* g_TOBtlTidusLimitWin */
     s16 state; /* LIMIT_WIN_... */
     s16 x;
@@ -126,19 +126,6 @@ void TODrawBoxXYWHC2FW(int x, int y, int w, int h, u32 leftColor, u32 fullColor,
 
 u16 *MsGetSaveWindow(int id, int mode, s32 *count);
 void TOMkpPadButtonData(int buttons, int x, int y);
-
-/* LibraState.phase */
-enum {
-    LIBRA_CLOSED = 0,
-    LIBRA_START = 1,
-    LIBRA_OPENING = 2,
-    LIBRA_OPEN = 3,
-    LIBRA_WAIT = 4, /* for the circle button */
-    LIBRA_DONE = 5, /* stays open until TOBtlLibraSetState6 */
-    LIBRA_CLOSE = 6,
-    LIBRA_STOP_SCENE = 7,
-    LIBRA_END = 8
-};
 
 extern s16 g_TOBtlLibraWinRectX;
 extern s16 g_TOBtlLibraWinRectY;

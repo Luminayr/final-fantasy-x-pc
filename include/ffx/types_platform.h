@@ -113,17 +113,16 @@ typedef struct SemaParam {      /* EE kernel SemaParam (sceSemaParam layout) */
 /* Dispatch and removal take a flat bank offset. IDs are local to a bank. */
 enum {
     OP_TIMED_BANK_SIZE = 32,
-    OP_TIMED_BANK_0 = 0,
-    OP_TIMED_BANK_1 = OP_TIMED_BANK_SIZE,
-    OP_TIMED_BANK_2 = 2 * OP_TIMED_BANK_SIZE,
-    OP_TIMED_BANK_3 = 3 * OP_TIMED_BANK_SIZE,
+    OP_TIMED_BEFORE_OT = 0,
+    OP_TIMED_AFTER_OT3D = OP_TIMED_BANK_SIZE,
+    OP_TIMED_BEFORE_WOT = 2 * OP_TIMED_BANK_SIZE,
+    OP_TIMED_FINAL = 3 * OP_TIMED_BANK_SIZE,
     OP_TIMED_CAPACITY = 4 * OP_TIMED_BANK_SIZE
 };
 
 typedef struct OpTimedCallback {
     OpTimedHandler fn;
-    void *arg0;
-    void *arg1;
+    void *arguments[2]; /* the handler defines the meaning of both words */
     u16 count;      /* remaining runs, 0 = unlimited */
     u16 pad;
 } OpTimedCallback;
@@ -256,8 +255,8 @@ typedef struct PadBuffer {
 /* ---- end screen and cursors of the battle ---- */
 
 typedef struct BtlEndListEntry {
-    s16 y;          /* names guessed from the end screen of a battle, tk_220F30.c */
-    s16 slide;      /* 0..0x1000 */
+    s16 y;          /* names guessed from the end screen of a battle, tk_result.c */
+    u16 slide;      /* 0..0x1000 */
     s16 state;
     s16 chr;
     s8 damageColor; /* of the name */
@@ -273,12 +272,16 @@ typedef struct TOBtlCursor { s16 kind; s16 h2; s16 x; s16 y; } TOBtlCursor;
 
 /* ---- GS and DMA packets ---- */
 
+/* Packed GIF XYZF2. The ordering table treats the third lane as signed. */
+typedef struct { s32 x, y, z, fogAndFlags; } GsXyzf2;
+
 /* One 16-byte GS/DMA packet quadword. It is a union because the display-list code writes it through the union
  * members, which keeps the stores ordered against the g_TOPktCursor cursor updates (alias set 0 in ee-gcc 2.9). */
 typedef union Qword {
     u_long128 ul128;
     u64 ul64[2];
     u32 ui32[4];
+    GsXyzf2 xyzf2;
     float f32[4];
 } Qword;
 
@@ -476,7 +479,7 @@ typedef struct MessageInput {
 typedef struct MessageWindowSet {
     s16 active;
     u8 pad02[2];
-    s16 priority; /* names guessed from to_209460.c */
+    s16 priority; /* names guessed from meswin_main.c */
     s16 hasFocus;
     s16 x;
     s16 y;

@@ -12,6 +12,9 @@
  * and calls the game's function as ffx_sprintf, if it has to. */
 
 /* port/platform/libc.c */
+#ifndef FFX_PARTIAL_EE
+#define FFX_PARTIAL_EE 1
+#endif
 #define printf              ffx_printf
 #define fprintf             ffx_fprintf
 #define sprintf             ffx_sprintf

@@ -6,6 +6,18 @@
 void op_packet_add_ot_deferred(void *pkt, s32 depth, int unused, int isShape, int kind);
 enum { OP_DRAW_DEFERRED = 1 };
 
+/* The model or shape request follows this header. The interrupt handler
+ * consumes the same pair when the GIF reaches the selected bucket. */
+typedef struct OpDeferredPacket {
+    OpChain10 chain;
+    u16 isShape, kind;
+    struct OpDeferredPacket *next;
+    u32 reserved;
+    void *object;
+    u_long128 request[0];
+} OpDeferredPacket;
+
+
 #define OP_SAVE_TRANSFORMS(copy, req, secondMatrixArg, first, second, field, field2) \
     do { \
         (copy)->matrix = __builtin_memcpy((u8 *)(copy) + (first), (req)->matrix, 64); \

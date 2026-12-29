@@ -37,12 +37,18 @@ typedef struct OpRuntimeState {
     s8 fileReadEnabled;         /* op_file_read does nothing without it */
     u8 pad16[2];
     int cameraHandle;
-    s32 initTestPrint;          /* op_init_ffx prints a test text */
+    union {
+        s32 showTestText;
+        s32 initTestPrint;      /* op_init_ffx prints a test text */
+    };
     u8 pad20[0x14];
     s32 lastEffectKey;          /* also g_OpuLastEffectKey: the last one of opu_init, passed to effect.start again */
     u8 pad38[6];
     s8 targetIndex;             /* character the debug camera looks at */
-    s8 debugControls;           /* the pad controls the effects, the debug menu is off */
+    union {
+        s8 b3F;
+        s8 debugControls;       /* the pad controls the effects, the debug menu is off */
+    };
     s32 runFrames;
     u8 debugMode44;
     s8 targetDrawIndex;

@@ -40,6 +40,23 @@ u8 *weaponShadowDraw(OpWeaponTrail *trail, s32 progress, u8 *packet, u32 startCo
 /* Scratchpad allocations grow from both ends of 0x70000000..0x70004000.
  * Entry zero holds the initial cursor. Each allocation pushes one address. */
 enum { OP_SCRATCH_DEPTH = 32 };
+
+/* Fixed scratchpad slots inspected after a failed allocation or a bad OT link.
+ * The dump lives in the same 16 KiB as the normal allocator. */
+enum {
+    OP_GLOBAL_PACKET_BASE = 0x01D00000,
+    OP_SPR_BASE = 0x70000000,
+    OP_SPR_END = OP_SPR_BASE + 0x4000,
+    OP_SPR_LAST_PAGE = OP_SPR_END - 0x100
+};
+typedef struct OpScratchDump {
+    OpChain10 *previous;
+    u8 pad04[16 - sizeof(OpChain10 *)];
+    OpChain10 *packet;
+    u8 pad14[0x50 - sizeof(OpChain10 *)];
+    s32 size;
+} OpScratchDump;
+#define OP_SPR_DUMP ((OpScratchDump *)(OP_SPR_BASE + 0x3F80))
 typedef union OpScratchStack {
     u32 address[OP_SCRATCH_DEPTH];
     EE_PTR(u8) cursor[OP_SCRATCH_DEPTH];
@@ -50,7 +67,7 @@ extern OpScratchStack g_OpScratchStack;
 extern OpScratchStack g_OpSprTailStack;
 extern s8 g_OpScratchStackIdx;
 extern s8 g_OpSprTailTop;
-#define EE_T0_COUNT (*(volatile u32 *)EE_ADDR(0x10000000)) /* volatile: EE T0_COUNT (HW MMIO) */
+#include "ffx/ee_regs.h"
 #define GIF_CHCR (*(volatile u32 *)EE_ADDR(0x1000A000)) /* volatile: DMA D2_CHCR (GIF) (HW MMIO) */
 
 int op_mdc_size_get_main(Chr *chr, int b, int c, int d);
@@ -220,6 +237,8 @@ typedef union {
         } distance;
     } point;
 } OpFifoPoint;
+
+enum { OP_FIFO_TRACK_DISTANCE = 0x8000 };
 
 typedef struct OpPointFifo {
     u16 type, flags, capacity, head, count, parameter;

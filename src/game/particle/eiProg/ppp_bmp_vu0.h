@@ -1,7 +1,7 @@
 #ifndef FFX_PPP_BMP_VU0_H
 #define FFX_PPP_BMP_VU0_H
 
-/* VU0 blocks of the bump-mapped model drawer (ppp_2856F0.c): the texture gradients built once per model and the packet
+/* VU0 blocks of the bump-mapped model drawer (pppMaterial.c): the texture gradients built once per model and the packet
  * builder. Needs vu0.h; C versions for other compilers follow each asm part. */
 
 /* Texture gradient of a triangle. buf holds two edges in texture space (float du, dv) and the three integer vertex
@@ -47,7 +47,7 @@ typedef struct KeBmpReq_s {
     OmdH *mdl2;
     u32 pad14;
     void *col;
-    void *v1C;
+    void *color2;
     void *light;
     s32 dbg;
 } KeBmpReq;
@@ -94,7 +94,7 @@ static inline void keBmpSetup(const void *wk, const KeBmpReq *req)
     vf[14] = vu0m_load(&w[9]);
     vf[15] = vu0m_load(&w[10]);
     vf[23] = vu0m_load(req->col);
-    vf[24] = vu0m_load(req->v1C);
+    vf[24] = vu0m_load(req->color2);
 }
 
 /* The two packet constants that depend on the texture: $vf6 and $vf12 */

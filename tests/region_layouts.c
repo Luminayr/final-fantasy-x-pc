@@ -120,8 +120,8 @@ static void testBattleLayouts(void)
 #else
     CHECK_EQ(sizeof(MsShakeParam), 0x24);
     CHECK_EQ(sizeof(MsScreen), 0x1C0);
-    /* Tail of MsCameraTrack from e5B0[3] + pad is 0x70 bytes (0x620 - 0x5B0) */
-    CHECK_EQ(sizeof(MsCameraTrack) - offsetof(MsCameraTrack, e5B0), 0x70);
+    /* Tail of MsCameraTrack from shake[3] + pad is 0x70 bytes (0x620 - 0x5B0) */
+    CHECK_EQ(sizeof(MsCameraTrack) - offsetof(MsCameraTrack, shake), 0x70);
     if (sizeof(void *) == 4) {
         CHECK_EQ(sizeof(MsCameraTrack), 0x620);
         CHECK_EQ(sizeof(MsCameraState), 0xDA0);

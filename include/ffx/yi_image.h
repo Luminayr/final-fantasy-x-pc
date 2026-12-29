@@ -13,6 +13,7 @@
 #include "ffx/yi_scene_ext.h"
 #include "ffx/field_particle.h"
 #include "ffx/assert_funcs.h"
+#include "ffx/gs_psm.h"
 
 /* ---- yiImage resource manager (yiimage_17DC98.c, string "yiImage_loadTIM") ---- */
 typedef struct YiImage {
@@ -42,24 +43,13 @@ typedef struct YiImage {
     u32 w174;
 } YiImage;
 
-/* GS pixel storage modes (libgraph names, see the SCE_GS_PSM* strings at 0x56CA78) */
-#define SCE_GS_PSMCT32  0x00
-#define SCE_GS_PSMCT24  0x01
-#define SCE_GS_PSMCT16  0x02
-#define SCE_GS_PSMCT16S 0x0A
-#define SCE_GS_PSMT8    0x13
-#define SCE_GS_PSMT4    0x14
-#define SCE_GS_PSMT8H   0x1B
-#define SCE_GS_PSMT4HL  0x24
-#define SCE_GS_PSMT4HH  0x2C
-
-int yiImageVramAlloc(Q3Res *r);
-int yiImageTakeLastPage(Q3Res *r, YiImage *img);
-int yiImageRman_serch(YiRenderWork *s, Q3Res *r, YiImage *img);
+int yiImageVramAlloc(YiTexturePage *r);
+int yiImageTakeLastPage(YiTexturePage *r, YiImage *img);
+int yiImageRman_serch(YiRenderWork *s, YiTexturePage *r, YiImage *img);
 u32 yiImage_AllocVram(u32 size, int psm);
 int yiIsPow2(int mask);
 int yiPow2Ceil(int a);
-int yiImageRectFree(Q3Res *r, YiImage *list, YiImage *img);
+int yiImageRectFree(YiTexturePage *r, YiImage *list, YiImage *img);
 /* names of the pixel storage modes, terminated by a NULL name */
 typedef struct YiPsmName { char *name; u32 psm; } YiPsmName;
 extern YiPsmName g_YiPsmNameTable[];
@@ -114,10 +104,10 @@ void rcbgSceneProc(RcbgScene *p);
 void rcbgSceneProcLayer(RcbgScene *p);
 void rcbgSceneDrawLayer(RcbgScene *p);
 void rcbgSceneDrawLayerAfterOt3d(void *pool, void *unused);
-void rcbgSceneDrawLayerSorted(RcbgScene *p, int a, int b);
+void rcbgSceneDrawLayerSorted(RcbgScene *scene, int lateOnly, int farOnly);
 void rcbgSceneSetChadist(RcbgScene *p);
-void rcbgSceneWaveC0Update(RcbgScene *p);
-void rcbgSceneWaveDCProc(RcbgScene *p);
+void rcbgSceneShakeUpdate(RcbgScene *p);
+void rcbgSceneRollUpdate(RcbgScene *p);
 void rcbgLayerProc(RcbgLayer *v);
 extern char g_RcbgSceneSrcFileName[];
 void *_rcCalloc(int n, int size, const char *file, int line); /* allocator taking the caller's file/line */
@@ -280,12 +270,12 @@ int Yn_MapPartAnimeGetCount(int idx);
 void Yn_PreBgSetScrOffset(float a, float b);
 float Yn_PreBgGetScrOffsetX(void);
 float Yn_PreBgGetScrOffsetY(void);
-void Yn_SceneWaveC0Start(int idx, float f, int a, int b, int c);
-void Yn_SceneWaveC0Stop(void);
+void Yn_SceneShakeStart(int idx, float f, int a, int b, int c);
+void Yn_SceneShakeStop(void);
 void Yn_PreBgSetScrBank(float f);
 float Yn_PreBgGetScrBank(void);
-void Yn_SceneSetDC(int idx, float a, int b, float c);
-void Yn_SceneWaveDCStop(void);
+void Yn_SceneRollStart(int idx, float a, int b, float c);
+void Yn_SceneRollStop(void);
 void YnMapChain_clearBit0(void);
 void Yn_MapPartScaleTo(int idx, float a, float b, int c);
 void Yn_MapPartMoveTo(int idx, float a, float b, int c);

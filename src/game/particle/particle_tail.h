@@ -116,7 +116,7 @@ static inline void tailSetup(TailBuf *buf, ScriptWork *base, T6_ColMgr *mng)
     TAIL_COPY_MATRIX(buf->proj, g_pppScreenMatrix);
     buf->out[0].w = 0.0f;
     buf->out[1].w = 0.0f;
-    VU0_TAIL_SETUP(buf, base->m10, mng->pose.scale);
+    VU0_TAIL_SETUP(buf, base->matrix, mng->pose.scale);
 }
 
 static inline void tailClearColors(TailStorage *w)

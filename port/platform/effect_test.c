@@ -200,7 +200,7 @@ int ffxTestMotion(struct Chr *chr, int frames)
     chr->vm.waitMotion = 1;
     for (i = 0; i < FIRST_ENEMY + 8; i++) {
         if (MsGetChr(i)->chr == chr) {
-            MsGetChr(i)->fF4 = 0;                  /* otherwise nobody waits for it, and a script that repeats it never pauses */
+            MsGetChr(i)->motionNotStarted = 0;     /* otherwise nobody waits for it, and a script that repeats it never pauses */
         }
     }
     return MOVE_TIME / 2;

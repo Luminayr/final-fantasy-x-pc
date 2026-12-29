@@ -3,6 +3,8 @@
 
 /* Part of types.h: atel, the interpreter of the event scripts: actors, operations, signals; also shapes and rumble. */
 
+#include "ffx/atel_ids.h"
+
 /*
  * ATEL dispatch gives each callback the active Actor and its binding's
  * AtelOpState. Invoke and result handlers also receive the operand stack
@@ -58,6 +60,7 @@ enum AtelMoveFlags {
     ATEL_MOVE_SNAP_POSITION = 0x0800,
     ATEL_MOVE_REACHED = 0x1000,
     ATEL_MOVE_TRACK_ACTOR = 0x2000,
+    ATEL_MOVE_STOP_TURN = 0x4000,
     ATEL_MOVE_FACE_TARGET = 0x8000
 };
 
@@ -107,14 +110,6 @@ typedef struct ActorRotation {
 } ActorRotation; /* size 0x44 */
 
 /* ---- flags of an actor and of the game ---- */
-
-enum {
-    ATEL_TRIGGER_ENABLED = 1 << 7,
-    ATEL_TRIGGER_DIRTY = 1 << 16,
-    ATEL_CAMERA_ATTACHED = 1 << 20,
-    ATEL_CAMERA_OP_UNATTACHED = 1 << 21
-};
-
 /* AtelInitBasicWork clears bits 0 and 15. Neither is tested or set again.
  * AtelCallNative records group 6 dispatches without a camera in bit 21. No reader tests it. */
 typedef struct ActorFlags {
@@ -145,13 +140,6 @@ typedef struct ActorFlags {
     unsigned runInBattleEnd : 1;     /* Native_013e_WorkerSetRunInBattleEnd */
 } ActorFlags;
 
-/* A signal from an actor with bit 28 set queues a cycle on its receiver. */
-enum {
-    ATEL_ACTIVE_CYCLES = 3 << 23,
-    ATEL_QUEUED_CYCLES = 3 << 25,
-    ATEL_PROPAGATE_CYCLE = 1 << 28
-};
-
 typedef union ActorFlagWord {
     ActorFlags b;
     s32 w; /* whole word, for tests and updates of several bits */
@@ -159,55 +147,41 @@ typedef union ActorFlagWord {
 } ActorFlagWord;
 
 typedef union GameFlags {
-    struct {
-        unsigned b0 : 7;
-        unsigned b7 : 1;
-        unsigned b8 : 3;
-        unsigned b11 : 1;
-        unsigned b12 : 1;
-        unsigned b13 : 3;
-        unsigned b16 : 1;
-        unsigned b17 : 1;
-        unsigned b18 : 1;
-        unsigned b19 : 7;
-        unsigned b26 : 1;
-        unsigned b27 : 5;
-    } b;
     s32 w;
     u32 u;
     u8 byte;
     struct {
-        unsigned b0 : 1;
-        unsigned b1 : 1;
-        unsigned b2 : 1;
-        unsigned b3 : 1;
-        unsigned b4 : 1;
-        unsigned b5 : 1;
-        unsigned b6 : 1;
-        unsigned b7 : 1;
-        unsigned b8 : 1;
+        unsigned active : 1;
+        unsigned userControl : 1;
+        unsigned closeMessage : 1;
+        unsigned initDone : 1;
+        unsigned debugNoEncounter : 1;
+        unsigned controlCharacter : 1;
+        unsigned savedActor : 1;
+        unsigned eventJump : 1;
+        unsigned skipWalk : 1;
         unsigned b9 : 1;
-        unsigned b10 : 1;
-        unsigned b11 : 1;
-        unsigned b12 : 1;
+        unsigned selecting : 1;
+        unsigned blockOnChoice : 1;
+        unsigned hyoukaMenu : 1;
         unsigned b13 : 1;
         unsigned b14 : 1;
-        unsigned b15 : 1;
-        unsigned b16 : 1;
-        unsigned b17 : 1;
-        unsigned b18 : 1;
-        unsigned b19 : 1;
-        unsigned b20 : 1;
-        unsigned b21 : 1;
-        unsigned b22 : 1;
-        unsigned b23 : 1;
-        unsigned b24_25 : 2;
-        unsigned b26 : 1;
-        unsigned b27 : 1;
-        unsigned b28 : 1;
-        unsigned b29 : 1;
-        unsigned b30 : 1;
-        unsigned b31 : 1;
+        unsigned guideMap : 1;
+        unsigned cameraWater : 1;
+        unsigned inWater : 1;
+        unsigned overrideWater : 1;
+        unsigned waterKick : 1;
+        unsigned positionSet : 1;
+        unsigned disableHyouka : 1;
+        unsigned interactLove : 1;
+        unsigned minimapCtrlTop : 1;
+        unsigned battleState : 2;
+        unsigned rewardMessage : 1;
+        unsigned forceMap : 1;
+        unsigned hideMap : 1;
+        unsigned blitzMap : 1;
+        unsigned drawMap : 1;
+        unsigned ucRecovery : 1;
     } init;
 } GameFlags;
 
@@ -385,10 +359,10 @@ typedef struct ScrBlobQ {
     int byteSize;
     u16 lineCount;
     u16 backgroundCount;
-    u16 h18;
+    u16 cameraActorId;
     u16 h1A;
     u16 eventLineCount;
-    u16 h1E;
+    u16 saveArea; /* high bit selects a dictionary of area IDs */
     int sharedVarsOffset;
     int battleEndSignalsOffset;
     union {
@@ -442,7 +416,7 @@ typedef struct AtelBasicInitInfo {
     int index;
     ActorHdr *hdr;
     ScrBlobQ *blob;
-    int w1C;
+    int scriptFlags;
 } AtelBasicInitInfo;
 
 typedef struct AtelInteractionRange {
@@ -506,6 +480,8 @@ typedef struct AtelMessageState {
 
 typedef union AtelOpState {
     struct { s32 v0, v1; } args;
+    struct { s32 window, waitForClose; } close;
+    struct { s32 worker, minLevel; } waitSignal;
     struct { u16 entry, actor, level; } signal;
     AtelMessageState message;
     struct { s32 screen; } battleMessage;
@@ -695,7 +671,7 @@ enum {
 typedef struct Actor {
     /* 0x000 */ ActorHdr *hdr;
     /* 0x004 */ ScrBlobQ *blob;
-    /* 0x008 */ int w8;
+    /* 0x008 */ int scriptFlags;
     /* 0x00C */ union {
         void *debugBuffers[8];
         struct {
@@ -712,19 +688,19 @@ typedef struct Actor {
     /* 0x038 */ union {
         s32 raw;
         struct {
-            unsigned b0 : 1;
+            unsigned forcePosition : 1;
             unsigned b1 : 1;
-            unsigned b2 : 1;
-            unsigned b3 : 1;
-            unsigned b4 : 1;
-            unsigned b5 : 1;
-            unsigned b6 : 1;
-            unsigned b7 : 1;
-            unsigned b8 : 1;
-            unsigned b9 : 1;
-            unsigned b10 : 1;
-            unsigned b11 : 1;
-            unsigned b12 : 1;
+            unsigned keepBattlePos : 1;
+            unsigned keepBattleMotion : 1;
+            unsigned bindEffect : 1;
+            unsigned bindWalk : 1;
+            unsigned bindBreath : 1;
+            unsigned bindWater : 1;
+            unsigned keepBattlePosParty : 1;
+            unsigned removeElement0 : 1;
+            unsigned removeElement1 : 1;
+            unsigned keepResourceHidden : 1;
+            unsigned forceShow : 1;
             unsigned pad : 19;
         } bits;
     } flags38;
@@ -829,11 +805,9 @@ typedef struct AtelMessageWindow {
 typedef struct CamInfo {
     s16 mapIndex;
     u8 pad2[4];
-    s16 h06;
-    float f08;
-    float f0C;
-    float f10;
-    float f14;
+    s16 entrance;
+    float yaw;
+    float x, y, z;
     u8 pad18[8];
 } CamInfo;
 
@@ -927,8 +901,8 @@ typedef struct AtelActorMotion {
 
 typedef struct EvGameState {
     GameFlags flags;
-    u16 h4, h6;
-    u8 b08, pad09;
+    u16 femaleLoveGain, maleLoveGain;
+    u8 debugMode, pad09;
     u16 controlledActorId, actorCount, savedActorId;
     u16 namespaceCount, h12, lineCount, backgroundCount, eventLineCount, controllerId;
     u8 *actorWork;
@@ -958,7 +932,7 @@ typedef struct EvGameState {
     Pair32 pairs1A4[8];
     u8 interactionActive, pad1E5, interactionEvent, lastLoveParamId;
     u16 interactionActorId;
-    u8 b1EA, pad1EB;
+    u8 ucRecoveryFrames, pad1EB;
     /* Lines and boxes rank by squared radius, characters by squared distance. */
     float interactionScore;
     float interactionRadiusBonus;
@@ -967,21 +941,21 @@ typedef struct EvGameState {
     s32 *scriptFlags;
     int w200;
     AtelSepHeader *sepHeader;
-    float f208;
-    int w20C;
+    float cameraWaterLevel;
+    int initPass;
     union {
         s32 w;
         struct {
-            unsigned b0 : 1;
-            unsigned b1 : 1;
-            unsigned b2 : 1;
-            unsigned b3 : 1;
-            unsigned b4 : 1;
+            unsigned encounters : 1;
+            unsigned jumpPending : 1;
+            unsigned pauseRequested : 1;
+            unsigned pauseEnabled : 1;
+            unsigned inputReady : 1;
             unsigned b5 : 1;
-            unsigned b6 : 1;
+            unsigned resetEnabled : 1;
             unsigned pad : 25;
         } b;
-    } f210;
+    } eventFlags;
     s32 w214;
     AtelActorMotion motion;
 } EvGameState;
@@ -1040,11 +1014,11 @@ struct ScriptWork {
     EE_PTR(struct ScriptWork) user;    /* script that spawned this object */
     EE_PTR(struct T6_PrCls) cls;
     s32 frameTime;              /* advances by 0x1000 per unpaused frame */
-    Vec4 m10[3];                /* basis vectors of the local transform */
+    Vec4 matrix[3];             /* basis vectors of the local transform */
     ScriptPosition position;    /* 0x40: translation of the local transform */
-    float m50[4][4];
-    EE_PTR(T6_LtPt) pts;               /* 0x90: optional point table override */
-    EE_PTR(void) normals;              /* 0x94: optional normal table override */
+    float screenMatrix[4][4];   /* matrix times the view and screen matrices */
+    EE_PTR(T6_LtPt) pts;        /* 0x90: optional point table override */
+    EE_PTR(void) normals;       /* 0x94: optional normal table override */
     u8 pad98[8];
     char data[0] __attribute__((aligned(16))); /* variable-length work area at 0xA0, without host pointers */
 };

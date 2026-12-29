@@ -102,3 +102,4 @@ MISSING(func_206DC28)
 MISSING(func_20700F8)
 MISSING(func_20728C0)
 MISSING(func_2072900)
+void Sg_HostShell(char *command, ...) { (void)command; }

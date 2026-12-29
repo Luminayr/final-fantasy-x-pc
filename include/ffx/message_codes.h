@@ -3,7 +3,7 @@
 
 /* Codes in the texts of messages and menus. From 0x30 up a byte is a character, 0x24 to 0x2F are the first of two
  * bytes of one. The codes from 7 to 0x23 have a second byte too, except 0xC, 0xF and 0x11 (TOSkipCode). The names follow
- * what TOSetDrawInfo, the measuring functions of to_204080.c and TOGetChangeMacroAddress do with them. */
+ * what TOSetDrawInfo, the measuring functions of mes.c and TOGetChangeMacroAddress do with them. */
 enum {
     MESSAGE_END = 0,
     MESSAGE_PAGE = 1, MESSAGE_PAGE_2 = 2,       /* end of a page; no difference between the two is known */
@@ -25,6 +25,14 @@ enum {
     MESSAGE_MACRO_DIC_14 = 0x21, MESSAGE_MACRO_DIC_15 = 0x22,
     MESSAGE_MACRO_KEY_ITEM = 0x23
 };
+
+/* MESSAGE_INPUT encodes one to eight digits starting here. Width measurement
+ * also accepts 0x58 through 0x5F, which the drawing code skips. */
+enum {
+    MESSAGE_INPUT_FIRST_CHOICE = 0x30, MESSAGE_INPUT_ONE_DIGIT = 0x50,
+    MESSAGE_INPUT_DIGITS = 8, MESSAGE_INPUT_END = 0xFF
+};
+enum { MESSAGE_FONT_ITALIC = 0x40, MESSAGE_FONT_EDGE = 0x41 };
 
 /* First of the two bytes of a character, two or four numbers for each font (TO_FONT_...). A sheet has 0xD0 characters.
  * MESSAGE_SHEET_MAIN is the second sheet of the main font, the first needs no such byte. */
@@ -57,14 +65,14 @@ enum { MESSAGE_WAIT_NO_LIMIT = 0x30, MESSAGE_WAIT_SPEED = 0x30, MESSAGE_WAIT_FRA
 
 /* Second byte of MESSAGE_FONT: _MODE and TextItem.fontMode, or the beginning and the end of slanted characters */
 enum {
-    MESSAGE_FONT_MODE = 0x30, MESSAGE_FONT_MODE_END = 0x34, MESSAGE_FONT_ITALIC = 0x40, MESSAGE_FONT_ITALIC_END = 0x41
+    MESSAGE_FONT_MODE = 0x30, MESSAGE_FONT_MODE_END = 0x34, MESSAGE_FONT_ITALIC_END = 0x41
 };
 
 /* Second byte of MESSAGE_INPUT: a choice begins, _ENTRY and its number; the choice ends; or a number to enter, which has
- * one digit with _DIGITS, two with the next and so on. */
+ * one digit with MESSAGE_INPUT_ONE_DIGIT, two with the next and so on. */
 enum {
     MESSAGE_INPUT_ENTRY = 0x30, MESSAGE_INPUT_ENTRY_END = 0xFF,
-    MESSAGE_INPUT_DIGITS = 0x50, MESSAGE_INPUT_DIGITS_END = 0x60, MESSAGE_INPUT_DIGITS_MAX = 8
+    MESSAGE_INPUT_DIGITS_END = 0x60, MESSAGE_INPUT_DIGITS_MAX = 8
 };
 
 /* Second byte of MESSAGE_MACRO_COMMAND: _ARG and the number of an argument (MenuMacroArg), or _TEXT and the number of a

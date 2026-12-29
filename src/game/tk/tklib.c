@@ -10,6 +10,45 @@
 #include "ffx/atel_actor_table.h"
 #include "ffx/chr_gs_packet.h"
 #include "ffx/atel_expansion.h"
+#include "ffx/source_lines.h"
+#include "ffx/battle_ids.h"
+
+#ifdef FFX_TARGET_SEP28
+extern char g_TkPopStatus[], g_TkPopMapStatus[], g_TkMsgParseStartMap[];
+extern char g_TkMsgUserName[], g_TkMsgStartMapOpenError[], g_TkMsgRemoveScene[];
+extern char g_TkMsgOutputEncount[], g_TkMsgRemoveWindow[], g_TkMsgRemoveWindowDone[];
+extern char g_TkMsgNoEvent[], g_TkMsgRemoveSceneDone[], g_TkMsgInitScene[];
+extern char g_TkMsgSetupEvent[], g_TkMsgDisableFont[], g_TkMsgDisableFontDone[];
+extern char g_TkMsgReadNB[], g_TkMsgInitCallback[], g_TkMsgInitCallbackDone[];
+extern char g_TkMsgInitStartMap[], g_TkMsgReadShout[], g_TkMsgShoutFile[];
+extern char g_TkMsgReadShoutDone[], g_TkMsgReadBattle[], g_TkMsgBattleMusicSize[];
+extern char g_TkMsgBattleMusicTooLarge[], g_TkMsgReadBattleDone[], g_TkMsgInitSoundSave[];
+extern char g_TkMsgInitSoundSaveDone[], g_TkMsgWaveSector[], g_TkMsgMusicSector[];
+extern char g_TkMsgInitWaveHdd[], g_TkMsgWaveFilename[], g_TkMsgInitWaveHddDone[];
+extern char g_TkMsgInitMusicHdd[], g_TkMsgMusicFilename[], g_TkMsgInitMusicHddDone[];
+extern char g_TkMsgInitSave[], g_TkMsgLoadVibrate[], g_TkMsgInit[];
+extern char g_TkMsgInitStart[], g_TkMsgInitWorkDone[], g_TkMsgDeci2Result[];
+extern char g_TkMsgReadControllerDone[], g_TkMsgReadConfig[], g_TkConfigName[];
+extern char g_TkMsgReadConfigDone[], g_TkMsgConfigRule[], g_TkMsgConfigPrint[];
+extern char g_TkMsgConfigCd[], g_TkMsgConfigMovie[], g_TkMsgConfigDvd[];
+extern char g_TkMsgConfigMenu[], g_TkMsgConfigAssert[], g_TkMsgConfigMute[];
+extern char g_TkMsgConfigBoot[], g_TkMsgConfigThread[], g_TkMsgToStart[];
+extern char g_TkMsgToDone[], g_TkMsgReadFont[], g_TkMsgEnableFont[];
+extern char g_TkMsgEnableFontDone[], g_TkMsgAtelStart[], g_TkMsgAtelDone[];
+void TkDebugOutputEncount(void);
+void TkDebugUpdateSound(void);
+void TkDebugSelectPage(int page);
+void TkDebugDrawPage(int page);
+void TkDebugEndDraw(void);
+void *TkDebugGetChain(void);
+void TkDisableDebugFont(void);
+void TkEnableDebugFont(void);
+int TkReadConfig(char *name, u8 *config, int size);
+void printf_init_over(int on);
+#define TK_TRACE(args...) printf(args)
+#else
+#define TK_TRACE(args...) ((void)0)
+#endif
 
 int TkGsSyncPath(int a, u16 b);
 
@@ -53,22 +92,22 @@ u8 TkGetTGS(void)
     return g_TkTGSFlag;
 }
 
-u8 *TkGetFFXCofingAdrs(void)
+FfxConfig *TkGetFFXCofingAdrs(void)
 {
-    return g_TkFFXConfig;
+    return (FfxConfig *)g_TkFFXConfig;
 }
 
-void TkMsImportantSet(int a)
+void TkMsImportantSet(int item)
 {
-    MsImportantSet(a);
-    if ((u32)(a - 0xA004) < 0x1A) {
-        TOSetAlbhedFlg(a - 0xA004);
+    MsImportantSet(item);
+    if ((u32)(item - 0xA004) < 0x1A) {
+        TOSetAlbhedFlg(item - 0xA004);
     }
 }
 
-void TkMsImportantClear(int i)
+void TkMsImportantClear(int item)
 {
-    MsImportantReset(i);
+    MsImportantReset(item);
 }
 
 int TkTakeFirstCallFlag(void)
@@ -169,10 +208,10 @@ u8 TkGetDebugMenuStatus(void)
 
 void *TkMalloc(s32 size)
 {
-    s32 n = (size + 0x7FF) / 0x800 * 0x800;
+    s32 n = (size + CD_SECTOR_BYTES - 1) / CD_SECTOR_BYTES * CD_SECTOR_BYTES;
 
     Sg_MemSetAlign(0x40);
-    return user_malloc(n, 4, 0, -1);
+    return user_malloc(n, MEM_OWNER_KATA, 0, -1);
 }
 
 void TkMemLock(void *unused)
@@ -189,9 +228,9 @@ void TkMemUnlock(void *unused)
 
 void TkFree(void *buffer)
 {
-    user_free(buffer, 4);
-    Sg_MemCheck(0, g_TkMemCheckFileName, 0x18E);
-    Sg_MemCheck(1, g_TkMemCheckFileName, 0x18F);
+    user_free(buffer, MEM_OWNER_KATA);
+    Sg_MemCheck(0, g_TkMemCheckFileName, 0x18E + TK_CHECK_LINE);
+    Sg_MemCheck(1, g_TkMemCheckFileName, 0x18F + TK_CHECK_LINE);
 }
 
 void TkSetMapGroupDrawStatus(s32 bit, s32 on)
@@ -216,16 +255,16 @@ void TkSetFadeOut(s32 v)
     g_TkEventJumpDelay = v;
 }
 
-void TkSetStartMapIndex(s32 a, s32 b)
+void TkSetStartMapIndex(s32 event, s32 entry)
 {
-    g_TkStartMapId = a;
-    g_TkStartMapEventIndex = b;
+    g_TkStartMapId = event;
+    g_TkStartMapEventIndex = entry;
 }
 
-void TkSetLocalStartMapIndex(s32 a, s32 b)
+void TkSetLocalStartMapIndex(s32 event, s32 entry)
 {
-    g_TkLocalStartMapId = a;
-    g_TkLocalStartMapEventIndex = b;
+    g_TkLocalStartMapId = event;
+    g_TkLocalStartMapEventIndex = entry;
 }
 
 s32 TkGetStartMapEventId(void)
@@ -248,55 +287,58 @@ s32 TkGetLocalStartMapEventIndex(void)
     return g_TkLocalStartMapEventIndex;
 }
 
-void TkParseStartMapText(u8 *s)
+#define TEXT_END_OF_FILE 0x1A
+
+/* Each line of startmap.txt gives a user name, an event and an entry; '#' starts a comment. */
+void TkParseStartMapText(u8 *text)
 {
     char name[0x200];
-    char tok[0x1000];
-    char *p = tok;
-    int col = 0;
-    int val1 = -1;
-    int val2 = 0;
+    char token[0x1000];
+    char *p = token;
     int active = 1;
+    int event = -1;
+    int entry = 0;
+    int column = 0;
 
     name[0] = '\0';
     if (Sg_GetUserName() == 0) {
         return;
     }
     while (1) {
-        u8 c = *s++;
+        u8 c = *text++;
 
-        if (c == '\t' || c == ' ' || c == '\r' || c == '\n' || c == 0x1A || c == '\0') {
-            if (p != tok) {
+        if (c == '\t' || c == ' ' || c == '\r' || c == '\n' || c == TEXT_END_OF_FILE || c == '\0') {
+            if (p != token) {
                 *p = '\0';
-                switch (col) {
+                switch (column) {
                 case 0:
-                    strcpy(name, tok);
+                    strcpy(name, token);
                     break;
                 case 1:
-                    val1 = atoi(tok);
+                    event = atoi(token);
                     break;
                 case 2:
-                    val2 = atoi(tok);
+                    entry = atoi(token);
                     break;
                 }
-                col++;
+                column++;
             }
-            p = tok;
-            tok[0] = '\0';
-            if (c == '\r' || c == '\n' || c == 0x1A || c == '\0') {
+            p = token;
+            token[0] = '\0';
+            if (c == '\r' || c == '\n' || c == TEXT_END_OF_FILE || c == '\0') {
                 if (active) {
                     if (strcmp(name, Sg_GetUserName()) == 0) {
-                        if (val1 >= 0) {
-                            TkSetLocalStartMapIndex(val1, val2);
+                        if (event >= 0) {
+                            TkSetLocalStartMapIndex(event, entry);
                         }
                     }
                 }
                 active = 1;
-                val2 = 0;
-                val1 = -1;
-                col = 0;
-                p = tok;
-                if (c == 0x1A) {
+                entry = 0;
+                event = -1;
+                column = 0;
+                p = token;
+                if (c == TEXT_END_OF_FILE) {
                     break;
                 }
                 if (c == '\0') {
@@ -331,23 +373,23 @@ void TkLoadStartMapFile(void)
     }
 }
 
-s32 func_00124B50(void)
+s32 TkGetCtrlStepDone(void)
 {
     return g_TkCtrlStepDone;
 }
 
-void TkSetEventJumpMapNo(int a, int b)
+void TkSetEventJumpMapNo(int map, int mapParam)
 {
-    SaveData *r = TkGetSaveEventAddress();
+    SaveData *save = TkGetSaveEventAddress();
 
-    r->location.previousMap = r->location.map;
-    r->location.previousMapParam = r->location.mapParam;
-    if (r->restoreEvent) {
-        TkRestoreEventJumpPrev(r);
+    save->location.previousMap = save->location.map;
+    save->location.previousMapParam = save->location.mapParam;
+    if (save->restoreEvent) {
+        TkRestoreEventJumpPrev(save);
     }
-    r->location.mapParam = b;
-    r->location.map = a;
-    r->restoreEvent = 0;
+    save->location.mapParam = mapParam;
+    save->location.map = map;
+    save->restoreEvent = 0;
 }
 
 int TkGetLastEventJumpId(void)
@@ -390,22 +432,22 @@ int TkGetNowEventJumpIndex(void)
     return TkGetSaveEventAddress()->location.entry;
 }
 
-void TkSetEventJump(int a, int b)
+void TkSetEventJump(int event, int entry)
 {
-    SaveData *r = TkGetSaveEventAddress();
-    int old_a = a;
+    SaveData *save = TkGetSaveEventAddress();
+    int requested = event;
 
-    if (old_a < 0) {
-        b = r->resume.entry;
-        a = r->resume.eventId;
-        r->resume.entry = 0;
+    if (requested < 0) {
+        entry = save->resume.entry;
+        event = save->resume.eventId;
+        save->resume.entry = 0;
     }
-    r->location.previousEntry = r->location.entry;
-    r->location.previousEventId = r->location.eventId;
-    r->location.eventId = a;
-    r->location.entry = b;
-    if (old_a < 0) {
-        TkRestoreEventJumpMapIndex(r);
+    save->location.previousEntry = save->location.entry;
+    save->location.previousEventId = save->location.eventId;
+    save->location.eventId = event;
+    save->location.entry = entry;
+    if (requested < 0) {
+        TkRestoreEventJumpMapIndex(save);
     }
     g_TkEventJumpRequest = 1;
 }
@@ -438,13 +480,15 @@ void *Math_RoundUp(void *buffer, u32 alignment)
     return (void *)((addr + alignment - 1) / alignment * alignment);
 }
 
-void TkSetupScene(int v)
+void TkSetupScene(int event)
 {
     MsCameraInit();
     TOAllCloseMessageWindow();
     TOInitSceneMessageWindow();
+    TK_TRACE(g_TkMsgInitScene, event);
     TkRemoveScene();
-    AtelEventSetUp(v);
+    TK_TRACE(g_TkMsgSetupEvent);
+    AtelEventSetUp(event);
     g_TkEventJumpRequest = 0;
     g_TkSceneActive = 1;
     g_TkEventJumpDelay = 0;
@@ -485,25 +529,25 @@ void TkVU1SyncPath(void)
 
 void TkVU1SendChain(void *chain)
 {
-    DmaChannel *p;
+    DmaChannel *channel;
 
     TkVU1SyncPath();
     FlushCache(0);
     SYNC();
     SYNC_P();
-    p = sceDmaGetChan(1);
-    p->chcr.word |= 0x40;
-    sceDmaSend(p, chain);
+    channel = sceDmaGetChan(1);
+    channel->chcr.word |= 0x40; /* TTE: transfer the tags too */
+    sceDmaSend(channel, chain);
 }
 
 void TkSendVU1ChainIfRequested(void)
 {
-    void *r;
+    void *chain;
 
     func_0014E7F8();
-    r = func_2065BA8(0, 0, 0);
+    chain = func_2065BA8(0, 0, 0);
     if (TkGetVU1ChainRequest()) {
-        TkVU1SendChain(r);
+        TkVU1SendChain(chain);
         TkGsSyncPath(0, 0);
     }
     TkSetVU1ChainRequest(0);
@@ -515,9 +559,9 @@ void TkDrawNoTrans(void)
     TkSndUpdate2();
 }
 
-int TkGsSyncPath(int a, u16 b)
+int TkGsSyncPath(int mode, u16 timeout)
 {
-    return sceGsSyncPath(a, b);
+    return sceGsSyncPath(mode, timeout);
 }
 
 void TkDrawDebug(void) {
@@ -567,31 +611,31 @@ void TkRemove(void)
     TOTermNop();
 }
 
-void *TkCdReadWithMalloc(int a, int b)
+void *TkCdReadWithMalloc(int group, int file)
 {
-    SysVt *api = GetCD();
+    SysVt *cd = GetCD();
     u8 *buffer;
 
-    api->f10(a);
-    buffer = TkMalloc(api->f14(b));
+    cd->selectGroup(group);
+    buffer = TkMalloc(cd->fileSize(file));
     buffer[0] = 0;
     buffer[1] = 0;
     buffer[2] = 0;
     buffer[3] = 0;
     FlushCache(0);
-    api->readFile(b, buffer, 0, 0);
-    api->f8(0);
+    cd->readFile(file, buffer, 0, 0);
+    cd->sync(0);
     return buffer;
 }
 
-void *TkCdReadWithMallocWithMessage(int a, int b)
+void *TkCdReadWithMallocWithMessage(int group, int file)
 {
-    SysVt *api = GetCD();
+    SysVt *cd = GetCD();
     u8 *buffer;
     int size;
 
-    api->f10(a);
-    size = api->f14(b);
+    cd->selectGroup(group);
+    size = cd->fileSize(file);
     AtelPs2DebugString(g_TkCdReadMsgEventMalloc);
     buffer = TkMalloc(size);
     AtelPs2DebugString(g_TkCdReadMsgEventMallocDone);
@@ -601,79 +645,86 @@ void *TkCdReadWithMallocWithMessage(int a, int b)
     buffer[3] = 0;
     FlushCache(0);
     AtelPs2DebugString(g_TkCdReadMsgEventRead);
-    api->readFile(b, buffer, 0, 0);
+    cd->readFile(file, buffer, 0, 0);
     AtelPs2DebugString(g_TkCdReadMsgEventReadSync);
-    api->f8(0);
+    cd->sync(0);
     FlushCache(0);
     return buffer;
 }
 
-void TkCdRead(s32 a, s32 b, void *buffer)
+void TkCdRead(s32 group, s32 file, void *buffer)
 {
-    SysVt *api;
+    SysVt *cd;
 
-    api = GetCD();
-    api->f10(a);
-    api->f14(b);
+    cd = GetCD();
+    cd->selectGroup(group);
+    cd->fileSize(file);
     FlushCache(0);
-    api->readFile(b, buffer, 0, 0);
-    api->f8(0);
+    cd->readFile(file, buffer, 0, 0);
+    cd->sync(0);
     FlushCache(0);
 }
 
 void TkCdReadNB(int group, int file, void *dest)
 {
-    SysVt *vt = GetCD();
+    SysVt *cd;
 
-    vt->f10(group);
+    TK_TRACE(g_TkMsgReadNB, group, file, dest);
+    cd = GetCD();
+
+    cd->selectGroup(group);
     FlushCache(0);
-    vt->readFile(file, dest, 0, 0);
+    cd->readFile(file, dest, 0, 0);
 }
 
-int TkCdReadSync(int v)
+int TkCdReadSync(int mode)
 {
-    return GetCD()->f8(v);
+    return GetCD()->sync(mode);
 }
 
-void *TkCdReadWithMalloc2(int a, int b, int minimum)
+void *TkCdReadWithMalloc2(int group, int file, int minimum)
 {
-    SysVt *api = GetCD();
+    SysVt *cd = GetCD();
     int size;
     u8 *buffer;
 
-    api->f10(a);
-    size = api->f14(b);
+    cd->selectGroup(group);
+    size = cd->fileSize(file);
     buffer = TkMalloc(size >= minimum ? size : minimum);
     buffer[0] = 0;
     buffer[1] = 0;
     buffer[2] = 0;
     buffer[3] = 0;
     FlushCache(0);
-    api->readFile(b, buffer, 0, 0);
-    api->f8(0);
+    cd->readFile(file, buffer, 0, 0);
+    cd->sync(0);
     FlushCache(0);
     return buffer;
 }
 
-s32 TkCdSize(int a, int b)
+s32 TkCdSize(int group, int file)
 {
-    SysVt *vt = GetCD();
+    SysVt *cd = GetCD();
 
-    vt->f10(a);
-    return vt->f14(b);
+    cd->selectGroup(group);
+    return cd->fileSize(file);
 }
 
 void TkLoadMapInfo(void)
 {
-    g_TkMapInfo = TkCdReadWithMalloc(0x18, 4);
+    g_TkMapInfo = TkCdReadWithMalloc(FILE_GROUP_SYSTEM, SYSTEM_FILE_MAP_INFO);
+#ifdef FFX_TARGET_SEP28
+    printf(g_TkMsgMapLoaded);
+#endif
 }
 
+#define TK_INIT_MSG(msg) TkPrintMsgStub(msg)
 void func_001254E0(void) {
 }
 
 void TkConfig_SetByteC(s32 v)
 {
-    TkGetFFXCofingAdrs()[0xC] = v;
+    TkGetFFXCofingAdrs()->assertOn = v;
 }
 
 void TkResetCycleCounter(void)
@@ -699,7 +750,7 @@ void TkLoadStreamDVDPosTable(void)
     if (g_SndStreamDVDPosTable != 0) {
         TkFree(g_SndStreamDVDPosTable);
     }
-    g_SndStreamDVDPosTable = TkCdReadWithMalloc2(0x19, 0, 0x8000);
+    g_SndStreamDVDPosTable = TkCdReadWithMalloc2(FILE_GROUP_STREAM_TABLE, 0, 0x8000);
 }
 
 void TkInitWork(void)
@@ -718,14 +769,14 @@ void TkInitWork(void)
     TkSetEventNewGame(0);
     TkSetVU1ChainRequest(0);
     save = TkGetSaveEventAddress();
-    save->control10.flags = (save->control10.flags | 0x2000000) & ~0x4000000;
+    save->control10.flags = (save->control10.flags | SAVE_ENCOUNTERS) & ~SAVE_DUMMY_ENCOUNTERS;
 }
 
 typedef struct {
-    const u8 *a[3];
-} DiscInfo125638;
+    const u8 *lines[3];
+} TkDiscInfo;
 
-extern DiscInfo125638 g_TkDemoDiscInfo;
+extern TkDiscInfo g_TkDemoDiscInfo;
 extern const char g_TkDiscInfoDebugFmt0[];
 extern const char g_TkDiscInfoDebugFmt1[];
 extern const char g_TkDiscInfoDebugFmt2[];
@@ -736,13 +787,13 @@ void sa_cd_callback_init(int a);
 void TkInitStartMap(void)
 {
     if (TkGetTGS() != 0) {
-        DiscInfo125638 info = g_TkDemoDiscInfo;
+        TkDiscInfo info = g_TkDemoDiscInfo;
 
         if (g_FFXPcFlag == 0) {
-            printf(g_TkDiscInfoDebugFmt0, info.a[0]);
-            printf(g_TkDiscInfoDebugFmt1, info.a[1]);
-            printf(g_TkDiscInfoDebugFmt2, info.a[2]);
-            file_offset_get(info.a);
+            printf(g_TkDiscInfoDebugFmt0, info.lines[0]);
+            printf(g_TkDiscInfoDebugFmt1, info.lines[1]);
+            printf(g_TkDiscInfoDebugFmt2, info.lines[2]);
+            file_offset_get(info.lines);
         }
     }
     CdSetInitStandbyFlag(0);
@@ -757,10 +808,12 @@ void TkInitScene_SendShoutStream(void)
     int size;
     void *buffer;
 
-    TkPrintMsgStub(g_TkMsgShout1);
-    size = TkCdSize(0x18, 5);
-    buffer = TkCdReadWithMalloc(0x18, 5);
-    TkPrintMsgStub(g_TkMsgShout2);
+    TK_INIT_MSG(g_TkMsgShout1);
+    TK_TRACE(g_TkMsgReadShout);
+    size = TkCdSize(FILE_GROUP_SYSTEM, SYSTEM_FILE_SHOUT);
+    buffer = TkCdReadWithMalloc(FILE_GROUP_SYSTEM, SYSTEM_FILE_SHOUT);
+    TK_INIT_MSG(g_TkMsgShout2);
+    TK_TRACE(g_TkMsgShoutFile, buffer, size);
     SndStandbyShoutStream(buffer, size);
     TkPrintMsgStub(g_TkMsgShout3);
     SndDataSendSync(1);
@@ -773,23 +826,31 @@ void TkInitScene_SendShoutStream(void)
 
 void TkInitScene_LoadBattleMusicHeader(void)
 {
-    s32 r;
+    s32 size;
 
-    TkPrintMsgStub(g_TkMsgBattleMusic1);
-    r = TkCdSize(0x26, 0x10);
-    TkPrintMsgStub(g_TkMsgBattleMusic2);
-    TkCdRead(0x26, 0x10, TkGetBattleMusicBuffer());
-    g_TkSqsMusicHeaderSize = r;
+    TK_INIT_MSG(g_TkMsgBattleMusic1);
+    TK_TRACE(g_TkMsgReadBattle);
+    size = TkCdSize(FILE_GROUP_BATTLE_MUSIC, 0x10);
+#ifdef FFX_TARGET_SEP28
+    printf(g_TkMsgBattleMusicSize, size);
+    if (size > 0x7FFF) {
+        printf(g_TkMsgBattleMusicTooLarge);
+    }
+#endif
+    TK_INIT_MSG(g_TkMsgBattleMusic2);
+    TkCdRead(FILE_GROUP_BATTLE_MUSIC, 0x10, TkGetBattleMusicBuffer());
+    g_TkSqsMusicHeaderSize = size;
+    TK_TRACE(g_TkMsgReadBattleDone);
 }
 
 void TkInitScene_LoadShoutStream(void)
 {
     SqsSeBlockHeader *buffer;
 
-    TkPrintMsgStub(g_TkMsgSndSaveInit);
-    TkCdSize(0x18, 0);
-    buffer = TkCdReadWithMalloc(0x18, 0);
-    TkPrintMsgStub(g_TkMsgSndBlock);
+    TK_INIT_MSG(g_TkMsgSndSaveInit);
+    TkCdSize(FILE_GROUP_SYSTEM, SYSTEM_FILE_SOUND_BLOCK);
+    buffer = TkCdReadWithMalloc(FILE_GROUP_SYSTEM, SYSTEM_FILE_SOUND_BLOCK);
+    TK_INIT_MSG(g_TkMsgSndBlock);
     SqsSeBlockDataSend(buffer);
     TkPrintMsgStub(g_TkMsgSndBlock1);
     SndDataSendSync(1);
@@ -798,12 +859,15 @@ void TkInitScene_LoadShoutStream(void)
     TkFree(buffer);
 }
 
+#define SE_BLOCK_WAVE_COUNT 0x62
+
 void TkInitScene_SndSaveStandby(void)
 {
     int i;
 
-    TkPrintMsgStub(g_TkMsgSndSaveStb);
-    for (i = 0; i < 0x62; i++) {
+    TK_INIT_MSG(g_TkMsgSndSaveStb);
+    TK_TRACE(g_TkMsgInitSoundSave);
+    for (i = 0; i < SE_BLOCK_WAVE_COUNT; i++) {
         SqsSeBlockWaveLoad(i, 1);
         SqsReportStandbyStatus(1);
     }
@@ -818,11 +882,11 @@ extern const char g_TkMsgMusicInfoReadFile[];
 extern const char g_TkMsgMusicInfoTransToIop[];
 extern const char g_TkMsgMusicInfoTransDone[];
 
-static inline void tkLoadOptionalBuffer(int id, int load, void **buf, int *size)
+static inline void tkLoadOptionalBuffer(int group, int load, void **buf, int *size)
 {
     if (load) {
-        *buf = TkCdReadWithMalloc(id, 1);
-        *size = TkCdSize(id, 1);
+        *buf = TkCdReadWithMalloc(group, 1);
+        *size = TkCdSize(group, 1);
     } else {
         *buf = 0;
         *size = 0;
@@ -834,18 +898,19 @@ void TkSqsLoadWaveInfo(int load)
     void *buf;
     int size;
     SysVt *cd;
-    int addr;
+    int sector;
 
     if (g_FFXPcFlag == 0) {
-        TkPrintMsgStub(g_TkMsgInitWaveInfoReadFile);
-        tkLoadOptionalBuffer(0x2C, load, &buf, &size);
-        TkPrintMsgStub(g_TkMsgInitWaveRegistWave);
+        TK_INIT_MSG(g_TkMsgInitWaveInfoReadFile);
+        tkLoadOptionalBuffer(FILE_GROUP_WAVE, load, &buf, &size);
+        TK_INIT_MSG(g_TkMsgInitWaveRegistWave);
         cd = GetCD();
-        cd->f10(0x2C);
-        addr = cd->f04(0);
-        TkPrintMsgStub(g_TkMsgInitWaveTransToIop);
-        SqsInitWaveInfo(buf, size, addr);
-        TkPrintMsgStub(g_TkMsgInitWaveTransDone);
+        cd->selectGroup(FILE_GROUP_WAVE);
+        sector = cd->fileSector(0);
+        TK_TRACE(g_TkMsgWaveSector, sector);
+        TK_INIT_MSG(g_TkMsgInitWaveTransToIop);
+        SqsInitWaveInfo(buf, size, sector);
+        TK_INIT_MSG(g_TkMsgInitWaveTransDone);
         if (buf != 0) {
             TkFree(buf);
         }
@@ -857,17 +922,18 @@ void TkSqsLoadInfo(int load)
     void *buf;
     int size;
     SysVt *cd;
-    int addr;
+    int sector;
 
     if (g_FFXPcFlag == 0) {
-        TkPrintMsgStub(g_TkMsgMusicInfoReadFile);
-        tkLoadOptionalBuffer(0x2D, load, &buf, &size);
+        TK_INIT_MSG(g_TkMsgMusicInfoReadFile);
+        tkLoadOptionalBuffer(FILE_GROUP_MUSIC, load, &buf, &size);
         cd = GetCD();
-        cd->f10(0x2D);
-        addr = cd->f04(0);
-        TkPrintMsgStub(g_TkMsgMusicInfoTransToIop);
-        SqsInitMusicInfo(buf, size, addr);
-        TkPrintMsgStub(g_TkMsgMusicInfoTransDone);
+        cd->selectGroup(FILE_GROUP_MUSIC);
+        sector = cd->fileSector(0);
+        TK_TRACE(g_TkMsgMusicSector, sector);
+        TK_INIT_MSG(g_TkMsgMusicInfoTransToIop);
+        SqsInitMusicInfo(buf, size, sector);
+        TK_INIT_MSG(g_TkMsgMusicInfoTransDone);
         if (buf != 0) {
             TkFree(buf);
         }
@@ -896,17 +962,23 @@ void TkInitSoundData(void)
 
 void TkRefreshHDDMode(void)
 {
-    char *s = g_TkHddModeEmptyString;
+    char *path = g_TkHddModeEmptyString;
+    TK_TRACE(g_TkMsgInitWaveHdd);
 
     if (g_HddMode) {
-        s = get_hdd_name(0x2C);
+        path = get_hdd_name(FILE_GROUP_WAVE);
     }
-    SqsInitWaveInfoHdd(s);
-    s = g_TkHddModeEmptyString;
+    TK_TRACE(g_TkMsgWaveFilename, path);
+    SqsInitWaveInfoHdd(path);
+    TK_TRACE(g_TkMsgInitWaveHddDone);
+    path = g_TkHddModeEmptyString;
+    TK_TRACE(g_TkMsgInitMusicHdd);
     if (g_HddMode) {
-        s = get_hdd_name(0x2D);
+        path = get_hdd_name(FILE_GROUP_MUSIC);
     }
-    SqsInitMusicInfoHdd(s);
+    TK_TRACE(g_TkMsgMusicFilename, path);
+    SqsInitMusicInfoHdd(path);
+    TK_TRACE(g_TkMsgInitMusicHddDone);
 }
 
 void TkSqsLoadWaveInfoNoRead(void)
@@ -924,57 +996,60 @@ int TkGetAsiaMode(void);
 
 void TkInitSaveWork(void)
 {
-    SaveData *s = TkGetSaveEventAddress();
+    SaveData *save;
     int i;
 
-    s->location.eventId = 0;
-    s->location.entry = 0;
-    s->location.map = 0xFFFF;
-    s->location.previousEventId = 0;
-    s->location.previousMap = 0xFFFF;
-    s->location.previousEntry = 0;
-    s->location.area = 0;
-    s->control10.b.hi = 0;
-    s->control10.b.b25 = 1;
-    s->control10.b.b26 = 0;
-    s->w14 = 0;
-    s->scriptFlags[0] = 0;
-    s->scriptFlags[1] = 0;
-    s->xD2 = 0;
-    s->xD3 = 0;
-    s->areaOverride = 0;
-    s->hasAreaOverride = 0;
-    s->waterBattleEffect = 0;
+    TK_TRACE(g_TkMsgInitSave);
+    save = TkGetSaveEventAddress();
+
+    save->location.eventId = 0;
+    save->location.entry = 0;
+    save->location.map = 0xFFFF;
+    save->location.previousEventId = 0;
+    save->location.previousMap = 0xFFFF;
+    save->location.previousEntry = 0;
+    save->location.area = 0;
+    save->control10.b.hi = 0;
+    save->control10.b.b25 = 1;
+    save->control10.b.b26 = 0;
+    save->w14 = 0;
+    save->scriptFlags[0] = 0;
+    save->scriptFlags[1] = 0;
+    save->xD2 = 0;
+    save->xD3 = 0;
+    save->areaOverride = 0;
+    save->hasAreaOverride = 0;
+    save->waterBattleEffect = 0;
     for (i = 0; i < 0x38; i++) {
-        s->words10C[i] = 0;
+        save->words10C[i] = 0;
     }
     for (i = 0; i < 8; i++) {
-        s->loveParams[i] = 0;
+        save->loveParams[i] = 0;
     }
     for (i = 0; i < 20; i++) {
-        s->loveEventBits[i] = 0;
+        save->loveEventBits[i] = 0;
     }
     for (i = 0; i < 8; i++) {
-        s->orderAC[i] = i;
+        save->orderAC[i] = i;
     }
-    s->restoreEvent = 0;
-    s->resume.entry = 0;
-    s->resume.eventId = 0;
-    s->itemMap.x = 0;
-    s->itemMap.y = 0;
-    s->partyBackup.valid = 0;
-    s->partyBackup.members[0] = 0xFF;
-    s->partyBackup.members[1] = 0xFF;
-    s->partyBackup.members[2] = 0xFF;
-    s->xD0 = 2;
-    s->partyBackup.joinedMask = 0;
-    s->effectMode = 0;
-    s->x29 = 0;
-    s->x2B = 0;
-    s->battleEnd = 0;
-    s->dispatchAllBattleEndSignals = 0;
-    s->sphereMonitor = 0;
-    s->textEC[0] = 0;
+    save->restoreEvent = 0;
+    save->resume.entry = 0;
+    save->resume.eventId = 0;
+    save->itemMap.x = 0;
+    save->itemMap.y = 0;
+    save->partyBackup.valid = 0;
+    save->partyBackup.members[0] = 0xFF;
+    save->partyBackup.members[1] = 0xFF;
+    save->partyBackup.members[2] = 0xFF;
+    save->lastBattleResult = BTL_RESULT_VICTORY;
+    save->partyBackup.joinedMask = 0;
+    save->effectMode = 0;
+    save->x29 = 0;
+    save->x2B = 0;
+    save->battleEnd = 0;
+    save->dispatchAllBattleEndSignals = 0;
+    save->sphereMonitor = 0;
+    save->textEC[0] = 0;
     AtelInitSaveWork();
     TkRefreshSoundMode();
     if (TkGetAsiaMode() != 0) {
@@ -982,37 +1057,41 @@ void TkInitSaveWork(void)
     }
 }
 
-u16 Math_ExpEaseLookup(s32 i)
+/* An ease-out curve in steps of 1/64; 0x1000 is 1. */
+#define EASE_ONE 0x1000
+
+u16 Math_ExpEaseLookup(s32 t)
 {
-    return g_MathExpEaseTable[i / 64];
+    return g_MathExpEaseTable[t / 64];
 }
 
-int Math_ExpEaseLookupReverse(int a)
+int Math_ExpEaseLookupReverse(int t)
 {
-    return g_MathExpEaseTable[(0x1000 - a) / 64];
+    return g_MathExpEaseTable[(EASE_ONE - t) / 64];
 }
 
 void Math_InitExpEaseTable(void)
 {
-    u16 *p = g_MathExpEaseTable;
-    int v;
+    u16 *entry = g_MathExpEaseTable;
+    int value;
     int i;
 
-    p += 64;
-    v = 0x1000;
-    *p = v;
+    entry += 64;
+    value = EASE_ONE;
+    *entry = value;
     for (i = 0; i < 64; i++) {
-        p--;
-        *p = v;
-        v = (v * 9) / 10;
+        entry--;
+        *entry = value;
+        value = (value * 9) / 10;
     }
-    p--;
-    *p = 0;
+    entry--;
+    *entry = 0;
 }
 
 void TkLoadVibrate(void)
 {
-    TkCdRead(0x18, 8, &g_TkCommonVibrate);
+    TK_TRACE(g_TkMsgLoadVibrate);
+    TkCdRead(FILE_GROUP_SYSTEM, SYSTEM_FILE_VIBRATION, &g_TkCommonVibrate);
 }
 
 void TkLoadVibrate_thunk(void)
@@ -1033,8 +1112,8 @@ void eiAbmLoad(void);
 
 void TkInit(void)
 {
-    u8 *cfg;
-    void *cd;
+    FfxConfig *config;
+    SysVt *cd;
     int i;
     int lang;
 
@@ -1052,24 +1131,39 @@ void TkInit(void)
     TkSyncV(2);
     memset(TkGetFFXCofingAdrs(), 0, 0x40);
     {
-        u8 *c = TkGetFFXCofingAdrs();
+        FfxConfig *config = TkGetFFXCofingAdrs();
         u8 hdd = g_HddMode;
 
-        c[0xF] = 1;
-        c[0xE] = hdd;
-        c[0x10] = 1;
+        config->movie = 1;
+        config->boot = hdd;
+        config->thread = 1;
         for (i = 0; i < 8; i++) {
-            c[0x11 + i] = 0;
+            config->discOnlyGroups[i] = 0;
         }
-        c[0x11] |= 2;
-        c[0x13] |= 0x20;
-        c[0x17] |= 2;
-        c[0x14] |= 0xA;
+        config->discOnlyGroups[DISC_ONLY_BYTE(1)] |= DISC_ONLY_BIT(1);
+        config->discOnlyGroups[DISC_ONLY_BYTE(0x15)] |= DISC_ONLY_BIT(0x15);
+        config->discOnlyGroups[DISC_ONLY_BYTE(0x31)] |= DISC_ONLY_BIT(0x31);
+        config->discOnlyGroups[DISC_ONLY_BYTE(FILE_GROUP_STREAM_TABLE)] |=
+            DISC_ONLY_BIT(FILE_GROUP_STREAM_TABLE) | DISC_ONLY_BIT(0x1B);
     }
     {
-        u8 *c = TkGetFFXCofingAdrs();
-        SndClearMusicMute((s8)c[0xD]);
-        g_HddMode = c[0xE];
+        FfxConfig *config = TkGetFFXCofingAdrs();
+#ifdef FFX_TARGET_SEP28
+        printf_init_over(config->print);
+        printf(g_TkMsgConfigRule);
+        printf(g_TkMsgConfigPrint, config->print);
+        printf(g_TkMsgConfigCd, config->cd);
+        printf(g_TkMsgConfigMovie, config->movie);
+        printf(g_TkMsgConfigDvd, config->dvd);
+        printf(g_TkMsgConfigMenu, config->menu);
+        printf(g_TkMsgConfigAssert, config->assertOn);
+        printf(g_TkMsgConfigMute, config->mute);
+        printf(g_TkMsgConfigBoot, config->boot);
+        printf(g_TkMsgConfigThread, config->thread);
+        printf(g_TkMsgConfigRule);
+#endif
+        SndClearMusicMute(config->mute);
+        g_HddMode = config->boot;
     }
     TkInitStartMap();
     read_thread_init();
@@ -1077,10 +1171,10 @@ void TkInit(void)
         printf_cut();
     }
     cd = GetCD();
-    cfg = TkGetFFXCofingAdrs();
-    ((SysVt *)cd)->f7C((s8)cfg[0xA]);
-    ((SysVt *)cd)->f84((s8)cfg[0xF]);
-    TkPrintMsgStub(g_TkMsgMapInfo);
+    config = TkGetFFXCofingAdrs();
+    cd->setSpindle(config->cd);
+    cd->setStreamSpindle(config->movie);
+    TK_INIT_MSG(g_TkMsgMapInfo);
     TkLoadMapInfo();
     TkPrintMsgStub(g_TkMsgToInit);
     TOInit();
@@ -1118,3 +1212,8 @@ void TkInit(void)
     TkStoreLang();
     TkPrintMsgStub(g_TkMsgTkInitDone);
 }
+
+#ifndef FFX_PARTIAL_EE
+char g_TkStartMapFilePath[] PAL_DATA("tk_start_map") = "/ffx/proj/event/startmap.txt";
+u8 g_TkFirstCallFlag PAL_DATA("tk_first_call") = 1;
+#endif

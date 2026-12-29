@@ -14,20 +14,20 @@ void Ch_IdShadeCalc(Chr *chr);
 void Ch_MotEvent(Chr *chr);
 
 typedef struct {
-    s8 b00;
-    s8 b01;
-    s8 b02;
+    s8 enable;
+    s8 mode;
+    s8 lastMode;
     u8 pad03[5];
-    float f08;
-    float f0C;
-    float f10;
+    float goalWeight;
+    float weight;
+    float yaw;
     float f14;
-    float f18;
-    float f1C;
-    float m20[4][4];
-    float m60[4][4];
-    float qA0[4];
-    float fB0;
+    float limitMin;
+    float limitMax;
+    float baseMatrix[4][4];
+    float matrix[4][4];
+    float blendFrom[4];
+    float blend;
     u8 padB4[0xC];
     union {
         struct {
@@ -36,24 +36,24 @@ typedef struct {
         } rot;
         Chr *target;
         ChrVector position;
-    } uC0;
+    } goal;
 } ChrNeck;
 
 void Ch_NeckSetEnable(void *a, int v)
 {
     ChrNeck *n = (ChrNeck *)&((Chr *)a)->neckEnable;
 
-    n->b00 = v;
+    n->enable = v;
     if (v != 0) {
-        n->f08 = 1.0f;
-        if (n->b02 != n->b01) {
-            Sg_MatrixToQuaternion(n->m60, n->qA0);
-            n->fB0 = 1.0f;
+        n->goalWeight = 1.0f;
+        if (n->lastMode != n->mode) {
+            Sg_MatrixToQuaternion(n->matrix, n->blendFrom);
+            n->blend = 1.0f;
         }
     } else {
-        n->f08 = 0.0f;
+        n->goalWeight = 0.0f;
     }
-    n->b02 = n->b01;
+    n->lastMode = n->mode;
 }
 
 void Ch_NeckSetTarget(Chr *chr, Chr *target)
@@ -118,10 +118,10 @@ void Ch_NeckInit(Chr *chr)
         sceVu0RotMatrixX(rotation, rotation, slot->rotation[0]);
         sceVu0RotMatrixY(rotation, rotation, slot->rotation[1]);
         sceVu0RotMatrixZ(rotation, rotation, slot->rotation[2]);
-        sceVu0MulMatrix(neck->m20, slot->parent->baseMatrix, rotation);
-        sceVu0CopyMatrix(neck->m60, neck->m20);
-        Sg_MatrixToQuaternion(neck->m60, neck->qA0);
-        neck->f10 = 3.141592f / 2.0f;
+        sceVu0MulMatrix(neck->baseMatrix, slot->parent->baseMatrix, rotation);
+        sceVu0CopyMatrix(neck->matrix, neck->baseMatrix);
+        Sg_MatrixToQuaternion(neck->matrix, neck->blendFrom);
+        neck->yaw = 3.141592f / 2.0f;
 
         __asm__ volatile (".balign 8" ::: "memory");
     }
@@ -194,29 +194,29 @@ void Ch_Neck(Chr *chr)
         return;
     }
     neck = (ChrNeck *)&chr->neckEnable;
-    neck->f0C += (neck->f08 - neck->f0C) / chr->neckSpeed;
-    if (neck->f0C > 0.99f) {
-        neck->f0C = 1.0f;
+    neck->weight += (neck->goalWeight - neck->weight) / chr->neckSpeed;
+    if (neck->weight > 0.99f) {
+        neck->weight = 1.0f;
     }
-    if (neck->f0C <= 0.01f) {
-        neck->f0C = 0.0f;
+    if (neck->weight <= 0.01f) {
+        neck->weight = 0.0f;
     }
-    if (neck->f0C == 0.0f) {
+    if (neck->weight == 0.0f) {
         Ch_ElemSetQuatMatrix(chr, elem, 0.0f, 0);
         return;
     }
 
     is_angle_mode = 0;
-    switch (neck->b01) {
+    switch (neck->mode) {
     case 2:
-        if (Ch_CheckHandle(neck->uC0.target) != 0) {
+        if (Ch_CheckHandle(neck->goal.target) != 0) {
             Ch_ElemSetQuatMatrix(chr, elem, 0.0f, 0);
             return;
         }
-        Ch_OptposGet(neck->uC0.target, 9, target);
+        Ch_OptposGet(neck->goal.target, 9, target);
         break;
     case 3:
-        *(ChrVector *)target = neck->uC0.position;
+        *(ChrVector *)target = neck->goal.position;
         break;
     case 1:
         Sg_CameraGetPos(target);
@@ -224,8 +224,8 @@ void Ch_Neck(Chr *chr)
     case 4:
         is_angle_mode = 1;
         sceVu0UnitMatrix(mat);
-        sceVu0RotMatrixZ(mat, mat, neck->uC0.rot.z);
-        sceVu0RotMatrixY(neck->m60, mat, neck->uC0.rot.y);
+        sceVu0RotMatrixZ(mat, mat, neck->goal.rot.z);
+        sceVu0RotMatrixY(neck->matrix, mat, neck->goal.rot.y);
         break;
     }
 
@@ -252,23 +252,23 @@ void Ch_Neck(Chr *chr)
 
             deg = (ang * 180.0f) / NECK_PI;
 
-            if (deg > base_deg + -90.0f && deg < neck->f18 + base_deg) {
-                deg = neck->f18 + base_deg;
-            } else if (deg <= base_deg + -90.0f || deg > neck->f1C + base_deg) {
-                deg = neck->f1C + base_deg;
+            if (deg > base_deg + -90.0f && deg < neck->limitMin + base_deg) {
+                deg = neck->limitMin + base_deg;
+            } else if (deg <= base_deg + -90.0f || deg > neck->limitMax + base_deg) {
+                deg = neck->limitMax + base_deg;
             }
 
             if (deg < -90.0f) {
                 deg += 360.0f;
             }
 
-            if (((deg - neck->f10) < 0.0f ? -(deg - neck->f10) : (deg - neck->f10)) > 90.0f) {
-                neck->f10 += (deg - neck->f10) * 0.25f;
+            if (((deg - neck->yaw) < 0.0f ? -(deg - neck->yaw) : (deg - neck->yaw)) > 90.0f) {
+                neck->yaw += (deg - neck->yaw) * 0.25f;
             } else {
-                neck->f10 = (float)(neck->f10 + (deg - neck->f10) / 1.5);
+                neck->yaw = (float)(neck->yaw + (deg - neck->yaw) / 1.5);
             }
 
-            rad = deg2rad(neck->f10);
+            rad = deg2rad(neck->yaw);
             horiz = sqrtf(dir[0] * dir[0] + dir[2] * dir[2]);
         }
         vec[0] = sinf(rad);
@@ -278,17 +278,17 @@ void Ch_Neck(Chr *chr)
             vec[1] = -vec[1];
             vec[2] = -vec[2];
         }
-        Sg_VectorToMatrix2(neck->m60, vec);
+        Sg_VectorToMatrix2(neck->matrix, vec);
     }
 
-    sceVu0MulMatrix(neck->m60, neck->m20, neck->m60);
-    if (neck->fB0 != 0.0f) {
-        Sg_MatrixToQuaternion(neck->m60, quat);
-        Sg_QuaternionSlerp(quat, neck->qA0, quat, neck->fB0);
-        Sg_QuaternionToMatrix(quat, neck->m60);
-        neck->fB0 -= 0.25f;
+    sceVu0MulMatrix(neck->matrix, neck->baseMatrix, neck->matrix);
+    if (neck->blend != 0.0f) {
+        Sg_MatrixToQuaternion(neck->matrix, quat);
+        Sg_QuaternionSlerp(quat, neck->blendFrom, quat, neck->blend);
+        Sg_QuaternionToMatrix(quat, neck->matrix);
+        neck->blend -= 0.25f;
     }
-    Ch_ElemSetQuatMatrix(chr, elem, chr->neckWeight, neck->m60);
+    Ch_ElemSetQuatMatrix(chr, elem, chr->neckWeight, neck->matrix);
 }
 
 Chr *Ch_TextureAnimGetHandle(s32 v)
@@ -325,31 +325,31 @@ void Ch_CalcMiddle_Batch(void)
                         continue;
                     }
                 }
-                if ((s32)((u64)p->flags.raw >> 32) & 1) {
+                if ((s32)((u64)p->flags.raw >> CHR_FLAG_EFFECT_DRAW_ON) & 1) {
                     op_et_chr_draw_off(p);
-                    p->flags.raw &= ~(1LL << 32);
+                    p->flags.raw &= ~(1LL << CHR_FLAG_EFFECT_DRAW_ON);
                 }
                 if (p->hideFlags == 0 || p->hideCalc != 0) {
                     if (Sg_GetPause() == 0) {
                         Ch_Mouth(p);
                         Ch_Neck(p);
-                        if (p->flags.raw & 0x3000000) {
+                        if (p->flags.raw & ((1 << CHR_FLAG_ANIMATED) | (1 << CHR_FLAG_MOVED))) {
                             Ch_CalcElement(p);
                             Ch_OptposCalc(p);
                         }
                         Ch_IdShadeCalc(p);
-                        if (FLAGS_BIT(p, 24)) {
+                        if (FLAGS_BIT(p, CHR_FLAG_ANIMATED)) {
                             Ch_MotEvent(p);
-                            p->flags.raw &= ~0x1000;
+                            p->flags.raw &= ~(1 << CHR_FLAG_SKINNED);
                         } else {
-                            p->flags.raw |= 0x1000;
+                            p->flags.raw |= (1 << CHR_FLAG_SKINNED);
                         }
                         if (p->textureAnim != 0 && Sg_GuiGetTextureAnim() != 0) {
                             chr_texanim_main(p->textureAnimSlot);
                         }
                         {
                             s32 is_player = (Sg_GetPlayer() == p);
-                            FLAGS_SET(p, 9, is_player);
+                            FLAGS_SET(p, CHR_FLAG_PLAYER, is_player);
                         }
                     }
                 }

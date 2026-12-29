@@ -4,30 +4,13 @@
 #include "ffx/types.h"
 #include "ffx/model_draw_types.h"
 #include "ffx/types_task.h"
+#include "ffx/dma_channel.h"
+#include "ffx/gs_env.h"
 
 #define MODEL_REQUEST_PREFIX __builtin_offsetof(OpMdDrawReq, left)
 
-/* OpMdDrawReq.flags */
-enum {
-    MODEL_REQ_PATH3 = 0x4,           /* send the packets directly over PATH3, without an ordering table */
-    MODEL_REQ_MODEL_ZBUF = 0x8,      /* take ZBUF from g_OpMdGsEnvPacket, not from g_GsEnvInitPacket */
-    MODEL_REQ_CULL_BACK = 0x10,      /* drop the faces that show their back */
-    MODEL_REQ_UNLIT = 0x20,          /* leave out the lighting of the normals */
-    MODEL_REQ_POINT_LIGHTS = 0x40,   /* light every vertex with four point lights */
-    MODEL_REQ_ORDERED = 0x80,        /* link every packet into the ordering table at its own depth */
-    MODEL_REQ_FOG_SCALE = 0x100,     /* fog: the first of two curves for the colour scale */
-    MODEL_REQ_FOG_VALUE = 0x200,     /* fog: the first of two curves for the fog value */
-    MODEL_REQ_FOG = MODEL_REQ_FOG_SCALE | MODEL_REQ_FOG_VALUE,
-    MODEL_REQ_FLOAT_VERTICES = 0x400, /* the vertices are floats, not s16; also a flag of the model */
-    MODEL_REQ_CLIP = 0x2000          /* clip the primitives at the borders of the view */
-};
-
-typedef struct {
-    u64 control, registers;
-} ModelGifTag;
-
 typedef union {
-    float values[16];
+    Matrix4 matrix;
     u_long128 row[4];
 } ModelScratchMatrix;
 
@@ -35,24 +18,26 @@ typedef union {
  * quadword cleared before dispatch. The following GIF tag is read with lq. */
 typedef struct ModelRenderScratch {
     u8 reserved[0x180];
-    EE_PTR(u8) orderingTable;
-    u8 pad184[0x60 - sizeof(EePtr)];
-    s32 triangles, quads;
+    EE_PTR(u8) orderingTable; /* OpChain10 per depth */
+    u8 pad184[0x50 - sizeof(EePtr)];
+    u64 continuation; /* Korean strip packets after the first omit PRIM */
+    u8 pad1D8[8];
+    s32 triangles, quads; /* faces drawn, for g_OpDrawStats */
     u8 pad1E8[8];
-    ModelGifTag primitiveTag; /* of the current group; the drawers copy it in front of the vertices */
+    GifPacketTag primitiveTag; /* of the current group; the drawers copy it in front of the vertices */
     ModelScratchMatrix clipMatrix;
     ModelScratchMatrix modelMatrix;
-    ModelGifTag clipTag;
-    EE_PTR(ModelGifTag) activeTag;
+    GifPacketTag clipTag; /* the same for the triangle fan of a face that was cut */
+    EE_PTR(GifPacketTag) activeTag; /* tag in the packet whose number of vertices is still open */
     u8 pad294[0x30 - sizeof(EePtr)];
-    u16 packetBytes, packetQwords;
+    u16 packetBytes, packetQwords; /* size of one face in the packet */
     u8 pad2C4[0x0C];
     /* The one8 path clears the three pointers together with sq. */
     EE_PTR(u8) dmaStart;
     EE_PTR(u8) primitiveStart;
     EE_PTR(u8) bucket;
     u8 pad2DC[4];
-    ModelGifTag adTag;
+    GifPacketTag adTag;
     u8 pad2F0[0x10];
     /* Only the first five quadwords of the request are copied. The VU
      * loops reuse the tail for normalized color, UV scroll and specular. */
@@ -76,33 +61,47 @@ typedef struct ModelRenderScratch {
 } ModelRenderScratch;
 
 /* The draw macros use consecutive quadword displacements from each base. */
+#ifdef _R5900
 typedef char ModelRenderSlotCheck[
     (offsetof(ModelRenderScratch, state.shading.uvScroll) == offsetof(ModelRenderScratch, state.shading.color) + 16 &&
      offsetof(ModelRenderScratch, state.shading.specular) == offsetof(ModelRenderScratch, state.shading.color) + 32 &&
      offsetof(ModelRenderScratch, savedS1) == offsetof(ModelRenderScratch, savedS2) + 16 &&
      offsetof(ModelRenderScratch, savedS0) == offsetof(ModelRenderScratch, savedS2) + 32) ? 1 : -1];
+#endif
 
 #define MODEL_RENDER(spr) ((ModelRenderScratch *)(spr))
 
-#define MODEL_BUCKETS 0x1000 /* of g_OpModelOrderingTable */
-#define MD_BUCKET_DEPTH 0x3000 /* depth of one bucket of the ordering table, 28.4 */
-
-/* From here on the scratchpad area belongs to the renderer, behind the ModelRenderScratch */
-#define MODEL_SCRATCH_OWN 0x400
-
 #define MODEL_COLOR_NEUTRAL 0x80808080 /* colour of a request or vertex that leaves a texture as it is */
 
+/* The reflection pass puts its UV table pointer behind the renderer state. */
+typedef struct {
+    u8 reserved[0x400];
+    Vec4 *envUv;
+} ModelReflectionScratch;
+
+#ifndef FFX_PARSE
+typedef char ModelStripSlotCheck[offsetof(ModelRenderScratch, continuation) == 0x1D0 ? 1 : -1];
+#endif
+
+/* The slot at 0x390 holds the normal buffer, or the screen coordinates in the clipping path. A store through this union
+ * may change any object for gcc, so later loads stay behind it. Retail has that order in op_md_path3 and op_md_prim_ot. */
+typedef union {
+    EE_PTR(u8) normals;
+    EE_PTR(u8) screen;
+} ModelRowsSlot;
+#define MODEL_ROWS(spr) ((ModelRowsSlot *)&MODEL_RENDER(spr)->normals)
+
 /* The draw request overrides both ALPHA bytes together. */
-#define MODEL_ALPHA(req) (((const u8 *)&(req)->drawId)[0])
-#define MODEL_ALPHA_FIX(req) (((const u8 *)&(req)->drawId)[1])
+#define MODEL_ALPHA(req) (((const u8 *)&(req)->alphaBlend)[0])
+#define MODEL_ALPHA_FIX(req) (((const u8 *)&(req)->alphaBlend)[1])
 
 /* The model renderers build their DMA chain at scratchpad offset 0x100.
- * Four-register draws omit TEST. The groups OMD_EXTENDED_GT3 put their own
- * value into CLAMP and add a second TEX0, which replaces the first. */
+ * Four-register draws omit TEST. The extra texture pass replaces the
+ * CLAMP value and appends a second TEX0. */
 typedef struct {
     u8 reserved[0x100];
-    u64 dma[2];
-    u64 gif[2];
+    DmaTagPair dma;
+    GifPacketTag gif;
     struct {
         u32 words[2];
         u64 reg;
@@ -135,8 +134,14 @@ typedef struct {
 typedef struct {
     ModelDrawScratch head;
     u8 reserved[0x10];
-    GsAdPacket clamp, tex0; /* clamp as in ModelCompactDraw */
+    GsAdPacket clamp, tex0;
 } ModelExtraDraw;
+
+#ifndef FFX_PARSE
+typedef char ModelClampSlotCheck[
+    offsetof(ModelExtraDraw, clamp) == offsetof(ModelCompactDraw, clamp) &&
+    offsetof(ModelExtraDraw, clamp.reg) == 0x158 ? 1 : -1];
+#endif
 
 #define MODEL_DRAW(spr) ((ModelDrawScratch *)(spr))
 #define MODEL_FULL(spr) ((ModelFullDraw *)(spr))
@@ -149,10 +154,5 @@ typedef struct {
     u32 uv[3];
     u16 n[3], pad1A;
 } OmdFlatTriangle;
-
-typedef struct {
-    OmdG3 face;
-    u8 reserved14[12];
-} OmdTriangle20;
 
 #endif

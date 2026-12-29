@@ -17,8 +17,6 @@ void rcefTaskWaitCueIdleSeq(W3Task *);
 
 void rcefGetChrPos(int, int, void *);
 
-void rcefGetChrPosOpt(int, int, float *);
-
 float acosf(float);
 
 extern int D_01B01108[3];

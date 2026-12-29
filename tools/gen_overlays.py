@@ -184,19 +184,19 @@ class Binder:
                 lines += [f"#define {n} FFX_OVERLAY_NAME({n})" for n in sorted({n for _, n in u.defined} | {n for n, x in f.items() if x[1] and not x[2]})
                           if n not in overlay_code.HEADER_FUNCTIONS]
                 text += [f"#{'el' if i else ''}if FFX_OVERLAY_UNIT == {i}", *lines]
-                sources.append((self.output(u), directory, i))
+                sources.append((self.output(u), directory, i, self.prefix(u, 0)))
                 for copy in range(1, u.copies):
                     wrapper = f"port/overlays/copies/{u.stem}_{copy + 1}.c"
                     with open(os.path.join(ROOT, wrapper), "w") as out:
                         out.write(f'/* {HEAD} */\n#include "{self.output(u)}"\n')
-                    sources.append((wrapper, directory, i))
+                    sources.append((wrapper, directory, i, self.prefix(u, copy)))
             text.append("#endif")
             with open(os.path.join(OUT, "bind", directory + ".h"), "w") as out:
                 out.write("\n".join(text) + "\n")
         with open(os.path.join(OUT, "units.cmake"), "w") as out:
             out.write(f"# {HEAD}\n# file, header with its names, section of that header, prefix of its names\nset(OVERLAY_UNITS\n")
-            for source, directory, i in sources:
-                out.write(f'  "{source}|{directory}|{i}|{os.path.basename(source)[:-2]}__"\n')
+            for source, directory, i, pref in sources:
+                out.write(f'  "{source}|{directory}|{i}|{pref}"\n')
             out.write(")\n")
 
     def vector(self, v):

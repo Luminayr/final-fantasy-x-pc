@@ -33,10 +33,10 @@ void rcbgModelInit(void *p) {
     o->flags = 0;
     o->data = 0;
     memset(&o->drawState, 0, sizeof(o->drawState));
-    rcBBoxInit(&o->v90);
+    rcBBoxInit(&o->bounds);
     o->fB0 = o->fB4 = o->fB8 = o->fBC = 0.0f;
-    sceVu0UnitMatrix(o->matC0);
-    sceVu0UnitMatrix(o->mat100);
+    sceVu0UnitMatrix(o->localMatrix);
+    sceVu0UnitMatrix(o->worldMatrix);
 }
 
 void rcbgModelFini(void *p) {
@@ -112,10 +112,10 @@ void rcbgModelCreate(S2Vt *o, RcModelDesc *desc) {
     part->b00 = part->type = -1;
     o->data = hdr;
     request = &o->drawState.request;
-    request->flags = 28;
+    request->flags = MODEL_REQ_PATH3 | MODEL_REQ_MODEL_ZBUF | MODEL_REQ_CULL_BACK;
     request->workBuffer = g_SgPacketPtr;
-    request->drawId = 68;
-    request->x0A = 0;
+    request->alphaBlend = 68;
+    request->unused0A = 0;
     request->textureOffsets.packed = 0;
     request->uv.packed = 0;
     request->color.channel[0] = request->color.channel[1] = request->color.channel[2] = request->color.channel[3] = 0x80;
@@ -124,3 +124,17 @@ void rcbgModelCreate(S2Vt *o, RcModelDesc *desc) {
     request->matrix = EE_PUT(g_RcbgScreenWorldMatrix);
     request->viewMatrix = EE_PUT(g_RcbgViewWorldMatrix);
 }
+
+#ifndef FFX_PARTIAL_EE
+/* Bytes per primitive after each RcModelPartHdr in rcbgModelCreate. */
+u8 g_rcbgPrimSizeTable[8] PAL_DATA("rcbg_prim_sizes") = {
+    [OMD_G3]   = sizeof(OmdG3),
+    [OMD_G3L]  = sizeof(OmdG3L),
+    [OMD_GT3]  = sizeof(OmdGT3),
+    [OMD_GT3L] = sizeof(OmdGT3L),
+    [OMD_G4]   = sizeof(OmdG4),
+    [OMD_G4L]  = sizeof(OmdG4L),
+    [OMD_GT4]  = sizeof(OmdGT4),
+    [OMD_GT4L] = sizeof(OmdGT4L),
+};
+#endif

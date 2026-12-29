@@ -34,6 +34,18 @@ int EnableDmac(int channel);
 int DisableDmac(int channel);
 int RemoveDmacHandler(int channel, int id);
 
+enum {
+    GIF_CHANNEL = 2,
+    DMA_MODE_MASK = 3 << 2,
+    DMA_RUNNING = 1 << 8,
+    DMA_START_INTERRUPT_CHAIN = DMA_RUNNING | (1 << 7) | (1 << 2) | 1,
+    DMA_TAG_ID_MASK = 7 << 28,
+    DMA_TAG_IRQ = 0x80000000U,
+    MODEL_BUCKETS = 0x1000,
+    DRAW_MODEL = 0,
+    DRAW_SHAPE = 1
+};
+
 void op_ot_draw(void) {
     s32 startTime;
 
@@ -54,38 +66,38 @@ void op_ot_draw(void) {
         s32 address;
 
         head = g_OpOtBucketMain;
-        handler = AddDmacHandler(2, op_deferred_handler, 0);
-        EnableDmac(2);
+        handler = AddDmacHandler(GIF_CHANNEL, op_deferred_handler, 0);
+        EnableDmac(GIF_CHANNEL);
         gif = DMA_GIF_CHANNEL;
         address = gif->tadr;
         do {
             control = gif->chcr.word;
-        } while (control & 0x100);
+        } while (control & DMA_RUNNING);
         if (address != -1) {
             gif->tadr = EE_PUT(head);
         }
         {
 
-            u32 command = ~0xCU;
+            u32 command = ~DMA_MODE_MASK;
             gif->qwc = 0;
             command &= control;
-            gif->chcr.word = command | 0x185;
+            gif->chcr.word = command | DMA_START_INTERRUPT_CHAIN;
         }
 
         sceGsSyncPath(0, 0);
-        DisableDmac(2);
-        RemoveDmacHandler(2, handler);
+        DisableDmac(GIF_CHANNEL);
+        RemoveDmacHandler(GIF_CHANNEL, handler);
     }
     pppCallbackListRun(&g_pppOtList);
     op_func_after_ot3d_run();
     sceGsSyncPath(0, 0);
     FlushCache(0);
     sceDmaSend(g_OpDmaGif, g_OpOtBucketAfterPpp);
-    if (g_OpSysFlags.b[7] != 0) {
+    if (g_OpSysFlags.b[OP_SYS_WOT] != 0) {
         op_wot_chain_init();
     }
     op_func_before_wot_run();
-    if (g_OpSysFlags.b[7] != 0) {
+    if (g_OpSysFlags.b[OP_SYS_WOT] != 0) {
         sceGsSyncPath(0, 0);
         FlushCache(0);
         sceDmaSend(g_OpDmaGif, g_OpWotBucket);
@@ -99,14 +111,6 @@ void op_ot_draw(void) {
 }
 
 #include "op_bucket.h"
-
-typedef struct OpDeferredPacket {
-    OpChain10 chain;
-    u16 isShape, kind;
-    struct OpDeferredPacket *next;
-    u32 reserved;
-    void *object;
-} OpDeferredPacket;
 
 typedef struct OpDeferredQueue {
     int count;
@@ -123,22 +127,23 @@ void op_packet_add_ot_deferred(void *pkt, s32 depth, int unused, int isShape, in
 
     OpDeferredPacket *entry = pkt;
     OpChain10 *chain;
-    int p;
+    int bucket;
     int priority = depth;
     OpDeferredQueue *queue;
 
 
-    isShape &= 0xffff;
-    kind &= 0xffff;
-    p = priority;
+    isShape = (u16)isShape;
+    kind = (u16)kind;
+    bucket = priority;
     chain = &entry->chain;
     MMI_SQ_ZERO(0, chain);
-    chain->tag = DMA_TAG_NEXT(0) | 0x80000000U;
-    if (p <= 0) {
+    chain->tag = DMA_TAG_NEXT(0) | DMA_TAG_IRQ;
+    if (bucket <= 0) {
         priority = 0;
     }
-    p = priority;
-    link_ordered_packet(chain, p, g_OpModelOrderingTable, 0x1000);
+    bucket = priority;
+    link_ordered_packet(chain, bucket, g_OpModelOrderingTable, MODEL_BUCKETS);
+
     entry->isShape = isShape;
     entry->kind = kind;
     queue = &g_OpDeferredQueue;
@@ -173,7 +178,7 @@ int op_deferred_handler(int channel)
     u32 control = gif->chcr.word;
 
     queue->control = control;
-    if ((control & 0x70000000) == 0x20000000) {
+    if ((control & DMA_TAG_ID_MASK) == DMA_TAG_NEXT(0)) {
         u32 madr, tadr;
         madr = gif->madr;
         tadr = gif->tadr;
@@ -183,11 +188,11 @@ int op_deferred_handler(int channel)
             entry = queue->first;
             g_OpDeferredProcessed++;
             switch (entry->isShape) {
-            case 0:
-                op1_md_draw(entry->object, (OpMdDrawReq *)(entry + 1));
+            case DRAW_MODEL:
+                op1_md_draw(entry->object, (OpMdDrawReq *)entry->request);
                 break;
-            case 1:
-                op_shape_draw(entry->object, (ShapeDrawParams *)(entry + 1));
+            case DRAW_SHAPE:
+                op_shape_draw(entry->object, (ShapeDrawParams *)entry->request);
                 break;
             }
             {
@@ -199,12 +204,13 @@ int op_deferred_handler(int channel)
 
             {
 
-                u32 tadr = ((volatile OpDeferredQueue *)queue)->tadr;
-                u32 madr = ((volatile OpDeferredQueue *)queue)->madr;
-                u32 chcr = ((volatile OpDeferredQueue *)queue)->control;
+                volatile OpDeferredQueue *saved = queue;
+                u32 tadr = saved->tadr;
+                u32 madr = saved->madr;
+                u32 chcr = saved->control;
                 gif->tadr = tadr;
                 gif->madr = madr;
-                gif->chcr.word = chcr | 0x185;
+                gif->chcr.word = chcr | DMA_START_INTERRUPT_CHAIN;
             }
             __asm__ volatile("nop");
         }

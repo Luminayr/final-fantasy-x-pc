@@ -9858,20 +9858,6 @@ static const FfxRegionFunc s_jp_funcs[] = {
     { 0x15c770u, 0x234a28u },
     { 0x15c898u, 0x234b98u },
     { 0x15c8d8u, 0x234bd8u },
-    { 0x15c950u, 0x234c50u },
-    { 0x15c998u, 0x234c98u },
-    { 0x15ca10u, 0x234d10u },
-    { 0x15ca78u, 0x234d78u },
-    { 0x15caf0u, 0x234df0u },
-    { 0x15cb58u, 0x234e58u },
-    { 0x15cbb0u, 0x234eb0u },
-    { 0x15cbf8u, 0x234ef8u },
-    { 0x15cc50u, 0x234f50u },
-    { 0x15cc98u, 0x234f98u },
-    { 0x15ccf0u, 0x234ff0u },
-    { 0x15cd38u, 0x235038u },
-    { 0x15cd90u, 0x235090u },
-    { 0x15cdd8u, 0x2350d8u },
     { 0x15ce30u, 0x235130u },
     { 0x15cea0u, 0x2351a0u },
     { 0x15cef8u, 0x235250u },
@@ -11925,4 +11911,4 @@ static const FfxRegionFunc s_jp_funcs[] = {
     { 0x2ed658u, 0x2f9cb0u },
 };
 
-const FfxRegionLayout ffxRegionLayoutJp = { s_jp_deltas, 251u, s_jp_funcs, 2864u };
+const FfxRegionLayout ffxRegionLayoutJp = { s_jp_deltas, 251u, s_jp_funcs, 2850u };

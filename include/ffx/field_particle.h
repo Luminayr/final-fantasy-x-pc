@@ -21,8 +21,8 @@ extern char g_MsCountryNameJp[], g_MsCountryNameUs[], g_MsCountryNameDe[], g_MsC
 
 typedef struct FieldParticleEntry {
     s16 id;
-    s16 arg;
-    s16 arg2;
+    s16 targetId;
+    s16 element;
     u8 type;
     u8 active;
     u8 pad08[8];
@@ -34,7 +34,7 @@ typedef struct FieldParticleEntry {
 float spline_get_near_point_init(ScriptSpline *sp, float x, float y, float z, int flag);
 float spline_get_near_point(ScriptSpline *sp, float x, float y, float z, float *ox, float *oy, float *oz, int flag);
 
-extern void rcbgFPmGetMatrix(FieldParticleEntry *e, void *sub);
+extern void rcbgFPmGetMatrix(FieldParticleEntry *entry, void *matrix);
 
 extern int g_MsBattleDataLang, g_MsBattleReadState, g_MsBattleReadStep;
 extern void MsBattleExe(int a, int b, int c, int d);
@@ -65,9 +65,9 @@ extern void yiClutAlloc_copy16(struct YiRenderWork *o, struct R2Quad *src, int i
 extern int sceGsSetDefLoadImage(void *buf, short h, s16 a, s16 b, s16 c, s16 d, s16 e, s16 f);
 
 extern void rcefScaleMatrix100(float *v);
-extern int rcefGetChrElemNo(int a, int b);
-extern void rcefGetChrPos(int a, int b, float *c);
-extern void rcefGetChrPosY0(int a, int b, float *c);
+extern int rcefGetChrElemNo(int id, int optPos);
+extern void rcefGetChrPos(int id, int element, float *position);
+extern void rcefGetChrPosY0(int id, int element, float *position);
 
 extern float MsPointLen2D(float *a, float *b);
 extern void MsAtelRegistInit(void);extern char g_YiReadMapFileFmt[], g_RcbgPreBgHiResoMsg[];
@@ -77,7 +77,7 @@ void rcbgSceneChkLayer(RcbgScene *t);
 void rcbgSceneChkSortLayer(RcbgScene *t);
 extern void rcPrint(char *fmt, ...);extern void rcbgPreDummyInit(void);
 extern void rcbgFpSaveSub(void);
-extern void rcbgPreAddFp(int a);
+extern void rcbgPreAddFp(int mapNo);
 extern int MsBattleGetNum(void);
 extern void *rcefObjNew(void);
 extern void rcefObjInit(void *p);
@@ -159,10 +159,10 @@ typedef struct S2Vt {
         OpMdDrawReq request;
         u32 words[0x70 / 4];  /* size of the block in a file, see rcbgModelLoad */
     } drawState;
-    RcBBox v90;
+    RcBBox bounds;
     float fB0, fB4, fB8, fBC;
-    float matC0[16];
-    float mat100[16];
+    float localMatrix[16];
+    float worldMatrix[16];
 } S2Vt;
 extern void rcbgModelDelete(void *p);
 void rcbgModelCreate(S2Vt *o, RcModelDesc *desc);
@@ -212,9 +212,9 @@ extern int Ch_DataReadSync(int h);
 extern int MsCDreadWeapon(int id, BtlChr *c, int mode);
 extern void MsBtlReadPlayerProcess(int id, int v);
 extern void MsBtlReadMonsterProcess(int id, int v);
-extern void *MsBtlWeaponRegist(int chr_id, int a1, int slot);
+extern void *MsBtlWeaponRegist(int chr_id, int readPending, int slot);
 
-/* View of the texture swap groups in YiRenderWork (wA0108 and grp). */
+/* View of the texture swap groups in YiRenderWork (texSwapCount and grp). */
 typedef struct { int a, b, c, d, e, f, g; } S2ClrIn;
 typedef struct { int w00, w04, w08, w0C, w10, w14, w18, w1C; S2ClrIn in[64]; } S2ClrEnt;
 typedef struct S2ClrBig { char pad[0xA0108]; int count; S2ClrEnt e[64]; } S2ClrBig;

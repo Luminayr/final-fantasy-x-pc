@@ -3,6 +3,22 @@
 
 #include "common.h"
 #include "ffx/int64.h"
+#include "ffx/omd_type.h"
+
+/* OpMdDrawReq.flags */
+enum {
+    MODEL_REQ_PATH3 = 0x4,           /* send the packets directly over PATH3, without an ordering table */
+    MODEL_REQ_MODEL_ZBUF = 0x8,      /* take ZBUF from g_OpMdGsEnvPacket, not from g_GsEnvInitPacket */
+    MODEL_REQ_CULL_BACK = 0x10,      /* drop the triangles that show their back */
+    MODEL_REQ_UNLIT = 0x20,          /* leave out the lighting of the normals */
+    MODEL_REQ_POINT_LIGHTS = 0x40,   /* light every vertex with four point lights */
+    MODEL_REQ_ORDERED = 0x80,        /* link every packet into the ordering table at its own depth */
+    MODEL_REQ_FOG_SCALE = 0x100,     /* fog: the first of two curves for the colour scale */
+    MODEL_REQ_FOG_VALUE = 0x200,     /* fog: the first of two curves for the fog value */
+    MODEL_REQ_FOG = MODEL_REQ_FOG_SCALE | MODEL_REQ_FOG_VALUE,
+    MODEL_REQ_FLOAT_VERTICES = 0x400, /* the vertices are floats, not s16; also a flag of the model */
+    MODEL_REQ_CLIP = 0x2000          /* clip the primitives at the borders of the view */
+};
 
 /* The GS TEX0 base pointers start at bit 0 (TBP0) and bit 37 (CBP).
  * The renderer adds these offsets to the two words separately. */
@@ -27,8 +43,8 @@ typedef struct __attribute__((aligned(8))) ModelGeometry {
 typedef struct OpMdDrawReq {
     s32 flags;
     EE_PTR(u8) workBuffer;
-    u16 drawId;
-    u8 x0A;
+    u16 alphaBlend; /* the low bytes of both halves of the GS ALPHA register: mode, FIX. 0 = as the model says */
+    u8 unused0A;
     u8 pad0B;
     ModelTextureOffsets textureOffsets;
     union {
@@ -47,9 +63,9 @@ typedef struct OpMdDrawReq {
     EE_PTR(void) viewMatrix;
     EE_PTR(u8) packet;
     ModelGeometry geometry;
-    u32 x40;
+    u32 drawParams; /* ordering table index and depth bias of an Opus slot; the renderers do not read it */
     EE_PTR(void) secondMatrix;
-    u32 x48;
+    u32 unused48;
     u8 baseLevel;
     u8 lightLevel;
     u8 pad4E[2];

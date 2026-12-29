@@ -101,7 +101,6 @@ enum {
 #define EFFECT_KEY_BIND 0x40000000
 #define EFFECT_KEY_BIND2 0x50000000
 enum { OP_MONSTER_FILES = 8, OP_WEAPON_FILES = 4 };
-enum { OPUS_HEAP_SIZE = 0x60000 };
 /* Zero marks a free slot, otherwise the key combines resource index and serial. */
 extern int g_OpPartSlotKeys[OP_PARTICLE_SLOTS];
 extern Slot80 g_OpPartSlots[OP_PARTICLE_SLOTS];

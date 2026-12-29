@@ -11,7 +11,7 @@
 
 void ffxCopyHeapBytes(void *dst, const void *src, unsigned size)
 {
-    const R0Heap *heap = &g_SgMemHeaps[0];
+    const SgMemHeap *heap = &g_SgMemHeaps[0];
     const MemBlk *block = heap->first;
     uptr at = (uptr)src;
 
@@ -23,7 +23,7 @@ void ffxCopyHeapBytes(void *dst, const void *src, unsigned size)
             unsigned prefix = (uptr)next - at;
             u32 header[4] = { EE_PUT(next->end), EE_PUT(next->next) };
 
-            memcpy(header + 2, (const u8 *)next + offsetof(R0Blk, info), 8);
+            memcpy(header + 2, (const u8 *)next + 2 * sizeof(MemBlk *), 8);
             memcpy(dst, src, prefix);
             dst = (u8 *)dst + prefix;
             size -= prefix;

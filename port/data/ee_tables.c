@@ -30,7 +30,11 @@ const FfxField ffxFields[] = {
     { 0x4, 0x8, 1, 1 },
     { 0x8, 0x10, 1, 1 },
     { 0xc, 0x18, 1, 1 },
-    { 0x0, 0x0, 5, 1 },
+    { 0x0, 0x0, 1, 1 },
+    { 0x4, 0x8, 1, 1 },
+    { 0x8, 0x10, 1, 1 },
+    { 0xc, 0x18, 1, 1 },
+    { 0x10, 0x20, 1, 1 },
     { 0x14, 0x28, 20, 0 },
     { 0x28, 0x40, 1, 1 },
     { 0x2c, 0x48, 1, 1 },
@@ -352,8 +356,7 @@ const FfxField ffxFields[] = {
     { 0x80, 0x100, 136, 0 },
     { 0x108, 0x188, 2, 1 },
     { 0x0, 0x0, 1, 1 },
-    { 0x4, 0x8, 1, 1 },
-    { 0x8, 0x10, 1, 1 },
+    { 0x4, 0x8, 2, 1 },
     { 0xc, 0x18, 4, 0 },
     { 0x0, 0x0, 1, 1 },
     { 0x4, 0x8, 1, 1 },
@@ -462,87 +465,87 @@ const FfxType ffxTypes[] = {
     { 0xc, 0x18, 2, 2 }, /* 3: ChrViewerSlot */
     { 0x12c, 0x180, 4, 20 }, /* 4: ChrParam */
     { 0x10, 0x20, 24, 4 }, /* 5: AtelOperation */
-    { 0x38, 0x60, 28, 6 }, /* 6: SaMenuSetup */
-    { 0x8, 0x10, 34, 2 }, /* 7: YiPsmName */
-    { 0x130, 0x140, 36, 4 }, /* 8: MsCameraArea */
-    { 0x620, 0x670, 40, 5 }, /* 9: MsCameraTrack */
-    { 0xda0, 0xe40, 45, 3 }, /* 10: MsCameraState */
-    { 0x20, 0x40, 48, 8 }, /* 11: BattleSceneBank */
-    { 0x2148, 0x21f0, 56, 30 }, /* 12: GameState */
-    { 0x24, 0x48, 86, 5 }, /* 13: V4MenuDef */
-    { 0x18, 0x30, 91, 6 }, /* 14: WindowCallbacks */
-    { 0xcc, 0xf8, 97, 13 }, /* 15: BattleMenuWindow */
-    { 0x134, 0x138, 110, 3 }, /* 16: BattleTargetSelection */
-    { 0x20, 0x38, 113, 7 }, /* 17: V5Proc */
-    { 0x1c, 0x20, 120, 2 }, /* 18: AeonStat */
-    { 0x30, 0x38, 122, 4 }, /* 19: MenuConfigItem */
-    { 0x20, 0x30, 126, 4 }, /* 20: OpCharacterStatus */
-    { 0x10, 0x18, 130, 3 }, /* 21: IopModEntry */
-    { 0x18, 0x28, 133, 5 }, /* 22: R7CdRead */
-    { 0x28, 0x40, 138, 7 }, /* 23: SifClientData */
-    { 0x10, 0x20, 145, 4 }, /* 24: _reent */
-    { 0xc, 0x18, 149, 1 }, /* 25: DiscInfo125638 */
-    { 0x20, 0x40, 150, 1 }, /* 26: OmdPrimName */
-    { 0xc, 0x18, 151, 1 }, /* 27: PtrTab3 */
-    { 0x10, 0x18, 152, 3 }, /* 28: CdDecodeWork */
-    { 0x14, 0x28, 155, 5 }, /* 29: ChrSequence */
-    { 0xc, 0x10, 160, 2 }, /* 30: MotionGroupEntry */
-    { 0x10, 0x18, 162, 2 }, /* 31: MotionNameCacheEntry */
-    { 0x10, 0x18, 164, 2 }, /* 32: CacheEntry */
-    { 0x18, 0x28, 166, 5 }, /* 33: R0Heap */
-    { 0x10, 0x18, 171, 2 }, /* 34: AtelCallbackEntry */
-    { 0x100, 0x180, 173, 1 }, /* 35: AtelCallbackQueue */
-    { 0x24, 0x30, 174, 3 }, /* 36: Snd3dWork */
-    { 0x10, 0x18, 177, 3 }, /* 37: AtelBreakpoint */
-    { 0x8, 0x10, 180, 2 }, /* 38: Pair32 */
-    { 0x238, 0x2f0, 182, 27 }, /* 39: EvGameState */
-    { 0x2c, 0x38, 209, 4 }, /* 40: AtelMessageWindow */
-    { 0x1c, 0x28, 213, 3 }, /* 41: AtelShapeSlot */
-    { 0x10, 0x18, 216, 2 }, /* 42: AtelRumbleChannel */
-    { 0x24, 0x38, 218, 2 }, /* 43: AtelRumbleSlot */
-    { 0xc0, 0xd0, 220, 3 }, /* 44: YiDObj */
-    { 0x60, 0x80, 223, 8 }, /* 45: YiPacketNode */
-    { 0x1c, 0x30, 231, 6 }, /* 46: YiTexSwapFrame */
-    { 0x720, 0xc20, 237, 2 }, /* 47: YiTexSwapGroup */
-    { 0xc0e20, 0xe5650, 239, 18 }, /* 48: YiRenderWork */
-    { 0x54, 0x88, 257, 7 }, /* 49: MsAtelRegistry */
-    { 0xc50, 0xc80, 264, 12 }, /* 50: BtlChr */
-    { 0xc, 0x10, 276, 2 }, /* 51: BattleExcelFile */
-    { 0xc, 0x10, 278, 2 }, /* 52: BattleSoundTransfer */
-    { 0x20, 0x28, 280, 3 }, /* 53: Sep3dNode */
-    { 0x110, 0x188, 283, 21 }, /* 54: TOMsgWindow */
-    { 0x8, 0x10, 304, 2 }, /* 55: MenuMacroArg */
-    { 0x5c, 0x78, 306, 8 }, /* 56: MenuSlot */
-    { 0x10, 0x18, 314, 3 }, /* 57: MenuFont */
-    { 0x1c, 0x28, 317, 4 }, /* 58: MessageWindowSet */
-    { 0x18, 0x20, 321, 2 }, /* 59: CtbWindowEntry */
-    { 0x10, 0x18, 323, 3 }, /* 60: MenuCaption */
-    { 0x14, 0x18, 326, 2 }, /* 61: BattleMessagePopup */
-    { 0x14, 0x18, 328, 2 }, /* 62: AuronLimitWindow */
-    { 0x4, 0x8, 330, 1 }, /* 63: include/ffx/types_menu.h:350:5 */
-    { 0x40, 0x70, 331, 1 }, /* 64: MenuWindowData */
-    { 0x98, 0xe8, 332, 11 }, /* 65: Task */
-    { 0x50, 0x58, 343, 3 }, /* 66: ParticleAttachment */
-    { 0x110, 0x198, 346, 3 }, /* 67: Oef2SoundQueue */
-    { 0x10, 0x20, 349, 4 }, /* 68: OpTimedCallback */
-    { 0x10, 0x18, 353, 3 }, /* 69: MdcTransferCue */
-    { 0x304, 0x508, 356, 3 }, /* 70: Oef2UploadQueue */
-    { 0x250, 0x350, 359, 2 }, /* 71: Oef2ResidentSet */
-    { 0x30, 0x48, 361, 6 }, /* 72: ThreadParam */
-    { 0x1c, 0x28, 367, 4 }, /* 73: PadSlot */
-    { 0x30, 0x38, 371, 4 }, /* 74: McDescParam */
-    { 0x414, 0x418, 375, 3 }, /* 75: McNameParam */
-    { 0x90, 0x98, 378, 4 }, /* 76: SifReadCompletion */
-    { 0x30, 0x38, 382, 3 }, /* 77: TexAnimSlot */
-    { 0x94, 0xf8, 385, 28 }, /* 78: SysVt */
-    { 0x10, 0x20, 413, 1 }, /* 79: include/ffx/types_core.h:164:5 */
-    { 0x38, 0x60, 414, 7 }, /* 80: CdReadRequest */
-    { 0x14, 0x20, 421, 4 }, /* 81: W11Ring */
-    { 0x20, 0x38, 425, 6 }, /* 82: SifCmdState */
-    { 0x2c, 0x48, 431, 8 }, /* 83: SifRpcState */
-    { 0x8, 0x10, 439, 2 }, /* 84: FioCallback */
-    { 0x8, 0x10, 441, 2 }, /* 85: OpTestResource */
-    { 0xd00, 0xd28, 443, 8 }, /* 86: HwRegs2008250 */
+    { 0x38, 0x60, 28, 10 }, /* 6: SaMenuSetup */
+    { 0x8, 0x10, 38, 2 }, /* 7: YiPsmName */
+    { 0x130, 0x140, 40, 4 }, /* 8: MsCameraArea */
+    { 0x620, 0x670, 44, 5 }, /* 9: MsCameraTrack */
+    { 0xda0, 0xe40, 49, 3 }, /* 10: MsCameraState */
+    { 0x20, 0x40, 52, 8 }, /* 11: BattleSceneBank */
+    { 0x2148, 0x21f0, 60, 30 }, /* 12: GameState */
+    { 0x24, 0x48, 90, 5 }, /* 13: V4MenuDef */
+    { 0x18, 0x30, 95, 6 }, /* 14: WindowCallbacks */
+    { 0xcc, 0xf8, 101, 13 }, /* 15: BattleMenuWindow */
+    { 0x134, 0x138, 114, 3 }, /* 16: BattleTargetSelection */
+    { 0x20, 0x38, 117, 7 }, /* 17: V5Proc */
+    { 0x1c, 0x20, 124, 2 }, /* 18: AeonStat */
+    { 0x30, 0x38, 126, 4 }, /* 19: MenuConfigItem */
+    { 0x20, 0x30, 130, 4 }, /* 20: OpCharacterStatus */
+    { 0x10, 0x18, 134, 3 }, /* 21: IopModEntry */
+    { 0x18, 0x28, 137, 5 }, /* 22: R7CdRead */
+    { 0x28, 0x40, 142, 7 }, /* 23: SifClientData */
+    { 0x10, 0x20, 149, 4 }, /* 24: _reent */
+    { 0xc, 0x18, 153, 1 }, /* 25: TkDiscInfo */
+    { 0x20, 0x40, 154, 1 }, /* 26: OmdPrimName */
+    { 0xc, 0x18, 155, 1 }, /* 27: PtrTab3 */
+    { 0x10, 0x18, 156, 3 }, /* 28: CdDecodeWork */
+    { 0x14, 0x28, 159, 5 }, /* 29: ChrSequence */
+    { 0xc, 0x10, 164, 2 }, /* 30: MotionGroupEntry */
+    { 0x10, 0x18, 166, 2 }, /* 31: MotionNameCacheEntry */
+    { 0x10, 0x18, 168, 2 }, /* 32: CacheEntry */
+    { 0x18, 0x28, 170, 5 }, /* 33: SgMemHeap */
+    { 0x10, 0x18, 175, 2 }, /* 34: AtelCallbackEntry */
+    { 0x100, 0x180, 177, 1 }, /* 35: AtelCallbackQueue */
+    { 0x24, 0x30, 178, 3 }, /* 36: Snd3dWork */
+    { 0x10, 0x18, 181, 3 }, /* 37: AtelBreakpoint */
+    { 0x8, 0x10, 184, 2 }, /* 38: Pair32 */
+    { 0x238, 0x2f0, 186, 27 }, /* 39: EvGameState */
+    { 0x2c, 0x38, 213, 4 }, /* 40: AtelMessageWindow */
+    { 0x1c, 0x28, 217, 3 }, /* 41: AtelShapeSlot */
+    { 0x10, 0x18, 220, 2 }, /* 42: AtelRumbleChannel */
+    { 0x24, 0x38, 222, 2 }, /* 43: AtelRumbleSlot */
+    { 0xc0, 0xd0, 224, 3 }, /* 44: YiDObj */
+    { 0x60, 0x80, 227, 8 }, /* 45: YiPacketNode */
+    { 0x1c, 0x30, 235, 6 }, /* 46: YiTexSwapFrame */
+    { 0x720, 0xc20, 241, 2 }, /* 47: YiTexSwapGroup */
+    { 0xc0e20, 0xe5650, 243, 18 }, /* 48: YiRenderWork */
+    { 0x54, 0x88, 261, 7 }, /* 49: MsAtelRegistry */
+    { 0xc50, 0xc80, 268, 12 }, /* 50: BtlChr */
+    { 0xc, 0x10, 280, 2 }, /* 51: BattleExcelFile */
+    { 0xc, 0x10, 282, 2 }, /* 52: BattleSoundTransfer */
+    { 0x20, 0x28, 284, 3 }, /* 53: Sep3dNode */
+    { 0x110, 0x188, 287, 21 }, /* 54: TOMsgWindow */
+    { 0x8, 0x10, 308, 2 }, /* 55: MenuMacroArg */
+    { 0x5c, 0x78, 310, 8 }, /* 56: MenuSlot */
+    { 0x10, 0x18, 318, 3 }, /* 57: MenuFont */
+    { 0x1c, 0x28, 321, 4 }, /* 58: MessageWindowSet */
+    { 0x18, 0x20, 325, 2 }, /* 59: CtbWindowEntry */
+    { 0x10, 0x18, 327, 3 }, /* 60: MenuCaption */
+    { 0x14, 0x18, 330, 2 }, /* 61: BattleMessagePopup */
+    { 0x14, 0x18, 332, 2 }, /* 62: AuronLimitWindow */
+    { 0x4, 0x8, 334, 1 }, /* 63: include/ffx/types_menu.h:350:5 */
+    { 0x40, 0x70, 335, 1 }, /* 64: MenuWindowData */
+    { 0x98, 0xe8, 336, 11 }, /* 65: Task */
+    { 0x50, 0x58, 347, 3 }, /* 66: ParticleAttachment */
+    { 0x110, 0x198, 350, 3 }, /* 67: Oef2SoundQueue */
+    { 0x10, 0x20, 353, 3 }, /* 68: OpTimedCallback */
+    { 0x10, 0x18, 356, 3 }, /* 69: MdcTransferCue */
+    { 0x304, 0x508, 359, 3 }, /* 70: Oef2UploadQueue */
+    { 0x250, 0x350, 362, 2 }, /* 71: Oef2ResidentSet */
+    { 0x30, 0x48, 364, 6 }, /* 72: ThreadParam */
+    { 0x1c, 0x28, 370, 4 }, /* 73: PadSlot */
+    { 0x30, 0x38, 374, 4 }, /* 74: McDescParam */
+    { 0x414, 0x418, 378, 3 }, /* 75: McNameParam */
+    { 0x90, 0x98, 381, 4 }, /* 76: SifReadCompletion */
+    { 0x30, 0x38, 385, 3 }, /* 77: TexAnimSlot */
+    { 0x94, 0xf8, 388, 28 }, /* 78: SysVt */
+    { 0x10, 0x20, 416, 1 }, /* 79: include/ffx/types_core.h:168:5 */
+    { 0x38, 0x60, 417, 7 }, /* 80: CdReadRequest */
+    { 0x14, 0x20, 424, 4 }, /* 81: W11Ring */
+    { 0x20, 0x38, 428, 6 }, /* 82: SifCmdState */
+    { 0x2c, 0x48, 434, 8 }, /* 83: SifRpcState */
+    { 0x8, 0x10, 442, 2 }, /* 84: FioCallback */
+    { 0x8, 0x10, 444, 2 }, /* 85: OpTestResource */
+    { 0xd00, 0xd28, 446, 8 }, /* 86: HwRegs2008250 */
 };
 
 const FfxObject ffxObjectTable[] = {
@@ -585,7 +588,7 @@ const FfxObject ffxObjectTable[] = {
     { 0x30e0b4, 0xca40, 1, 1 }, /* g_SaMenuValuePairs */
     { 0x30e0b8, 0xca60, 1, 1 }, /* g_MsgExpandBuf */
     { 0x30e0bc, 0xca80, 1, 1 }, /* g_HelpPictureBuf */
-    { 0x30e0c0, 0xcaa0, 1, 1 }, /* g_KernelSlotRecords */
+    { 0x30e0c0, 0xcaa0, 1, 1 }, /* g_KernelMonsterRecords */
     { 0x30e0c8, 0xcac0, 1, 1 }, /* g_SaMenuData */
     { 0x30e0cc, 0xcae0, 1, 1 }, /* g_SaMenuTexBuf */
     { 0x30e0d0, 0xcb00, 1, 1 }, /* g_HddProgressPicData */
@@ -646,8 +649,8 @@ const FfxObject ffxObjectTable[] = {
     { 0x326040, 0x175b0, 1, 17 }, /* g_TkMenuWShopProcs */
     { 0x326148, 0x17600, 1, 17 }, /* g_TkMenuIShopProcs */
     { 0x326300, 0x17650, 1, 17 }, /* g_TkMenuTutoProcs */
-    { 0x3263e8, 0x176a0, 1, 17 }, /* g_TkMenuLoadProcs */
-    { 0x326410, 0x176f0, 1, 17 }, /* g_TkMenuSaveProcs */
+    { 0x3263e8, 0x176a0, 1, 17 }, /* g_TkMenuSaveProcs */
+    { 0x326410, 0x176f0, 1, 17 }, /* g_TkMenuLoadProcs */
     { 0x326440, 0x17740, 1, 17 }, /* g_TkMenuFirstReadProcs */
     { 0x326468, 0x17790, 1, 17 }, /* g_TkMenuBtlEndProcs */
     { 0x326d50, 0x177e0, 1, 17 }, /* g_TkMenuMainProcs */
@@ -877,7 +880,7 @@ const FfxObject ffxObjectTable[] = {
     { 0x693b78, 0x110bc0, 1, 1 }, /* g_TkMenuSummonWindow */
     { 0x693b7c, 0x110be0, 1, 1 }, /* g_TkMenuSummonStatusWindow */
     { 0x693b80, 0x110c00, 1, 1 }, /* g_TkMenuSummonGrowWindow */
-    { 0x693b84, 0x110c20, 1, 1 }, /* g_TkMenuSummonWindow2 */
+    { 0x693b84, 0x110c20, 1, 1 }, /* g_TkMenuSummonStatWindow */
     { 0x693c50, 0x110c40, 1, 1 }, /* g_TkMenuLimitWindow */
     { 0x693c54, 0x110c60, 1, 1 }, /* g_TkMenuLimitModeWindow */
     { 0x693d58, 0x110c80, 1, 1 }, /* g_MenuKaizouWeaponWindow */
@@ -1101,8 +1104,8 @@ extern void Native_0040_TurnGetSavedPitch(void);
 extern void Native_0041_TurnGetSavedRoll(void);
 extern void Native_0043_SetPlayer(void);
 extern void Native_0042_SetPartyIndex(void);
-extern void Native_0158_PartySlotSet(void);
-extern void Native_0159_PartySlotSetOf(void);
+extern void Native_0158_SetFootSoundId(void);
+extern void Native_0159_WorkerSetFootSoundId(void);
 extern void Native_0044_PadHeld(void);
 extern void Native_0045_PadRepeat(void);
 extern void Native_024f_PadRepeat2(void);
@@ -1125,14 +1128,14 @@ extern void Native_0051_PadIsPressedRaw(void);
 extern void Native_0052_PadTestButtonBit(void);
 extern void Native_0054_TriggerSetLine(void);
 extern void Native_009b_TriggerSetLineVec(void);
-extern void Native_0055_TriggerSetRadius(void);
+extern void Native_0055_TriggerSetHalfHeight(void);
 extern void Native_0056_TriggerSetActive(void);
 extern void Native_0132_WorkerTriggerSetActive(void);
 extern void Native_005c_TriggerSetActive2(void);
 extern void Native_0133_WorkerTriggerSetActive(void);
 extern void Native_0057_TriggerSetPoint(void);
-extern void Native_0059_TriggerSetPoint(void);
-extern void Native_0058_TriggerSetPointDefault(void);
+extern void Native_0059_TriggerSetBoxSize(void);
+extern void Native_0058_TriggerSetBoxSizeXZ(void);
 extern void Native_005a_TriggerSetPointYaw(void);
 extern void Native_0085_SetTouchRange(void);
 extern void Native_005b_SetTouchRange(void);
@@ -1148,7 +1151,7 @@ extern void func_00129D08(void);
 extern void Native_0064_MsgSetText(void);
 extern void Native_0141_MsgSetTextVar(void);
 extern void Native_015a_MsgSetTextRaw(void);
-extern void Native_007b_MsgGetText(void);
+extern void Native_007b_MsgGetSizePacked(void);
 extern void Native_0065_MsgSetPos(void);
 extern void Native_0066_MsgSetStyle(void);
 extern void Native_009d_MsgSetFlags(void);
@@ -1188,7 +1191,7 @@ extern void Native_0089_GetLastEventJumpId(void);
 extern void Native_008a_GetMapCameraId(void);
 extern void Native_008b_LineGetCrossSide(void);
 extern void Native_00f1_LineGetActorSide(void);
-extern void Native_008c_CtrlGetRemoveClears(void);
+extern void Native_008c_GetActiveFrames(void);
 extern void Native_008e_SetHalfHeight(void);
 extern void Native_0204_SetInteractionHalfHeight(void);
 extern void Native_008f_MsgIsReady(void);
@@ -1305,9 +1308,9 @@ extern void Native_00ed_GetBoundPcId(void);
 extern void Native_00ee_WorkerIsUserControlled(void);
 extern void Native_00ef_MinimapSetOwnVisible(void);
 extern void Native_00f0_LineSetTable(void);
-extern void Native_00f2_MinimapSetDrawFlag(void);
-extern void Native_015e_MinimapSetForceDraw(void);
-extern void Native_015d_MinimapSetBlizFlag(void);
+extern void Native_00f2_MinimapSetBlizFlag(void);
+extern void Native_015e_MinimapSetDrawFlag(void);
+extern void Native_015d_MinimapSetForceDraw(void);
 extern void Native_00f3_MinimapSetCorner(void);
 extern void Native_00f6_WaitWorkerSignal(void);
 extern void Native_00f6_WaitWorkerSignal_Poll(void);
@@ -1342,7 +1345,7 @@ extern void Native_0110_MsgGetInputValue(void);
 extern void Native_0111_PartyPushMembers(void);
 extern void Native_0112_PartyPopMembers(void);
 extern void Native_0113_PartyHasBackup(void);
-extern void Native_0114_CtrlSetByte2Bits(void);
+extern void Native_0114_SetWaterOverride(void);
 extern void Native_0115_BgSepSetWaterKickEnable(void);
 extern void Native_0116_WorkerQueueOneCycle(void);
 extern void Native_0118_WorkerQueueTwoCycles(void);
@@ -1358,7 +1361,7 @@ extern void Native_012a_SpriteSetFlag(void);
 extern void Native_011e_SpriteSetBrightness(void);
 extern void Native_011f_SpriteSetPos(void);
 extern void Native_0120_SpriteSetScale(void);
-extern void Native_0121_PadGetBindFlag(void);
+extern void Native_0121_PadGetBoundAnalog(void);
 extern void Native_0122_PadGetAnalog(void);
 extern void Native_0123_Echo(void);
 extern void Native_0124_Echo(void);
@@ -1409,7 +1412,7 @@ extern void Native_014d_GetMaxLoveParamIndex(void);
 extern void Native_014e_GetAngleFromCenter(void);
 extern void Native_014f_AngleDiffWithin(void);
 extern void Native_0150_SndFoot3dOn(void);
-extern void Native_0151_FootstepHookEnable(void);
+extern void Native_0151_SndFoot3dOnSlot(void);
 extern void Native_0152_SndFoot3dOff(void);
 extern void Native_0153_SndFoot3dOffSlot(void);
 extern void Native_0154_SndFootOn(void);
@@ -1551,15 +1554,15 @@ extern void Native_01db_VibrateStop(void);
 extern void Native_01dc_VibrateStop3(void);
 extern void Native_01ef_VibrateStop2(void);
 extern void Native_01ee_VibrateStop1(void);
-extern void Native_01dd_VibrateWait3Arg(void);
-extern void Native_01dd_VibrateWait3Arg_Poll(void);
+extern void Native_01dd_VibrateWaitSlot(void);
+extern void Native_01dd_VibrateWaitSlot_Poll(void);
 extern void Native_01de_VibrateWait3(void);
 extern void Native_01de_VibrateWait3_Poll(void);
 extern void Native_01ea_VibrateSetStreamExt(void);
 extern void Native_01ec_VibrateSetStream(void);
 extern void Native_01ed_DebugHang(void);
 extern void Native_01eb_VibrateSetStreamCommon(void);
-extern void Native_01d9_SetChr6Name(void);
+extern void Native_01d9_SetRikkuName(void);
 extern void Native_01e0_ChrSetEffectLevel(void);
 extern void Native_01e1_ChrGetEffectLevel(void);
 extern void Native_01e2_EnableHamonEffect(void);
@@ -1605,10 +1608,10 @@ extern void Native_0215_SetLegendAbility(void);
 extern void Native_0217_BtlGetInit(void);
 extern void Native_0218_GetMonsterCapture(void);
 extern void Native_0219_AddMonsterCaptureN(void);
-extern void Native_021a_CheckCaptMonster(void);
-extern void Native_021b_CheckCaptMonster(void);
-extern void Native_021c_CheckCaptMonster(void);
-extern void Native_021d_PrimerHandOut(void);
+extern void Native_021a_CountCapturesGroup0(void);
+extern void Native_021b_CountCapturesGroup1(void);
+extern void Native_021c_CountCapturesAll(void);
+extern void Native_021d_EquipBrotherhood(void);
 extern void Native_021f_EnableLoveParam(void);
 extern void Native_0220_DisableLoveParam(void);
 extern void func_00134EB0(void);
@@ -1651,13 +1654,13 @@ extern void Native_024a_SetHddConfig(void);
 extern void Native_024b_ChrSetHideEvent(void);
 extern void Native_024c_ForceDisableHide(void);
 extern void Native_0253_GetLang(void);
-extern void Native_0255_SaveMenuGetBits1415(void);
-extern void Native_0254_SaveMenuSetBits1415(void);
-extern void Native_0256_MsgWinSetFlag28(void);
-extern void Native_0257_MsgWinClearField28(void);
+extern void Native_0255_GetSphereGridType(void);
+extern void Native_0254_SetSphereGridType(void);
+extern void Native_0256_MsgWinSetItalic(void);
+extern void Native_0257_MsgWinClearExtraFlags(void);
 extern void Native_0258_SetEnglishMode(void);
 extern void Native_0258_SetEnglishMode_Poll(void);
-extern void Native_0259_SetScale(void);
+extern void Native_0259_SetMessageSpeed(void);
 extern void Native_025a_GetAsiaMode(void);
 extern void Native_c008_VarAddressDropOne(void);
 extern void Native_c000_SaveEventToHost(void);
@@ -1708,7 +1711,7 @@ extern void Native_c02a_OutputEncountStart(void);
 extern void Native_c02b_NoOp(void);
 extern void Native_c02c_Echo(void);
 extern void Native_c02f_SetCameraWaterLevel(void);
-extern void Native_c030_CtrlGetRemoveClearsDebug(void);
+extern void Native_c030_GetActiveFramesDebug(void);
 extern void Native_c032_AlwaysTrue(void);
 extern void Native_c033_EnableGetTexture(void);
 extern void Native_c034_EnableSetTexture(void);
@@ -2402,7 +2405,7 @@ extern void KernelSaveCommand_30e7(void);
 extern void KernelSaveCommand_30e8(void);
 extern void KernelSaveCommand_30e9(void);
 extern void KernelSaveCommand_30ea(void);
-extern void KernelGetSlotGilCost(void);
+extern void KernelMonsterGilCost(void);
 extern void KernelGilAfter(void);
 extern void KernelSaveCommand_30ff(void);
 extern void KernelSaveCommand_3100(void);
@@ -2429,174 +2432,174 @@ extern void KernelSaveCommand_311b(void);
 extern void KernelSaveCommand_311c(void);
 extern void KernelSaveCommand_311d(void);
 extern void KernelSaveCommand_311e(void);
-extern void KernelGetSlotMonsterName(void);
-extern void KernelGetSlotWord20(void);
-extern void KernelGetSlotByte32(void);
-extern void KernelGetSlotByte34(void);
-extern void KernelGetSlotByte43(void);
-extern void KernelGetSlotByte44(void);
-extern void KernelGetSlotByte45(void);
-extern void KernelGetSlotByte46(void);
-extern void KernelGetSlotByte47(void);
-extern void KernelGetSlotByte48(void);
-extern void KernelGetSlotByte49(void);
-extern void KernelGetSlotByte50(void);
-extern void KernelGetSlotByte51(void);
-extern void KernelGetSlotByte52(void);
-extern void KernelGetSlotByte53(void);
-extern void KernelGetSlotByte54(void);
-extern void KernelGetSlotByte55(void);
-extern void KernelGetSlotByte56(void);
-extern void KernelGetSlotByte57(void);
-extern void KernelGetSlotByte58(void);
-extern void KernelGetSlotByte59(void);
-extern void KernelGetSlotByte60(void);
-extern void KernelGetSlotByte61(void);
-extern void KernelGetSlotByte62(void);
-extern void KernelGetSlotByte63(void);
-extern void KernelGetSlotByte64(void);
-extern void KernelGetSlotByte65(void);
-extern void KernelGetSlotByte66(void);
-extern void KernelGetSlotByte67(void);
-extern void KernelGetSlotByte68(void);
-extern void KernelGetSlotByte69(void);
-extern void KernelGetSlotByte70(void);
-extern void KernelGetSlotByte71(void);
-extern void KernelGetSlotHalf78(void);
-extern void KernelGetSlotHalf128(void);
-extern void KernelGetSlotHalf130(void);
-extern void KernelGetSlotHalf132(void);
-extern void KernelGetSlotByte136(void);
-extern void KernelGetSlotByte137(void);
-extern void KernelGetSlotByte138(void);
-extern void KernelGetSlotByte139(void);
-extern void KernelSlotItemName_8c(void);
-extern void KernelSlotItemName_8e(void);
-extern void KernelSlotItemName_90(void);
-extern void KernelSlotItemName_92(void);
-extern void KernelSlotItemName_98(void);
-extern void KernelSlotItemName_9a(void);
-extern void KernelSlotItemName_9c(void);
-extern void KernelSlotItemName_9e(void);
-extern void KernelSlotItemName_a4(void);
-extern void KernelSlotItemName_a6(void);
-extern void KernelGetSlotByte168(void);
-extern void KernelGetSlotByte169(void);
-extern void KernelSlotAbilityName_aa(void);
-extern void KernelGetSlotByte173(void);
-extern void KernelGetSlotByte177(void);
-extern void KernelSlotAbilityName_b2(void);
-extern void KernelSlotAbilityName_b4(void);
-extern void KernelSlotAbilityName_b6(void);
-extern void KernelSlotAbilityName_b8(void);
-extern void KernelSlotAbilityName_ba(void);
-extern void KernelSlotAbilityName_bc(void);
-extern void KernelSlotAbilityName_be(void);
-extern void KernelSlotAbilityName_c0(void);
-extern void KernelSlotAbilityName_c2(void);
-extern void KernelSlotAbilityName_c4(void);
-extern void KernelSlotAbilityName_c6(void);
-extern void KernelSlotAbilityName_c8(void);
-extern void KernelSlotAbilityName_ca(void);
-extern void KernelSlotAbilityName_cc(void);
-extern void KernelSlotAbilityName_ce(void);
-extern void KernelSlotAbilityName_d0(void);
-extern void KernelSlotAbilityName_d2(void);
-extern void KernelSlotAbilityName_d4(void);
-extern void KernelSlotAbilityName_d6(void);
-extern void KernelSlotAbilityName_d8(void);
-extern void KernelSlotAbilityName_da(void);
-extern void KernelSlotAbilityName_dc(void);
-extern void KernelSlotAbilityName_de(void);
-extern void KernelSlotAbilityName_e0(void);
-extern void KernelSlotAbilityName_e2(void);
-extern void KernelSlotAbilityName_e4(void);
-extern void KernelSlotAbilityName_e6(void);
-extern void KernelSlotAbilityName_e8(void);
-extern void KernelSlotAbilityName_ea(void);
-extern void KernelSlotAbilityName_ec(void);
-extern void KernelSlotAbilityName_ee(void);
-extern void KernelSlotAbilityName_f0(void);
-extern void KernelSlotAbilityName_f2(void);
-extern void KernelSlotAbilityName_f4(void);
-extern void KernelSlotAbilityName_f6(void);
-extern void KernelSlotAbilityName_f8(void);
-extern void KernelSlotAbilityName_fa(void);
-extern void KernelSlotAbilityName_fc(void);
-extern void KernelSlotAbilityName_fe(void);
-extern void KernelSlotAbilityName_100(void);
-extern void KernelSlotAbilityName_102(void);
-extern void KernelSlotAbilityName_104(void);
-extern void KernelSlotAbilityName_106(void);
-extern void KernelSlotAbilityName_108(void);
-extern void KernelSlotAbilityName_10a(void);
-extern void KernelSlotAbilityName_10c(void);
-extern void KernelSlotAbilityName_10e(void);
-extern void KernelSlotAbilityName_110(void);
-extern void KernelSlotAbilityName_112(void);
-extern void KernelSlotAbilityName_114(void);
-extern void KernelSlotAbilityName_116(void);
-extern void KernelSlotAbilityName_118(void);
-extern void KernelSlotAbilityName_11a(void);
-extern void KernelSlotAbilityName_11c(void);
-extern void KernelSlotAbilityName_11e(void);
-extern void KernelSlotAbilityName_120(void);
-extern void KernelSlotAbilityName_122(void);
-extern void KernelSlotAbilityName_124(void);
-extern void KernelSlotAbilityName_126(void);
-extern void KernelSlotAbilityName_128(void);
-extern void KernelSlotAbilityName_12a(void);
-extern void KernelSlotAbilityName_12c(void);
-extern void KernelSlotAbilityName_12e(void);
-extern void KernelSlotAbilityName_130(void);
-extern void KernelSlotAbilityName_132(void);
-extern void KernelSlotAbilityName_134(void);
-extern void KernelSlotAbilityName_136(void);
-extern void KernelSlotAbilityName_138(void);
-extern void KernelSlotAbilityName_13a(void);
-extern void KernelSlotAbilityName_13c(void);
-extern void KernelSlotAbilityName_13e(void);
-extern void KernelSlotAbilityName_140(void);
-extern void KernelSlotAbilityName_142(void);
-extern void KernelSlotAbilityName_144(void);
-extern void KernelSlotAbilityName_146(void);
-extern void KernelSlotAbilityName_148(void);
-extern void KernelSlotAbilityName_14a(void);
-extern void KernelSlotAbilityName_14c(void);
-extern void KernelSlotAbilityName_14e(void);
-extern void KernelSlotAbilityName_150(void);
-extern void KernelSlotAbilityName_152(void);
-extern void KernelSlotAbilityName_154(void);
-extern void KernelSlotAbilityName_156(void);
-extern void KernelSlotAbilityName_158(void);
-extern void KernelSlotAbilityName_15a(void);
-extern void KernelSlotAbilityName_15c(void);
-extern void KernelSlotAbilityName_15e(void);
-extern void KernelSlotAbilityName_160(void);
-extern void KernelSlotAbilityName_162(void);
-extern void KernelSlotAbilityName_164(void);
-extern void KernelSlotAbilityName_166(void);
-extern void KernelSlotAbilityName_168(void);
-extern void KernelSlotAbilityName_16a(void);
-extern void KernelSlotAbilityName_16c(void);
-extern void KernelSlotAbilityName_16e(void);
-extern void KernelSlotAbilityName_170(void);
-extern void KernelSlotAbilityName_172(void);
-extern void KernelSlotAbilityName_174(void);
-extern void KernelSlotAbilityName_176(void);
-extern void KernelSlotAbilityName_178(void);
-extern void KernelSlotAbilityName_17a(void);
-extern void KernelSlotAbilityName_17c(void);
-extern void KernelSlotAbilityName_17e(void);
-extern void KernelSlotAbilityName_180(void);
-extern void KernelSlotAbilityName_182(void);
-extern void KernelSlotAbilityName_184(void);
-extern void KernelSlotAbilityName_186(void);
-extern void KernelSlotAbilityName_188(void);
-extern void KernelSlotAbilityName_18a(void);
-extern void KernelSlotAbilityName_18c(void);
-extern void KernelSlotAbilityName_18e(void);
-extern void KernelSlotAbilityName_190(void);
+extern void KernelMonsterName(void);
+extern void KernelMonsterMaxHp(void);
+extern void KernelMonsterStrength(void);
+extern void KernelMonsterMagic(void);
+extern void KernelMonsterElementAbsorb(void);
+extern void KernelMonsterElementNull(void);
+extern void KernelMonsterElementResist(void);
+extern void KernelMonsterElementWeak(void);
+extern void KernelMonsterDeathResist(void);
+extern void KernelMonsterZombieResist(void);
+extern void KernelMonsterStoneResist(void);
+extern void KernelMonsterPoisonResist(void);
+extern void KernelMonsterPowerBreakResist(void);
+extern void KernelMonsterMagicBreakResist(void);
+extern void KernelMonsterArmorBreakResist(void);
+extern void KernelMonsterMentalBreakResist(void);
+extern void KernelMonsterConfuseResist(void);
+extern void KernelMonsterBerserkResist(void);
+extern void KernelMonsterProvokeResist(void);
+extern void KernelMonsterThreatenResist(void);
+extern void KernelMonsterSleepResist(void);
+extern void KernelMonsterSilenceResist(void);
+extern void KernelMonsterDarknessResist(void);
+extern void KernelMonsterShellResist(void);
+extern void KernelMonsterProtectResist(void);
+extern void KernelMonsterReflectResist(void);
+extern void KernelMonsterNulTideResist(void);
+extern void KernelMonsterNulBlazeResist(void);
+extern void KernelMonsterNulShockResist(void);
+extern void KernelMonsterNulFrostResist(void);
+extern void KernelMonsterRegenResist(void);
+extern void KernelMonsterHasteResist(void);
+extern void KernelMonsterSlowResist(void);
+extern void KernelMonsterExtraStatusResist(void);
+extern void KernelMonsterGil(void);
+extern void KernelMonsterAp(void);
+extern void KernelMonsterOverkillAp(void);
+extern void KernelMonsterDropRate0(void);
+extern void KernelMonsterDropRate1(void);
+extern void KernelMonsterStealRate(void);
+extern void KernelMonsterEquipmentRate(void);
+extern void KernelMonsterNormalDropName0(void);
+extern void KernelMonsterNormalDropName1(void);
+extern void KernelMonsterNormalDropName2(void);
+extern void KernelMonsterNormalDropName3(void);
+extern void KernelMonsterOverkillDropName0(void);
+extern void KernelMonsterOverkillDropName1(void);
+extern void KernelMonsterOverkillDropName2(void);
+extern void KernelMonsterOverkillDropName3(void);
+extern void KernelMonsterStealCommonName(void);
+extern void KernelMonsterStealRareName(void);
+extern void KernelMonsterStealCommonQuantity(void);
+extern void KernelMonsterStealRareQuantity(void);
+extern void KernelMonsterBribeItemName(void);
+extern void KernelMonsterSlotRollBase(void);
+extern void KernelMonsterAbilityRollBase(void);
+extern void KernelMonsterTidusWeaponAbility0(void);
+extern void KernelMonsterTidusWeaponAbility1(void);
+extern void KernelMonsterTidusWeaponAbility2(void);
+extern void KernelMonsterTidusWeaponAbility3(void);
+extern void KernelMonsterTidusWeaponAbility4(void);
+extern void KernelMonsterTidusWeaponAbility5(void);
+extern void KernelMonsterTidusWeaponAbility6(void);
+extern void KernelMonsterTidusWeaponAbility7(void);
+extern void KernelMonsterTidusArmorAbility0(void);
+extern void KernelMonsterTidusArmorAbility1(void);
+extern void KernelMonsterTidusArmorAbility2(void);
+extern void KernelMonsterTidusArmorAbility3(void);
+extern void KernelMonsterTidusArmorAbility4(void);
+extern void KernelMonsterTidusArmorAbility5(void);
+extern void KernelMonsterTidusArmorAbility6(void);
+extern void KernelMonsterTidusArmorAbility7(void);
+extern void KernelMonsterYunaWeaponAbility0(void);
+extern void KernelMonsterYunaWeaponAbility1(void);
+extern void KernelMonsterYunaWeaponAbility2(void);
+extern void KernelMonsterYunaWeaponAbility3(void);
+extern void KernelMonsterYunaWeaponAbility4(void);
+extern void KernelMonsterYunaWeaponAbility5(void);
+extern void KernelMonsterYunaWeaponAbility6(void);
+extern void KernelMonsterYunaWeaponAbility7(void);
+extern void KernelMonsterYunaArmorAbility0(void);
+extern void KernelMonsterYunaArmorAbility1(void);
+extern void KernelMonsterYunaArmorAbility2(void);
+extern void KernelMonsterYunaArmorAbility3(void);
+extern void KernelMonsterYunaArmorAbility4(void);
+extern void KernelMonsterYunaArmorAbility5(void);
+extern void KernelMonsterYunaArmorAbility6(void);
+extern void KernelMonsterYunaArmorAbility7(void);
+extern void KernelMonsterAuronWeaponAbility0(void);
+extern void KernelMonsterAuronWeaponAbility1(void);
+extern void KernelMonsterAuronWeaponAbility2(void);
+extern void KernelMonsterAuronWeaponAbility3(void);
+extern void KernelMonsterAuronWeaponAbility4(void);
+extern void KernelMonsterAuronWeaponAbility5(void);
+extern void KernelMonsterAuronWeaponAbility6(void);
+extern void KernelMonsterAuronWeaponAbility7(void);
+extern void KernelMonsterAuronArmorAbility0(void);
+extern void KernelMonsterAuronArmorAbility1(void);
+extern void KernelMonsterAuronArmorAbility2(void);
+extern void KernelMonsterAuronArmorAbility3(void);
+extern void KernelMonsterAuronArmorAbility4(void);
+extern void KernelMonsterAuronArmorAbility5(void);
+extern void KernelMonsterAuronArmorAbility6(void);
+extern void KernelMonsterAuronArmorAbility7(void);
+extern void KernelMonsterKimahriWeaponAbility0(void);
+extern void KernelMonsterKimahriWeaponAbility1(void);
+extern void KernelMonsterKimahriWeaponAbility2(void);
+extern void KernelMonsterKimahriWeaponAbility3(void);
+extern void KernelMonsterKimahriWeaponAbility4(void);
+extern void KernelMonsterKimahriWeaponAbility5(void);
+extern void KernelMonsterKimahriWeaponAbility6(void);
+extern void KernelMonsterKimahriWeaponAbility7(void);
+extern void KernelMonsterKimahriArmorAbility0(void);
+extern void KernelMonsterKimahriArmorAbility1(void);
+extern void KernelMonsterKimahriArmorAbility2(void);
+extern void KernelMonsterKimahriArmorAbility3(void);
+extern void KernelMonsterKimahriArmorAbility4(void);
+extern void KernelMonsterKimahriArmorAbility5(void);
+extern void KernelMonsterKimahriArmorAbility6(void);
+extern void KernelMonsterKimahriArmorAbility7(void);
+extern void KernelMonsterWakkaWeaponAbility0(void);
+extern void KernelMonsterWakkaWeaponAbility1(void);
+extern void KernelMonsterWakkaWeaponAbility2(void);
+extern void KernelMonsterWakkaWeaponAbility3(void);
+extern void KernelMonsterWakkaWeaponAbility4(void);
+extern void KernelMonsterWakkaWeaponAbility5(void);
+extern void KernelMonsterWakkaWeaponAbility6(void);
+extern void KernelMonsterWakkaWeaponAbility7(void);
+extern void KernelMonsterWakkaArmorAbility0(void);
+extern void KernelMonsterWakkaArmorAbility1(void);
+extern void KernelMonsterWakkaArmorAbility2(void);
+extern void KernelMonsterWakkaArmorAbility3(void);
+extern void KernelMonsterWakkaArmorAbility4(void);
+extern void KernelMonsterWakkaArmorAbility5(void);
+extern void KernelMonsterWakkaArmorAbility6(void);
+extern void KernelMonsterWakkaArmorAbility7(void);
+extern void KernelMonsterLuluWeaponAbility0(void);
+extern void KernelMonsterLuluWeaponAbility1(void);
+extern void KernelMonsterLuluWeaponAbility2(void);
+extern void KernelMonsterLuluWeaponAbility3(void);
+extern void KernelMonsterLuluWeaponAbility4(void);
+extern void KernelMonsterLuluWeaponAbility5(void);
+extern void KernelMonsterLuluWeaponAbility6(void);
+extern void KernelMonsterLuluWeaponAbility7(void);
+extern void KernelMonsterLuluArmorAbility0(void);
+extern void KernelMonsterLuluArmorAbility1(void);
+extern void KernelMonsterLuluArmorAbility2(void);
+extern void KernelMonsterLuluArmorAbility3(void);
+extern void KernelMonsterLuluArmorAbility4(void);
+extern void KernelMonsterLuluArmorAbility5(void);
+extern void KernelMonsterLuluArmorAbility6(void);
+extern void KernelMonsterLuluArmorAbility7(void);
+extern void KernelMonsterRikkuWeaponAbility0(void);
+extern void KernelMonsterRikkuWeaponAbility1(void);
+extern void KernelMonsterRikkuWeaponAbility2(void);
+extern void KernelMonsterRikkuWeaponAbility3(void);
+extern void KernelMonsterRikkuWeaponAbility4(void);
+extern void KernelMonsterRikkuWeaponAbility5(void);
+extern void KernelMonsterRikkuWeaponAbility6(void);
+extern void KernelMonsterRikkuWeaponAbility7(void);
+extern void KernelMonsterRikkuArmorAbility0(void);
+extern void KernelMonsterRikkuArmorAbility1(void);
+extern void KernelMonsterRikkuArmorAbility2(void);
+extern void KernelMonsterRikkuArmorAbility3(void);
+extern void KernelMonsterRikkuArmorAbility4(void);
+extern void KernelMonsterRikkuArmorAbility5(void);
+extern void KernelMonsterRikkuArmorAbility6(void);
+extern void KernelMonsterRikkuArmorAbility7(void);
 extern void Thunk_hdd_head_sectors(void);
 extern void KernelSetEventByte(void);
 extern void KernelSetEventBit(void);
@@ -2673,12 +2676,12 @@ extern void Native_8022_MapPartAnimMode(void);
 extern void Native_8023_BgSetScrOffset(void);
 extern void Native_8024_BgGetScrOffsetX(void);
 extern void Native_8025_BgGetScrOffsetY(void);
-extern void Native_8026_SceneWaveC0Start(void);
-extern void Native_8027_SceneWaveC0Stop(void);
+extern void Native_8026_SceneShakeStart(void);
+extern void Native_8027_SceneShakeStop(void);
 extern void Native_8028_BgSetScrBank(void);
 extern void Native_8029_BgGetScrBank(void);
-extern void Native_802a_SceneWaveDCStart(void);
-extern void Native_802b_SceneWaveDCStop(void);
+extern void Native_802a_SceneRollStart(void);
+extern void Native_802b_SceneRollStop(void);
 extern void Native_802c_BgLayerDrawOn(void);
 extern void Native_802d_BgLayerDrawOff(void);
 extern void Native_802e_MapPartAnimRate(void);
@@ -3166,20 +3169,20 @@ extern void MenuNameEntry_StopScenes(void);
 extern void MenuNameEntry_RemoveNop(void);
 extern void MenuConfig_GetSoundMode(void);
 extern void MenuConfig_SetSoundMode(void);
-extern void MenuConfig_GetBit8(void);
-extern void MenuConfig_SetOption1(void);
-extern void MenuConfig_GetBit9(void);
-extern void MenuConfig_SetBit9(void);
-extern void MenuConfig_GetBit5(void);
-extern void MenuConfig_SetBit5(void);
-extern void MenuConfig_GetBit1(void);
-extern void MenuConfig_SetBit1(void);
-extern void MenuConfig_GetBit10(void);
-extern void MenuConfig_SetBit10(void);
-extern void MenuConfig_GetBit11(void);
-extern void MenuConfig_SetBit11(void);
-extern void MenuConfig_GetBit6(void);
-extern void MenuConfig_SetBit6(void);
+extern void MenuConfig_GetVoice(void);
+extern void MenuConfig_SetVoice(void);
+extern void MenuConfig_GetSubtitle(void);
+extern void MenuConfig_SetSubtitle(void);
+extern void MenuConfig_GetCreditName(void);
+extern void MenuConfig_SetCreditName(void);
+extern void MenuConfig_GetCursorSave(void);
+extern void MenuConfig_SetCursorSave(void);
+extern void MenuConfig_GetBattleHelp(void);
+extern void MenuConfig_SetBattleHelp(void);
+extern void MenuConfig_GetFullMagicEffect(void);
+extern void MenuConfig_SetFullMagicEffect(void);
+extern void MenuConfig_GetGuideMap(void);
+extern void MenuConfig_SetGuideMap(void);
 extern void MenuConfig_GetVibration(void);
 extern void MenuConfig_SetVibration(void);
 extern void MenuConfig_GetEnglish(void);
@@ -3214,8 +3217,8 @@ extern void TkMenuCtrlSaveLoad(void);
 extern void MenuSaveLoad_DrawNop(void);
 extern void TkMenuSetSaveRequiredKB(void);
 extern void MenuSave_RegistNop(void);
-extern void TOLoadMenuOpen(void);
-extern void TOSaveMenuOpen(void);
+extern void TkMenuOpenSave(void);
+extern void TkMenuOpenLoad(void);
 extern void MenuSaveLoad_SleepNop(void);
 extern void MenuSaveLoad_ClearDebugLock(void);
 extern void TOMenuFirstReadDrawNop(void);
@@ -3996,8 +3999,8 @@ const FfxFunction ffxFunctions[] = {
     { 0x128d90, Native_0041_TurnGetSavedRoll },
     { 0x128db8, Native_0043_SetPlayer },
     { 0x128de8, Native_0042_SetPartyIndex },
-    { 0x128ec8, Native_0158_PartySlotSet },
-    { 0x128f48, Native_0159_PartySlotSetOf },
+    { 0x128ec8, Native_0158_SetFootSoundId },
+    { 0x128f48, Native_0159_WorkerSetFootSoundId },
     { 0x128ff8, Native_0044_PadHeld },
     { 0x129028, Native_0045_PadRepeat },
     { 0x129058, Native_024f_PadRepeat2 },
@@ -4020,14 +4023,14 @@ const FfxFunction ffxFunctions[] = {
     { 0x1293d0, Native_0052_PadTestButtonBit },
     { 0x129408, Native_0054_TriggerSetLine },
     { 0x129528, Native_009b_TriggerSetLineVec },
-    { 0x129628, Native_0055_TriggerSetRadius },
+    { 0x129628, Native_0055_TriggerSetHalfHeight },
     { 0x1296b8, Native_0056_TriggerSetActive },
     { 0x129738, Native_0132_WorkerTriggerSetActive },
     { 0x1297f0, Native_005c_TriggerSetActive2 },
     { 0x129810, Native_0133_WorkerTriggerSetActive },
     { 0x129830, Native_0057_TriggerSetPoint },
-    { 0x1298e8, Native_0059_TriggerSetPoint },
-    { 0x1299a0, Native_0058_TriggerSetPointDefault },
+    { 0x1298e8, Native_0059_TriggerSetBoxSize },
+    { 0x1299a0, Native_0058_TriggerSetBoxSizeXZ },
     { 0x1299f8, Native_005a_TriggerSetPointYaw },
     { 0x129a78, Native_0085_SetTouchRange },
     { 0x129ad8, Native_005b_SetTouchRange },
@@ -4043,7 +4046,7 @@ const FfxFunction ffxFunctions[] = {
     { 0x129d68, Native_0064_MsgSetText },
     { 0x129df0, Native_0141_MsgSetTextVar },
     { 0x129e88, Native_015a_MsgSetTextRaw },
-    { 0x129f08, Native_007b_MsgGetText },
+    { 0x129f08, Native_007b_MsgGetSizePacked },
     { 0x129f60, Native_0065_MsgSetPos },
     { 0x129ff8, Native_0066_MsgSetStyle },
     { 0x12a058, Native_009d_MsgSetFlags },
@@ -4083,7 +4086,7 @@ const FfxFunction ffxFunctions[] = {
     { 0x12ae18, Native_008a_GetMapCameraId },
     { 0x12ae38, Native_008b_LineGetCrossSide },
     { 0x12ae80, Native_00f1_LineGetActorSide },
-    { 0x12af10, Native_008c_CtrlGetRemoveClears },
+    { 0x12af10, Native_008c_GetActiveFrames },
     { 0x12af30, Native_008e_SetHalfHeight },
     { 0x12af80, Native_0204_SetInteractionHalfHeight },
     { 0x12afd0, Native_008f_MsgIsReady },
@@ -4200,9 +4203,9 @@ const FfxFunction ffxFunctions[] = {
     { 0x12d718, Native_00ee_WorkerIsUserControlled },
     { 0x12d748, Native_00ef_MinimapSetOwnVisible },
     { 0x12d790, Native_00f0_LineSetTable },
-    { 0x12d7d8, Native_00f2_MinimapSetDrawFlag },
-    { 0x12d800, Native_015e_MinimapSetForceDraw },
-    { 0x12d828, Native_015d_MinimapSetBlizFlag },
+    { 0x12d7d8, Native_00f2_MinimapSetBlizFlag },
+    { 0x12d800, Native_015e_MinimapSetDrawFlag },
+    { 0x12d828, Native_015d_MinimapSetForceDraw },
     { 0x12d850, Native_00f3_MinimapSetCorner },
     { 0x12d888, Native_00f6_WaitWorkerSignal },
     { 0x12d8f8, Native_00f6_WaitWorkerSignal_Poll },
@@ -4237,7 +4240,7 @@ const FfxFunction ffxFunctions[] = {
     { 0x12e168, Native_0111_PartyPushMembers },
     { 0x12e188, Native_0112_PartyPopMembers },
     { 0x12e1a8, Native_0113_PartyHasBackup },
-    { 0x12e1c8, Native_0114_CtrlSetByte2Bits },
+    { 0x12e1c8, Native_0114_SetWaterOverride },
     { 0x12e270, Native_0115_BgSepSetWaterKickEnable },
     { 0x12e2d8, Native_0116_WorkerQueueOneCycle },
     { 0x12e330, Native_0118_WorkerQueueTwoCycles },
@@ -4253,7 +4256,7 @@ const FfxFunction ffxFunctions[] = {
     { 0x12e768, Native_011e_SpriteSetBrightness },
     { 0x12e7c8, Native_011f_SpriteSetPos },
     { 0x12e848, Native_0120_SpriteSetScale },
-    { 0x12e8c8, Native_0121_PadGetBindFlag },
+    { 0x12e8c8, Native_0121_PadGetBoundAnalog },
     { 0x12e918, Native_0122_PadGetAnalog },
     { 0x12e958, Native_0123_Echo },
     { 0x12e978, Native_0124_Echo },
@@ -4304,7 +4307,7 @@ const FfxFunction ffxFunctions[] = {
     { 0x12fe90, Native_014e_GetAngleFromCenter },
     { 0x12ff58, Native_014f_AngleDiffWithin },
     { 0x12fff0, Native_0150_SndFoot3dOn },
-    { 0x130018, Native_0151_FootstepHookEnable },
+    { 0x130018, Native_0151_SndFoot3dOnSlot },
     { 0x130048, Native_0152_SndFoot3dOff },
     { 0x130070, Native_0153_SndFoot3dOffSlot },
     { 0x1300a0, Native_0154_SndFootOn },
@@ -4446,15 +4449,15 @@ const FfxFunction ffxFunctions[] = {
     { 0x133730, Native_01dc_VibrateStop3 },
     { 0x133788, Native_01ef_VibrateStop2 },
     { 0x1337e0, Native_01ee_VibrateStop1 },
-    { 0x133838, Native_01dd_VibrateWait3Arg },
-    { 0x133868, Native_01dd_VibrateWait3Arg_Poll },
+    { 0x133838, Native_01dd_VibrateWaitSlot },
+    { 0x133868, Native_01dd_VibrateWaitSlot_Poll },
     { 0x133898, Native_01de_VibrateWait3 },
     { 0x1338e8, Native_01de_VibrateWait3_Poll },
     { 0x133908, Native_01ea_VibrateSetStreamExt },
     { 0x133948, Native_01ec_VibrateSetStream },
     { 0x1339b8, Native_01ed_DebugHang },
     { 0x133a10, Native_01eb_VibrateSetStreamCommon },
-    { 0x133a88, Native_01d9_SetChr6Name },
+    { 0x133a88, Native_01d9_SetRikkuName },
     { 0x133ae0, Native_01e0_ChrSetEffectLevel },
     { 0x133b38, Native_01e1_ChrGetEffectLevel },
     { 0x133b78, Native_01e2_EnableHamonEffect },
@@ -4500,10 +4503,10 @@ const FfxFunction ffxFunctions[] = {
     { 0x134bf0, Native_0217_BtlGetInit },
     { 0x134c10, Native_0218_GetMonsterCapture },
     { 0x134c38, Native_0219_AddMonsterCaptureN },
-    { 0x134c90, Native_021a_CheckCaptMonster },
-    { 0x134cf0, Native_021b_CheckCaptMonster },
-    { 0x134d50, Native_021c_CheckCaptMonster },
-    { 0x134d80, Native_021d_PrimerHandOut },
+    { 0x134c90, Native_021a_CountCapturesGroup0 },
+    { 0x134cf0, Native_021b_CountCapturesGroup1 },
+    { 0x134d50, Native_021c_CountCapturesAll },
+    { 0x134d80, Native_021d_EquipBrotherhood },
     { 0x134e40, Native_021f_EnableLoveParam },
     { 0x134e78, Native_0220_DisableLoveParam },
     { 0x134eb0, func_00134EB0 },
@@ -4546,13 +4549,13 @@ const FfxFunction ffxFunctions[] = {
     { 0x135850, Native_024b_ChrSetHideEvent },
     { 0x1358f0, Native_024c_ForceDisableHide },
     { 0x135908, Native_0253_GetLang },
-    { 0x135928, Native_0255_SaveMenuGetBits1415 },
-    { 0x135950, Native_0254_SaveMenuSetBits1415 },
-    { 0x1359d0, Native_0256_MsgWinSetFlag28 },
-    { 0x135a10, Native_0257_MsgWinClearField28 },
+    { 0x135928, Native_0255_GetSphereGridType },
+    { 0x135950, Native_0254_SetSphereGridType },
+    { 0x1359d0, Native_0256_MsgWinSetItalic },
+    { 0x135a10, Native_0257_MsgWinClearExtraFlags },
     { 0x135a48, Native_0258_SetEnglishMode },
     { 0x135ab8, Native_0258_SetEnglishMode_Poll },
-    { 0x135b10, Native_0259_SetScale },
+    { 0x135b10, Native_0259_SetMessageSpeed },
     { 0x135b70, Native_025a_GetAsiaMode },
     { 0x1365e0, Native_c008_VarAddressDropOne },
     { 0x136618, Native_c000_SaveEventToHost },
@@ -4603,7 +4606,7 @@ const FfxFunction ffxFunctions[] = {
     { 0x137508, Native_c02b_NoOp },
     { 0x137510, Native_c02c_Echo },
     { 0x137530, Native_c02f_SetCameraWaterLevel },
-    { 0x1375b8, Native_c030_CtrlGetRemoveClearsDebug },
+    { 0x1375b8, Native_c030_GetActiveFramesDebug },
     { 0x1375e8, Native_c032_AlwaysTrue },
     { 0x137608, Native_c033_EnableGetTexture },
     { 0x137628, Native_c034_EnableSetTexture },
@@ -5297,7 +5300,7 @@ const FfxFunction ffxFunctions[] = {
     { 0x16e7f8, KernelSaveCommand_30e8 },
     { 0x16e818, KernelSaveCommand_30e9 },
     { 0x16e838, KernelSaveCommand_30ea },
-    { 0x16e858, KernelGetSlotGilCost },
+    { 0x16e858, KernelMonsterGilCost },
     { 0x16e878, KernelGilAfter },
     { 0x16e8c8, KernelSaveCommand_30ff },
     { 0x16e8e8, KernelSaveCommand_3100 },
@@ -5324,174 +5327,174 @@ const FfxFunction ffxFunctions[] = {
     { 0x16eb88, KernelSaveCommand_311c },
     { 0x16eba8, KernelSaveCommand_311d },
     { 0x16ebc8, KernelSaveCommand_311e },
-    { 0x16ebe8, KernelGetSlotMonsterName },
-    { 0x16ec08, KernelGetSlotWord20 },
-    { 0x16ec28, KernelGetSlotByte32 },
-    { 0x16ec48, KernelGetSlotByte34 },
-    { 0x16ec68, KernelGetSlotByte43 },
-    { 0x16ec88, KernelGetSlotByte44 },
-    { 0x16eca8, KernelGetSlotByte45 },
-    { 0x16ecc8, KernelGetSlotByte46 },
-    { 0x16ece8, KernelGetSlotByte47 },
-    { 0x16ed08, KernelGetSlotByte48 },
-    { 0x16ed28, KernelGetSlotByte49 },
-    { 0x16ed48, KernelGetSlotByte50 },
-    { 0x16ed68, KernelGetSlotByte51 },
-    { 0x16ed88, KernelGetSlotByte52 },
-    { 0x16eda8, KernelGetSlotByte53 },
-    { 0x16edc8, KernelGetSlotByte54 },
-    { 0x16ede8, KernelGetSlotByte55 },
-    { 0x16ee08, KernelGetSlotByte56 },
-    { 0x16ee28, KernelGetSlotByte57 },
-    { 0x16ee48, KernelGetSlotByte58 },
-    { 0x16ee68, KernelGetSlotByte59 },
-    { 0x16ee88, KernelGetSlotByte60 },
-    { 0x16eea8, KernelGetSlotByte61 },
-    { 0x16eec8, KernelGetSlotByte62 },
-    { 0x16eee8, KernelGetSlotByte63 },
-    { 0x16ef08, KernelGetSlotByte64 },
-    { 0x16ef28, KernelGetSlotByte65 },
-    { 0x16ef48, KernelGetSlotByte66 },
-    { 0x16ef68, KernelGetSlotByte67 },
-    { 0x16ef88, KernelGetSlotByte68 },
-    { 0x16efa8, KernelGetSlotByte69 },
-    { 0x16efc8, KernelGetSlotByte70 },
-    { 0x16efe8, KernelGetSlotByte71 },
-    { 0x16f008, KernelGetSlotHalf78 },
-    { 0x16f028, KernelGetSlotHalf128 },
-    { 0x16f048, KernelGetSlotHalf130 },
-    { 0x16f068, KernelGetSlotHalf132 },
-    { 0x16f088, KernelGetSlotByte136 },
-    { 0x16f0a8, KernelGetSlotByte137 },
-    { 0x16f0c8, KernelGetSlotByte138 },
-    { 0x16f0e8, KernelGetSlotByte139 },
-    { 0x16f148, KernelSlotItemName_8c },
-    { 0x16f178, KernelSlotItemName_8e },
-    { 0x16f1a8, KernelSlotItemName_90 },
-    { 0x16f1d8, KernelSlotItemName_92 },
-    { 0x16f208, KernelSlotItemName_98 },
-    { 0x16f238, KernelSlotItemName_9a },
-    { 0x16f268, KernelSlotItemName_9c },
-    { 0x16f298, KernelSlotItemName_9e },
-    { 0x16f2c8, KernelSlotItemName_a4 },
-    { 0x16f2f8, KernelSlotItemName_a6 },
-    { 0x16f328, KernelGetSlotByte168 },
-    { 0x16f348, KernelGetSlotByte169 },
-    { 0x16f398, KernelSlotAbilityName_aa },
-    { 0x16f3c8, KernelGetSlotByte173 },
-    { 0x16f3e8, KernelGetSlotByte177 },
-    { 0x16f408, KernelSlotAbilityName_b2 },
-    { 0x16f438, KernelSlotAbilityName_b4 },
-    { 0x16f468, KernelSlotAbilityName_b6 },
-    { 0x16f498, KernelSlotAbilityName_b8 },
-    { 0x16f4c8, KernelSlotAbilityName_ba },
-    { 0x16f4f8, KernelSlotAbilityName_bc },
-    { 0x16f528, KernelSlotAbilityName_be },
-    { 0x16f558, KernelSlotAbilityName_c0 },
-    { 0x16f588, KernelSlotAbilityName_c2 },
-    { 0x16f5b8, KernelSlotAbilityName_c4 },
-    { 0x16f5e8, KernelSlotAbilityName_c6 },
-    { 0x16f618, KernelSlotAbilityName_c8 },
-    { 0x16f648, KernelSlotAbilityName_ca },
-    { 0x16f678, KernelSlotAbilityName_cc },
-    { 0x16f6a8, KernelSlotAbilityName_ce },
-    { 0x16f6d8, KernelSlotAbilityName_d0 },
-    { 0x16f708, KernelSlotAbilityName_d2 },
-    { 0x16f738, KernelSlotAbilityName_d4 },
-    { 0x16f768, KernelSlotAbilityName_d6 },
-    { 0x16f798, KernelSlotAbilityName_d8 },
-    { 0x16f7c8, KernelSlotAbilityName_da },
-    { 0x16f7f8, KernelSlotAbilityName_dc },
-    { 0x16f828, KernelSlotAbilityName_de },
-    { 0x16f858, KernelSlotAbilityName_e0 },
-    { 0x16f888, KernelSlotAbilityName_e2 },
-    { 0x16f8b8, KernelSlotAbilityName_e4 },
-    { 0x16f8e8, KernelSlotAbilityName_e6 },
-    { 0x16f918, KernelSlotAbilityName_e8 },
-    { 0x16f948, KernelSlotAbilityName_ea },
-    { 0x16f978, KernelSlotAbilityName_ec },
-    { 0x16f9a8, KernelSlotAbilityName_ee },
-    { 0x16f9d8, KernelSlotAbilityName_f0 },
-    { 0x16fa08, KernelSlotAbilityName_f2 },
-    { 0x16fa38, KernelSlotAbilityName_f4 },
-    { 0x16fa68, KernelSlotAbilityName_f6 },
-    { 0x16fa98, KernelSlotAbilityName_f8 },
-    { 0x16fac8, KernelSlotAbilityName_fa },
-    { 0x16faf8, KernelSlotAbilityName_fc },
-    { 0x16fb28, KernelSlotAbilityName_fe },
-    { 0x16fb58, KernelSlotAbilityName_100 },
-    { 0x16fb88, KernelSlotAbilityName_102 },
-    { 0x16fbb8, KernelSlotAbilityName_104 },
-    { 0x16fbe8, KernelSlotAbilityName_106 },
-    { 0x16fc18, KernelSlotAbilityName_108 },
-    { 0x16fc48, KernelSlotAbilityName_10a },
-    { 0x16fc78, KernelSlotAbilityName_10c },
-    { 0x16fca8, KernelSlotAbilityName_10e },
-    { 0x16fcd8, KernelSlotAbilityName_110 },
-    { 0x16fd08, KernelSlotAbilityName_112 },
-    { 0x16fd38, KernelSlotAbilityName_114 },
-    { 0x16fd68, KernelSlotAbilityName_116 },
-    { 0x16fd98, KernelSlotAbilityName_118 },
-    { 0x16fdc8, KernelSlotAbilityName_11a },
-    { 0x16fdf8, KernelSlotAbilityName_11c },
-    { 0x16fe28, KernelSlotAbilityName_11e },
-    { 0x16fe58, KernelSlotAbilityName_120 },
-    { 0x16fe88, KernelSlotAbilityName_122 },
-    { 0x16feb8, KernelSlotAbilityName_124 },
-    { 0x16fee8, KernelSlotAbilityName_126 },
-    { 0x16ff18, KernelSlotAbilityName_128 },
-    { 0x16ff48, KernelSlotAbilityName_12a },
-    { 0x16ff78, KernelSlotAbilityName_12c },
-    { 0x16ffa8, KernelSlotAbilityName_12e },
-    { 0x16ffd8, KernelSlotAbilityName_130 },
-    { 0x170008, KernelSlotAbilityName_132 },
-    { 0x170038, KernelSlotAbilityName_134 },
-    { 0x170068, KernelSlotAbilityName_136 },
-    { 0x170098, KernelSlotAbilityName_138 },
-    { 0x1700c8, KernelSlotAbilityName_13a },
-    { 0x1700f8, KernelSlotAbilityName_13c },
-    { 0x170128, KernelSlotAbilityName_13e },
-    { 0x170158, KernelSlotAbilityName_140 },
-    { 0x170188, KernelSlotAbilityName_142 },
-    { 0x1701b8, KernelSlotAbilityName_144 },
-    { 0x1701e8, KernelSlotAbilityName_146 },
-    { 0x170218, KernelSlotAbilityName_148 },
-    { 0x170248, KernelSlotAbilityName_14a },
-    { 0x170278, KernelSlotAbilityName_14c },
-    { 0x1702a8, KernelSlotAbilityName_14e },
-    { 0x1702d8, KernelSlotAbilityName_150 },
-    { 0x170308, KernelSlotAbilityName_152 },
-    { 0x170338, KernelSlotAbilityName_154 },
-    { 0x170368, KernelSlotAbilityName_156 },
-    { 0x170398, KernelSlotAbilityName_158 },
-    { 0x1703c8, KernelSlotAbilityName_15a },
-    { 0x1703f8, KernelSlotAbilityName_15c },
-    { 0x170428, KernelSlotAbilityName_15e },
-    { 0x170458, KernelSlotAbilityName_160 },
-    { 0x170488, KernelSlotAbilityName_162 },
-    { 0x1704b8, KernelSlotAbilityName_164 },
-    { 0x1704e8, KernelSlotAbilityName_166 },
-    { 0x170518, KernelSlotAbilityName_168 },
-    { 0x170548, KernelSlotAbilityName_16a },
-    { 0x170578, KernelSlotAbilityName_16c },
-    { 0x1705a8, KernelSlotAbilityName_16e },
-    { 0x1705d8, KernelSlotAbilityName_170 },
-    { 0x170608, KernelSlotAbilityName_172 },
-    { 0x170638, KernelSlotAbilityName_174 },
-    { 0x170668, KernelSlotAbilityName_176 },
-    { 0x170698, KernelSlotAbilityName_178 },
-    { 0x1706c8, KernelSlotAbilityName_17a },
-    { 0x1706f8, KernelSlotAbilityName_17c },
-    { 0x170728, KernelSlotAbilityName_17e },
-    { 0x170758, KernelSlotAbilityName_180 },
-    { 0x170788, KernelSlotAbilityName_182 },
-    { 0x1707b8, KernelSlotAbilityName_184 },
-    { 0x1707e8, KernelSlotAbilityName_186 },
-    { 0x170818, KernelSlotAbilityName_188 },
-    { 0x170848, KernelSlotAbilityName_18a },
-    { 0x170878, KernelSlotAbilityName_18c },
-    { 0x1708a8, KernelSlotAbilityName_18e },
-    { 0x1708d8, KernelSlotAbilityName_190 },
+    { 0x16ebe8, KernelMonsterName },
+    { 0x16ec08, KernelMonsterMaxHp },
+    { 0x16ec28, KernelMonsterStrength },
+    { 0x16ec48, KernelMonsterMagic },
+    { 0x16ec68, KernelMonsterElementAbsorb },
+    { 0x16ec88, KernelMonsterElementNull },
+    { 0x16eca8, KernelMonsterElementResist },
+    { 0x16ecc8, KernelMonsterElementWeak },
+    { 0x16ece8, KernelMonsterDeathResist },
+    { 0x16ed08, KernelMonsterZombieResist },
+    { 0x16ed28, KernelMonsterStoneResist },
+    { 0x16ed48, KernelMonsterPoisonResist },
+    { 0x16ed68, KernelMonsterPowerBreakResist },
+    { 0x16ed88, KernelMonsterMagicBreakResist },
+    { 0x16eda8, KernelMonsterArmorBreakResist },
+    { 0x16edc8, KernelMonsterMentalBreakResist },
+    { 0x16ede8, KernelMonsterConfuseResist },
+    { 0x16ee08, KernelMonsterBerserkResist },
+    { 0x16ee28, KernelMonsterProvokeResist },
+    { 0x16ee48, KernelMonsterThreatenResist },
+    { 0x16ee68, KernelMonsterSleepResist },
+    { 0x16ee88, KernelMonsterSilenceResist },
+    { 0x16eea8, KernelMonsterDarknessResist },
+    { 0x16eec8, KernelMonsterShellResist },
+    { 0x16eee8, KernelMonsterProtectResist },
+    { 0x16ef08, KernelMonsterReflectResist },
+    { 0x16ef28, KernelMonsterNulTideResist },
+    { 0x16ef48, KernelMonsterNulBlazeResist },
+    { 0x16ef68, KernelMonsterNulShockResist },
+    { 0x16ef88, KernelMonsterNulFrostResist },
+    { 0x16efa8, KernelMonsterRegenResist },
+    { 0x16efc8, KernelMonsterHasteResist },
+    { 0x16efe8, KernelMonsterSlowResist },
+    { 0x16f008, KernelMonsterExtraStatusResist },
+    { 0x16f028, KernelMonsterGil },
+    { 0x16f048, KernelMonsterAp },
+    { 0x16f068, KernelMonsterOverkillAp },
+    { 0x16f088, KernelMonsterDropRate0 },
+    { 0x16f0a8, KernelMonsterDropRate1 },
+    { 0x16f0c8, KernelMonsterStealRate },
+    { 0x16f0e8, KernelMonsterEquipmentRate },
+    { 0x16f148, KernelMonsterNormalDropName0 },
+    { 0x16f178, KernelMonsterNormalDropName1 },
+    { 0x16f1a8, KernelMonsterNormalDropName2 },
+    { 0x16f1d8, KernelMonsterNormalDropName3 },
+    { 0x16f208, KernelMonsterOverkillDropName0 },
+    { 0x16f238, KernelMonsterOverkillDropName1 },
+    { 0x16f268, KernelMonsterOverkillDropName2 },
+    { 0x16f298, KernelMonsterOverkillDropName3 },
+    { 0x16f2c8, KernelMonsterStealCommonName },
+    { 0x16f2f8, KernelMonsterStealRareName },
+    { 0x16f328, KernelMonsterStealCommonQuantity },
+    { 0x16f348, KernelMonsterStealRareQuantity },
+    { 0x16f398, KernelMonsterBribeItemName },
+    { 0x16f3c8, KernelMonsterSlotRollBase },
+    { 0x16f3e8, KernelMonsterAbilityRollBase },
+    { 0x16f408, KernelMonsterTidusWeaponAbility0 },
+    { 0x16f438, KernelMonsterTidusWeaponAbility1 },
+    { 0x16f468, KernelMonsterTidusWeaponAbility2 },
+    { 0x16f498, KernelMonsterTidusWeaponAbility3 },
+    { 0x16f4c8, KernelMonsterTidusWeaponAbility4 },
+    { 0x16f4f8, KernelMonsterTidusWeaponAbility5 },
+    { 0x16f528, KernelMonsterTidusWeaponAbility6 },
+    { 0x16f558, KernelMonsterTidusWeaponAbility7 },
+    { 0x16f588, KernelMonsterTidusArmorAbility0 },
+    { 0x16f5b8, KernelMonsterTidusArmorAbility1 },
+    { 0x16f5e8, KernelMonsterTidusArmorAbility2 },
+    { 0x16f618, KernelMonsterTidusArmorAbility3 },
+    { 0x16f648, KernelMonsterTidusArmorAbility4 },
+    { 0x16f678, KernelMonsterTidusArmorAbility5 },
+    { 0x16f6a8, KernelMonsterTidusArmorAbility6 },
+    { 0x16f6d8, KernelMonsterTidusArmorAbility7 },
+    { 0x16f708, KernelMonsterYunaWeaponAbility0 },
+    { 0x16f738, KernelMonsterYunaWeaponAbility1 },
+    { 0x16f768, KernelMonsterYunaWeaponAbility2 },
+    { 0x16f798, KernelMonsterYunaWeaponAbility3 },
+    { 0x16f7c8, KernelMonsterYunaWeaponAbility4 },
+    { 0x16f7f8, KernelMonsterYunaWeaponAbility5 },
+    { 0x16f828, KernelMonsterYunaWeaponAbility6 },
+    { 0x16f858, KernelMonsterYunaWeaponAbility7 },
+    { 0x16f888, KernelMonsterYunaArmorAbility0 },
+    { 0x16f8b8, KernelMonsterYunaArmorAbility1 },
+    { 0x16f8e8, KernelMonsterYunaArmorAbility2 },
+    { 0x16f918, KernelMonsterYunaArmorAbility3 },
+    { 0x16f948, KernelMonsterYunaArmorAbility4 },
+    { 0x16f978, KernelMonsterYunaArmorAbility5 },
+    { 0x16f9a8, KernelMonsterYunaArmorAbility6 },
+    { 0x16f9d8, KernelMonsterYunaArmorAbility7 },
+    { 0x16fa08, KernelMonsterAuronWeaponAbility0 },
+    { 0x16fa38, KernelMonsterAuronWeaponAbility1 },
+    { 0x16fa68, KernelMonsterAuronWeaponAbility2 },
+    { 0x16fa98, KernelMonsterAuronWeaponAbility3 },
+    { 0x16fac8, KernelMonsterAuronWeaponAbility4 },
+    { 0x16faf8, KernelMonsterAuronWeaponAbility5 },
+    { 0x16fb28, KernelMonsterAuronWeaponAbility6 },
+    { 0x16fb58, KernelMonsterAuronWeaponAbility7 },
+    { 0x16fb88, KernelMonsterAuronArmorAbility0 },
+    { 0x16fbb8, KernelMonsterAuronArmorAbility1 },
+    { 0x16fbe8, KernelMonsterAuronArmorAbility2 },
+    { 0x16fc18, KernelMonsterAuronArmorAbility3 },
+    { 0x16fc48, KernelMonsterAuronArmorAbility4 },
+    { 0x16fc78, KernelMonsterAuronArmorAbility5 },
+    { 0x16fca8, KernelMonsterAuronArmorAbility6 },
+    { 0x16fcd8, KernelMonsterAuronArmorAbility7 },
+    { 0x16fd08, KernelMonsterKimahriWeaponAbility0 },
+    { 0x16fd38, KernelMonsterKimahriWeaponAbility1 },
+    { 0x16fd68, KernelMonsterKimahriWeaponAbility2 },
+    { 0x16fd98, KernelMonsterKimahriWeaponAbility3 },
+    { 0x16fdc8, KernelMonsterKimahriWeaponAbility4 },
+    { 0x16fdf8, KernelMonsterKimahriWeaponAbility5 },
+    { 0x16fe28, KernelMonsterKimahriWeaponAbility6 },
+    { 0x16fe58, KernelMonsterKimahriWeaponAbility7 },
+    { 0x16fe88, KernelMonsterKimahriArmorAbility0 },
+    { 0x16feb8, KernelMonsterKimahriArmorAbility1 },
+    { 0x16fee8, KernelMonsterKimahriArmorAbility2 },
+    { 0x16ff18, KernelMonsterKimahriArmorAbility3 },
+    { 0x16ff48, KernelMonsterKimahriArmorAbility4 },
+    { 0x16ff78, KernelMonsterKimahriArmorAbility5 },
+    { 0x16ffa8, KernelMonsterKimahriArmorAbility6 },
+    { 0x16ffd8, KernelMonsterKimahriArmorAbility7 },
+    { 0x170008, KernelMonsterWakkaWeaponAbility0 },
+    { 0x170038, KernelMonsterWakkaWeaponAbility1 },
+    { 0x170068, KernelMonsterWakkaWeaponAbility2 },
+    { 0x170098, KernelMonsterWakkaWeaponAbility3 },
+    { 0x1700c8, KernelMonsterWakkaWeaponAbility4 },
+    { 0x1700f8, KernelMonsterWakkaWeaponAbility5 },
+    { 0x170128, KernelMonsterWakkaWeaponAbility6 },
+    { 0x170158, KernelMonsterWakkaWeaponAbility7 },
+    { 0x170188, KernelMonsterWakkaArmorAbility0 },
+    { 0x1701b8, KernelMonsterWakkaArmorAbility1 },
+    { 0x1701e8, KernelMonsterWakkaArmorAbility2 },
+    { 0x170218, KernelMonsterWakkaArmorAbility3 },
+    { 0x170248, KernelMonsterWakkaArmorAbility4 },
+    { 0x170278, KernelMonsterWakkaArmorAbility5 },
+    { 0x1702a8, KernelMonsterWakkaArmorAbility6 },
+    { 0x1702d8, KernelMonsterWakkaArmorAbility7 },
+    { 0x170308, KernelMonsterLuluWeaponAbility0 },
+    { 0x170338, KernelMonsterLuluWeaponAbility1 },
+    { 0x170368, KernelMonsterLuluWeaponAbility2 },
+    { 0x170398, KernelMonsterLuluWeaponAbility3 },
+    { 0x1703c8, KernelMonsterLuluWeaponAbility4 },
+    { 0x1703f8, KernelMonsterLuluWeaponAbility5 },
+    { 0x170428, KernelMonsterLuluWeaponAbility6 },
+    { 0x170458, KernelMonsterLuluWeaponAbility7 },
+    { 0x170488, KernelMonsterLuluArmorAbility0 },
+    { 0x1704b8, KernelMonsterLuluArmorAbility1 },
+    { 0x1704e8, KernelMonsterLuluArmorAbility2 },
+    { 0x170518, KernelMonsterLuluArmorAbility3 },
+    { 0x170548, KernelMonsterLuluArmorAbility4 },
+    { 0x170578, KernelMonsterLuluArmorAbility5 },
+    { 0x1705a8, KernelMonsterLuluArmorAbility6 },
+    { 0x1705d8, KernelMonsterLuluArmorAbility7 },
+    { 0x170608, KernelMonsterRikkuWeaponAbility0 },
+    { 0x170638, KernelMonsterRikkuWeaponAbility1 },
+    { 0x170668, KernelMonsterRikkuWeaponAbility2 },
+    { 0x170698, KernelMonsterRikkuWeaponAbility3 },
+    { 0x1706c8, KernelMonsterRikkuWeaponAbility4 },
+    { 0x1706f8, KernelMonsterRikkuWeaponAbility5 },
+    { 0x170728, KernelMonsterRikkuWeaponAbility6 },
+    { 0x170758, KernelMonsterRikkuWeaponAbility7 },
+    { 0x170788, KernelMonsterRikkuArmorAbility0 },
+    { 0x1707b8, KernelMonsterRikkuArmorAbility1 },
+    { 0x1707e8, KernelMonsterRikkuArmorAbility2 },
+    { 0x170818, KernelMonsterRikkuArmorAbility3 },
+    { 0x170848, KernelMonsterRikkuArmorAbility4 },
+    { 0x170878, KernelMonsterRikkuArmorAbility5 },
+    { 0x1708a8, KernelMonsterRikkuArmorAbility6 },
+    { 0x1708d8, KernelMonsterRikkuArmorAbility7 },
     { 0x170908, Thunk_hdd_head_sectors },
     { 0x170928, KernelSetEventByte },
     { 0x170960, KernelSetEventBit },
@@ -5568,12 +5571,12 @@ const FfxFunction ffxFunctions[] = {
     { 0x18db10, Native_8023_BgSetScrOffset },
     { 0x18db70, Native_8024_BgGetScrOffsetX },
     { 0x18db90, Native_8025_BgGetScrOffsetY },
-    { 0x18dbb0, Native_8026_SceneWaveC0Start },
-    { 0x18dc60, Native_8027_SceneWaveC0Stop },
+    { 0x18dbb0, Native_8026_SceneShakeStart },
+    { 0x18dc60, Native_8027_SceneShakeStop },
     { 0x18dc80, Native_8028_BgSetScrBank },
     { 0x18dca8, Native_8029_BgGetScrBank },
-    { 0x18dcc8, Native_802a_SceneWaveDCStart },
-    { 0x18dd60, Native_802b_SceneWaveDCStop },
+    { 0x18dcc8, Native_802a_SceneRollStart },
+    { 0x18dd60, Native_802b_SceneRollStop },
     { 0x18dd80, Native_802c_BgLayerDrawOn },
     { 0x18dda0, Native_802d_BgLayerDrawOff },
     { 0x18ddc0, Native_802e_MapPartAnimRate },
@@ -6061,20 +6064,20 @@ const FfxFunction ffxFunctions[] = {
     { 0x234a28, MenuNameEntry_RemoveNop },
     { 0x234b98, MenuConfig_GetSoundMode },
     { 0x234bd8, MenuConfig_SetSoundMode },
-    { 0x234c50, MenuConfig_GetBit8 },
-    { 0x234c98, MenuConfig_SetOption1 },
-    { 0x234d10, MenuConfig_GetBit9 },
-    { 0x234d78, MenuConfig_SetBit9 },
-    { 0x234df0, MenuConfig_GetBit5 },
-    { 0x234e58, MenuConfig_SetBit5 },
-    { 0x234eb0, MenuConfig_GetBit1 },
-    { 0x234ef8, MenuConfig_SetBit1 },
-    { 0x234f50, MenuConfig_GetBit10 },
-    { 0x234f98, MenuConfig_SetBit10 },
-    { 0x234ff0, MenuConfig_GetBit11 },
-    { 0x235038, MenuConfig_SetBit11 },
-    { 0x235090, MenuConfig_GetBit6 },
-    { 0x2350d8, MenuConfig_SetBit6 },
+    { 0x234c50, MenuConfig_GetVoice },
+    { 0x234c98, MenuConfig_SetVoice },
+    { 0x234d10, MenuConfig_GetSubtitle },
+    { 0x234d78, MenuConfig_SetSubtitle },
+    { 0x234df0, MenuConfig_GetCreditName },
+    { 0x234e58, MenuConfig_SetCreditName },
+    { 0x234eb0, MenuConfig_GetCursorSave },
+    { 0x234ef8, MenuConfig_SetCursorSave },
+    { 0x234f50, MenuConfig_GetBattleHelp },
+    { 0x234f98, MenuConfig_SetBattleHelp },
+    { 0x234ff0, MenuConfig_GetFullMagicEffect },
+    { 0x235038, MenuConfig_SetFullMagicEffect },
+    { 0x235090, MenuConfig_GetGuideMap },
+    { 0x2350d8, MenuConfig_SetGuideMap },
     { 0x235130, MenuConfig_GetVibration },
     { 0x2351a0, MenuConfig_SetVibration },
     { 0x2351f8, MenuConfig_GetEnglish },
@@ -6109,8 +6112,8 @@ const FfxFunction ffxFunctions[] = {
     { 0x241240, MenuSaveLoad_DrawNop },
     { 0x241248, TkMenuSetSaveRequiredKB },
     { 0x241270, MenuSave_RegistNop },
-    { 0x241278, TOLoadMenuOpen },
-    { 0x241308, TOSaveMenuOpen },
+    { 0x241278, TkMenuOpenSave },
+    { 0x241308, TkMenuOpenLoad },
     { 0x241390, MenuSaveLoad_SleepNop },
     { 0x241398, MenuSaveLoad_ClearDebugLock },
     { 0x243a40, TOMenuFirstReadDrawNop },

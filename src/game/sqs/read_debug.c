@@ -32,7 +32,7 @@ void read_chgname_init(void)
 }
 
 extern char g_ReadChgNameAssertTblNotFull[];
-s32 set_read_chgname(char *arg0, char *arg1) {
+s32 set_read_chgname(char *pattern, char *replacement) {
     s32 i;
 
     for (i = 0; i < 16; i++) {
@@ -43,8 +43,8 @@ s32 set_read_chgname(char *arg0, char *arg1) {
     if (i == 16) {
         movie_err(g_ReadChgNameAssertTblNotFull, g_ReadDebugSrcFileName, 0x50 + READ_DEBUG_LINE);
     }
-    g_ReadChgNamePatterns[i] = arg0;
-    g_ReadChgNameReplacements[i] = arg1;
+    g_ReadChgNamePatterns[i] = pattern;
+    g_ReadChgNameReplacements[i] = replacement;
     return i;
 }
 
@@ -136,7 +136,7 @@ char *pc_module_file_name(int i, int a)
 /* libmscd / sce file I/O */
 int CDfileSize_CD(int i);
 int Cd_GetHddInstallSize(int type, int id);
-void *user_mallocD(s32 size, s32 align, u8 *name, s32 line);
+void *user_mallocD(s32 size, s32 owner, u8 *name, s32 line);
 extern s32 g_CdModuleId;
 
 s32 CDfileSize_PC(s32 id) {
@@ -190,7 +190,7 @@ void *pc_ReadWholeFile(const char *name, s32 *size_out) {
     HddRead_Check(fd, name);
     size = sceLseek(fd, 0, 2);
     sceLseek(fd, 0, 0);
-    buf = user_malloc((size + 3) / 4 * 4, 0xA, g_ReadDebugSrcFileName, 0x165 + READ_DEBUG_LINE);
+    buf = user_malloc((size + 3) / 4 * 4, MEM_OWNER_SASA, g_ReadDebugSrcFileName, 0x165 + READ_DEBUG_LINE);
     FlushCache(0);
     sceRead(fd, buf, size);
     sceClose(fd);
@@ -210,9 +210,9 @@ void *pc_ReadWholeFileDebugMem(const char *name, s32 *size_out) {
     size = sceLseek(fd, 0, 2);
     sceLseek(fd, 0, 0);
     if (FFXIsPC() == 1 && ffx_debugmode == 0) {
-        buf = user_malloc((size + 3) / 4 * 4, 0xA, g_ReadDebugSrcFileName, 0x188 + READ_DEBUG_LINE);
+        buf = user_malloc((size + 3) / 4 * 4, MEM_OWNER_SASA, g_ReadDebugSrcFileName, 0x188 + READ_DEBUG_LINE);
     } else {
-        buf = user_mallocD((size + 3) / 4 * 4, 0xA, (u8 *)g_ReadDebugSrcFileName, 0x18A + READ_DEBUG_LINE);
+        buf = user_mallocD((size + 3) / 4 * 4, MEM_OWNER_SASA, (u8 *)g_ReadDebugSrcFileName, 0x18A + READ_DEBUG_LINE);
     }
     FlushCache(0);
     sceRead(fd, buf, size);
@@ -343,7 +343,7 @@ void sa_HddExFileRead(void)
                     memcpy(req->buffer.dst + total - rest, scratch, rest);
                 after_copy:
                     if (req->compressed != 0) {
-                        if (*((s8 *)TkGetFFXCofingAdrs() + 0x10) != 0) {
+                        if (TkGetFFXCofingAdrs()->thread != 0) {
                             while (g_CdBGRequest != 0) {
                                 task_wait(1);
                             }
@@ -363,27 +363,27 @@ void sa_HddExFileRead(void)
                 if (req->lsn != 0) {
                     char *path = g_CdChannelNames[i];
                     int fd = sceOpen(path, 1);
-                    cd->fd5C = fd;
+                    cd->hddFile = fd;
                     HddRead_Check(fd, path);
-                    sceLseek(cd->fd5C, req->lsn << 11, 0);
+                    sceLseek(cd->hddFile, req->lsn << 11, 0);
                     FlushCache(0);
-                    sceRead(cd->fd5C, req->buffer.dst, req->size);
-                    sceClose(cd->fd5C);
+                    sceRead(cd->hddFile, req->buffer.dst, req->size);
+                    sceClose(cd->hddFile);
                     FlushCache(0);
                 } else {
                     char *path = g_CdChannelNames[i];
                     int fd = sceOpen(path, 0x8001);
-                    cd->fd5C = fd;
+                    cd->hddFile = fd;
                     HddRead_Check(fd, path);
                     FlushCache(0);
-                    sceRead(cd->fd5C, req->buffer.dst, req->size);
+                    sceRead(cd->hddFile, req->buffer.dst, req->size);
                     while (1) {
-                        sceIoctl(cd->fd5C, 1, &status);
+                        sceIoctl(cd->hddFile, 1, &status);
                         if (status == 0)
                             break;
                         task_wait(1);
                     }
-                    sceClose(cd->fd5C);
+                    sceClose(cd->hddFile);
                     FlushCache(0);
                 }
             }
@@ -394,7 +394,7 @@ void sa_HddExFileRead(void)
         }
         cd->reading = 0;
         cd->request_index = -1;
-        cd->fd5C = -1;
+        cd->hddFile = -1;
         req->active = 0;
     }
 }
@@ -402,7 +402,7 @@ void sa_HddExFileRead(void)
 void PcFileTblSet(const char *name)
 {
     if (g_CdSys.fileNames != 0) {
-        user_free(g_CdSys.fileNames, 10);
+        user_free(g_CdSys.fileNames, MEM_OWNER_SASA);
     }
     g_CdSys.fileNames = pc_ReadWholeFileDebugMem(name, 0);
 }
@@ -486,13 +486,29 @@ int PcQueueSectorStub(int sector)
 
 void PcReadFunc_set(void)
 {
-    T6_VT->f14 = CDfileSize_PC;
+    T6_VT->fileSize = CDfileSize_PC;
     T6_VT->fileName.pc = CDfileName_PC;
     T6_VT->loadFile.pc = pc_ReadWholeFile;
-    T6_VT->f68 = sa_HddExFileRead;
+    T6_VT->runQueue = sa_HddExFileRead;
     T6_VT->setFileTable.pc = PcFileTblSet;
     T6_VT->readSectors = CDfileReadSector_PC;
-    T6_VT->f88 = PcQueueModuleReadStub;
-    T6_VT->f8C = PcQueueSectorStub;
-    T6_VT->f04 = pc_module_file_sector_rel;
+    T6_VT->seekFile = PcQueueModuleReadStub;
+    T6_VT->seekSector = PcQueueSectorStub;
+    T6_VT->fileSector = pc_module_file_sector_rel;
 }
+
+#ifndef FFX_PARTIAL_EE
+/* The debug loader rewrites the language directory in each writable path
+ * at BATTLE_LANG_OFFSET or CDIDX_LANG_OFFSET before opening the file. */
+#define BATTLE_FILES "host:/ffx/proj/battle/jp/cddata/"
+#define CDIDX_FILES "host:/ffx/proj/prog/cdidx/jp/"
+char g_BtlFatIndexFileName[] PAL_DATA("btl_fat_path") = BATTLE_FILES "cdrom.mdg";
+char g_BtlGroupOffsetsFileName[] PAL_DATA("btl_offsets_path") = BATTLE_FILES "cdrom.fid";
+char g_BtlFileNamesFileName[] PAL_DATA("btl_names_path") = BATTLE_FILES "cdrom.fnd";
+char g_CdIdxFatFileName[] PAL_DATA("cdidx_fat_path") = CDIDX_FILES "cdrom.mdg";
+char g_CdIdxGroupOffsetsFileName[] PAL_DATA("cdidx_offsets_path") = CDIDX_FILES "cdrom.fid";
+char g_CdIdxSizeTblFileName[] PAL_DATA("cdidx_sizes_path") = CDIDX_FILES "sizetbl.bin";
+char g_CdIdxModuleSizeFileName[] PAL_DATA("cdidx_modules_path") = CDIDX_FILES "modulesize.bin";
+#undef CDIDX_FILES
+#undef BATTLE_FILES
+#endif

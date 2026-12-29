@@ -10,20 +10,12 @@
 #define g_ego_unit_scale_vec (*FFX_OVERLAY_NAME(g_ego_unit_scale_vec))
 #define EgoChrMat2_visit FFX_OVERLAY_NAME(EgoChrMat2_visit)
 #elif FFX_OVERLAY_UNIT == 2
-#define EgoChrOvr_set_fade_range FFX_OVERLAY_NAME(EgoChrOvr_set_fade_range)
-#elif FFX_OVERLAY_UNIT == 3
 #define EgoChrOvr_build_mdc FFX_OVERLAY_NAME(EgoChrOvr_build_mdc)
 #define EgoChrOvr_set_tex_mode FFX_OVERLAY_NAME(EgoChrOvr_set_tex_mode)
-#elif FFX_OVERLAY_UNIT == 4
-#define EgoChrOvr_enable FFX_OVERLAY_NAME(EgoChrOvr_enable)
-#define EgoChrOvr_set_blend_params FFX_OVERLAY_NAME(EgoChrOvr_set_blend_params)
-#define EgoChrOvr_start_alpha_fade FFX_OVERLAY_NAME(EgoChrOvr_start_alpha_fade)
-#elif FFX_OVERLAY_UNIT == 5
+#elif FFX_OVERLAY_UNIT == 3
 #define g_ego_chr_ovr_class (*FFX_OVERLAY_NAME(g_ego_chr_ovr_class))
 #define EgoChrOvr_init FFX_OVERLAY_NAME(EgoChrOvr_init)
-#elif FFX_OVERLAY_UNIT == 6
-#define EgoChrOvr_cleanup FFX_OVERLAY_NAME(EgoChrOvr_cleanup)
-#elif FFX_OVERLAY_UNIT == 7
+#elif FFX_OVERLAY_UNIT == 4
 #define EgoCtrl_init (*FFX_OVERLAY_NAME(EgoCtrl_init))
 #define EgoTaskTag_init (*FFX_OVERLAY_NAME(EgoTaskTag_init))
 #define ego_group_effect_start (*FFX_OVERLAY_NAME(ego_group_effect_start))
@@ -41,7 +33,7 @@
 #define g_task_tag (*FFX_OVERLAY_NAME(g_task_tag))
 #define g_work_mem (*FFX_OVERLAY_NAME(g_work_mem))
 #define ego_chr_ovr_death_init FFX_OVERLAY_NAME(ego_chr_ovr_death_init)
-#elif FFX_OVERLAY_UNIT == 8
+#elif FFX_OVERLAY_UNIT == 5
 #define EgoChrMat2_init (*FFX_OVERLAY_NAME(EgoChrMat2_init))
 #define EgoChrOvr_build_mdc (*FFX_OVERLAY_NAME(EgoChrOvr_build_mdc))
 #define EgoChrOvr_enable (*FFX_OVERLAY_NAME(EgoChrOvr_enable))
@@ -86,7 +78,7 @@
 #define g_scene_se (*FFX_OVERLAY_NAME(g_scene_se))
 #define g_screen_flash (*FFX_OVERLAY_NAME(g_screen_flash))
 #define ego_chr_ovr_death_scene_task FFX_OVERLAY_NAME(ego_chr_ovr_death_scene_task)
-#elif FFX_OVERLAY_UNIT == 9
+#elif FFX_OVERLAY_UNIT == 6
 #define EgoChrOvr_cleanup (*FFX_OVERLAY_NAME(EgoChrOvr_cleanup))
 #define EgoNode_detach (*FFX_OVERLAY_NAME(EgoNode_detach))
 #define g_GsEnvZbufEntry (*FFX_OVERLAY_NAME(g_GsEnvZbufEntry))

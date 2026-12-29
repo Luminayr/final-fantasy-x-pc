@@ -4,6 +4,8 @@
 /* Part of types.h: the sphere grid (AbmWork) with its menu windows, and the classes and files of the particle
  * scripts. */
 
+#include "ffx/abmap_ids.h"
+
 #include "ffx/disc_ptr.h"
 
 /* ---- lists ---- */
@@ -171,7 +173,7 @@ typedef struct AbmNode {
     u16 cell;
     AbmLink *links[ABM_MAX_LINKS];
     u8 pad20;
-    u8 flags;
+    u8 activatedBy;
     u8 selectionFlags;
     u8 pad23;
     u16 quarterCost;          /* 0xFFFF until reached by the movement search */
@@ -201,11 +203,11 @@ typedef struct AbmSphereParam {
 } AbmSphereParam;
 
 typedef struct AbmSphereRequest {
-    AbmSphereParam *tbl;
-    int ch;
-    int bit;
+    AbmSphereParam *sphere;
+    int player;
+    int playerBit;
     int result;
-    u8 mask;
+    u8 selectionMask;
 } AbmSphereRequest;
 
 /* ---- what is drawn of the grid ---- */
@@ -307,8 +309,8 @@ typedef struct AbmWork {
     s16 linkCount;
     s16 backgroundIndex;
     AbmMarker markers[128];
-    AbmNode nodes[1024];       /* 0x0808 */
-    AbmLink links[1024];     /* 0xA808 */
+    AbmNode nodes[ABM_NODE_CAPACITY]; /* 0x0808 */
+    AbmLink links[ABM_LINK_CAPACITY]; /* 0xA808 */
     s16 markerSizes[8][2];
     AbmNodeIcon icons[ABM_ICON_COUNT];
     u8 pad11088[8];

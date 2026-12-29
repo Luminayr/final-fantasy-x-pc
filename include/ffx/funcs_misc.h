@@ -1,12 +1,13 @@
 #ifndef FFX_FUNCS_MISC_H
 #define FFX_FUNCS_MISC_H
 
+#include "ffx/mem_owners.h"
+
 /* ---- functions of the unprefixed (no area header) chunks, 0x11C340-0x2D0F50 ---- */
-void func_0011C340(void);
 void AtelDebugPrintLightColor(const char *s, float *v);
 void AtelDebugPrintLightDir(const char *s, float *v);
 void Atel_TkCtrlHookStub(int v);
-void func_00146B38(void);
+void Atel_TraceClearBattleSep(void);
 void AtelOperationEmpty(void);
 void AtelPs2DebugStringStub(const char *text, int b);
 void AtelEventSetUpHookStub(void);
@@ -44,7 +45,7 @@ void yiAnim_UpdateAll(void *p);
 
 void sceVu0CopyVector(void *a, void *b);
 
-void TexAnim_SetQword(int *p, int a, long long b);
+void TexAnim_SetQword(int *packet, int reg, long long value);
 
 void MovieMemDecodeLoop(MovieWork *arg, MovieHeader *hdr);
 
@@ -67,9 +68,9 @@ void MovieClearFlagBit16(void);
 
 void MovieViewer_PlayLoop(void);
 
-int CdQueueSectorRead(int a, int b, int c);
+int CdQueueSectorRead(int sector, int group, int index);
 
-int yiTexReadNB(int a, int b);
+int yiTexReadNB(int group, int map);
 
 void func_202F848(int a, int b, int c, int d, int e, int (*fn)(void *, int, int));
 
@@ -102,8 +103,8 @@ void SndStandbyShoutStream(void *buffer, int size);
 void SqsSeBlockDataSend(SqsSeBlockHeader *data);
 void SqsInitWaveInfo(void *buffer, int size, int addr);
 void SqsInitMusicInfo(void *buffer, int size, int addr);
-void *user_malloc(int size, int kind, const char *file, int line);
-void *user_malloc_at(int size, int kind, const char *file, int line, int call_pc);
+void *user_malloc(int size, int owner, const char *file, int line);
+void *user_malloc_at(int size, int owner, const char *file, int line, int call_pc);
 
 void *_rcAlloc(int size, const char *file, int line);
 
@@ -123,8 +124,8 @@ void Sg_MapSetPtr(struct GuideSrc *map);
 
 void yiGetLightInfo(void);
 
-struct YiOmdHdr;
-u32 yiPacketConvToOMD(u8 *arg0, void *buf, u32 idx);
+struct YiRenderWork;
+u32 yiPacketConvToOMD(struct YiRenderWork *work, void *buf, u32 idx);
 
 void rcbgModelFini(void *p);
 
@@ -142,7 +143,7 @@ s32 sceGetstat(u8 *a, void *buf);
 
 RcbgTrxTex *rcbgTrxTexNew(void);
 
-void yiClearLoadedObjTexIds(int a);
+void yiClearLoadedObjTexIds(int which);
 
 void MovieViewer_FrameOutWithMessage(void);
 
@@ -152,11 +153,11 @@ void TkRefreshHDDMode(void);
 
 int yiKeyFrame_attachDObj(void *p, int a, int b, int c);
 
-SgDBuffDc *Sg_GetDBuffDC(s32 *p);
+SgDBuffDc *Sg_GetDBuffDC(s32 *frameCount);
 
 void op_frame_draw_acc_path3(int otherBuffer);
 
-void yiSendGifDma(sptr a, int b);
+void yiSendGifDma(const void *packet, int qwc);
 
 void yiSendTexFlush(sptr a);
 
@@ -180,7 +181,7 @@ void chr_texanim_main_sub_new(int a);
 
 int func_2072900(int a);
 
-int yiObjReadNB(int a, int b, int c);
+int yiObjReadNB(int group, int map, int jumpMapId);
 
 void rcbgModelInit(void *p);
 
@@ -206,10 +207,10 @@ void rcefAnimeStep(RcefAnimation *o);
 
 void pppFpLoop(void);
 
-int yiMapReadMaster(int a, int b, int c, int d, int e);
+int yiMapReadMaster(int texGroup, int texFile, int objGroup, int objFile, int unused);
 
 struct YiMesh1854D8;
-int yiPacketConvToOMD_DRAWACC(void *ctx, struct YiMesh1854D8 *mesh, float *min, float *max, int height, u64 frame, u64 scissor, float scale);
+int yiPacketConvToOMD_DRAWACC(struct YiRenderWork *ctx, struct YiMesh1854D8 *mesh, float *min, float *max, int height, u64 frame, u64 scissor, float scale);
 
 void yiAnimDetachAll(void *p, int a, int b);
 

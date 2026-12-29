@@ -31,6 +31,7 @@ typedef unsigned int u_long128 __attribute__((mode(TI)));
 /* U128(hi, lo): two 16-digit hex halves without 0x. Only the period compiler accepts a literal over 64 bits. */
 #define U128(hi, lo) (((u_long128)0x##hi##ULL << 64) | 0x##lo##ULL)
 #define TEXT_SECTION
+#define PAL_DATA(name)
 
 /* Single-instruction inline asm (see docs/ASM_POLICY.md for when asm is allowed at all).
  * sync == sync.l (encoding 0x0000000f); sync.p is the pipeline barrier (0x0000040f). */

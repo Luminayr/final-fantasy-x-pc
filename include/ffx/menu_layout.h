@@ -1,6 +1,8 @@
 #ifndef FFX_V4_H
 #define FFX_V4_H
-/* declarations added by worker v4 (chunks c_1EC020..c_221418) */
+
+/* TOAddPktMenuIcon indices. The equipped marker overlays the equipment icon. */
+enum { MENU_ICON_CHARACTER_NAME = 0x13, MENU_ICON_EQUIPPED = 0x31 };
 
 #include "common.h"
 #include "ffx/types.h"
@@ -138,6 +140,10 @@ void TOBtlMakeTargetCommandBit(void);
 int TOBtlMakeTargetTargetBit(void); /* no return value */
 extern s32 g_TOBtlTwoSelectMode;
 
+/* TOMakePktShapeCursor selects both a shape and a color. */
+enum { TO_CURSOR_HAND = 0, TO_CURSOR_ALLY = 4, TO_CURSOR_ENEMY = 5 };
+enum { SCENARIO_RIKKU_PORTRAIT_CHANGE = 0x434 };
+
 /* Shape numbers of the TOAdp... and TOMkpShape... functions. Below 0xC8 and from _A2 the shapes of g_TOShapeBank0, from _B those of
  * g_TOShapeBank1, from _C those of g_TOShapeBank2, see TOGetEasyShapeAdrs. */
 enum {
@@ -155,12 +161,14 @@ enum {
     /* Plates for TODrawMenuPlateXYWC2_Rfix and TOMkpShapePair: the left end, and the part that is stretched. */
     MENU_SHAPE_CHR_PLATE = 4, MENU_SHAPE_CHR_PLATE_BAR = 5,       /* name, HP and MP of a character */
     MENU_SHAPE_HELP_PLATE = 6, MENU_SHAPE_HELP_PLATE_BAR = 7,     /* g_TOHelpPlateX, behind the help text */
+    MENU_SHAPE_ALLY_CURSOR = 8, MENU_SHAPE_ENEMY_CURSOR = 9,
     MENU_SHAPE_HELP_WINDOW = 0x45, MENU_SHAPE_HELP_WINDOW_BAR = 0x46, /* g_TOHelpWinX */
     MENU_SHAPE_PLACE_SUB_PLATE_A2 = 0xD2, MENU_SHAPE_PLACE_SUB_PLATE_BAR_A2 = 0xD3, /* g_TkMenuMainPlateAX, named after g_TOSeqKeyRectPlaceSubPlt */
     MENU_SHAPE_PLACE_PLATE_A2 = 0xD8, MENU_SHAPE_PLACE_PLATE_BAR_A2 = 0xD9,         /* g_TkMenuMainPlateBX, after g_TOSeqKeyRectPlacePlt */
 
     /* Labels: each stands beside the numbers it names */
     MENU_SHAPE_HP = 0x21, MENU_SHAPE_MP = 0x22, MENU_SHAPE_SPHERE_LEVEL = 0x3F,
+    MENU_SHAPE_PROMPT_ICON = 0x2B, MENU_SHAPE_HAND_CURSOR = 0x2D,
     MENU_SHAPE_HELP_LABEL = 0x3E,                                 /* on the help window */
     MENU_SHAPE_CHR_PLATE_LINE = 0x1F,                             /* over the whole width at the plate of a character */
 
@@ -172,6 +180,7 @@ enum {
     MENU_SHAPE_FACE_SUMMON = 0x1C0, MENU_SHAPE_FACE_ENEMY = 0x1C1, /* one picture for all aeons, one for the other enemies */
     MENU_SHAPE_FACE_6_EARLY = 0x1D4,                              /* character 6 before scenario 0x434 */
     MENU_SHAPE_CTB_FIRST = 0x1D8,                                 /* behind the first row of the turn list */
+    MENU_SHAPE_TIDUS_CURSOR = 0x1DD,                              /* moving marker on the Overdrive bar */
     MENU_SHAPE_LIBRA_STRENGTH = 0x1F8, MENU_SHAPE_LIBRA_MAGIC = 0x1F9,
 
     /* digits, ten in a row: TOMkpBtlRatioNumber and TOMkpBtlLimitLuluMidareCounter */

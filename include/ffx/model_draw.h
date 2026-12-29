@@ -16,6 +16,11 @@ typedef struct ModelClipData {
 
 extern ModelClipData g_OpClipBounds;
 
+/* The development unit has 128 MiB. The model tests reuse the normal
+ * indexing workspace for PATH3 packets after building the index. */
+enum { OP_DEV_MODEL_BASE = 0x06800000 }; /* converted map model or normal index */
+#define OP_DEV_MODEL_WORK ((void *)0x06C00000)
+
 /* The model and shape paths count input and emitted primitives separately. */
 typedef struct {
     s32 submittedQuads, submittedTriangles, submittedShapes;
@@ -23,6 +28,12 @@ typedef struct {
 } OpDrawStats;
 
 extern OpDrawStats g_OpDrawStats;
+
+enum {
+    OP_MAIN_BUCKETS = 0x103C,
+    OP_MODEL_BUCKETS = 0x1000,
+    MD_BUCKET_DEPTH = 0x3000 /* width of a model depth bucket in 28.4 */
+};
 
 /* Draw requests consume four rows. Light setup clears an absent row in one store. */
 typedef union ModelLightTable {

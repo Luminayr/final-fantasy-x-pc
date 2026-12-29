@@ -1,0 +1,14 @@
+#include "ffx/types.h"
+
+#include "shared/battle/resident_api.h"
+extern int g_cue_done;
+extern int g_ready_sent;
+extern int g_motion_ready;
+extern int g_effect_id;
+
+int effect_callback08_stub(void)
+{
+    return 1;
+}
+
+#include "timed_effect_ready_poll.inc.c"

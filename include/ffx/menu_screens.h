@@ -16,8 +16,8 @@ enum {
     TK_MENU_WEAPON_SHOP = 12,
     TK_MENU_ITEM_SHOP = 13,
     TK_MENU_NAME_ENTRY = 14,
-    TK_MENU_LOAD = 15,
-    TK_MENU_SAVE = 16,
+    TK_MENU_SAVE = 15,
+    TK_MENU_LOAD = 16,
     TK_MENU_BTL_END = 17,
     TK_MENU_ABILITY_MAP = 19,
     TK_MENU_HDD = 20,
@@ -25,16 +25,6 @@ enum {
     TK_MENU_TUTO = 22, /* tutorial */
     TK_MENU_WORLD_MAP = 23,
     TK_MENU_MAX = 25
-};
-
-/* Entries of the main menu: TkMenuMainOption.menu, number of the text (TkMenuMainMes) and of the help line (TkMenuMainHelp) */
-enum {
-    TK_OPTION_ITEM = 0, TK_OPTION_ABILITY = 1, TK_OPTION_EQUIP = 2, TK_OPTION_ABILITY_MAP = 3,
-    TK_OPTION_STATUS = 4, TK_OPTION_SUMMON = 5,
-    TK_OPTION_FORMATION = 6, /* two characters change places, in this menu */
-    TK_OPTION_KAIZOU = 7, TK_OPTION_CONFIG = 8, TK_OPTION_HELP = 9, TK_OPTION_LOAD = 10, TK_OPTION_SAVE = 11,
-    TK_OPTION_ITEM_SHOP = 12, TK_OPTION_WEAPON_SHOP = 13, TK_OPTION_NAME_ENTRY = 14, TK_OPTION_LIMIT = 15,
-    TK_OPTION_HDD = 20
 };
 
 /* No character, in SaveEquipment.equippedBy and as a member of the party */
@@ -72,13 +62,59 @@ enum {
     TK_MENU_MODE_ITEM_SHOP = 0x20000,
     TK_MENU_MODE_WEAPON_SHOP = 0x40000,
     TK_MENU_MODE_NAME_ENTRY = 0x80000,
-    TK_MENU_MODE_SAVE = 0x100000,
-    TK_MENU_MODE_LOAD = 0x200000,
+    TK_MENU_MODE_LOAD = 0x100000,
+    TK_MENU_MODE_SAVE = 0x200000,
     TK_MENU_MODE_HELP = 0x400000,
     TK_MENU_MODE_TUTO = 0x800000,
     TK_MENU_MODE_PAUSE = 0x1000000 /* argument not 0: a message in place of the pause sign, any button ends it */
 };
 #define TK_MENU_MODE_MASK 0xFFFF0000
+
+/* A title for word input at TkMenuAppearMainCmdWindow, still handled by TK_MENU_NAME_ENTRY. */
+enum { TK_TITLE_WORD_ENTRY = 24 };
+
+/* Entries of the main menu: TkMenuMainOption.menu, number of the text and of the help line */
+enum {
+    TK_OPTION_ITEM = 0, TK_OPTION_ABILITY = 1, TK_OPTION_EQUIP = 2, TK_OPTION_ABILITY_MAP = 3,
+    TK_OPTION_STATUS = 4, TK_OPTION_SUMMON = 5,
+    TK_OPTION_FORMATION = 6, /* two characters change places, in this menu */
+    TK_OPTION_KAIZOU = 7, TK_OPTION_CONFIG = 8, TK_OPTION_HELP = 9, TK_OPTION_SAVE = 10, TK_OPTION_LOAD = 11,
+    TK_OPTION_ITEM_SHOP = 12, TK_OPTION_WEAPON_SHOP = 13, TK_OPTION_NAME_ENTRY = 14, TK_OPTION_LIMIT = 15,
+    TK_OPTION_HDD = 20, TK_OPTION_WORD_ENTRY = 0x37
+};
+
+/* Task.group for TkMenuMainFreeWindowGroup. The command and help windows survive a change of submenu. */
+enum { TK_GROUP_DEFAULT = 0, TK_GROUP_HELP = 1, TK_GROUP_COMMAND = 2, TK_GROUP_SUBMENU = 3 };
+
+/* L1/R1 behavior of the command row opened by TkMenuOpenSubCmdWindowMain. */
+enum { TK_SWITCH_PLAYER = 0, TK_SWITCH_SUMMON = 1, TK_SWITCH_NONE = 2 };
+
+/* TkMn2DrawShapeByKind: the high bits select the pair of colors, the low bits the icon on the plate.
+ * The plain plates get their icon separately at the position specified in the scene. */
+enum {
+    TK_PLATE_GEAR = 0, TK_PLATE_IMPORTANT = 1, TK_PLATE_SUMMON = 2, TK_PLATE_SHOP = 8,
+    TK_PLATE_ITEM = 10, TK_PLATE_ABILITY = 16, TK_PLATE_COMMAND = 18
+};
+enum {
+    TK_SHAPE_PRICE_ICON = 0xD4, TK_SHAPE_GIL_BASE = 0xD5, TK_SHAPE_GIL_OVERLAY = 0xD6,
+    TK_SHAPE_ROW_ICON = 0xD7,
+    TK_SHAPE_ROW_LEFT = 0xDA, TK_SHAPE_ROW_BAR = 0xDB,
+    TK_SHAPE_COUNT_OWNED = 0xFD
+};
+enum { TK_ROW_HEIGHT = 32 };
+
+/* TkMn2DrawScissorWipeY clips the old and new list pages to complementary heights. */
+enum { TK_WIPE_STATIC = 0, TK_WIPE_OUT = 1, TK_WIPE_IN = 2, TK_WIPE_FULL = 0x1000 };
+enum { TK_FADE_FULL = 0x1000, TK_STATUS_BG_STEP = TK_FADE_FULL / 12 };
+
+/* Item and weapon shops share these TkMenuMainMes and TkMenuMainHelp entries. */
+enum {
+    WSHOP_TEXT_BUY = 0x16, WSHOP_TEXT_SELL = 0x17, WSHOP_TEXT_EXIT = 0x18,
+    WSHOP_TEXT_NO_ROOM = 0x19, WSHOP_TEXT_NO_GIL = 0x1A
+};
+
+/* A change of equipment can reduce current HP, MP or both. */
+enum { EQUIP_LOSES_HP = 1, EQUIP_LOSES_MP = 2 };
 
 /* Lists of TkMn2BuildItemList */
 enum {
@@ -94,7 +130,7 @@ enum {
     TK_LIST_WEAPON_SELL_2 = 21
 };
 
-/* MenuListRow.state in these lists */
+/* MenuListRow.b2 in these lists, except the item lists of tk_item.c */
 enum {
     TK_ROW_EMPTY = 0,
     TK_ROW_NORMAL = 1, /* command or equipment */
@@ -140,7 +176,7 @@ enum { MENU_TARGET_RENAME_BIT = 4, MENU_TARGET_PLAYER_BIT = 6, MENU_TARGET_SUMMO
 
 /* Mode of TkMn2DrawScissorWipeY and TkMenuDrawScissorWipeY: which part of an area may be drawn while one list takes the place of
  * another. The ratio goes up to MENU_RATIO_ONE; below 0 the new list comes from the top. */
-enum { TK_WIPE_NONE = 0, TK_WIPE_IN = 1 /* the new list */, TK_WIPE_OUT = 2 /* the old one */ };
+enum { TK_WIPE_NONE = 0 };
 
 /* The picture, in pixels, and where its corner lies in the coordinates of the primitives (XYOFFSET, which counts 1/16 pixels) */
 enum { MENU_SCREEN_W = 512, MENU_SCREEN_H = 416, MENU_ORIGIN_X = 0x700, MENU_ORIGIN_Y = 0x730 };

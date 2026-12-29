@@ -9,14 +9,17 @@ See [overlay architecture](../docs/OVERLAY_ARCHITECTURE.md) for the frame callba
 
 ## Files
 
-- `group11/<reference>/`: matching C sources and a `units.json` manifest.
+- `group11/<reference>_<effect>/` holds the effect and code shared by its variants. A bare number indicates an unresolved subject. Registrations stay in the original `units.json` even when the file lives elsewhere.
+- `families/` holds related effects without a single primary owner, such as Wakka's shots and elemental spells.
+- `shared/` groups cross-effect code by class or subsystem. Follow the [directory guide](../docs/OVERLAY_NAMES.md#where-code-lives).
 - `wip/<reference>/`: local unfinished drafts, git-ignored and excluded from progress.
 - `resident_symbols.json`: extra names for symbols in the main ELF.
-- `*_overlay.h`: shared types and declarations.
 
-The directory number identifies the reference container. Shared code lives in
-one directory; its manifest lists every container and address where it matches.
-For example, [09237](group11/09237/units.json) contains a callback shared by five overlays.
+The directory number identifies the container. For example,
+[09237](group11/09237_malboro_bad_breath/units.json) registers
+[a callback unit](shared/task/callback/finish_callbacks.c) shared by five effects.
+The [name map](../docs/OVERLAY_NAMES.md) links the former paths to their current names.
+Use `python3 -m tools.effect_names ovl_09224_0c48.c` to follow an old name.
 
 ## Verify
 
@@ -27,7 +30,9 @@ under `tools/cc/`. Each manifest records any compiler override.
 
 ```sh
 python3 overlays/verify_overlays.py --container 9227
-python3 overlays/verify_overlays.py --unit ovl_09228_particle_slot
+python3 overlays/verify_overlays.py --unit 09228_worm_regurgitate__debris_alloc
+python3 overlays/verify_overlays.py --unit 09120_fire__effect_init
+python3 overlays/verify_overlays.py --unit shared__ego__task__task
 python3 overlays/verify_overlays.py                 # all registered units
 ```
 
@@ -41,12 +46,13 @@ Find candidates in [overlay-tus.tsv](../docs/overlay-tus.tsv), or run:
 
 ```sh
 python3 overlays/verify_overlays.py --list-open 20
-python3 -P tools/overlay_map.py --layout 1
+python3 -P tools/overlay_map.py --layout 1 --source scene.c
 ```
 
 `--layout` prints a JSON skeleton. Add the entry to the reference directory's
-`units.json` and put the C file beside it. `src` is a filename relative to that
-directory. Addresses may be hexadecimal strings; `container_layouts` records
+`units.json`. Its `src` is a path relative to the manifest, for example
+`scene.c` or `../../shared/ego/task/task.c`. Addresses may be hexadecimal
+strings. `container_layouts` records
 addresses that differ between containers. Set `text_end` to the actual end of
 the compiled `.text` section, including any compiler padding.
 
@@ -58,17 +64,18 @@ After verification, refresh the reports:
 
 ```sh
 python3 -P tools/overlay_map.py
-python3 -P tools/status.py --write-report docs/progress.json
+make progress
 python3 -P tools/codemap.py
 ```
 
 Coverage counts function bytes, with shared code counted in each container.
 Function boundaries are estimated. Full figures are in
-[overlay-progress.json](../docs/overlay-progress.json); the main [README](../README.md)
-combines overlays with the resident ELF.
+[overlay-progress.json](../docs/overlay-progress.json). The [release report](../docs/progress.json)
+also gives deduplicated bytes per disc, separately from the resident ELF.
+See the [reporting guide](../docs/REPORTING.md) for the inputs to `make progress`.
 
 The model-bounds function shared by the resident executable and 131 overlays is C in both places
-(`func_002B7EA0` in `src/game/op/op_2B6B50.c` and the unit `group11/09044/ovl_09044_p1_bbox.c`).
+(`func_002B7EA0` in `src/game/op/op_md.c` and the unit `shared/character/model_bounds.c`).
 `tools/overlay_map.py --verify-handwritten` still checks overlay copies of resident `INCLUDE_HASM` functions
 listed in an optional `overlays/handwritten_aliases.json`; none are listed now. Bytes it confirms appear
 under `proven_handwritten_bytes`. The open instruction-class candidates in `policy_assembly_bytes`

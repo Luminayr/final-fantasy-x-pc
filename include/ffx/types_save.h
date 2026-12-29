@@ -61,11 +61,26 @@ typedef union AtelSaveVars {
 typedef s32 AtelBattleEndStatus;
 
 enum {
+    ATEL_END_REWARDS,
+    ATEL_END_DEFAULT_MODE,
+    ATEL_END_MOVIE,
+    ATEL_END_EFFECT_WAIT,
+    ATEL_END_EFFECT
+};
+
+enum {
     ATEL_END_MODE_MASK = 0xFF,
     ATEL_END_NO_FANFARE = 0x100,
     ATEL_END_NO_GAME_OVER = 0x200,
+    ATEL_END_KEEP_MUSIC = 0x400,
+    ATEL_END_NO_MUSIC_RECOVERY = 0x800,
+    ATEL_END_NO_FADE_IN = 0x1000,
+    ATEL_END_WHITE_FADE = 0x2000,
+    ATEL_END_KEEP_CAMERA = 0x4000,
+    ATEL_END_NO_WIN_FORM = 0x8000,
     ATEL_END_NO_WINDOW_FADE = 0x10000,
-    ATEL_END_DEFAULT = ATEL_END_NO_WINDOW_FADE | 1
+    ATEL_END_KEEP_FANFARE = 0x20000,
+    ATEL_END_DEFAULT = ATEL_END_NO_WINDOW_FADE | ATEL_END_DEFAULT_MODE
 };
 
 typedef struct AtelEventLocation {
@@ -92,10 +107,18 @@ typedef struct AtelPartySnapshot {
 } AtelPartySnapshot;
 
 /* Shared by the save inventory, battle drops and menu equipment lists. */
+/* Bit numbers of SaveEquipment.flags. The shop pays nothing for bits 0, 2 and 3. */
+enum EquipmentBit {
+    EQUIPMENT_NO_PRICE,
+    EQUIPMENT_HIDDEN, /* not listed in menus, MsChangeWeaponInvisible */
+    EQUIPMENT_LOCKED, /* no customization */
+    EQUIPMENT_STORY   /* no customization; MsChangeWeaponWakka replaces this one */
+};
+
 typedef struct SaveEquipment {
     u16 nameId;
     u8 occupied;
-    u8 flags;
+    u8 flags; /* EQUIPMENT_* are bit numbers */
     u8 owner;
     u8 kind;
     u8 equippedBy;
@@ -117,7 +140,9 @@ enum EquipmentFlagBit {
     EQUIPMENT_BIT_FIXED = 3
 };
 
-/* Bit numbers in SaveMenu.options.flags. Most names come from the MsGetSaveConfig functions in ms_1BC440.c, the others from the user
+/* New-game defaults from PAL group 13, files 3, 31 and 4 respectively.
+ * The bits of options.flags are named by SaveOptionBit. */
+/* Bit numbers in SaveMenu.options.flags. Most names come from the MsGetSaveConfig functions in ms_save.c, the others from the user
  * given behind them. Bit 7 has no name: TkRefreshSoundMode takes sound mode 0 for it, and the config menu only clears it. */
 enum SaveOptionBit {
     SAVE_OPTION_STEREO = 0,
@@ -130,7 +155,7 @@ enum SaveOptionBit {
     SAVE_OPTION_VOICE = 8, /* TkCheckPlayVoice */
     SAVE_OPTION_SUBTITLE = 9,
     SAVE_OPTION_BATTLE_HELP = 10,       /* help window of the battle menu, TOBtlDrawHelpWin */
-    SAVE_OPTION_FULL_MAGIC_EFFECT = 11, /* a command shows the effect of its first use every time (ms_1D00D8.c) */
+    SAVE_OPTION_FULL_MAGIC_EFFECT = 11, /* a command shows the effect of its first use every time (ms_command.c) */
     SAVE_OPTION_HDD = 13,               /* TkRefreshHDD */
     SAVE_OPTION_SPHERE_GRID = 14,       /* two bits: ability-map file 9, 10 or 11 (AbmapBuildInitialSave); all three occur in saves */
     SAVE_OPTION_ENGLISH = 16
@@ -264,7 +289,7 @@ typedef struct SaveData {
     /* 0xB8 */ struct { u16 entry, eventId; } resume;
     /* 0xBC */ s32 playSeconds;
     /* 0xC0 */ AtelEventSnapshot snapshot;
-    /* 0xD0 */ u8 xD0;
+    /* 0xD0 */ u8 lastBattleResult;
     /* 0xD1 */ u8 alternatePortrait;
     /* 0xD2 */ u8 xD2;
     /* 0xD3 */ u8 xD3;
@@ -373,32 +398,32 @@ typedef union V2Vec4 { u_long128 q; float f[4]; Vec4 vec; } V2Vec4;
 
 /* 0x130-byte area block, four of them in each MsCameraTrack at 0xC0 */
 typedef struct MsCameraArea {
-    s8 b00;
-    s8 b01;
-    u8 b02;
-    u8 b03;
+    s8 polar;
+    s8 polarAfterLimits;
+    u8 mode;
+    u8 focusFlags;
     u8 nlim;
-    u8 b05;
-    s8 b06;
-    s8 b07;     /* bit flags */
+    u8 limitsDisabled;
+    s8 captureYaw;
+    s8 fadeSkipMask; /* three components, then roll and screen depth */
     ScriptSpline *obj;
     u16 actorIds[2]; /* 0xFFFF means no actor */
     s16 targetIds[2];
     s32 targetBits[2];
-    u8 b1C;
-    u8 b1D;
-    u8 b1E;
+    u8 splineFlags;
+    u8 initNearest;
+    u8 nearestMode;
     u8 pad_1F;
-    float f20;
-    float f24;
+    float splineDistanceScale;
+    float nearestT;
     u8 pad_28[8];
-    float v30[4];
-    float v40[4];
-    float v50[4];
-    float f60, f64;
-    float f68, f6C;
-    V2Vec4 v70;
-    float v80[4];
+    float point[4];              /* point, or offset from the actors */
+    float polarPoint[4];         /* yaw, pitch, radius */
+    struct { float yawOffset, pitchDivisor, radiusDivisor, heightScale; } aim;
+    float distanceFactor, savedYaw;
+    float splineT, splineStep;
+    V2Vec4 smoothing;            /* divisors of the step per frame; the last one is for the roll */
+    float savedPoint[4];         /* last point, for MsCameraReset */
     R2Limit lim[5];
 } MsCameraArea;
 
@@ -406,7 +431,7 @@ typedef struct MsCameraArea {
 typedef struct R2Fade {
     s16 mode;
     u8 pad2[2];
-    s16 h4;
+    s16 startDivisor; /* start speed = distance / this */
     s16 t0, t1, t2;
     s16 total;
     s16 time;
@@ -421,38 +446,38 @@ typedef struct {
     float prev;
 #ifndef FFX_BTL_LEGACY
     /* Only mode 9 needs the extra simulation state. */
-    float fC;
+    float startVelocity;
     float pos;
     float vel;
     float acc;
-    float f1C;
+    float startAcceleration;
     u8 steps;
     u8 decay;
-    s16 h22;
+    s16 variation;
 #endif
 } MsShakeParam;
 
 typedef struct MsCameraTrack { /* 0x620 bytes per camera endpoint */
     s8 endpoint;
-    s8 b1;
-    s8 b2;
-    s8 b3;
-    s8 b4, b5;
+    s8 polarFade;
+    s8 smoothing;
+    s8 useDirection;
+    s8 yawIsAngle, pitchIsAngle; /* fade the short way round */
     u8 pad6[2];
-    float f8;
-    float fC;
-    float v10[4];
-    float v20[4];
-    float v30[3];
+    float maxSpeed;
+    float acceleration;
+    float viewPoint[4];          /* point with shake and scale, used for the matrix */
+    float point[4];
+    float otherPoint[3];         /* goal of the other end */
     u8 pad3C[4];
-    float v40[4];
-    float v50[4];
-    float v60[3];
-    float f6C;
-    float v70[4];
-    float v80[3];
-    float *origin;
-    float v90[3];
+    float velocity[4];           /* only with useDirection */
+    float goal[4];
+    float goalPolar[3];          /* yaw, pitch, radius around the origin */
+    float otherHeightOffset;     /* added to the height of the other end */
+    float fadeStart[4];
+    float fadeStartPolar[3];
+    float *origin;               /* goal of the other end */
+    float shakeOffset[3];
     u8 pad9C[4];
     float shakePhase[3];
     u8 padAC[4];
@@ -460,7 +485,7 @@ typedef struct MsCameraTrack { /* 0x620 bytes per camera endpoint */
     u8 padBC[4];
     MsCameraArea area[4];
     R2Fade fade[3];
-    MsShakeParam e5B0[3];
+    MsShakeParam shake[3];
 #ifdef FFX_BTL_LEGACY
     u8 pad5D4[0x5E0 - 0x5D4];
 #else
@@ -569,53 +594,60 @@ typedef struct MsAtelRegistry {
 typedef struct MsCameraSlot {
     int id;
     s8 disabled;
-    s8 b5;
+    s8 suspended; /* set by MsDebugCameraSleep */
     s8 priorityOffset;
     u8 pad7;
 } MsCameraSlot;
 
 typedef struct MsCameraState {
     V2Vec4 up;
-    float v10[4];
-    float v20[4];
-    MsCameraTrack rec[2]; /* 0x30 */
+    float scaleCenter[4];
+    float scale[4];
+    MsCameraTrack rec[2]; /* look-at point and eye */
     MsCameraSlot slot[4];
     u8 padC90;
-    s8 bC91;
-    s8 fC92;
-    s8 bC93;
-    s8 bC94;
+    s8 pending;
+    s8 scaleEnabled;
+    s8 rollIsAngle;
+    s8 lastSlot;
     u8 padC95[3];
-    float fC98;
-    float fC9C;
-    float fCA0;
+    float roll;
+    float goalRoll;
+    float fadeStartRoll;
     float screenDepth;
-    float fCA8;
-    float fCAC;
-    int wCB0;
-    int wCB4;
-    int wCB8[2];
-    struct MsCameraSlotParams { float f0, f4, screenDepth; u8 padC[4]; int w10; int w14[2]; float f1C, f20; u8 pad24[0xC]; } slotParams[4];
-    R2Fade fadeD80[2];
+    float goalScreenDepth;
+    float fadeStartScreenDepth;
+    int focusSet;
+    int focusOn;
+    int focusRange[2]; /* near, far */
+    struct MsCameraSlotParams {
+        float roll, f4, screenDepth;
+        u8 padC[4];
+        int focusOn;
+        int focusRange[2];
+        float savedRoll, savedScreenDepth; /* for MsCameraReset */
+        u8 pad24[0xC];
+    } slotParams[4];
+    R2Fade viewFade[2]; /* roll, screen depth */
 } MsCameraState;
 
 
 typedef struct MsScreen {
-    float f00, f04, f08, f0C;
-    float f10, f14, f18, f1C;
-    float f20, f24, f28;
+    float minZ, maxZ, nearPlane, farPlane;
+    float scaleX, scaleY, depthScale, screenDepth;
+    float originX, originY, depthOffset;
     u8 pad2C[4];
     float shakeOffset[2];
-    float f38, f3C;
+    float width, height;
     float current[2][4];
     float offset[2][4];
     float base[2][4];
     float target[2][4];
-    u8 fC0, fC1;
-    u8 fC2[2];
-    s32 wC4;
+    u8 active, camera;
+    u8 moveMode[2];
+    s32 drawTarget;
     u8 padC8[8];
-    s32 fD0, fD4, fD8;
+    s32 focusOn, focusNear, focusFar;
     R2Fade fade[2][4];
     float shakePhase[2];
     float shakeStep[2];

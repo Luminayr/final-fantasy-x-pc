@@ -2,7 +2,7 @@
 /* Installs the game's disc files on the PS2 hard disk. A background thread creates the partition, copies each file
  * from the DVD with a compare after every write, and writes the browser icon data. libmscd.c uses the other parts:
  * mounting, the check of an existing install, and reads from the installed files. Also here: the two pictures the
- * menu (to_1691C8.c) draws while installing, and a test that compares the installed files with the DVD. */
+ * menu (sa_menu.c) draws while installing, and a test that compares the installed files with the DVD. */
 #include "common.h"
 #include "ffx/gs_psm.h"
 #include "ffx/dma_channel.h"
@@ -45,7 +45,7 @@ extern s32 *g_HddModuleSectorCounts; /* size in sectors of every module file */
 extern s32 g_HddWallNextProgress;
 extern s32 g_HddWallFrameIndex;
 extern int g_HddProgressFrame;
-s32 sceIoctl2(s32 fd, s32 arg1, void *arg2, u32 arg3, s32 arg4, u32 arg5);
+s32 sceIoctl2(s32 fd, s32 command, void *arg, u32 argBytes, s32 buffer, u32 bufferBytes);
 int hdd_ins_check(HddInstallEntry *out);
 void hdd_HelpPicture(int a, int b);
 void hdd_WallFrame(int a, int b);
@@ -94,9 +94,9 @@ int hdd_rmode_get(int i) {
     return r->rmode;
 }
 
-s64 hdd_head_sectors(s32 arg0) {
+s64 hdd_head_sectors(s32 module) {
     s64 m1 = -1;
-    s64 v = g_HddHeads[arg0].size;
+    s64 v = g_HddHeads[module].size;
     s64 v2 = v + 0x7FF;
     if (m1 < v) {
         v2 = v;
@@ -107,15 +107,15 @@ s64 hdd_head_sectors(s32 arg0) {
 int hdd_head_init(void)
 {
     int i;
-    u8 *cfg = TkGetFFXCofingAdrs() + 0x11;
+    u8 *discOnly = TkGetFFXCofingAdrs()->discOnlyGroups;
     HddHead *r = g_HddHeads;
 
     for (i = 0; i < 50; i++, r++) {
-        int bit = cfg[i / 8] & (1 << (i & 7));
+        int bit = discOnly[i / 8] & (1 << (i & 7));
         hdd_rmode_set(i, bit == 0);
         r->size = (s64)g_HddModuleSectorCounts[i] << 11;
-        g_CdSys.f10(i);
-        r->lba = (u32)g_CdSys.f04(0);
+        g_CdSys.selectGroup(i);
+        r->lba = (u32)g_CdSys.fileSector(0);
     }
     g_HddHeadCount = 50;
     return 0;
@@ -290,7 +290,7 @@ int hd_file_read(u32 sector, u8 *buf, int size, int i)
     path = get_hdd_name(i);
     offset = ((u64)sector - g_HddHeads[i].lba) << 11;
     fd = sceOpen(path, 0x8001);
-    g_CdSys.fd5C = fd;
+    g_CdSys.hddFile = fd;
     if (fd < 0) {
         BREAK();
     }
@@ -302,17 +302,17 @@ int hd_file_read(u32 sector, u8 *buf, int size, int i)
     if (r < 0) {
         BREAK();
     }
-    while (sceIoctl(g_CdSys.fd5C, 1, &busy), busy != 0) {
+    while (sceIoctl(g_CdSys.hddFile, 1, &busy), busy != 0) {
         task_wait(1);
     }
-    if (sceRead(g_CdSys.fd5C, (char *)buf, size) < 0) {
+    if (sceRead(g_CdSys.hddFile, (char *)buf, size) < 0) {
         g_HddErr = 1;
     }
-    while (sceIoctl(g_CdSys.fd5C, 1, &busy), busy != 0) {
+    while (sceIoctl(g_CdSys.hddFile, 1, &busy), busy != 0) {
         task_wait(1);
     }
-    sceClose(g_CdSys.fd5C);
-    g_CdSys.fd5C = -1;
+    sceClose(g_CdSys.hddFile);
+    g_CdSys.hddFile = -1;
     return 0;
 }
 
@@ -377,7 +377,7 @@ void hd_file_read_th_main(void)
     int r;
 
     fd = sceOpen(path, 1);
-    g_CdSys.fd5C = fd;
+    g_CdSys.hddFile = fd;
     if (fd < 0) {
         g_HddErr = 1;
         return;
@@ -387,11 +387,11 @@ void hd_file_read_th_main(void)
     } else {
         r = sceLseek(fd, offset, 0);
     }
-    if (r < 0 || sceRead(g_CdSys.fd5C, (char *)buf, size) < 0) {
+    if (r < 0 || sceRead(g_CdSys.hddFile, (char *)buf, size) < 0) {
         g_HddErr = 1;
     }
-    sceClose(g_CdSys.fd5C);
-    g_CdSys.fd5C = -1;
+    sceClose(g_CdSys.hddFile);
+    g_CdSys.hddFile = -1;
 }
 
 int hd_file_read_no_wait(int unused, char *buf, int size, int i, int fd)
@@ -464,7 +464,7 @@ int hdd_WalkInstallDir(char *path, int *cnt, HddInstallEntry *out)
     if (fd < 0) {
         return 1;
     }
-    list = (DirListEnt *)user_malloc(n * sizeof(DirListEnt), 10, g_HddCopySrcFileName, 0x480 + HDD_DIR_LINE);
+    list = (DirListEnt *)user_malloc(n * sizeof(DirListEnt), MEM_OWNER_SASA, g_HddCopySrcFileName, 0x480 + HDD_DIR_LINE);
     n = 0;
     while (sceDread(fd, &dent) > 0) {
         list[n].is_dir = dent.attr & 0x20;
@@ -477,7 +477,7 @@ int hdd_WalkInstallDir(char *path, int *cnt, HddInstallEntry *out)
         n++;
     }
     sceDclose(fd);
-    tmp = (char *)user_malloc(0x100, 10, g_HddCopySrcFileName, 0x48C + HDD_DIR_LINE);
+    tmp = (char *)user_malloc(0x100, MEM_OWNER_SASA, g_HddCopySrcFileName, 0x48C + HDD_DIR_LINE);
     for (i = 0; i < n; i++) {
         if (list[i].is_dir != 0) {
             if (list[i].name[0] != '.') {
@@ -503,8 +503,8 @@ int hdd_WalkInstallDir(char *path, int *cnt, HddInstallEntry *out)
             (*cnt)++;
         }
     }
-    user_free(tmp, 10);
-    user_free(list, 10);
+    user_free(tmp, MEM_OWNER_SASA);
+    user_free(list, MEM_OWNER_SASA);
     return ret;
 }
 
@@ -535,7 +535,7 @@ int hdd_ins_check(HddInstallEntry *out)
     if (count == 0) {
         return 0;
     }
-    tmp = (HddInstallEntry *)user_malloc(count * sizeof(HddInstallEntry), 10, g_HddCopySrcFileName, 0x4BA + HDD_CHECK_LINE);
+    tmp = (HddInstallEntry *)user_malloc(count * sizeof(HddInstallEntry), MEM_OWNER_SASA, g_HddCopySrcFileName, 0x4BA + HDD_CHECK_LINE);
     memcpy(tmp, out, count * sizeof(HddInstallEntry));
     for (i = 0; i < count; i++) {
         sprintf(buf, g_HddExFilePathFmt2, tmp[i].name);
@@ -556,7 +556,7 @@ int hdd_ins_check(HddInstallEntry *out)
             sceClose(fd);
         }
     }
-    user_free(tmp, 10);
+    user_free(tmp, MEM_OWNER_SASA);
     TkyiAssert(g_HddInsCheckOutMsg);
     return total;
 }
@@ -722,13 +722,13 @@ void hdd_DvdReadThreadMain(void)
         switch (g_HddDvdReadCmd) {
         case 1:
             ops->readSectors(g_HddCopyLsn, g_HddCopyBuf0, g_HddCopySectors, 0, 0);
-            while (g_CdSys.f8(1) != 0) {
+            while (g_CdSys.sync(1) != 0) {
                 task_wait(1);
             }
             break;
         case 2:
             ops->readSectors(ops->groupSectorOf(1, 1), g_HddCopyBuf0, 0x800, 0, 0);
-            while (g_CdSys.f8(1) != 0) {
+            while (g_CdSys.sync(1) != 0) {
                 task_wait(1);
             }
             break;
@@ -1348,11 +1348,11 @@ void hdd_thread_main(void)
         HDD_INSTALL_TRACE(8, ret);
     }
     if (g_HddCopyBuf0 != 0) {
-        user_free(g_HddCopyBuf0, 10);
+        user_free(g_HddCopyBuf0, MEM_OWNER_SASA);
         g_HddCopyBuf0 = 0;
     }
     if (g_HddCopyBuf1 != 0) {
-        user_free(g_HddCopyBuf1, 10);
+        user_free(g_HddCopyBuf1, MEM_OWNER_SASA);
         g_HddCopyBuf1 = 0;
     }
     switch (ret) {
@@ -1387,9 +1387,9 @@ void hdd_inst_start_sub(void)
     g_HddInstallTotal = 0;
     g_HddDvdReadCmd = 0;
     Sg_MemSetAlign(0x40);
-    g_HddCopyBuf0 = user_malloc(0x100800, 10, g_HddCopySrcFileName, 0x9B2 + HDD_INSTALL_LINE);
+    g_HddCopyBuf0 = user_malloc(0x100800, MEM_OWNER_SASA, g_HddCopySrcFileName, 0x9B2 + HDD_INSTALL_LINE);
     Sg_MemSetAlign(0x40);
-    g_HddCopyBuf1 = user_malloc(0x100800, 10, g_HddCopySrcFileName, 0x9B4 + HDD_INSTALL_LINE);
+    g_HddCopyBuf1 = user_malloc(0x100800, MEM_OWNER_SASA, g_HddCopySrcFileName, 0x9B4 + HDD_INSTALL_LINE);
     menu_task_set(hdd_DvdReadThreadMain);
     TkRegistBGThreadFunc(hdd_thread_main);
     TkSignalSemaBGThread();
@@ -1606,7 +1606,7 @@ int hdd_ReadModuleFiles(void)
 
     hdd_mount_dev();
     n = g_HddHeadCount;
-    g_HddVerifyResults = user_malloc(n * sizeof(HddVerifyEnt), 10, g_HddCopySrcFileName, 0xAA2 + HDD_VERIFY_LINE);
+    g_HddVerifyResults = user_malloc(n * sizeof(HddVerifyEnt), MEM_OWNER_SASA, g_HddCopySrcFileName, 0xAA2 + HDD_VERIFY_LINE);
     for (i = 0; i < n; i++) {
         g_HddVerifyResults[i].complete = 0;
         g_HddVerifyResults[i].failed = 0;
@@ -1615,10 +1615,10 @@ int hdd_ReadModuleFiles(void)
         g_HddVerifyResults[i].sizeMismatch = 0;
     }
     Sg_MemSetAlign(0x40);
-    buf_dvd = user_malloc(0x100800, 10, g_HddCopySrcFileName, 0xAAD + HDD_VERIFY_LINE);
+    buf_dvd = user_malloc(0x100800, MEM_OWNER_SASA, g_HddCopySrcFileName, 0xAAD + HDD_VERIFY_LINE);
     Sg_MemSetAlign(0x40);
-    buf_hdd = user_malloc(0x100800, 10, g_HddCopySrcFileName, 0xAAF + HDD_VERIFY_LINE);
-    g_HddVerifyMarks = user_malloc(0x1000, 10, g_HddCopySrcFileName, 0xAB0 + HDD_VERIFY_LINE);
+    buf_hdd = user_malloc(0x100800, MEM_OWNER_SASA, g_HddCopySrcFileName, 0xAAF + HDD_VERIFY_LINE);
+    g_HddVerifyMarks = user_malloc(0x1000, MEM_OWNER_SASA, g_HddCopySrcFileName, 0xAB0 + HDD_VERIFY_LINE);
     *g_HddVerifyMarks = 0;
     g_HddVerifyMarkLine = 0;
     task_create_asm_thunk(hdd_VerifyDispThreadMain, 0, 0);
@@ -1666,7 +1666,7 @@ int hdd_ReadModuleFiles(void)
                 }
                 sector = lba;
                 g_CdSys.readSectors(sector, buf_dvd, chunk, 0, 0);
-                while (g_CdSys.f8(1) != 0) {
+                while (g_CdSys.sync(1) != 0) {
                     task_wait(1);
                 }
                 FlushCache(0);
@@ -1716,7 +1716,7 @@ int hdd_ReadModuleFiles(void)
                 }
                 sector = lba;
                 g_CdSys.readSectors(sector, buf_dvd, 0x100000, 0, 0);
-                while (g_CdSys.f8(1) != 0) {
+                while (g_CdSys.sync(1) != 0) {
                     task_wait(1);
                 }
                 FlushCache(0);
@@ -1764,10 +1764,45 @@ int hdd_ReadModuleFiles(void)
     while ((TkGetControlerTrigHist(0, 0, 0) & 0x40) == 0) {
         task_wait(1);
     }
-    user_free(g_HddVerifyMarks, 10);
-    user_free(buf_hdd, 10);
-    user_free(buf_dvd, 10);
-    user_free(g_HddVerifyResults, 10);
+    user_free(g_HddVerifyMarks, MEM_OWNER_SASA);
+    user_free(buf_hdd, MEM_OWNER_SASA);
+    user_free(buf_dvd, MEM_OWNER_SASA);
+    user_free(g_HddVerifyResults, MEM_OWNER_SASA);
     g_HddVerifyResults = 0;
     return 0;
 }
+
+#ifndef FFX_PARTIAL_EE
+char g_HddSubPartitionSize[] PAL_DATA("hdd_sub_size") = "128M";
+s8 g_HddPassNameF[8] PAL_DATA("hdd_pass_f") = "ffxpassf";
+s8 g_HddPassNameR[8] PAL_DATA("hdd_pass_r") = "ffxpassr";
+
+/* HddResourceWrite replaces the 31 stars at byte 14 with this UTF-8 title.
+ * The Roman numeral X occupies three bytes in the file. */
+HddIconPatch g_HddResourcePatch31 PAL_DATA("hdd_title") = {
+    "FINAL FANTASY \xe2\x85\xa9 INTERNATIONAL"
+};
+char g_HddIconSysText[] PAL_DATA("hdd_icon_text") =
+    "PS2X\n"
+    "title0 = *******************************\n"
+    "title1 = \n"
+    "bgcola = 64\n"
+    "bgcol0 = 0, 0, 128\n"
+    "bgcol1 = 0, 0, 128\n"
+    "bgcol2 = 0, 0, 32\n"
+    "bgcol3 = 0, 0, 32\n"
+    "lightdir0 = 0.5,0.5,0.5\n"
+    "lightdir1 = 0.0,-0.4,-0.1\n"
+    "lightdir2 = -0.5,-0.5,0.5\n"
+    "lightcolamb = 64, 64, 64\n"
+    "lightcol0   =  61,  61,  3\n"
+    "lightcol1   =  64,  42,  25\n"
+    "lightcol2   =  18,  18,  48\n"
+    "uninstallmes0 = \n"
+    "uninstallmes1 = \n"
+    "uninstallmes2 = \n";
+
+/* hdd_WallFrame uses the width and height of each preceding animation frame. */
+s16 g_HddWallFrameW[5] PAL_DATA("hdd_frame_w") = { 434, 434, 434, 434, 434 };
+s16 g_HddWallFrameH[5] PAL_DATA("hdd_frame_h") = { 416, 416, 416, 416, 416 };
+#endif

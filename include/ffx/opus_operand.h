@@ -44,7 +44,7 @@ static inline u8 *opusSlotByte(const void *sub, int offset)
  * of the slot) and whether the number is signed.
  * The stream supplies aligned addresses for halfwords and floats. */
 #define OPUS_BYTES_AT(base, displacement) opusSlotByte(base, displacement)
-#define OPUS_SCRATCH(sub) ((u8 *)&(sub)->a8)
+#define OPUS_SCRATCH(sub) OPUS_BYTES_AT(sub, offsetof(ScriptSub, scratch))
 #define OPUS_FLOAT_AT(sub, offset) ((float *)OPUS_BYTES_AT(sub, offset))
 #define OPUS_HALFWORDS_AT(sub, offset) ((u16 *)OPUS_BYTES_AT(sub, offset))
 

@@ -7,7 +7,65 @@
 #include "ffx/funcs.h"
 #include "ffx/menu_draw.h"
 
-extern MessageInput *g_TOMsgSelects[];
+enum { TO_MESSAGE_SLOTS = 8, TO_MACRO_SLOTS = 32 };
+extern MessageInput *g_TOMsgSelects[TO_MESSAGE_SLOTS];
+
+/* The frame state indexes the first five message callbacks. TOControlMessage
+ * runs the active callback. Slots 6 to 9 remember handlers for later frames. */
+enum {
+    TO_MSG_IDLE, TO_MSG_OPENING, TO_MSG_OPEN, TO_MSG_CLOSING, TO_MSG_CLEAR,
+    TO_MSG_ACTIVE_FN, TO_MSG_LAST_INIT, TO_MSG_LAST_SCROLL, TO_MSG_LAST_WAIT, TO_MSG_LAST_CLOSE
+};
+/* Results from TOGetMessageStatus are separate from the frame state. */
+enum { TO_MSG_INACTIVE, TO_MSG_REVEALING, TO_MSG_WAITING, TO_MSG_DONE };
+enum { TO_INPUT_IDLE, TO_INPUT_ACTIVE, TO_INPUT_DONE };
+enum { TO_MSG_MOVIE = 1 };
+enum {
+    TO_MSG_TYPE_MASK = 0xF,
+    TO_MSG_AUTO_PAGE = 0x400,
+    TO_MSG_ALWAYS_DRAW = 0x1000,
+    TO_MSG_EDGE = 0x2000,
+    TO_MSG_AL_BHED = 0x4000,
+    TO_MSG_ITALIC = 0x8000
+};
+
+/* Message routing and sequence playback use different indices for battle. */
+enum TOMessageArea { TO_AREA_FIELD = 0, TO_AREA_BATTLE = 1, TO_AREA_MENU = 2 };
+enum TOSequenceBank { TO_SEQ_SYSTEM = 0, TO_SEQ_MENU = 1, TO_SEQ_BATTLE = 2 };
+
+/* Message archive groups and file IDs used at startup and on a language change. */
+enum { TO_GROUP_DEFAULT = 0x12, TO_GROUP_ENGLISH = 4 };
+enum {
+    TO_FILE_FTC = 0, TO_FILE_DICTIONARY = 4, TO_FILE_AL_BHED = 5, TO_FILE_MACROS = 6,
+    TO_FILE_SJIS = 7, TO_FILE_PALETTES = 8, TO_FILE_BATTLE = 0xA, TO_FILE_MENU = 0xB,
+    TO_FILE_ATEL_TEXT = 0xD, TO_FILE_ICONS = 0xE, TO_FILE_STRINGS = 0xF,
+    TO_FILE_TEXTURE = 0x13, TO_FILE_SYSTEM_SEQ = 0x14, TO_FILE_MENU_SEQ = 0x15, TO_FILE_BATTLE_SEQ = 0x16
+};
+
+/* Banks of g_BtlMenuText shared by the label and help lookups. */
+enum MenuTextBank {
+    MENU_TEXT_MENU1 = 1,
+    MENU_TEXT_MENU2 = 2,
+    MENU_TEXT_SAVE = 3,
+    MENU_TEXT_ARMS = 5,
+    MENU_TEXT_BUILD = 6,
+    MENU_TEXT_CONFIG = 7,
+    MENU_TEXT_ITEM = 8,
+    MENU_TEXT_MAIN = 9,
+    MENU_TEXT_NAME = 10,
+    MENU_TEXT_STATUS = 11,
+    MENU_TEXT_SUMMON = 12
+};
+
+/* SndPlayClick takes the sound index without the SndSepPlaySimple flag. */
+enum {
+    TO_CLICK_CURSOR = 1,
+    TO_CLICK_OPEN = 2,
+    TO_CLICK_ERROR = 3,
+    TO_CLICK_CANCEL = 4,
+    TO_CLICK_OVERDRIVE_SUCCESS = 0x68,
+    TO_CLICK_OVERDRIVE_MISS = 0x69
+};
 
 /* Each macro argument keeps the original type while the formatter edits its working copy. */
 typedef struct MenuMacroArg {
@@ -16,7 +74,7 @@ typedef struct MenuMacroArg {
     u8 pad02[2];
     sptr value; /* number, or the address of the text for type 0 */
 } MenuMacroArg;
-extern MenuMacroArg *g_TOMacroCmds[][32];
+extern MenuMacroArg *g_TOMacroCmds[][TO_MACRO_SLOTS];
 
 /* Pad state of the menus, 0x40 bytes: TOGetPadStatus and TOMenuGetPadStatus fill it. The words at 0x12..0x1C are also
    g_TOMenuPadHold, g_TOMenuPadTrigger, g_TOMenuPadRepeat and g_TOMenuPadHold2 to g_TOMenuPadRepeat2.
@@ -53,7 +111,7 @@ typedef struct ReqQueue {
 extern ReqQueue g_TOMenuQueueA;
 extern ReqQueue g_TOMenuQueueB;
 
-extern TOMsgWindow *g_TOMsgWindows[];
+extern TOMsgWindow *g_TOMsgWindows[TO_MESSAGE_SLOTS];
 extern MenuSlot *g_TOWindows[];
 
 extern s8 g_BtlDoublecastActions;
@@ -315,7 +373,7 @@ extern s16 g_TOBtlInfoWinLastTarget;
 
 extern s32 g_TOPktSide;
 
-extern s8 D_00692C3C;
+extern s8 g_TODrawMenuMode2Flag;
 
 extern s16 g_TODrawMenuMode;
 
@@ -370,7 +428,7 @@ extern Task *g_TkMenuSummonGrowWindow;
 
 extern char g_TkMenuSummonSeqScene16[];
 
-extern Task *g_TkMenuSummonWindow2;
+extern Task *g_TkMenuSummonStatWindow;
 
 /* Title bar that opens to its width; the names are guessed from TOMoveEntry and TOAddPktWindowEntryBar. */
 typedef struct Slot16 {
@@ -469,7 +527,7 @@ void TOOpenWindow(int id);
 
 void TOOpenMessage(int id);
 
-extern char g_TODapsBuf[]; /* text with inline control codes (8 = locate), built by to_20E8A0.c */
+extern char g_TODapsBuf[]; /* text with inline control codes (8 = locate), built by to_daps.c */
 
 extern s16 g_TODapsPosY;
 

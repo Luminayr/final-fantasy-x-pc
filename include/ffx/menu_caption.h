@@ -91,15 +91,6 @@ typedef struct MacroDic {
     s32 sections[0x20]; /* addresses; section n belongs to text code 19 + n, see MacroDic_Section */
 } MacroDic;
 
-typedef struct R4Vt { /* view of the SysVt of GetCD */
-    int (*f0)();
-    u8 pad04[4];
-    int (*fn8)(int);
-    u8 pad0C[4];
-    int (*f10)();
-    int (*f14)();
-} R4Vt;
-
 typedef struct R4Quad {
     s16 x[4];
     s16 y[4];
@@ -278,7 +269,7 @@ extern char g_TOSeqPrimMesTestStr[];
 typedef struct BtlPadScrollData {
     s8 values[3];
 } BtlPadScrollData;
-extern BtlPadScrollData D_00571140;
+extern BtlPadScrollData g_TOBtlPadScrollData;
 
 #define R4PT(i) (g_TOMessageWindows[i])
 void TOFuncPadMessageSelect(int id);
@@ -351,8 +342,11 @@ extern s32 g_TOSwapEnvMenuDone;
 int TOGetFFXVideoMode(void);
 s32 _TOInitMessageWaitNormal(TOMsgWindow *win);
 
-extern s32 D_003249B4;
+extern s32 g_TOBtlPadScrollKeepStart;
 extern s32 g_TOBtlPadScrollStart;
+
+/* TextItem.fontMode selects the passes in TOMakePktFont1612. */
+enum { TO_FONT_SHADOW = 0, TO_FONT_EDGE = 1, TO_FONT_ITALIC = 3 };
 
 /* One character of a font texture, filled by TOFontGlyphSprite and TOGetFontInfo. */
 typedef struct TOGlyphInfo {

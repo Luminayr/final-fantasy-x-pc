@@ -1,12 +1,7 @@
 #ifndef FFX_OP_LIGHT_VU0_H
 #define FFX_OP_LIGHT_VU0_H
 
-/* Model lighting blocks of op_2D0AF0.c: first the asm that matches the original, then the same operations in C.
- *   OP_MD_LIGHT4_MATRIX, _NONEG                       turn four light directions to the axes of a model
- *   OP_MD_LIGHT_NORMALS_FFX                           light on the normals: four lights of the request and four of the scene
- *   OP_MD_KEEP_FOG, OP_MD_POINT_LIGHT_FFX_FOG         vertices to the screen, fog, light by point lights and scene lights
- *   OP_MD_POINT_LIGHT_LOAD, then _S16 or _FLOAT       vertices to the screen, light by four point lights
- *   OP_MD_REFLECT_UV                                  texture coordinates of a reflection map */
+/* Model lighting blocks of op_md_light.c: the asm that matches the original and the same operation in C. */
 #include "vu0.h"
 #include "op_md_scratch.h"
 

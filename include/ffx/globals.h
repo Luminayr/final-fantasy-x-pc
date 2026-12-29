@@ -49,7 +49,7 @@ extern s32 g_SgMapDirSelect;
 extern u8 g_TkFirstCallFlag;
 extern void (*g_HddMenuEnterFunc)(void);
 extern void (*g_HddMenuFunc)(void);
-extern KernelSlotRecord *g_KernelSlotRecords;
+extern KernelMonsterRecord *g_KernelMonsterRecords;
 extern RcbgMainWork *g_pMainWork; /* the original name, from an assert string */
 extern RcefTaskCtrl g_RcefTaskSched;
 extern int g_RcefMainColorActive;
@@ -93,7 +93,7 @@ extern s32 g_BtlGilAmount;
 extern u8 g_BtlReadCueCount;
 extern u8 g_BtlMainPhaseStarted;
 extern s32 g_BtlStreamStandbyId;
-extern u8 g_BtlParty[]; /* 7 entries, the three at the front first; Native_70a1_btlGetChrNum2 reads 18 and runs into the two arrays behind */
+extern u8 g_BtlParty[]; /* party order: 3 front slots first; MsSetLimitParty scans 7 entries, ms_native_action 18 */
 extern u8 g_MsPartyReserveList[17];
 extern s32 g_BtlScriptTargets;
 extern s32 g_BtlParsedCommand;
@@ -161,7 +161,7 @@ extern int *g_SqsRpcRecvBuf;
 extern int *g_SqsStandbyRpcRecvBuf;
 extern void (*g_SaDecodeMethods[])(u8 *p, void *dst, int *out);
 extern s8 g_ReadChgNameInited;
-extern PppPropOps g_AbmapPppProps;
+extern PppPropOps g_AbmapPppProps[];
 extern int g_AbmapRunning;
 extern int g_AbmapPppInitDone;
 extern HeapCfg g_AbmapPppHeapCfg;
@@ -187,7 +187,7 @@ extern OpEffectStatus owu_eff_status[OP_EFFECT_STATUS_COUNT];
 extern sptr owu_chr_hd[OP_CHARACTER_COUNT];
 extern u8 owu_chr_drawoff_back[OP_CHARACTER_COUNT];
 extern u8 owu_chr_drawoff[OP_CHARACTER_COUNT];
-extern u8 g_SndDefaultCommonWaveList[];
+extern s16 g_SndDefaultCommonWaveList[16];
 extern int g_TkIopModLoadedMask;
 extern int g_TkHddEnable;
 extern s8 ffx_debugmode;
@@ -305,7 +305,7 @@ extern s32 g_SgMouseCameraEnable;
 extern u8 g_SgSymLoaded;
 extern struct Elf32Sym *g_SgSymFound;
 extern s8 g_SgViewerMode;
-extern s8 D_00580822;
+extern s8 g_SgViewerProgram;
 extern s8 g_SgDispMode;
 extern s8 g_SgDispModeBef;
 extern s8 g_SgMovieGomiAvoid;
@@ -359,7 +359,7 @@ extern SqsMusicHeader g_TkSqsMusicHeader;
 extern u8 g_TkFFXConfig[];
 extern AtelRumbleBank g_TkCommonVibrate;
 extern s32 g_TkSqsMusicHeaderSize;
-extern struct W3Whole g_YnSeaMatrix; /* sea matrix of Yn_SeaSetMatrix, Yn_SeaResetMatrix and Yn_SeaGetMatrix */
+extern Matrix4 g_YnSeaMatrix; /* sea matrix of Yn_SeaSetMatrix, Yn_SeaResetMatrix and Yn_SeaGetMatrix */
 extern s32 g_MsDebugBattleLabel;
 extern s32 g_BtlMonScriptBinCount;
 extern BattleSoundBank *g_MsBtlReadSoundBank;

@@ -1,6 +1,6 @@
 /* EE Battle-Effect Overlay: group 0x11, file 09357, 0x01B00558..0x01B00764.
  * The decomp has no C for this function. Written from its instructions for the port; it does not match. */
-#include "rcef_overlay.h"
+#include "shared/script/rcef/rcef_overlay.h"
 
 float acosf(float);
 

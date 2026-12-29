@@ -60,7 +60,9 @@ class Unit:
     """One compiled copy of a C file. `spots`: overlay -> [(start, end, {symbol: address})]."""
     def __init__(self, src, functions, undefined):
         self.src, self.functions, self.undefined = src, functions, undefined
-        self.stem = os.path.basename(src)[:-2]
+        rel = src[:-2].removeprefix("overlays/").removeprefix("group11/")
+        stem = "".join(c if c.isalnum() or c == "_" else "_" for c in rel)
+        self.stem = ("ovl_" + stem) if stem[:1].isdigit() else stem
         self.spots = collections.defaultdict(list)
 
 
