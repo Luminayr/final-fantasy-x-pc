@@ -4,10 +4,12 @@
 #include "platform.h"
 #include "backend.h"
 #include "ffx/host_hooks.h"
+#include "ffx/types_save.h"
 #include <string.h>
 
 void op_view_screen_set(void);
 int TkGetNowEventJumpId(void);
+SaveData *TkGetSaveEventAddress(void);
 
 const char *const ffxAspectNames[FFX_ASPECTS] = { "4:3", "16:10", "16:9", "21:9", "auto" };
 const float ffxAspects[FFX_ASPECTS] = { 4.0f / 3.0f, 16.0f / 10.0f, 16.0f / 9.0f, 64.0f / 27.0f, 16.0f / 9.0f };      /* 21:9 is 2560 x 1080 */
@@ -89,7 +91,8 @@ void ffxWidePart(int part)
 
 int ffxWideSwap(void)
 {
-    int logoScreen = TkGetNowEventJumpId() == 348;
+    const SaveData *save = TkGetSaveEventAddress();
+    int logoScreen = TkGetNowEventJumpId() == 348 || (save && save->location.map == 692);
     /* Match the aspect of the frame that JUST finished rendering (rendered with current ffxWide),
      * not the next frame's logoScreen flag — prevents the FFX Project logo from briefly stretching
      * to 16:9 on the first frame after event 348 transitions to event 349. */

@@ -1400,8 +1400,13 @@ SDL_GPUTexture *gpuDisplay(SDL_GPUCommandBuffer *commands, const FfxDisplayState
                     .texture = s_BloomA, .load_op = SDL_GPU_LOADOP_DONT_CARE, .store_op = SDL_GPU_STOREOP_STORE, .cycle = true,
                 };
                 SDL_GPUTextureSamplerBinding bind = { .texture = baseTex, .sampler = s_LinearSampler };
+                /* bloom_down.frag computes center = gl_FragCoord.xy * 2.0 * params.xy;
+                 * scale params.xy by (actW / (2*bw)) so quarter-res (and 512px-capped) bloom
+                 * maps [0..bw, 0..bh] cleanly across the entire active [0..actW, 0..actH] area. */
                 float downUniforms[8] = {
-                    1.0f / (float)texW, 1.0f / (float)texH, thresholds[bl], 0.25f,
+                    (float)actW / (2.0f * (float)bw * (float)texW),
+                    (float)actH / (2.0f * (float)bh * (float)texH),
+                    thresholds[bl], 0.25f,
                     (float)actW / (float)texW, (float)actH / (float)texH, 0.0f, 0.0f,
                 };
                 SDL_GPURenderPass *pass = SDL_BeginGPURenderPass(commands, &target, 1, NULL);
