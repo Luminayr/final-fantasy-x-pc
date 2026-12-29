@@ -77,7 +77,8 @@ static unsigned long long s_Instructions;
 static void *memory(u32 address, u32 size)      /* 0 if it is not RAM */
 {
     address &= 0x1FFFFFFF;
-    return address < 0x800000 && (address & (IOP_RAM - 1)) + size <= IOP_RAM ? iopRam + (address & (IOP_RAM - 1)) : 0;
+    u32 off = address & (IOP_RAM - 1);
+    return address < 0x800000 && size <= IOP_RAM && off <= IOP_RAM - size ? iopRam + off : 0;
 }
 
 static void *ram(u32 address, u32 size)
@@ -124,6 +125,9 @@ static u32 ioRead(u32 address, u32 size)
         ffxFatal("IO processor: read of 0x%X at 0x%X", address, s_Current ? s_Current->cpu.pc : 0);
     }
     a &= 0xFFFF;
+    if (size > sizeof(s_Io) || a > sizeof(s_Io) - size) {
+        ffxFatal("IO processor: out-of-bounds I/O read of %u bytes at 0x%X", size, address);
+    }
     if (dmaCore(a) >= 0 && (a & 12) == 0) {
         value = spuDmaAddress(dmaCore(a)) >> (a & 3) * 8;
     } else {
@@ -151,6 +155,9 @@ static void ioWrite(u32 address, u32 value, u32 size)
         ffxFatal("IO processor: write to 0x%X at 0x%X", address, s_Current ? s_Current->cpu.pc : 0);
     }
     a &= 0xFFFF;
+    if (size > sizeof(s_Io) || a > sizeof(s_Io) - size) {
+        ffxFatal("IO processor: out-of-bounds I/O write of %u bytes at 0x%X", size, address);
+    }
     memcpy(s_Io + a, &value, size);
     core = dmaCore(a);
     if (core >= 0 && (a & 15) == 8) {
@@ -1091,21 +1098,39 @@ static int loadModule(const char *path)
         return -1;
     }
     sectors = (size + DISC_SECTOR - 1) / DISC_SECTOR;
-    file = malloc((size_t)sectors * DISC_SECTOR);
-    if (!file || ffxDiscRead(sector, sectors, file) != 0 || memcmp(file, "\177ELF", 4) != 0) {
+    size_t fileBytes = (size_t)sectors * DISC_SECTOR;
+    file = malloc(fileBytes);
+    if (!file || fileBytes < 52 || ffxDiscRead(sector, sectors, file) != 0 || memcmp(file, "\177ELF", 4) != 0) {
         ffxLog("sound: cannot read %s", path);
         free(file);
         return -1;
     }
     header = word(file + 28) + 32;      /* the second program header: what is loaded */
+    if ((u64)header + 24 > fileBytes) {
+        ffxLog("sound: malformed ELF program header in %s", path);
+        free(file);
+        return -1;
+    }
+    u32 textOff = word(file + header + 4);
     text = word(file + header + 16);
     memorySize = word(file + header + 20);
-    memcpy(ram(base, memorySize), file + word(file + header + 4), text);
+    if (text > memorySize || (u64)textOff + text > fileBytes) {
+        ffxLog("sound: malformed ELF segment in %s", path);
+        free(file);
+        return -1;
+    }
+    memcpy(ram(base, memorySize), file + textOff, text);
     memset(ram(base + text, memorySize - text), 0, memorySize - text);
     s_Free = (base + memorySize + 0xFF) & ~0xFFu;
     count = file[48] | (u32)file[49] << 8;
+    u32 shOff = word(file + 32);
+    if ((u64)shOff + (u64)count * 40 > fileBytes) {
+        ffxLog("sound: malformed ELF section table in %s", path);
+        free(file);
+        return -1;
+    }
     for (i = 0; i < count; i++) {
-        const u8 *p = file + word(file + 32) + i * 40;
+        const u8 *p = file + shOff + i * 40;
         Section s = { word(p), word(p + 4), word(p + 8), word(p + 12), word(p + 16), word(p + 20), word(p + 24), word(p + 28), 0, 0 };
 
         if (s.type == RELOCATIONS) {
