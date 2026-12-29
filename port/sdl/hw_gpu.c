@@ -44,7 +44,7 @@ typedef struct HwDrawCall {
     float fixAlpha;
     float texW, texH;
     float minu, maxu, minv, maxv;
-    u8 samplerIdx;          /* bit 0: magLin, bit 1: minLin, bit 2: repeatU, bit 3: repeatV */
+    u8 samplerIdx;          /* bit 0: magLin, bit 1: minLin, bit 2: repeatU, bit 3: repeatV, bit 4: allowAniso */
     u8 isFeedback;
     u8 texIsRt;
     u8 is3d;
@@ -542,7 +542,7 @@ static u32 s_VertTransferSize, s_TexTransferSize;
 static SDL_GPUTexture *s_WhiteTex, *s_FeedbackScratch, *s_DisplayTex;
 static u32 s_FeedbackW, s_FeedbackH;
 static int s_DisplayScale;
-static SDL_GPUSampler *s_Samplers[16]; /* bit0: magLin, bit1: minLin, bit2: repeatU, bit3: repeatV */
+static SDL_GPUSampler *s_Samplers[32]; /* bit0: magLin, bit1: minLin, bit2: repeatU, bit3: repeatV, bit4: allowAniso */
 static int s_SamplerAniso = -1;
 static SDL_GPUFence *s_HwFences[2];
 
@@ -826,7 +826,7 @@ static void ensureSamplers(void)
         return;
     }
     SDL_GPUDevice *dev = sdlDevice();
-    for (int i = 0; i < 16; i++) {
+    for (int i = 0; i < 32; i++) {
         if (s_Samplers[i]) {
             SDL_ReleaseGPUSampler(dev, s_Samplers[i]);
             s_Samplers[i] = NULL;
@@ -835,6 +835,7 @@ static void ensureSamplers(void)
         int minLin = (i >> 1) & 1;
         int repU = (i >> 2) & 1;
         int repV = (i >> 3) & 1;
+        int allowAniso = (i >> 4) & 1;
         SDL_GPUSamplerCreateInfo si = {
             .min_filter = minLin ? SDL_GPU_FILTER_LINEAR : SDL_GPU_FILTER_NEAREST,
             .mag_filter = magLin ? SDL_GPU_FILTER_LINEAR : SDL_GPU_FILTER_NEAREST,
@@ -842,7 +843,7 @@ static void ensureSamplers(void)
             .address_mode_u = repU ? SDL_GPU_SAMPLERADDRESSMODE_REPEAT : SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE,
             .address_mode_v = repV ? SDL_GPU_SAMPLERADDRESSMODE_REPEAT : SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE,
             .address_mode_w = SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE,
-            .enable_anisotropy = (magLin && minLin && aniso > 0),
+            .enable_anisotropy = (magLin && minLin && allowAniso && aniso > 0),
             .max_anisotropy = aniso >= 2 ? 8.0f : 4.0f,
         };
         s_Samplers[i] = SDL_CreateGPUSampler(dev, &si);
@@ -1191,7 +1192,7 @@ static void hwRecord(SDL_GPUCommandBuffer *commands)
                 tex = s_TexCache[dc->texCacheSlot].gpuTex;
             }
         }
-        u8 sampIdx = dc->samplerIdx & 15;
+        u8 sampIdx = dc->samplerIdx & 31;
         if (tex != curTex || sampIdx != curSamplerIdx) {
             SDL_GPUTextureSamplerBinding bind = { .texture = tex, .sampler = s_Samplers[sampIdx] };
             SDL_BindGPUFragmentSamplers(pass, 0, &bind, 1);
@@ -1694,7 +1695,11 @@ static void hwDrawVertices(const GsState *s, u32 stateGen, const u32 *palette, u
 
     int magLin = (s->flags & GS_MAG_LINEAR) != 0;
     int minLin = (s->mmin >= 1);
-    u8 samplerIdx = (u8)((magLin ? 1 : 0) | (minLin ? 2 : 0) | (s->wms == 0 ? 4 : 0) | (s->wmt == 0 ? 8 : 0));
+    /* REGION_CLAMP (2) and REGION_REPEAT (3) wrap UVs manually inside an atlas sub-rect in the
+     * fragment shader; hardware anisotropy computes derivatives across the wrap seam / sub-rect
+     * border and samples into adjacent atlas texels, causing dotted lines on foliage/cutouts. */
+    int allowAniso = (s->wms < 2 && s->wmt < 2);
+    u8 samplerIdx = (u8)((magLin ? 1 : 0) | (minLin ? 2 : 0) | (s->wms == 0 ? 4 : 0) | (s->wmt == 0 ? 8 : 0) | (allowAniso ? 16 : 0));
 
     /* Vertices were already written directly to s_Verts[s_VertCount..s_VertCount+nVerts) */
     u32 firstVert = s_VertCount;
@@ -1908,7 +1913,11 @@ static void hwDrawStaticMap(const GsState *s, u32 stateGen, const u32 *palette, 
 
     int magLin = (s->flags & GS_MAG_LINEAR) != 0;
     int minLin = (s->mmin >= 1);
-    u8 samplerIdx = (u8)((magLin ? 1 : 0) | (minLin ? 2 : 0) | (s->wms == 0 ? 4 : 0) | (s->wmt == 0 ? 8 : 0));
+    /* REGION_CLAMP (2) and REGION_REPEAT (3) wrap UVs manually inside an atlas sub-rect in the
+     * fragment shader; hardware anisotropy computes derivatives across the wrap seam / sub-rect
+     * border and samples into adjacent atlas texels, causing dotted lines on foliage/cutouts. */
+    int allowAniso = (s->wms < 2 && s->wmt < 2);
+    u8 samplerIdx = (u8)((magLin ? 1 : 0) | (minLin ? 2 : 0) | (s->wms == 0 ? 4 : 0) | (s->wmt == 0 ? 8 : 0) | (allowAniso ? 16 : 0));
 
     s_Uniforms3d = growArray(s_Uniforms3d, &s_Uniform3dRoom, s_Uniform3dCount + 1, sizeof(*s_Uniforms3d));
     u32 uIdx = s_Uniform3dCount++;

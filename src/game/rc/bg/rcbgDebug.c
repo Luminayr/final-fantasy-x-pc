@@ -484,6 +484,100 @@ enum {
 
 #define RCBG_UV_XYZ_PAIR GIF_REGS4(GIF_REG_UV, GIF_REG_XYZ2, GIF_REG_UV, GIF_REG_XYZ2)
 
+enum { RCBG_WIDE_KEEP = 0, RCBG_WIDE_STRETCH = 1, RCBG_WIDE_MASK_SIDES = 2 };
+
+static u32 rcbgSampleTexel(const u8 *px, const u32 *pal, int w, int h, int x, int y)
+{
+    int idx;
+    if (x < 0) x = 0;
+    if (x >= w) x = w - 1;
+    if (y < 0) y = 0;
+    if (y >= h) y = h - 1;
+    idx = px[y * w + x];
+    idx = (idx & 0xE7) | ((idx & 8) << 1) | ((idx & 16) >> 1);
+    return pal[idx];
+}
+
+static int rcbgColorNear(u32 a, u32 b)
+{
+    int dr = (int)(a & 0xFF) - (int)(b & 0xFF);
+    int dg = (int)((a >> 8) & 0xFF) - (int)((b >> 8) & 0xFF);
+    int db = (int)((a >> 16) & 0xFF) - (int)((b >> 16) & 0xFF);
+    int da = (int)((a >> 24) & 0xFF) - (int)((b >> 24) & 0xFF);
+    if (dr < 0) dr = -dr;
+    if (dg < 0) dg = -dg;
+    if (db < 0) db = -db;
+    if (da < 0) da = -da;
+    return dr <= 24 && dg <= 24 && db <= 24 && da <= 24;
+}
+
+/* Classify fullscreen post-3D RCBG overlays (flags & 0x40, near camera depth[0] < 1.0):
+ * - Semi-transparent atmospheric/dream frames: stretch to full wide width.
+ * - Opaque aperture masks (e.g. binoculars): keep 4:3 shape and pad sides with border color.
+ * - Maps, titles, and 2D backgrounds: stay untouched in 4:3. */
+static int rcbgWideOverlayMode(const RcbgLayer *v, const RcbgLayerRect *rect)
+{
+    const u8 *px;
+    const u32 *pal;
+    int w, h, i;
+    u32 refL, refR;
+    int edgeAlpha, midTransparent = 0;
+
+    if (ffxWide >= 1.0f || !(v->flags & 0x40) || v->depth[0] >= 1.0f) {
+        return RCBG_WIDE_KEEP;
+    }
+    if (rect->x > 8.0f || rect->x + rect->width < 504.0f || rect->height < 400.0f) {
+        return RCBG_WIDE_KEEP;
+    }
+    px = v->anim.img ? v->anim.img->buf : 0;
+    pal = v->palette.img ? (const u32 *)v->palette.img->buf : 0;
+    w = v->width;
+    h = v->height;
+    if (!px || !pal || w < 16 || h < 16) {
+        return RCBG_WIDE_KEEP;
+    }
+    refL = rcbgSampleTexel(px, pal, w, h, 2, h / 2);
+    refR = rcbgSampleTexel(px, pal, w, h, w - 3, h / 2);
+    if (((rcbgSampleTexel(px, pal, w, h, w / 2, h / 2) >> 24) & 0xFF) < 0x10 ||
+        ((rcbgSampleTexel(px, pal, w, h, w / 3, h / 2) >> 24) & 0xFF) < 0x10 ||
+        ((rcbgSampleTexel(px, pal, w, h, (w * 2) / 3, h / 2) >> 24) & 0xFF) < 0x10) {
+        midTransparent = 1;
+    }
+    if (!midTransparent) {
+        return RCBG_WIDE_KEEP;
+    }
+    {
+        int uniformEdges = rcbgColorNear(refL, refR);
+        int sumAlpha = 0, visibleSamples = 0;
+        for (i = 1; i <= 7; i++) {
+            int y = (h * i) / 8;
+            u32 sL = rcbgSampleTexel(px, pal, w, h, 2, y);
+            u32 sR = rcbgSampleTexel(px, pal, w, h, w - 3, y);
+            int aL = (int)((sL >> 24) & 0xFF);
+            int aR = (int)((sR >> 24) & 0xFF);
+            if (!rcbgColorNear(refL, sL) || !rcbgColorNear(refR, sR)) {
+                uniformEdges = 0;
+            }
+            sumAlpha += aL + aR;
+            if (aL > 8) visibleSamples++;
+            if (aR > 8) visibleSamples++;
+        }
+        edgeAlpha = sumAlpha / 14;
+        if (visibleSamples < 10 || edgeAlpha <= 8) {
+            return RCBG_WIDE_KEEP;
+        }
+        if (uniformEdges && edgeAlpha >= 0x70) {
+            return RCBG_WIDE_MASK_SIDES;
+        }
+        if (edgeAlpha < 0x70) {
+            return RCBG_WIDE_STRETCH;
+        }
+    }
+    return RCBG_WIDE_KEEP;
+}
+
+static int s_RcbgWideMode = RCBG_WIDE_KEEP;
+
 R2Qw *rcbgLayerPackQuad(R2Qw *q, RcbgLayerRect *rect, float *zp, float ang, float sx, float sy);
 R2Qw *rcbgLayerPackGrid(R2Qw *q, RcbgLayerRect *rect, float *zp, float ang, float sx, float sy);
 
@@ -1124,11 +1218,13 @@ void rcbgLayerDrawUpload(RcbgLayer *v, RcbgScene *pool, RcbgLayerRect *rect)
         q->d.hi = GS_REG_ZBUF_1;
         q++;
     }
+    s_RcbgWideMode = rcbgWideOverlayMode(v, rect);
     if (!grid) {
         q = rcbgLayerPackQuad(q, rect, v->depth, pool->roll, pool->projScaleX, pool->projScaleY);
     } else {
         q = rcbgLayerPackGrid(q, rect, v->depth, pool->roll, pool->projScaleX, pool->projScaleY);
     }
+    s_RcbgWideMode = RCBG_WIDE_KEEP;
     q->d.lo = SCE_GIF_SET_TAG(0, 1, 0, 0, 0, 1);
     q->d.hi = 0;
     q++;
@@ -1189,11 +1285,13 @@ void rcbgLayerDrawResident(RcbgLayer *v, RcbgScene *pool, RcbgLayerRect *rect)
     q->d.lo = SCE_GS_SET_TEST(1, 7, 0, 0, 0, 0, 1, 2);
     q->d.hi = GS_REG_TEST_1;
     q++;
+    s_RcbgWideMode = rcbgWideOverlayMode(v, rect);
     if (!grid) {
         q = rcbgLayerPackQuad(q, rect, v->depth, pool->roll, pool->projScaleX, pool->projScaleY);
     } else {
         q = rcbgLayerPackGrid(q, rect, v->depth, pool->roll, pool->projScaleX, pool->projScaleY);
     }
+    s_RcbgWideMode = RCBG_WIDE_KEEP;
     q = rcbgRestoreRegPacket(q);
     q->d.lo = SCE_GIF_SET_TAG(0, 1, 0, 0, 0, 1);
     q->d.hi = 0;
@@ -1242,6 +1340,7 @@ R2Qw *rcbgLayerPackQuad(R2Qw *q, RcbgLayerRect *rect, float *zp, float ang, floa
     float u1;
     float v1;
     u32 z;
+    float wide = s_RcbgWideMode == RCBG_WIDE_STRETCH ? 1.0f : ffxWide;
 
     fv[2] = fv[3] = 0.0f;
     iv[3] = 0;
@@ -1270,30 +1369,52 @@ R2Qw *rcbgLayerPackQuad(R2Qw *q, RcbgLayerRect *rect, float *zp, float ang, floa
     fv[0] = u0;
     fv[1] = v0;
     RCBG_PACK_UV(q, iv, fv);
-    fv[0] = (x0 * c - y0 * s_xy) * ffxWide;
+    fv[0] = (x0 * c - y0 * s_xy) * wide;
     fv[1] = y0 * c + x0 * s_yx;
     RCBG_PACK_XYZ2(q, iv, fv, z);
 
     fv[0] = u0;
     fv[1] = v1;
     RCBG_PACK_UV(q, iv, fv);
-    fv[0] = (x0 * c - y1 * s_xy) * ffxWide;
+    fv[0] = (x0 * c - y1 * s_xy) * wide;
     fv[1] = y1 * c + x0 * s_yx;
     RCBG_PACK_XYZ2(q, iv, fv, z);
 
     fv[0] = u1;
     fv[1] = v0;
     RCBG_PACK_UV(q, iv, fv);
-    fv[0] = (x1 * c - y0 * s_xy) * ffxWide;
+    fv[0] = (x1 * c - y0 * s_xy) * wide;
     fv[1] = y0 * c + x1 * s_yx;
     RCBG_PACK_XYZ2(q, iv, fv, z);
 
     fv[0] = u1;
     fv[1] = v1;
     RCBG_PACK_UV(q, iv, fv);
-    fv[0] = (x1 * c - y1 * s_xy) * ffxWide;
+    fv[0] = (x1 * c - y1 * s_xy) * wide;
     fv[1] = y1 * c + x1 * s_yx;
     RCBG_PACK_XYZ2(q, iv, fv, z);
+
+    if (s_RcbgWideMode == RCBG_WIDE_MASK_SIDES && wide < 1.0f) {
+        /* Pad left and right outside the 4:3 aperture mask with its exact border texel column */
+        float lx0 = -256.0f, lx1 = x0 * wide + 0.5f;
+        float rx0 = x1 * wide - 0.5f, rx1 = 256.0f;
+        float sides[2][3] = { { lx0, lx1, u0 + 1.0f }, { rx0, rx1, u1 - 2.0f } };
+        int si;
+        for (si = 0; si < 2; si++) {
+            float sx0 = sides[si][0], sx1 = sides[si][1], su = sides[si][2];
+            q->d.lo = SCE_GIF_SET_TAG(1, 0, 1, RCBG_LAYER_PRIM, 0, 8);
+            q->d.hi = RCBG_UV_XYZ_PAIR | (RCBG_UV_XYZ_PAIR << 16);
+            q++;
+            fv[0] = su; fv[1] = v0; RCBG_PACK_UV(q, iv, fv);
+            fv[0] = sx0; fv[1] = y0; RCBG_PACK_XYZ2(q, iv, fv, z);
+            fv[0] = su; fv[1] = v1; RCBG_PACK_UV(q, iv, fv);
+            fv[0] = sx0; fv[1] = y1; RCBG_PACK_XYZ2(q, iv, fv, z);
+            fv[0] = su; fv[1] = v0; RCBG_PACK_UV(q, iv, fv);
+            fv[0] = sx1; fv[1] = y0; RCBG_PACK_XYZ2(q, iv, fv, z);
+            fv[0] = su; fv[1] = v1; RCBG_PACK_UV(q, iv, fv);
+            fv[0] = sx1; fv[1] = y1; RCBG_PACK_XYZ2(q, iv, fv, z);
+        }
+    }
 
     return q;
 }
@@ -1346,6 +1467,7 @@ R2Qw *rcbgLayerPackGrid(R2Qw *q, RcbgLayerRect *rect, float *zp, float ang, floa
     int i;
     int j;
     u32 z;
+    float wide = s_RcbgWideMode == RCBG_WIDE_STRETCH ? 1.0f : ffxWide;
 
     fv[2] = fv[3] = 0.0f;
     iv[3] = 0;
@@ -1409,7 +1531,7 @@ R2Qw *rcbgLayerPackGrid(R2Qw *q, RcbgLayerRect *rect, float *zp, float ang, floa
         fv[0] = u;
         fv[1] = vt;
         RCBG_PACK_UV(q, iv, fv);
-        fv[0] = (xc0 - y0s) * ffxWide;
+        fv[0] = (xc0 - y0s) * wide;
         fv[1] = y0c + xs0;
         y1s = y * s_xy;
         y1c = y * c;
@@ -1419,7 +1541,7 @@ R2Qw *rcbgLayerPackGrid(R2Qw *q, RcbgLayerRect *rect, float *zp, float ang, floa
         fv[0] = u;
         fv[1] = v;
         RCBG_PACK_UV(q, iv, fv);
-        fv[0] = (xc0 - y1s) * ffxWide;
+        fv[0] = (xc0 - y1s) * wide;
         fv[1] = y1c + xs0;
         RCBG_PACK_XYZ2(q, iv, fv, z);
 
@@ -1435,7 +1557,7 @@ R2Qw *rcbgLayerPackGrid(R2Qw *q, RcbgLayerRect *rect, float *zp, float ang, floa
             fv[0] = u;
             fv[1] = vt;
             RCBG_PACK_UV(q, iv, fv);
-            fv[0] = (xc - yt * s_xy) * ffxWide;
+            fv[0] = (xc - yt * s_xy) * wide;
             fv[1] = yt * c + xs;
             RCBG_PACK_XYZ2(q, iv, fv, z);
 
@@ -1443,7 +1565,7 @@ R2Qw *rcbgLayerPackGrid(R2Qw *q, RcbgLayerRect *rect, float *zp, float ang, floa
             fv[0] = u;
             fv[1] = v;
             RCBG_PACK_UV(q, iv, fv);
-            fv[0] = (xc - y1s) * ffxWide;
+            fv[0] = (xc - y1s) * wide;
             fv[1] = y1c + xs;
             RCBG_PACK_XYZ2(q, iv, fv, z);
         }

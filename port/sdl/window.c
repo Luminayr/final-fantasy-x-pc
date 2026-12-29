@@ -88,14 +88,15 @@ static void shape(int from, int to)
     int w, h, wanted;
     SDL_Rect room;
 
-    if (sdlSettings.fullscreen || (SDL_GetWindowFlags(s_Window) & (SDL_WINDOW_FULLSCREEN | SDL_WINDOW_MAXIMIZED)) ||
-        !SDL_GetWindowSize(s_Window, &w, &h) || SDL_abs(w - (int)((float)h * ffxAspects[from] + 0.5f)) > 2) {
+    if (from == FFX_ASPECT_AUTO || to == FFX_ASPECT_AUTO ||
+        sdlSettings.fullscreen || (SDL_GetWindowFlags(s_Window) & (SDL_WINDOW_FULLSCREEN | SDL_WINDOW_MAXIMIZED)) ||
+        !SDL_GetWindowSize(s_Window, &w, &h) || SDL_abs(w - (int)((float)h * ffxAspectValue(from) + 0.5f)) > 2) {
         return;
     }
-    wanted = (int)((float)h * ffxAspects[to] + 0.5f);
+    wanted = (int)((float)h * ffxAspectValue(to) + 0.5f);
     if (SDL_GetDisplayUsableBounds(SDL_GetDisplayForWindow(s_Window), &room) && wanted > room.w) {
         wanted = room.w;
-        h = (int)((float)wanted / ffxAspects[to] + 0.5f);
+        h = (int)((float)wanted / ffxAspectValue(to) + 0.5f);
     }
     SDL_SetWindowSize(s_Window, wanted, h);
     SDL_SyncWindow(s_Window);
@@ -107,6 +108,7 @@ void sdlSettingsApply(void)
         shape(ffxOptions.aspect, sdlSettings.aspect);
         ffxOptions.aspect = sdlSettings.aspect;
     }
+    ffxOptions.wideHudEdge = sdlSettings.wideHudEdge;
     ffxOptions.scale = sdlSettings.resolution + 1;
     ffxOptions.sharpen = sdlSettings.sharpen;
     ffxOptions.bloom = sdlSettings.bloom;
@@ -161,11 +163,17 @@ static void openOnMain(void *arg)
         s_Error = SDL_GetError();
         return;
     }
-    s_Window = SDL_CreateWindow("Final Fantasy X", (int)(768 * ffxAspects[sdlSettings.aspect] + 0.5f), 768,
+    s_Window = SDL_CreateWindow("Final Fantasy X", (int)(768 * ffxAspectValue(sdlSettings.aspect) + 0.5f), 768,
                                 SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY | (sdlSettings.fullscreen ? SDL_WINDOW_FULLSCREEN : 0));
     if (!s_Window) {
         s_Error = SDL_GetError();
         return;
+    }
+    {
+        int pw = 0, ph = 0;
+        if (SDL_GetWindowSizeInPixels(s_Window, &pw, &ph) && pw > 0 && ph > 0) {
+            ffxSetWindowAspect((float)pw / (float)ph);
+        }
     }
     setIcon();
     device = sdlDevice();
@@ -265,7 +273,7 @@ static SDL_GPUTexture *enlarge(SDL_GPUCommandBuffer *commands, SDL_GPUTexture *s
 
 static void computeFrameCrop(const FfxDisplayState *display, int height, float *outAspect, int *outSrcY, int *outSrcH)
 {
-    float aspect = ffxAspects[display->aspect];
+    float aspect = ffxAspectValue(display->aspect);
     int srcY = 0, srcH = height;
 
     if (ffxOptions.aspect != FFX_ASPECT_4_3 && display->aspect == FFX_ASPECT_4_3) {
@@ -274,7 +282,7 @@ static void computeFrameCrop(const FfxDisplayState *display, int height, float *
             int activeH = mh - cTop - cBot;
             if (activeH > mh / 2) {
                 float fmvAspect = (4.0f / 3.0f) * (480.0f / (float)activeH);
-                float maxAspect = ffxAspects[ffxOptions.aspect];
+                float maxAspect = ffxAspectValue(ffxOptions.aspect);
                 if (fmvAspect > maxAspect) fmvAspect = maxAspect;
                 if (fmvAspect > aspect) {
                     aspect = fmvAspect;
@@ -330,6 +338,7 @@ static void present(const Shown *shown)
         /* the picture fills a screen of this shape, whatever its number of pixels */
         float aspect;
         int srcY, srcH;
+        ffxSetWindowAspect((float)w / (float)h);
         computeFrameCrop(shown->display, height, &aspect, &srcY, &srcH);
         float across = (float)h * aspect;
         SDL_GPUBlitInfo blit = {
@@ -406,6 +415,7 @@ static void presentSubframe(const Shown *shown, float alpha)
     if (screen && source && w > 0 && h > 0 && width > 0 && height > 0) {
         float aspect;
         int srcY, srcH;
+        ffxSetWindowAspect((float)w / (float)h);
         computeFrameCrop(shown->display, height, &aspect, &srcY, &srcH);
         float across = (float)h * aspect;
         SDL_GPUBlitInfo blit = {

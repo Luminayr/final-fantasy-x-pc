@@ -14,7 +14,7 @@ Targets **macOS (Apple Silicon)**, **Linux (arm64 / x86-64)**, and **Windows (x8
 ## Highlights
 
 - **Native Hardware GPU Renderer (`--renderer hw`)** — SDL3 GPU backend (Metal / Vulkan / D3D12) with GPU 3D static map batching, 1x–5x internal resolution scaling, 8x anisotropic filtering, CAS sharpening, subtle bloom, color polish, and optional CRT filter (`--enhance`). Also includes reference GS (`--renderer gs`) and software (`--renderer soft`) renderers.
-- **Native Widescreen & Ultrawide (`--aspect`)** — `4:3`, `16:10`, `16:9`, and `21:9` support, including native widescreen Sphere Grid projection, widescreen Escape settings menu, and automatic FMV letterbox cropping.
+- **Native Widescreen & Ultrawide (`--aspect`)** — `4:3`, `16:10`, `16:9`, `21:9`, and `auto` (matches exact window/monitor ratio, e.g. 3440x1440 without pillarboxes) support, including native widescreen Sphere Grid projection, widescreen Escape settings menu, and automatic FMV letterbox cropping.
 - **High-Fidelity Audio (`--sound iop --audio-hq`)** — Full PS2 IOP SPU2 sound driver with 32-bit float mixing, cubic resampling, and PS2-accurate reverb, plus a native C sound mode (`--sound native`).
 - **High-Poly Party Models (`--high-poly`)** — Use high-polygon cutscene character models in field and battle with skeletal animation retargeting.
 - **Quality-of-Life & Bugfixes** — Quick Save/Load, periodic autosave, Cutscene Skip, Auto-Battle, Free Camera, Save Sphere Anywhere, live performance HUD, 1x–4x game speed, and optional fixes for original PS2 bugs (`--bugfixes on`).
@@ -56,7 +56,7 @@ Or run `./build/ffx` with no arguments to open the window and select your disc i
 | `--window`, `--fullscreen` | Open a playable SDL3 window or start fullscreen |
 | `--renderer hw\|gs\|soft\|null` | Hardware GPU (`hw`, default in window), GS reference (`gs`), software (`soft`), or headless (`null`) |
 | `--scale 1..5` | Internal resolution multiplier (1x–5x) |
-| `--aspect 4:3\|16:10\|16:9\|21:9` | Aspect ratio (default `4:3`) |
+| `--aspect 4:3\|16:10\|16:9\|21:9\|auto` | Aspect ratio (`auto` matches the window/display ratio; default `4:3`) |
 | `--enhance` | Enable CAS sharpening, subtle bloom, and color polish |
 | `--high-poly` | Use high-poly cutscene models for party characters |
 | `--bugfixes on\|off` | Toggle optional fixes for original PS2 bugs |

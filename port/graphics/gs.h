@@ -62,6 +62,7 @@ extern int gsScale;                                        /* the internal resol
 const FfxRenderer *frontModule(void);                      /* 0 while nobody draws */
 void frontCount(u32 primitives);
 void gsSqueeze(float width);        /* windows on a wide screen, FfxGraphics.squeeze */
+void gsHudShift(int pixels);        /* temporary horizontal shift for squeezed HUD, FfxGraphics.hudShift */
 int pngWrite(const char *path, const FfxPicture *picture); /* 0 on success */
 int pngWritePixels(const char *path, const u32 *pixels, int width, int height, int stride);
 /* Decodes a PNG file into a malloc'd RGBA8888 buffer (width * height * 4 bytes), or NULL on error. */

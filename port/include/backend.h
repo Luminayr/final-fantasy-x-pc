@@ -34,6 +34,7 @@ typedef struct FfxGraphics {
     /* An IPU command. control is the IPU_CTRL register, whose status bits the function sets; returns the result (IPU_CMD) */
     u32 (*ipu)(u32 command, u32 *control);
     void (*vsync)(unsigned int count);
+    void (*hudShift)(int pixels);                                               /* temporary horizontal shift for squeezed HUD; may be 0 */
 } FfxGraphics;
 
 typedef struct FfxSound {

@@ -12,7 +12,7 @@ enum { COLOR_AUTHENTIC, COLOR_DEBAND, COLOR_SUBTLE, COLOR_VIVID, COLOR_COUNT };
 enum { CRT_OFF, CRT_SCANLINES, CRT_TRINITRON, CRT_COUNT };
 enum { ANISO_OFF, ANISO_4X, ANISO_8X, ANISO_COUNT };
 enum { FPS_ORIGINAL, FPS_60, FPS_120, FPS_144, FPS_MONITOR, FPS_COUNT };
-enum { ASPECT_COUNT = 4, RESOLUTION_COUNT = 5 };
+enum { ASPECT_COUNT = 5, RESOLUTION_COUNT = 5 };
 enum { SPEED_COUNT = 6, VOLUME_STEPS = 20, VIBRATION_STEPS = 4, ENCOUNTERS_COUNT = 3, FIXED_DAMAGE_COUNT = 3 };
 enum { PROMPTS_AUTO, PROMPTS_PLAYSTATION, PROMPTS_XBOX, PROMPTS_NINTENDO, PROMPTS_KEYBOARD, PROMPTS_COUNT };
 /* Entries of pads[] besides SDL_GamepadButton: the triggers */
@@ -20,6 +20,7 @@ enum { PAD_LEFT_TRIGGER = 1000, PAD_RIGHT_TRIGGER };
 
 typedef struct Settings {
     int aspect;                 /* FFX_ASPECT_* of platform.h */
+    int wideHudEdge;            /* pin field minimap to widescreen edge (default 0 / OFF) */
     int resolution;             /* times the original, minus 1 */
     int fullscreen, vsync, scaling, software, showFps;
     int sharpen, bloom, colorGrade, crt, aniso;

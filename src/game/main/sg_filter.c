@@ -300,7 +300,11 @@ void Sg_DrawFilterQuad(int z)
     Sg_GsUV(2, 2);
     Sg_GsXYZF2V(0, 0, z);
     Sg_GsUV2(0x200, 0x1A0);
-    Sg_GsXYZF2V(0x1FE, 0x19E, z);
+    if (ffxWide < 1.0f) {
+        Sg_GsXYZF2V(0x200, 0x1A0, z);
+    } else {
+        Sg_GsXYZF2V(0x1FE, 0x19E, z);
+    }
 }
 
 void Sg_DrawFilter(void)

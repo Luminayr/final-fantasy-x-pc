@@ -9,16 +9,42 @@
 void op_view_screen_set(void);
 int TkGetNowEventJumpId(void);
 
-const char *const ffxAspectNames[FFX_ASPECTS] = { "4:3", "16:10", "16:9", "21:9" };
-const float ffxAspects[FFX_ASPECTS] = { 4.0f / 3.0f, 16.0f / 10.0f, 16.0f / 9.0f, 64.0f / 27.0f };      /* 21:9 is 2560 x 1080 */
+const char *const ffxAspectNames[FFX_ASPECTS] = { "4:3", "16:10", "16:9", "21:9", "auto" };
+const float ffxAspects[FFX_ASPECTS] = { 4.0f / 3.0f, 16.0f / 10.0f, 16.0f / 9.0f, 64.0f / 27.0f, 16.0f / 9.0f };      /* 21:9 is 2560 x 1080 */
 
 float ffxWide = 1.0f;
 static int s_Part, s_Aspect, s_Painted;
+static float s_WindowAspect = 16.0f / 9.0f;
+
+void ffxSetWindowAspect(float aspect)
+{
+    if (aspect < 4.0f / 3.0f) {
+        aspect = 4.0f / 3.0f;
+    } else if (aspect > 32.0f / 9.0f) {
+        aspect = 32.0f / 9.0f;
+    }
+    s_WindowAspect = aspect;
+}
+
+float ffxAspectValue(int aspect)
+{
+    if (aspect == FFX_ASPECT_AUTO) {
+        return s_WindowAspect;
+    }
+    if (aspect < 0 || aspect >= FFX_ASPECTS) {
+        return ffxAspects[FFX_ASPECT_4_3];
+    }
+    return ffxAspects[aspect];
+}
 
 int ffxAspectSelect(const char *name)
 {
     int i;
 
+    if (!strcmp(name, "window")) {
+        ffxOptions.aspect = FFX_ASPECT_AUTO;
+        return 0;
+    }
     for (i = 0; i < FFX_ASPECTS; i++) {
         if (!strcmp(name, ffxAspectNames[i])) {
             ffxOptions.aspect = i;
@@ -33,6 +59,18 @@ void ffxWidePainted(void)
     s_Painted = 1;
 }
 
+int ffxWideHudEdge(void)
+{
+    return ffxOptions.wideHudEdge;
+}
+
+void ffxWideHudShift(int pixels)
+{
+    if (ffxGraphics->hudShift) {
+        ffxGraphics->hudShift(pixels);
+    }
+}
+
 void ffxWidePart(int part)
 {
     int solid = ffxGraphics->solid ? ffxGraphics->solid() : 1;      /* since the last part began */
@@ -43,6 +81,7 @@ void ffxWidePart(int part)
         part = FFX_WIDE_OFF;      /* the title and other pictures without a scene behind them: made for 4:3 */
     }
     s_Part = part;
+    ffxWideHudShift(0);
     if (ffxGraphics->squeeze) {
         ffxGraphics->squeeze(part == FFX_WIDE_WINDOWS ? ffxWide : 1.0f);
     }
@@ -61,7 +100,7 @@ int ffxWideSwap(void)
     if (s_Aspect != ffxOptions.aspect) {      /* only between two frames */
         s_Aspect = ffxOptions.aspect;
     }
-    wantWide = (logoScreen || s_Aspect == FFX_ASPECT_4_3) ? 1.0f : ffxAspects[FFX_ASPECT_4_3] / ffxAspects[s_Aspect];
+    wantWide = (logoScreen || s_Aspect == FFX_ASPECT_4_3) ? 1.0f : ffxAspects[FFX_ASPECT_4_3] / ffxAspectValue(s_Aspect);
     if (ffxWide != wantWide) {
         ffxWide = wantWide;
         op_view_screen_set();
