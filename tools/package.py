@@ -21,6 +21,8 @@ INFO_PLIST = """<?xml version="1.0" encoding="UTF-8"?>
     <string>Final Fantasy X</string>
     <key>CFBundleExecutable</key>
     <string>ffx</string>
+    <key>CFBundleIconFile</key>
+    <string>icon</string>
     <key>CFBundleIdentifier</key>
     <string>org.ffx-pc.ffx</string>
     <key>CFBundleInfoDictionaryVersion</key>
@@ -41,10 +43,11 @@ INFO_PLIST = """<?xml version="1.0" encoding="UTF-8"?>
 </plist>
 """
 
-APPIMAGE_DESKTOP = """[Desktop Entry]
+LINUX_DESKTOP = """[Desktop Entry]
 Type=Application
 Name=Final Fantasy X
 Exec=ffx
+Icon=ffx
 Categories=Game;RolePlaying;
 Terminal=false
 """
@@ -61,6 +64,21 @@ def copy_docs(dest_dir):
         src = os.path.join(ROOT, name)
         if os.path.isfile(src):
             shutil.copy2(src, os.path.join(dest_dir, name))
+
+
+def copy_icon(name, dest):
+    shutil.copy2(os.path.join(ROOT, "packaging", "icon", name), dest)
+
+
+def write_desktop_entry(share):
+    """The menu entry and its icon below a share directory."""
+    applications = os.path.join(share, "applications")
+    icons = os.path.join(share, "icons", "hicolor", "512x512", "apps")
+    os.makedirs(applications)
+    os.makedirs(icons)
+    with open(os.path.join(applications, "ffx.desktop"), "w") as f:
+        f.write(LINUX_DESKTOP)
+    copy_icon("icon.png", os.path.join(icons, "ffx.png"))
 
 
 def find_macos_sdl3(binary):
@@ -116,6 +134,7 @@ def package_macos(build_dir, out_dir, version, archive, sign_identity=None):
     shutil.copy2(exe, dst_exe)
     with open(os.path.join(app, "Contents", "Info.plist"), "w") as f:
         f.write(INFO_PLIST.format(version=version))
+    copy_icon("icon.icns", os.path.join(res_dir, "icon.icns"))
     copy_docs(res_dir)
     copy_docs(stage)
     with open(os.path.join(stage, "START-HERE.txt"), "w") as f:
@@ -166,6 +185,7 @@ def package_linux(target, build_dir, out_dir, version, appdir, archive):
         shutil.rmtree(stage)
     os.makedirs(os.path.join(stage, "bin"))
     shutil.copy2(exe, os.path.join(stage, "bin", "ffx"))
+    write_desktop_entry(os.path.join(stage, "share"))
     copy_docs(stage)
     print(f"Created Linux layout: {stage}")
 
@@ -177,7 +197,10 @@ def package_linux(target, build_dir, out_dir, version, appdir, archive):
         os.makedirs(os.path.join(ad, "usr", "lib"))
         shutil.copy2(exe, os.path.join(ad, "usr", "bin", "ffx"))
         with open(os.path.join(ad, "ffx.desktop"), "w") as f:
-            f.write(APPIMAGE_DESKTOP)
+            f.write(LINUX_DESKTOP)
+        copy_icon("icon.png", os.path.join(ad, "ffx.png"))
+        copy_icon("icon.png", os.path.join(ad, ".DirIcon"))
+        write_desktop_entry(os.path.join(ad, "usr", "share"))
         apprun = os.path.join(ad, "AppRun")
         with open(apprun, "w") as f:
             f.write(APPIMAGE_APPRUN)

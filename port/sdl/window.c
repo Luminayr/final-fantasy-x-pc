@@ -1,5 +1,6 @@
 /* The window: presents pictures at the rate of a PAL television, and reads the keyboard and controllers. */
 #include "sdl.h"
+#include "icon.h"
 #include "ffx_features.h"
 #include "movie_display.h"
 #include "../graphics/interp.h"
@@ -131,6 +132,26 @@ void sdlSettingsApply(void)
     sdlSoundApply();
 }
 
+/* On Windows the window gets the icon of the executable, and in a macOS bundle the Dock has the larger icon.icns. */
+static void setIcon(void)
+{
+#ifndef _WIN32
+    const char *base = SDL_GetBasePath();
+    SDL_Surface *icon;
+
+    if (base && strstr(base, ".app/Contents/")) {
+        return;
+    }
+    icon = SDL_CreateSurfaceFrom(ICON_SIZE, ICON_SIZE, SDL_PIXELFORMAT_ABGR8888, (void *)iconPixels, ICON_SIZE * 4);
+    if (!icon || !SDL_SetWindowIcon(s_Window, icon)) {
+        ffxLog("window icon: %s", SDL_GetError());
+    }
+    SDL_DestroySurface(icon);
+#else
+    (void)iconPixels;
+#endif
+}
+
 static void openOnMain(void *arg)
 {
     SDL_GPUDevice *device;
@@ -146,6 +167,7 @@ static void openOnMain(void *arg)
         s_Error = SDL_GetError();
         return;
     }
+    setIcon();
     device = sdlDevice();
     if (!device) {
         s_Error = sdlDeviceError();

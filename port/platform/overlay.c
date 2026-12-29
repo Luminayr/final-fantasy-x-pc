@@ -76,9 +76,10 @@ static BattleEffectOverlay *standIn(int file)
     return &overlay;
 }
 
+static u8 s_RelocOps[(FFX_OVERLAY_SPACE / 4 + 7) / 8];
+
 #ifdef FFX_OVERLAYS
 static const OvlOverlay *s_Next;                 /* the game is reading this one */
-static u8 s_RelocOps[(FFX_OVERLAY_SPACE / 4 + 7) / 8];
 
 static const OvlOverlay *find(int file)
 {

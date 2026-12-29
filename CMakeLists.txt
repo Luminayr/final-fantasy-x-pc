@@ -120,6 +120,13 @@ endif()
 
 if(WIN32)
   target_link_libraries(ffx PRIVATE ws2_32)
+  # The icon. A library of its own keeps the C options of ffx away from the resource compiler.
+  enable_language(RC)
+  add_library(icon OBJECT packaging/windows/ffx.rc)
+  set_source_files_properties(packaging/windows/ffx.rc PROPERTIES OBJECT_DEPENDS ${CMAKE_SOURCE_DIR}/packaging/icon/icon.ico)
+  target_include_directories(icon PRIVATE packaging/windows)
+  set_target_properties(icon PROPERTIES LINKER_LANGUAGE C)
+  target_link_libraries(ffx PRIVATE icon)
 else()
   target_link_libraries(ffx PRIVATE m)
 endif()

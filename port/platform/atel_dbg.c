@@ -23,8 +23,15 @@
 
 #ifdef _WIN32
 #define WIN32_LEAN_AND_MEAN
+/* Avoid Win32 API name collisions with PS2 EE kernel prototypes from ffx headers. */
+#define CreateThread    ffx_win32_CreateThread
+#define GetThreadId     ffx_win32_GetThreadId
+#define TerminateThread ffx_win32_TerminateThread
 #include <winsock2.h>
 #include <ws2tcpip.h>
+#undef CreateThread
+#undef GetThreadId
+#undef TerminateThread
 typedef SOCKET dbg_sock_t;
 #define DBG_INVALID_SOCK INVALID_SOCKET
 #define dbg_close_sock(s) closesocket(s)
