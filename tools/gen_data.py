@@ -198,7 +198,8 @@ class Generator:
                 self.symbols.setdefault(p[2], int(p[0], 16))
             elif len(p) >= 4 and p[3] == "func" and not line.startswith("#"):
                 self.functions.setdefault(int(p[0], 16), p[2])
-        asm = "".join(read("asm/data/" + f) for f in ("data.data.s", "lit4.data.s", "47DB0C.bss.s"))
+        asm = "".join(read("asm/data/" + f) for f in ("data.data.s", "lit4.data.s", "47DB0C.bss.s")
+                      if os.path.exists(os.path.join(self.decomp, "asm/data", f)))
         asm += "".join(open(f).read() for f in sorted(glob.glob(os.path.join(self.decomp, "asm/data/rodata/*.s"))))
         labels = {m[1]: int(m[2], 16) for m in re.finditer(r"dlabel (\S+)\s+/\* (?:[0-9A-F]+ )?([0-9A-F]{8})", asm)}
         for name, address in labels.items():
@@ -219,6 +220,30 @@ class Generator:
             target = self.word(int(m[1], 16))
             if target >= 0x100000 and (m[2] in labels or m[2] in self.symbols or target in self.functions):
                 self.words[int(m[1], 16)] = target
+        ptrs_path = os.path.join(self.decomp, "config/ee_data/pal_pointers.tsv")
+        if os.path.exists(ptrs_path):
+            for line in open(ptrs_path):
+                line = line.strip()
+                if not line or line.startswith("#"):
+                    continue
+                p = line.split("\t")
+                if len(p) >= 4:
+                    base_addr, _, count, stride = int(p[0], 16), p[1], int(p[2]), int(p[3])
+                    for i in range(count):
+                        addr = base_addr + i * stride
+                        target = self.word(addr)
+                        if target >= 0x100000:
+                            self.words[addr] = target
+        cb_path = os.path.join(self.decomp, "config/pal_callbacks.json")
+        if os.path.exists(cb_path):
+            for base_hex, entries in json.load(open(cb_path)).items():
+                base_addr = int(base_hex, 16)
+                for i, name in enumerate(entries):
+                    if name:
+                        addr = base_addr + i * 4
+                        target = self.word(addr)
+                        if target >= 0x100000:
+                            self.words[addr] = target
 
     def address(self, label):
         base = label.split(".NON_MATCHING")[0]

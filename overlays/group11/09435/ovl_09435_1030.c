@@ -1,9 +1,8 @@
-/* Effect 09435 (Slice & Dice): sets the weight of all targets, 1 for their own one, and starts the afterimage of the
- * caster's weapon. */
 #include "motion.h"
 #include "ovl_resident.h"
-#include "p8_api.h"
 
+
+extern void *effect_target_get_handle(int);
 extern void effect_target_set_weight(int, int);
 
 void slice_dice_set_target_weights(int);

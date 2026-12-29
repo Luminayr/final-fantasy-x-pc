@@ -6,12 +6,6 @@
 
 enum { BEAM_HITS = 10 };
 
-/* The steps of the beam's motion task. */
-enum EnergyRayBeamStep {
-    ENERGY_BEAM_SWEEPS = 0,         /* and fades out near the end */
-    ENERGY_BEAM_WAIT_END = 2        /* two seconds, then the beam is freed */
-};
-
 /* One beam of the energy ray with its two tasks: a laser along the points that its emitter leaves on the ground.
  * The long version of the effect (09194) has one matrix more than the short one (09647); the names are the same. */
 typedef struct EnergyRayLongBeam {
@@ -30,7 +24,7 @@ typedef struct EnergyRayLongBeam {
     EgoStdMat transform2B30;        /* 0x2B30 use not known */
     int spin[3];                    /* 0x2C80 added to `rotation` every frame */
     int damageState;                /* 0x2C8C 1: the ray hits */
-    int state;                      /* 0x2C90 of the motion task, enum EnergyRayBeamStep */
+    int state;                      /* 0x2C90 of the motion task */
     int hits;                       /* 0x2C94 */
     float damageTime;               /* 0x2C98 */
     float nextHitTime;              /* 0x2C9C */
@@ -52,7 +46,7 @@ typedef struct EnergyRayShortBeam {
     EgoStdMat transform;            /* 0x29E0 */
     int spin[3];                    /* 0x2B30 added to `rotation` every frame */
     int damageState;                /* 0x2B3C 1: the ray hits */
-    int state;                      /* 0x2B40 of the motion task, enum EnergyRayBeamStep */
+    int state;                      /* 0x2B40 of the motion task */
     int hits;                       /* 0x2B44 */
     float damageTime;               /* 0x2B48 */
     float nextHitTime;              /* 0x2B4C */

@@ -1,6 +1,4 @@
-/* The element glows on the ball in the hand of Wakka and, for fire, draws a trail. The including file defines
- * REELS_TRAIL_DRAW, the function that draws it, and declares P8Task, ReelsScene, SeededTrail, TrailGroup and what
- * else is used here. */
+/* The element glows on the ball in the hand of Wakka and, for fire, draws a trail. The including file defines REELS_TRAIL_DRAW, the function that draws it. */
 void reels_elem_charge_trail_task(P8Task *task)
 {
     float basis[4][4];

@@ -1,26 +1,25 @@
-/* Effect 09557 (Camisade): a velocity in the tree of the Ego runtime that bounces off the ground. */
 #include "camisade.h"
 #include "ovl_resident.h"
-#include "p8_api.h"
 
-extern void EgoNode_visit_thunk(EgoIter *);
+extern void func_01B0AB78(EgoIter *);
 extern void ego_vec3_scale(void *, void *, float);
+extern void vu0_vec3_sub(void *, void *, void *);
 
 /* Adds the velocity to the position in its parent. Below the ground (y points down) the position is thrown back. */
-void EgoVecGdHit_visit(register EgoIter *iter)
+void EgoVecGdHit_visit(register EgoIter *s0)
 {
     float position[4];
     float rest[4];
     EgoVecGdHit *velocity;
     EgoVec *target;
     float part;
-    float factor;
+    float k;
 
-    EgoNode_visit_thunk(iter);
-    if (!((u8)(iter->done & 1))) {
+    func_01B0AB78(s0);
+    if (!((u8)(s0->done & 1))) {
         return;
     }
-    velocity = (EgoVecGdHit *)iter->cur;
+    velocity = (EgoVecGdHit *)s0->cur;
     target = (EgoVec *)velocity->base.node.parent;
     sceVu0AddVector(position, &target->v, &velocity->base.v);
     if (position[1] > velocity->ground) {
@@ -28,14 +27,14 @@ void EgoVecGdHit_visit(register EgoIter *iter)
         part = position[1] / velocity->base.v.y;
         ego_vec3_scale(rest, &velocity->base.v, part);
         vu0_vec3_sub(position, &velocity->base.v, rest);
-        factor = -velocity->bounce;
-        velocity->base.v.y = rest[1] * factor;
-        position[1] = velocity->ground + rest[1] * factor;
-        factor = velocity->friction;
-        velocity->base.v.x = rest[0] * factor;
-        velocity->base.v.z = rest[2] * factor;
-        position[0] = position[0] + (target->v.x + rest[0] * factor);
-        position[2] = position[2] + (target->v.z + rest[2] * factor);
+        k = -velocity->bounce;
+        velocity->base.v.y = rest[1] * k;
+        position[1] = velocity->ground + rest[1] * k;
+        k = velocity->friction;
+        velocity->base.v.x = rest[0] * k;
+        velocity->base.v.z = rest[2] * k;
+        position[0] = position[0] + (target->v.x + rest[0] * k);
+        position[2] = position[2] + (target->v.z + rest[2] * k);
     }
     sceVu0CopyVector(&target->v, position);
 }

@@ -1,8 +1,7 @@
 #ifndef FFX_FUNCS_YI_H
 #define FFX_FUNCS_YI_H
 
-/* Part of funcs.h: functions of menu, rc and sa. */
-
+/* ---- functions of the w2 chunks, 0x14F6C0-0x175140 ---- */
 /* Prototypes below match the C definitions in src/ (the compiler checks them against the bodies). */
 int Native_400c_FilterReset(void);
 void Native_400d_FadeWait(void);
@@ -63,7 +62,6 @@ int AtelGetScenarioFlag_thunk(void);
 int AtelGetSphereMonitor_thunk(void);
 int MsGetMonsterCapture_thunk(int i);
 int Thunk_hdd_rmode_get(int i);
-void GsPkt_TexturedSprite(u8 *pkt, s32 tbp, s32 cbp, int x, int y, int w, int h);
 int KernelSaveCommand_3000(int chr);
 int KernelSaveCommand_3001(int chr);
 int KernelSaveCommand_3002(int chr);
@@ -591,12 +589,13 @@ void rcMat4fSetScaleVec3f(void *o, float *v);
 int rcbgPreGetMapNo(void);
 void Sg_MFIFOSync(void);
 float MsCameraGetScrDpt(void);
-int MsGetSaveCommand(int chr, int id); /* 1 if the character has it; from 0x3060 on: if the party has it */
+int MsGetSaveCommand(int chr, int id); /* bit-flag test per character */
 int MsGetSaveItemNum(int a);
 int MsImportantGet(int i);
 void op_spr_free(int n);
 CdCallback sceCdCallback(CdCallback cb);
 
+/* ---- functions of the w3 chunks, 0x1999A0-0x1A2AB0 ---- */
 int rcbgSceneForceChadistStub(void);
 void rcbgSceneWaveC0Stop(RcbgScene *pool);
 void rcbgSceneWaveDCStop(RcbgScene *pool);
@@ -823,7 +822,7 @@ void pppFree(HHead *h, HBlk *p);
 void *pppMemAlloc(HHead *heap, HHead *sub, int size);
 void pppMemFree(HHead *heap, HHead *sub, void *p);
 void pppFpDispDebug(void);
-int op_oef2_sound_cue_check(int a); /* the function does not read its parameter */
+int op_oef2_sound_cue_check(int a); /* callee asm reads no argument register (unused parameter); C callers c_293C08.c:81,c_29B560.c:59,... pass 1 */
 void sceVu0UnitMatrix(void *w);
 void sceVu0CopyVectorXYZ(void *dst, float *src);
 void *memset(void *dst, int c, LIBC_SIZE(int) n);

@@ -2,7 +2,7 @@
 
 extern int scene_camera_frame_inc(void);
 
-/* One frame of the running camera sequence; at `nextFrame` of a key the next one starts. */
+/* One frame of the running camera sequence; at the end frame of a key the next one starts. */
 int scene_camera_seq_step(void)
 {
     int frame = scene_camera_frame_inc();

@@ -1,12 +1,13 @@
-/* Event scene 09420 (Geosgano): the end of the "absorb" effect, "s3_absorb" in the log texts. */
+/* Battle-effect overlay 09420: byte-exact C helpers and callbacks. */
 #include "looping_particle.h"
-#include "p8_api.h"
 
 extern int g_effect_frame;
 extern char g_msg_s3_absorb_close[];
 
-int geosgano_absorb_close(Slot80 *part)
+int effect_debug_log(char *fmt, ...);
+
+int geosgano_absorb_close(Slot80 *p)
 {
     effect_debug_log(g_msg_s3_absorb_close, g_effect_frame);
-    return FreePart(part);
+    return FreePart(p);
 }

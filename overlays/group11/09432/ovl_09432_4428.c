@@ -1,4 +1,3 @@
-/* Effect 09432 (event of one actor): one spark of the shower; `size` is a random number that gives its scale. */
 #include "ego_spark.h"
 #include "ovl_resident.h"
 
@@ -18,7 +17,6 @@ void ego_spark_spawn(EgoSpark *spark, EgoFloat4 *position, float size)
     spark->scale.v.w = size * 0.25f + 0.1f;
 
     ego_std_mat_init(&spark->transform, &g_scene_root, &g_root_mat, &spark->position, &g_root_rot, &spark->scale);
-    ego_part_init(&spark->part, &g_effect_root, &spark->transform, g_particle_cfg, &g_particle_heap_mgr,
-                  SPARK_DEATH_PARTICLE_SPARK);
+    ego_part_init(&spark->part, &g_effect_root, &spark->transform, g_particle_cfg, &g_particle_heap_mgr, 0);
     spark->state = 0;
 }

@@ -28,7 +28,7 @@ struct EgoChrOrigin {
 };
 
 typedef struct EgoChr {
-    EgoClass *klass;     /* g_ego_chr_class */
+    EgoClass *klass;     /* EgoChr (09047 D_01B02650) */
     u8 pad04[0x1C];
     P5Vec pos20;         /* 0x20 */
     P5Vec pos30;         /* 0x30 */
@@ -36,14 +36,14 @@ typedef struct EgoChr {
     u8 pad4C[4];
     EgoChrOrigin *org;   /* 0x50 */
     int id;              /* 0x54: battle character id (Ms* API) */
-    sptr chr;            /* 0x58: handle, a Chr *; with a pointer 09431_1dc80, 09621_89b8 and 09641_c300 differ */
-    int i5C;             /* 0x5C: with bit 1 of `flags`, frames until the character is hidden */
-    u32 motion;          /* 0x60: frames left of a movement; it starts with the length of the motion */
+    sptr chr;            /* 0x58: handle, a Chr * */
+    int i5C;             /* 0x5C */
+    u32 motion;          /* 0x60: motion frame count (MsEffectSetMotion) */
     int i64;             /* 0x64 */
     u32 gravity;         /* 0x68: saved MsSetChrGravity result, ~0 = none */
     int i6C;             /* 0x6C */
     int i70;             /* 0x70: MsEffectEndMotion value */
-    float f74;           /* 0x74: length of that movement in frames */
+    float f74;           /* 0x74 */
     float f78;           /* 0x78 */
     float f7C;           /* 0x7C */
     float f80;           /* 0x80 */
@@ -53,7 +53,7 @@ typedef struct EgoChr {
     float f90;           /* 0x90 */
     u16 flags;           /* 0x94: bit0 = attached to a Chr model instead of the Ms character */
     u16 h96;             /* 0x96 */
-    u16 h98;             /* 0x98: frames before that movement starts */
+    u16 h98;             /* 0x98 */
     u8 pad9A[6];
 } EgoChr;
 

@@ -1,18 +1,19 @@
-/* Event scene 09419 (Geosgano, the way out): one step and the end of a falling rock, "s3_fallrock" in the log
- * texts. */
+/* Battle-effect overlay 09419: byte-exact C helpers and callbacks. */
 #include "looping_particle.h"
-#include "p8_api.h"
 
 extern int g_effect_frame;
 extern char g_msg_s3_fallrock_close[];
 
-int geosgano_escape_fallrock_update(Slot80 *part)
+
+int effect_debug_log(char *fmt, ...);
+
+int geosgano_escape_fallrock_update(Slot80 *p)
 {
-    return RunPart(part);
+    return RunPart(p);
 }
 
-int geosgano_escape_fallrock_close(Slot80 *part)
+int geosgano_escape_fallrock_close(Slot80 *p)
 {
     effect_debug_log(g_msg_s3_fallrock_close, g_effect_frame);
-    return FreePart(part);
+    return FreePart(p);
 }

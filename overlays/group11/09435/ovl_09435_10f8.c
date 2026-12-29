@@ -1,6 +1,8 @@
 #include "common.h"
-#include "p8_api.h"
-#include "ovl_resident.h"
+
+extern void effect_get_map_center(float *);
+extern double fabs(double);
+extern double sqrt(double);
 
 /* Intersects the line from `start` to `end` with the circle of the arena, in the XZ plane. Gives the point
  * that lies in the direction of `end`, and returns the number of points. */

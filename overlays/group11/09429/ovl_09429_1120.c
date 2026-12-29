@@ -1,4 +1,3 @@
-/* Overlay 09429: Rainbow and Photon Wings, the main task that waits for the end, and the rays around the targets. */
 #include "p8_motion.h"
 #include "blur_track.h"
 #include "particle_shake.h"
@@ -7,13 +6,23 @@
 
 #include "ovl_resident.h"
 #include "externs.h"
-#include "p8_api.h"
 extern P8Motion g_motion_seq;
 extern P8PppMgr g_particle_mgr;
 extern u8 *g_ppp_packet_buf;
 extern BlurTrack *g_screen_blur;
 extern ParticleShake *g_screen_shake;
 extern int g_caster_joint_ids[];
+extern void effect_task_terminate_after_delay(P8Task *);
+
+extern int effect_motion_seq_update(P8Motion *);
+extern int particle_mgr_update(P8PppMgr *, u8 *);
+extern void effect_targets_get_center_pos(void *);
+extern float effect_target_get_ground_y(int);
+extern void effect_target_get_pos(int, void *, int);
+extern void vec3_dir_to_pitch_yaw(void *, void *, void *);
+extern P8PObj *particle_obj_pool_alloc(void);
+extern void particle_mgr_start(P8PppMgr *, P8PObj *, int, float, int, int, P8PObjFn);
+extern void effect_target_get_bone_mtx_unscaled(int, int, void *);
 
 void rainbow_main_task(P8Task *task)
 {
@@ -33,12 +42,12 @@ void rainbow_emit_rays_task(P8Task *task)
     float ray_mtx[16];
     float base_mtx[16];
     float caster_pos[4];
-    float angles[4];
-    float center[4];
-    float along[4];
-    float offset[4];
+    float dir_ang[4];
+    float vA0[4];
+    float vB0[4];
+    float vC0[4];
     int i;
-    P8PObj *ray;
+    P8PObj *obj;
 
     if (g_ray_emit_delay_frames > 0) {
         g_ray_emit_delay_frames--;
@@ -53,35 +62,35 @@ void rainbow_emit_rays_task(P8Task *task)
     }
     g_ray_emit_interval_timer = 0;
 
-    effect_targets_get_center_pos(center);
-    center[1] = effect_target_get_ground_y(0) - 12.0f;
-    along[0] = 0.0f;
-    along[1] = 0.0f;
-    along[3] = 1.0f;
+    effect_targets_get_center_pos(vA0);
+    vA0[1] = effect_target_get_ground_y(0) - 12.0f;
+    vB0[0] = 0.0f;
+    vB0[1] = 0.0f;
+    vB0[3] = 1.0f;
     effect_target_get_pos(-1, caster_pos, 0);
-    caster_pos[1] = center[1];
-    vec3_dir_to_pitch_yaw(angles, center, caster_pos);
+    caster_pos[1] = vA0[1];
+    vec3_dir_to_pitch_yaw(dir_ang, vA0, caster_pos);
     sceVu0UnitMatrix(base_mtx);
     base_mtx[10] = 0.5f;
-    sceVu0RotMatrixY(base_mtx, base_mtx, angles[1]);
+    sceVu0RotMatrixY(base_mtx, base_mtx, dir_ang[1]);
 
     for (i = 0; i < 3; i++) {
-        ray = particle_obj_pool_alloc();
-        if (ray == 0) {
+        obj = particle_obj_pool_alloc();
+        if (obj == 0) {
             continue;
         }
-        along[2] = op_random(58.0f);
+        vB0[2] = op_random(58.0f);
         sceVu0UnitMatrix(ray_mtx);
         sceVu0RotMatrixY(ray_mtx, ray_mtx, op_random(3.1415927f));
         sceVu0MulMatrix(ray_mtx, base_mtx, ray_mtx);
-        sceVu0ApplyMatrix(offset, ray_mtx, along);
-        particle_mgr_start(&g_particle_mgr, ray, RAINBOW_PARTICLE_RAY, 0.2f, 0, 0, 0);
-        ray->rot.v.x = op_random(0.17453294f);
-        ray->rot.v.y = op_random(6.2831855f);
-        ray->rot.v.z = op_random(0.17453294f);
-        ray->trans.f[0] = center[0] + offset[0];
-        ray->trans.f[1] = center[1] + offset[1];
-        ray->trans.f[2] = center[2] + offset[2];
+        sceVu0ApplyMatrix(vC0, ray_mtx, vB0);
+        particle_mgr_start(&g_particle_mgr, obj, 0, 0.2f, 0, 0, 0);
+        obj->rot.v.x = op_random(0.17453294f);
+        obj->rot.v.y = op_random(6.2831855f);
+        obj->rot.v.z = op_random(0.17453294f);
+        obj->trans.f[0] = vA0[0] + vC0[0];
+        obj->trans.f[1] = vA0[1] + vC0[1];
+        obj->trans.f[2] = vA0[2] + vC0[2];
     }
 }
 

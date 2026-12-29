@@ -1,9 +1,10 @@
-/* Effect 09650 (Diamond Dust, short): the ice shatters: a white flash of 24 frames, a blur of 90, and the task that
- * moves the shards. The damage comes after 12 frames. */
 #include "scene.h"
-#include "p8_api.h"
 
 extern void diamond_dust_shards_update_task(P8Task *);
+extern void effect_color_flash_start(ColorTrack *, s32);
+extern void effect_screen_blur_start(BlurTrack *, s32);
+extern P8Task *effect_task_alloc(P8TaskFn);
+extern void effect_task_enqueue(P8Task *);
 
 void diamond_dust_shatter_start(void) {
     DiamondDustWork *work = g_scene_work;

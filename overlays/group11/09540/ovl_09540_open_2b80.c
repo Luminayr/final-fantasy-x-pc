@@ -1,15 +1,14 @@
-/* Effect 09540 (the port of Kilika): sets up and updates an event effect that no battle command uses. Three timelines
- * run together at fixed places: 23 puffs of smoke (smk_vib in the log texts), one large and eight falling clouds of
- * smoke, and last five splashes and two water ripples. The event script starts them with effect flag 0 and ends them
- * with flag 1. The callbacks of the parts are in the other files of this directory. */
+/* Effect 09540 (the port of Kilika): sets up and updates an event effect that no battle command uses. Three timelines run together at
+ * fixed places: 23 puffs of smoke (smk_vib in the log texts), one large and eight falling clouds of smoke, and last
+ * five splashes and two water ripples. The event script starts them with effect flag 0 and ends them with flag 1. The
+ * callbacks of the parts are in the other files of this directory. */
 #include "p8_particle_setup.h"
 #include "particle_runtime.h"
 #include "timed_effect.h"
 
 #include "ovl_resident.h"
 #include "ovl_globals.h"
-#include "p8_api.h"
-extern u8 *g_pppPacketPtr;
+extern void *g_pppPacketPtr;
 
 extern int g_cue_done;
 extern int g_ready_sent;
@@ -17,10 +16,10 @@ extern int g_motion_ready;
 extern void *g_particle_heap_buf;
 extern void *g_ppp_packet_buf;
 extern int g_effect_id;
-extern struct Oef2Hdr *g_effect_oef2;
+extern void *g_effect_oef2;
 extern HeapCfg *g_particle_cfg;
 extern HeapMgr g_particle_heap_mgr;
-extern PppPropOps g_particle_prop_ops[];
+extern T6_PrOps g_particle_prop_ops[];
 extern TtEnt g_s3_effect_timeline[];
 extern TtEnt g_s2_effect_timeline[];
 extern TtEnt g_s1_effect_timeline[];
@@ -35,23 +34,31 @@ extern char g_msg_s1_time[];
 extern char g_msg_s2_time[];
 extern char g_msg_s3_time[];
 extern char g_msg_effect_terminate_time[];
-extern struct Oef2Hdr g_effect_oef2_data;
+extern u8 g_effect_oef2_data[];
 extern u8 g_work_mem[];
 
+int effect_debug_log(char *, ...);
+void effect_debug_error(char *, ...);
+void effect_debug_screen_print(char *, ...);
+void effect_debug_screen_locate(int, int);
+void timed_effect_ring_init(TtRing *, TtEnt *, int);
+int timed_effect_ring_update(TtRing *);
+int timed_effect_ring_end_quiet(TtRing *);
 struct Chr *AtelGetCharHandleFromBindPC2(int id);
 
 int kilika_port_effect_init(int effect_id)
 {
+    HeapCfg *cfg;
     u8 *mem;
 
     effect_debug_log(g_msg_op_effect_init);
     mem = g_work_mem;
     g_particle_heap_buf = mem;
     g_ppp_packet_buf = mem + 0x80000;
-    g_effect_oef2 = &g_effect_oef2_data;
+    g_effect_oef2 = g_effect_oef2_data;
     g_effect_id = effect_id;
-    op_oef2_set2(&g_effect_oef2_data);
-    op_oef2_tex_clut_cue_multi(g_effect_oef2, 0, 1000, OEF2_USER_TIMED_EFFECT);
+    op_oef2_set2(g_effect_oef2_data);
+    op_oef2_tex_clut_cue_multi(g_effect_oef2, 0, 1000, 0x2000);
     g_particle_cfg = P8ParticleConfig(g_effect_oef2, 0);
     _pppInitData(g_particle_cfg, g_particle_prop_ops);
     pppInitEnv(&g_particle_heap_mgr, g_particle_cfg, g_particle_heap_buf, 0x80000);
@@ -79,7 +86,7 @@ int effect_callback08_stub(void)
 int timed_effect_ready_poll_ungated(void)
 {
     if (g_cue_done == 0) {
-        if (op_et_cue_busy_check(OEF2_USER_TIMED_EFFECT) != 0) {
+        if (op_et_cue_busy_check(0x2000) != 0) {
             return 1;
         }
         g_cue_done++;

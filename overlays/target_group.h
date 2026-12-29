@@ -38,7 +38,7 @@ typedef struct {
     int count;
     float f1714;
     u8 *ids;
-    int context;                /* of the arguments; only stored */
+    int w171C;
     int sourceId;
     u8 flags;
 } TargetGroup;

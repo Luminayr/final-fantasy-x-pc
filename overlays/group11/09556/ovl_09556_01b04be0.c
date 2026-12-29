@@ -5,27 +5,27 @@
 
 extern void razzia_lance_trail_task(EgoTaskCall *);
 
-void razzia_lance_trail_start(RazziaLanceTrail *trail, EgoStdMat *source, int end)
+void razzia_lance_trail_start(RazziaLanceTrail *o, EgoStdMat *source, int end)
 {
-    ego_task_init(&trail->task, razzia_lance_trail_task, trail);
-    ego_task_push_back(&g_task_tag, &trail->task);
+    ego_task_init(&o->task, razzia_lance_trail_task, o);
+    ego_task_push_back(&g_task_tag, &o->task);
 
-    ego_vec_init(&trail->position, &g_scene_root);
-    sceVu0CopyVector(&trail->position.v, &source->mA0[3]);
+    ego_vec_init(&o->position, &g_scene_root);
+    sceVu0CopyVector(&o->position.v, &source->mA0[3]);
 
-    ego_vec_init(&trail->scale, &g_scene_root);
-    sceVu0CopyVector(&trail->scale.v, &source->n2->v);
-    trail->scale.v.w *= 350.0f;
+    ego_vec_init(&o->scale, &g_scene_root);
+    sceVu0CopyVector(&o->scale.v, &source->n2->v);
+    o->scale.v.w *= 350.0f;
 
-    ego_ivec_init(&trail->rotation, &g_scene_root);
-    trail->rotation.v.x = source->n1->v.x + 0x8000;
-    trail->rotation.v.y = source->n1->v.y;
-    trail->rotation.v.z = source->n1->v.z;
+    ego_ivec_init(&o->rotation, &g_scene_root);
+    o->rotation.v.x = source->n1->v.x + 0x8000;
+    o->rotation.v.y = source->n1->v.y;
+    o->rotation.v.z = source->n1->v.z;
 
-    ego_std_mat_init(&trail->transform, &g_scene_root, &g_root_mat, &trail->position, &trail->rotation, &trail->scale);
+    ego_std_mat_init(&o->transform, &g_scene_root, &g_root_mat, &o->position, &o->rotation, &o->scale);
 
-    trail->source = source;
-    trail->animation = op_oef2_a_get(g_effect_oef2, OEF2_TABLE_DATA, RAZZIA_SPRITE_LANCE_TRAIL);
-    trail->state = RAZZIA_TRAIL_WAITS;
-    trail->timer = (1 - end) * 15;
+    o->source = source;
+    o->animation = op_oef2_a_get(g_effect_oef2, 9, 0);
+    o->state = 0;
+    o->timer = (1 - end) * 15;
 }

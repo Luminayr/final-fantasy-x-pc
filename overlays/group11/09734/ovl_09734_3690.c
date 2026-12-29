@@ -1,5 +1,3 @@
-/* Debug aid of 09734 (Candle of Life): an editor for the points of a spline. R2 and L2 choose a point, the pad moves
- * it, Select prints all of them; the path is drawn all the time. */
 #include "common.h"
 
 #include "ovl_resident.h"
@@ -39,7 +37,7 @@ void effect_debug_spline_editor(float *table, u_long128 *points, s32 count) {
                 if (g_debug_spline_point_index < 0) {
                     g_debug_spline_point_index = count - 1;
                 }
-                goto copy_sel; /* goto: shared tail: jumps back to the copy in the earlier branch; gcc joins equal ends only forwards */
+                goto copy_sel; /* DEBT(GOTO): preserve ee-gcc CFG */
             }
         }
         *point = *(u_long128 *)g_debug_cursor_pos;
@@ -47,5 +45,5 @@ void effect_debug_spline_editor(float *table, u_long128 *points, s32 count) {
     }
     effect_debug_draw_axis_cross();
     sceVu0MulMatrix(viewScreen, g_pppScreenMatrix, g_pppCameraMatrix);
-    op_spline_draw_path3((float *)points, table, count, viewScreen, g_debug_spline_packet_buf);
+    op_spline_draw_path3(points, table, count, viewScreen, g_debug_spline_packet_buf);
 }

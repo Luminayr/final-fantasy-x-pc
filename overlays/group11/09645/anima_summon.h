@@ -35,7 +35,7 @@ typedef struct AnimaScene {
     EgoVec scale;               /* 0x0DD0 */
     u8 padE00[0x1BD0];
     EgoTask task;               /* 0x29D0 */
-    u32 state;                  /* 0x29E8 enum AnimaSceneStep */
+    u32 state;                  /* 0x29E8 */
     float time;                 /* 0x29EC seconds */
     float phaseTime;            /* 0x29F0 seconds */
     u32 pad29F4;

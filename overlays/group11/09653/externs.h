@@ -5,6 +5,6 @@
 extern void EgoListItm_unlink(void *);
 extern void EgoTask_init(void *);
 extern void EgoTaskTag_push_back(void *);
-extern EgoTaskTag g_task_tag;
+extern unsigned char g_task_tag[];
 
 #endif /* OVL_09653_EXTERNS_H */

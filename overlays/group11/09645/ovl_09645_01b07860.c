@@ -1,20 +1,21 @@
-/* Group 11 effect 09645: start of a summoning of Anima. It is the first entry of the header of the overlay, but no
- * command uses this effect. */
+/* Group 11 effect 09645: start of a summoning of Anima that nothing in the overlay calls. */
 #include "p8_particle_setup.h"
 #include "particle_runtime.h"
 #include "ego_objects.h"
-#include "ego_trail.h"
 #include "ffx/oef2.h"
-#include "ego_targets_init.h"
-#include "anima_summon.h"
-#include "ovl_resident.h"
+
+/* Position that is the sum of two others. */
+typedef struct EgoSumVec {
+    EgoVec base;
+    EgoVec *a, *b;              /* 0x30 */
+} EgoSumVec;
 
 extern void *g_packet_buf_start;
-extern PppPropOps g_particle_prop_ops;
+extern T6_PrOps g_particle_prop_ops;
 extern struct Oef2Hdr *g_effect_oef2;
 extern struct Oef2Hdr *g_sound_oef2;
-extern int g_caster_id;         /* Anima */
-extern u8 g_target_ids;         /* the summoner */
+extern int g_caster_id;         /* the summoner */
+extern u8 g_target_ids;         /* Anima */
 extern struct Chr *g_caster_chr;
 extern struct Chr *g_target_chr;
 extern EgoTaskTag g_precam_task_tag;
@@ -47,20 +48,39 @@ extern EgoVec g_target_pos;
 extern EgoIVec g_target_rot;
 extern EgoStdMat g_target_mat;
 extern EgoChr g_target_ego_chr;
-extern AnimaCamera g_camera_task;
-extern AnimaScene g_scene_work;
+extern u8 g_camera_task[];
+extern u8 g_scene_work[];
 extern HeapMgr g_particle_heap_mgr;
 extern HeapCfg *g_particle_cfg;
 extern u8 g_work_mem[];
 extern u8 g_packet_buf[];
 
+void ChN_ReadSystemMGRPstart(s32, s32);
+void Ch_DataRead(s32);
 void Sg_AccSetClear(s32, s32, s32, s32);
-int MsGetChrScale(s32, EgoFloat4 *);
+struct Chr *MsGetChrHandle(s32);
+void MsGetChrScale(s32, EgoFloat4 *);
 int MsGetChrDir(s32, float *);
 void MsBattleSpecialCameraPause(s32);
+s32 op_oef2_stream_cue(void *, s32, s32);
+extern int op_oef2_sound_cue_multi(struct Oef2Hdr *, u16, u16, int);
+void op_oef2_set2(struct Oef2Hdr *);
+int op_oef2_tex_clut_cue_multi(struct Oef2Hdr *p, u16 start, u16 end, int mask);
 
-void unused_anima_summon_camera_start(AnimaCamera *);
-void unused_anima_summon_scene_start(AnimaScene *);
+void ego_targets_init_battle(int);
+void unused_anima_summon_camera_start(void *);
+void unused_anima_summon_scene_start(void *);
+void EgoSumVec_init(void *);
+
+static __inline__ void ego_sum_vec_init(EgoSumVec *position, EgoNode *parent, EgoVec *a, EgoVec *b)
+{
+    struct { EgoSumVec *position; EgoNode *parent; EgoVec *a, *b; } m;
+    m.position = position;
+    m.parent = parent;
+    m.a = a;
+    m.b = b;
+    EgoSumVec_init(&m);
+}
 
 s32 unused_anima_summon_init(int effect_id)
 {
@@ -73,10 +93,10 @@ s32 unused_anima_summon_init(int effect_id)
     g_particle_cfg = P8ParticleConfig(g_effect_oef2, 0);
     _pppInitData(g_particle_cfg, &g_particle_prop_ops);
     pppInitEnv(&g_particle_heap_mgr, g_particle_cfg, g_work_mem, 0x100000);
-    op_oef2_tex_clut_cue_multi(g_effect_oef2, 0, 0xB, OEF2_USER_EGO);
-    op_oef2_sound_cue_multi(g_sound_oef2, 0, 0x3E8, OEF2_USER_EGO);
-    op_oef2_stream_cue(op_oef2_a_get(g_sound_oef2, OEF2_TABLE_SOUNDS, 1), 0, OEF2_USER_EGO);
-    op_oef2_stream_cue(op_oef2_a_get(g_sound_oef2, OEF2_TABLE_SOUNDS, 2), 1, OEF2_USER_EGO);
+    op_oef2_tex_clut_cue_multi(g_effect_oef2, 0, 0xB, 2);
+    op_oef2_sound_cue_multi(g_sound_oef2, 0, 0x3E8, 2);
+    op_oef2_stream_cue(op_oef2_a_get(g_sound_oef2, OEF2_TABLE_SOUNDS, 1), 0, 2);
+    op_oef2_stream_cue(op_oef2_a_get(g_sound_oef2, OEF2_TABLE_SOUNDS, 2), 1, 2);
 
     ego_task_tag_init(&g_precam_task_tag);
     ego_task_tag_init(&g_task_tag);
@@ -88,7 +108,6 @@ s32 unused_anima_summon_init(int effect_id)
     ego_ctrl_init(&g_effect_root, 0);
     ego_ctrl_init(&g_precam_effect_root, 0);
 
-    /* the place of Anima, and a point 600 units above it */
     MsGetChrBtlPos(g_caster_id, &g_caster_btl_pos.x);
     g_caster_btl_pos.w = 1.0f;
 
@@ -101,7 +120,6 @@ s32 unused_anima_summon_init(int effect_id)
 
     ego_std_mat_init(&g_scene_origin_pos_mat, &g_scene_root, &g_root_mat, &g_scene_origin_pos, &g_root_rot, &g_ego_unit_scale);
 
-    /* Anima: place, size, angles and the matrix made of them */
     g_caster_chr = MsGetChrHandle(g_caster_id);
 
     ego_vec_init(&g_caster_pos, &g_scene_root);
@@ -122,14 +140,17 @@ s32 unused_anima_summon_init(int effect_id)
 
     ego_bone_pos_init(&g_caster_bone_pos, &g_scene_root, g_caster_chr, 0x6B);
 
-    /* the scene has its origin at Anima and is turned like her */
     ego_ivec_init(&g_scene_origin_rot, &g_scene_root);
-    g_scene_origin_rot.v.x = g_caster_rot.v.x;
-    g_scene_origin_rot.v.y = g_caster_rot.v.y;
-    g_scene_origin_rot.v.z = g_caster_rot.v.z;
+    {
+        s32 x = g_caster_rot.v.x;
+        s32 y = g_caster_rot.v.y;
+        s32 z = g_caster_rot.v.z;
+        g_scene_origin_rot.v.x = x;
+        g_scene_origin_rot.v.y = y;
+        g_scene_origin_rot.v.z = z;
+    }
     ego_std_mat_init(&g_scene_origin_mat, &g_scene_root, &g_root_mat, &g_scene_origin_pos, &g_scene_origin_rot, &g_ego_unit_scale);
 
-    /* the summoner at the origin of the scene */
     g_target_chr = MsGetChrHandle(g_target_ids);
     ego_vec_init(&g_target_pos, &g_scene_root);
     g_target_pos.v.w = 1.0f;
@@ -149,7 +170,6 @@ s32 unused_anima_summon_init(int effect_id)
     ego_std_mat_init(&g_target_mat, &g_scene_root, &g_scene_origin_mat, &g_target_pos, &g_target_rot, &g_target_scale);
     g_target_mat.order = 1;
 
-    /* the extra model: four times the size of Anima, high above her */
     ChN_ReadSystemMGRPstart(0x300F, 1);
     Ch_DataRead(0x300F);
 
@@ -173,11 +193,10 @@ s32 unused_anima_summon_init(int effect_id)
     ego_std_mat_init(&g_anima_mat, &g_scene_root, &g_root_mat, &g_anima_pos.base, &g_anima_rot, &g_anima_scale);
     g_anima_mat.order = 1;
 
-    /* from here on the tasks of scene and camera do the rest */
     MsBattleSpecialCameraPause(1);
     Sg_AccSetClear(1, 0, 0, 0);
     ego_chr_init(&g_target_ego_chr, &g_scene_root, g_target_ids, 0);
-    unused_anima_summon_scene_start(&g_scene_work);
-    unused_anima_summon_camera_start(&g_camera_task);
+    unused_anima_summon_scene_start(g_scene_work);
+    unused_anima_summon_camera_start(g_camera_task);
     return 0;
 }

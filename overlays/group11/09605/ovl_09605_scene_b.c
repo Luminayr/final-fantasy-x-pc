@@ -1,9 +1,11 @@
-/* Effect 09605: the wait for the resources, one frame of the effect and three callbacks without work. */
+/* EE battle-effect overlay 09605: byte-exact C.
+ * .text 0x01B00A78..0x01B00C38.
+ * Shared vector/matrix, particle scene, and timed callback helpers.
+ */
 #include "timed_effect.h"
 #include "particle_runtime.h"
 
 #include "ovl_resident.h"
-#include "p8_api.h"
 extern int g_cue_done;
 extern int g_ready_sent;
 extern int g_motion_ready;
@@ -12,12 +14,18 @@ extern int g_effect_id;
 extern HeapMgr g_particle_heap_mgr;
 extern int g_effect_frame;
 extern TtRing g_tt_scene;
-extern char g_msg_s0_time[];
-extern char g_msg_effect_terminate_time[];
+extern char D_01B01448[];
+extern char D_01B01458[];
 
-extern float g_pppCameraMatrix[4][4];
-extern float g_pppScreenMatrix[4][4];
-extern u8 *g_pppPacketPtr;
+extern u8 g_pppCameraMatrix[];
+extern u8 g_pppScreenMatrix[];
+extern void *g_pppPacketPtr;
+
+int effect_debug_log(char *fmt, ...);
+int effect_debug_screen_print(char *fmt, ...);
+void effect_debug_screen_locate(int a, int b);
+int timed_effect_ring_update(TtRing *r);
+int timed_effect_ring_end(TtRing *r);
 
 int effect_callback08_stub(void)
 {
@@ -42,12 +50,12 @@ int effect_callback08_stub(void)
 #define SHARED_S3 g_ppp_packet_buf
 #define SHARED_S4 effect_debug_screen_locate
 #define SHARED_S5 effect_debug_screen_print
-#define SHARED_S6 g_msg_s0_time
+#define SHARED_S6 D_01B01448
 #define SHARED_S7 g_tt_scene
 #define SHARED_S8 timed_effect_ring_update
 #define SHARED_S9 timed_effect_ring_end
 #define SHARED_S10 effect_debug_log
-#define SHARED_S11 g_msg_effect_terminate_time
+#define SHARED_S11 D_01B01458
 #define SHARED_S12 g_effect_frame
 #define SHARED_S13 g_effect_id
 #include "shared/func_01B00990_09337.inc.c"

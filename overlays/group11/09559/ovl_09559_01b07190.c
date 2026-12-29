@@ -1,4 +1,3 @@
-/* Effect 09559 (Delta Attack): draws the model on the ground in the center of the scene. */
 #include "ffx/types.h"
 #include "vu0.h"
 #include "ffx/model_draw_types.h"
@@ -6,7 +5,7 @@
 #include "ovl_globals.h"
 
 extern HeapMgr *g_PppCurrentHeapMgr;
-extern float g_scene_center[4];
+extern float g_scene_center[3];
 extern void *g_SgPacketPtr;
 extern u8 *op1_md_draw(OmdH *model, OpMdDrawReq *req);
 

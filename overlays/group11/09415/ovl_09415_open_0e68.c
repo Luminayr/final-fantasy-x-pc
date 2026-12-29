@@ -5,15 +5,21 @@
 
 #include "externs.h"
 #include "ffx/oef2.h"
-#include "p8_api.h"
 extern float g_bubble_alpha_curve[];     /* by age, BUBBLE_LIFE frames */
 extern Slot80 g_splash_parts[];
-extern void *g_bubble_shape_anim;        /* DEBT(TYPE): a ShapeAnimation; with that type the stores change their order, 11 instructions off */
+extern void *g_bubble_shape_anim;        /* a ShapeAnimation; with that type the stores change their order */
 extern ShapeDrawWork g_bubble_draw_work;
 extern AnimatedParticlePool g_bubble_pool;
 extern char g_msg_particle_overflow[];
 extern char g_msg_bubble_draw_init[];
 extern char g_msg_splash_init[];
+
+extern int effect_debug_log(char *, ...);
+extern void anim_particle_pool_init(AnimatedParticlePool *, AnimatedParticle *, int);
+extern void anim_particle_pool_update(AnimatedParticlePool *);
+extern AnimatedParticle *anim_particle_pool_alloc(AnimatedParticlePool *, ShapeAnimation *);
+extern void *anim_particle_pool_draw(AnimatedParticlePool *, ShapeDrawParams *, void *, float);
+extern void anim_particle_pool_set_forces(AnimatedParticlePool *, float gravity, float drag, float *matrix);
 
 #define BUBBLE_LIFE 32
 
@@ -52,7 +58,7 @@ int sahagin_dive_emit_bubbles(int idx)
 int sahagin_dive_bubble_draw_init(void)
 {
     effect_debug_log(g_msg_bubble_draw_init, g_effect_frame);
-    g_bubble_shape_anim = op_oef2_a_get(g_effect_oef2, OEF2_TABLE_MODELS, SAHAGIN_DIVE_SPRITE_BUBBLE);
+    g_bubble_shape_anim = op_oef2_a_get(g_effect_oef2, OEF2_TABLE_MODELS, 0);
     anim_particle_pool_init(&g_bubble_pool, g_bubble_particles, 1000);
     anim_particle_pool_set_forces(&g_bubble_pool, 0.025f, 0.0f, 0);
     return 1;
@@ -80,7 +86,8 @@ int sahagin_dive_splash_init(Slot80 *p)
     int idx = p - g_splash_parts;
 
     effect_debug_log(g_msg_splash_init, g_effect_frame);
-    StartParticlePart(p, &g_particle_heap_mgr, g_particle_cfg, SAHAGIN_DIVE_PARTICLE_SPLASH);
+    g_PppCurrentHeapMgr = &g_particle_heap_mgr;
+    _pppStartPart(p, 0x1000, PARTICLE_PART(g_particle_cfg->parts, 0), 1);
     if (idx == 0) {
         SetPartPosition(p, -3.637575f, -120.72407f, -26.220215f);
         SetPartScale(p, 0.075f);

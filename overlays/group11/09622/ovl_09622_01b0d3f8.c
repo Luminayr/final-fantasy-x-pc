@@ -16,6 +16,6 @@ void EgoThTgt_init(ThTgtInit *arg)
     LinkedEffectNode *target = arg->target;
 
     EgoAttachNode(&target->node.node, arg->parent, &g_ego_th_tgt_class);
-    target->source = &arg->position->node;
+    target->source = arg->position;
     target->link = arg->link;
 }

@@ -1,38 +1,51 @@
-/* Effect 09436 (Energy Rain): one frame of the backflip. The caster flies along a curve and turns towards the
- * targets; 10 frames before the end the ball of energy starts to gather. At the end the script goes on. */
 #include "effect_script.h"
 #include "common.h"
 #include "scene.h"
 #include "vector_ops.h"
-#include "p8_math.h"
 
+extern float curve_blend_5pt(float, float, float, float, float, float);
+extern float angle_unwrap_signed(float, float);
+extern void effect_target_make_scale_rot_mtx(s32, void *, void *);
 extern void energy_rain_charge_orb_start(void);
 
-void energy_rain_backflip_step(EffectScript *script) {
-    EnergyRainWork *work = g_scene_work;
+void energy_rain_backflip_step(EffectScript *vm) {
+    EnergyRainWork *w = g_scene_work;
+    s32 rem;
     float t;
+    float *start_pos;
+    float *end_pos;
+    float *dst;
+    float ang;
     s32 i;
 
-    if (work->backflipFrames > 0) {
-        work->backflipFrames -= 1;
+    if (w->backflipFrames > 0) {
+        w->backflipFrames -= 1;
     }
 
-    t = (float)work->backflipFrames / (float)work->backflipDuration;
+    t = (float)w->backflipFrames / (float)w->backflipDuration;
+    end_pos = w->backflipEnd.f;
+    dst = w->casterPosition.f;
+    start_pos = w->vaultEnd.f;
     for (i = 0; i < 3; i++) {
-        float diff = work->backflipEnd.f[i] - work->vaultEnd.f[i];
-        work->casterPosition.f[i] = work->vaultEnd.f[i] + curve_blend_5pt(diff, diff * 1.01f, diff * 1.5f, diff, 0.0f, t);
+        float diff = end_pos[i] - start_pos[i];
+        dst[i] = start_pos[i] + curve_blend_5pt(diff, diff * 1.01f, diff * 1.5f, diff, 0.0f, t);
     }
 
-    work->casterRotation.f[1] = wrapped_angle(angle_unwrap_signed(work->casterRotation.f[1], work->returnRotation.f[1]) * (1.0f - t) +
-                                              work->casterRotation.f[1] * t);
+    ang = angle_unwrap_signed(w->casterRotation.f[1], w->backflipRotation.f[1]) * (1.0f - t) + w->casterRotation.f[1] * t;
+    if (ang > 3.1415927f) {
+        ang -= 6.2831855f;
+    } else if (ang < -3.1415927f) {
+        ang += 6.2831855f;
+    }
+    w->casterRotation.f[1] = ang;
 
-    effect_target_make_scale_rot_mtx(-1, &work->casterMatrix, &work->casterRotation);
+    effect_target_make_scale_rot_mtx(-1, &w->casterMatrix, &w->casterRotation);
 
-    if (work->backflipFrames == 10) {
+    if (w->backflipFrames == 10) {
         energy_rain_charge_orb_start();
     }
-    if (work->backflipFrames <= 0) {
-        copy_vec(&work->casterPosition, &work->backflipEnd);
-        script->state = EFFECT_SCRIPT_RUNNING;
+    if (w->backflipFrames <= 0) {
+        copy_vec(dst, end_pos);
+        vm->state = EFFECT_SCRIPT_RUNNING;
     }
 }

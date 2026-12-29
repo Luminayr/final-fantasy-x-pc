@@ -3,11 +3,11 @@
 
 extern void razzia_scene_task(EgoTaskCall *);
 
-void razzia_scene_start(RazziaScene *scene)
+void razzia_scene_start(RazziaScene *o)
 {
-    ego_task_init(&scene->task, razzia_scene_task, scene);
-    ego_task_push_back(&g_task_tag, &scene->task);
+    ego_task_init(&o->task, razzia_scene_task, o);
+    ego_task_push_back(&g_task_tag, &o->task);
 
-    scene->frame = 0;
-    scene->state = RAZZIA_SCENE_SETUP;
+    o->frame = 0;
+    o->state = 0;
 }

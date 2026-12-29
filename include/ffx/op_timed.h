@@ -1,8 +1,6 @@
 #ifndef FFX_OP_TIMED_H
 #define FFX_OP_TIMED_H
 
-/* Functions that op calls at a point of the frame, a number of times or until they are taken out. */
-
 #include "common.h"
 
 /* Each EE argument holds a pointer or a 32-bit value such as a slot or priority. */

@@ -10,34 +10,35 @@
 #include "ffx/chr_menu_ext.h"
 #include "ffx/atel_movie.h"
 #include "ffx/tex_anim.h"
-#include "ffx/menu_sound.h"
+
+void GsPkt_TexturedSprite(u8 *pkt, s32 tbp, s32 cbp, int x, int y, int w, int h);
 
 void KernelPostRequest1(int arg) {
-    if (g_SaMenuRequest == SA_REQUEST_NONE) {
+    if (g_SaMenuRequest == 0) {
         g_KernelPostRequestKind = 1;
-        g_SaMenuRequest = SA_REQUEST_POSTED;
+        g_SaMenuRequest = 1;
         g_KernelPostRequestArg = arg;
     }
 }
 
 void KernelPostRequest0(int arg) {
-    if (g_SaMenuRequest == SA_REQUEST_NONE) {
+    if (g_SaMenuRequest == 0) {
         g_KernelPostRequestKind = 0;
         g_KernelPostRequestArg = arg;
-        g_SaMenuRequest = SA_REQUEST_POSTED;
+        g_SaMenuRequest = 1;
     }
 }
 
 void KernelPostRequest3(int arg) {
-    if (g_SaMenuRequest == SA_REQUEST_NONE) {
+    if (g_SaMenuRequest == 0) {
         g_KernelPostRequestKind = 3;
         g_KernelPostRequestArg = arg;
-        g_SaMenuRequest = SA_REQUEST_POSTED;
+        g_SaMenuRequest = 1;
     }
 }
 
 void KernelPlaySfx(int sound) {
-    SndSepPlaySimple(MENU_SE_NUMBER(sound));
+    SndSepPlaySimple(sound | 0x80000000);
 }
 
 void SaMenuSetFuncNop(void) {

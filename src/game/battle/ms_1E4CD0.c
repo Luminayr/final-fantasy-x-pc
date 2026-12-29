@@ -80,7 +80,8 @@ int MsGetBtlGilAmount(int unused)
     return g_BtlGilAmount;
 }
 
-void func_001E4F50(void) {
+void func_001E4F50(int id) {
+    (void)id;
 }
 
 extern u8 g_BtlBattleList[];

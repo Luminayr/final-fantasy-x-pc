@@ -2,14 +2,12 @@
  * throws three knives: ovl_09475_choose_triangles.c chooses three triangles on the mesh of the first target,
  * ovl_09475_3200.c starts a hit particle on each and applies the damage, and ovl_09475_2c60.c draws the knives stuck
  * in these triangles, so that they follow the target, until they fade out. */
-#include "ffx/types.h"
 #include "effect_script.h"
 #include "p8_particle_setup.h"
 #include "triangle_scene.h"
 #include "externs.h"
-#include "p8_api.h"
 
-extern PppPropOps g_particle_prop_ops[];
+extern u8 g_particle_prop_ops[];
 extern EffectScriptWord g_scene_script_code[];
 extern s32 g_particle_heap_buf;
 extern u8 *g_ppp_packet_buf;
@@ -17,7 +15,11 @@ extern EffectScript g_scene_script;
 extern u8 *g_shape_packet_buf;
 extern u8 g_work_mem[];
 
+extern void particle_mgr_init(void *, void *, void *, s32);
 extern void kozuka_init_state(void);
+extern void effect_script_start(EffectScript *, EffectScriptWord *);
+extern void effect_set_map_color_mod(s32);
+extern void *animated_particle_pool_init(void *, s32);
 
 s32 kozuka_scene_start(void) {
     u8 *base = g_work_mem;
@@ -32,7 +34,7 @@ s32 kozuka_scene_start(void) {
     g_embedded_knife_mdc = (MdcHdr *)(base + 0x1E0000);
     g_scene = (TriangleScene *)(base + 0x210000);
 
-    mgr = &g_particle_mgr;
+    mgr = (P8PppMgr *)g_particle_mgr;
     mgr->cfg = P8ParticleConfig(&g_effect_oef2_data, 0);
     particle_mgr_init(mgr, g_particle_prop_ops, base, 0x40000);
 

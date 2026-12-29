@@ -56,6 +56,11 @@ typedef struct {
     s32 d;
 } Entry126228;
 
+typedef struct {
+    u8 pad[offsetof(EvGameState, subA4)];
+    Entry126228 e[32];
+} CtrlWork126228;
+
 s32 Native_1000_CtrlSetSlotEntry(Actor *a, AtelOpState *unused, ScriptCtx *ctx)
 {
     s32 s4 = AtelPopStackInteger(a, ctx);
@@ -65,7 +70,7 @@ s32 Native_1000_CtrlSetSlotEntry(Actor *a, AtelOpState *unused, ScriptCtx *ctx)
     Entry126228 *p;
 
     s0 = (s0 >= 0) ? ((s0 < 0x20) ? s0 : 0x1F) : 0;
-    p = &((Entry126228 *)((EvGameState *)AtelGetCurCtrlWork())->subA4)[s0];
+    p = &((CtrlWork126228 *)AtelGetCurCtrlWork())->e[s0];
     if (s1 < 0 || s2 < 0) {
         p->a = 0;
         p->b = 0;

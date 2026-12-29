@@ -1,17 +1,19 @@
-/* Overlay 09630: Summon of Shiva, the crystal of 20 parts, drawn with a copy of the picture and a reflection that turns. */
 #include "three_pass_mesh_state.h"
 #include "vu0.h"
 
 #include "ovl_resident.h"
 #include "externs.h"
 #include "ffx/oef2.h"
-#include "p8_api.h"
-#include "p8_math.h"
 extern P8PppMgr g_particle_mgr;
 extern MeshEffect09630 *g_scene_work;
 
 extern void effect_gs_copy_fb_to_vram_d00(void);
+extern void effect_copy_screen_camera_mtx(void *, void *);
+extern void sceVu0RotMatrix(void *, void *, float *);
 extern void mesh_draw_three_pass(void *, void *, void *, s32, s32, s32);
+extern int particle_mgr_free(void *, void *);
+extern P8Task *effect_task_alloc(P8TaskFn);
+extern void effect_task_enqueue(P8Task *);
 
 void shiva_summon_crystal_draw_task(P8Task *task) {
     float mtx[16];
@@ -19,11 +21,16 @@ void shiva_summon_crystal_draw_task(P8Task *task) {
     float camera_mtx[16];
     MeshEffect09630 *work = g_scene_work;
     float *yaw = &work->mesh.rotation.vectors.reflection[1];
-    float angle;
+    float ang;
     s32 i;
 
-    angle = wrapped_angle(*yaw + 0.015707964f);
-    *yaw = angle;
+    ang = *yaw + 0.015707964f;
+    if (ang > 3.1415927f) {
+        ang -= 6.2831855f;
+    } else if (ang < -3.1415927f) {
+        ang += 6.2831855f;
+    }
+    *yaw = ang;
     effect_gs_copy_fb_to_vram_d00();
 
     effect_copy_screen_camera_mtx(screen_mtx, camera_mtx);
@@ -65,16 +72,26 @@ void dark_shiva_summon_crystal_draw_start(void) {
     Sg_SetFocus(1, 0x50000);
 
     if (MsRnd() & 1) {
-        float bodyYaw;
-        float offsetYaw;
+        float ang1;
+        float ang2;
         MMI_COPY_VEC_A3(rot, work->poses[0].rotation.f);
-        bodyYaw = wrapped_angle(rot[1] - 1.0995574f);
-        rot[1] = bodyYaw;
+        ang1 = rot[1] - 1.0995574f;
+        if (ang1 > 3.1415927f) {
+            ang1 -= 6.2831855f;
+        } else if (ang1 < -3.1415927f) {
+            ang1 += 6.2831855f;
+        }
+        rot[1] = ang1;
         effect_target_make_scale_rot_mtx(-1, work->transforms[0].r, rot);
         effect_target_make_scale_rot_mtx(1, work->transforms[1].r, rot);
 
-        offsetYaw = wrapped_angle(work->poses[0].rotation.v.y - HALF_PI);
-        rot[1] = offsetYaw;
+        ang2 = work->poses[0].rotation.v.y - 1.5707964f;
+        if (ang2 > 3.1415927f) {
+            ang2 -= 6.2831855f;
+        } else if (ang2 < -3.1415927f) {
+            ang2 += 6.2831855f;
+        }
+        rot[1] = ang2;
         offset[0] = 0.0f;
         offset[1] = 0.6f;
         offset[2] = 1.5f;

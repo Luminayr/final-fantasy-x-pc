@@ -141,7 +141,7 @@ int triangle_particles_update_draw(Mesh *mesh, Particle *part, Matrix model, int
                 sceGsSyncPath(0, 0);
                 sceDmaSend(ch, DMA_SCRATCHPAD_CHAIN(pkt));
                 info ^= 1;
-                p = info == 0 ? bank : (Qword *)EE_ADDR(0x70002100);
+                p = info == 0 ? bank : (Qword *)0x70002100;
                 pkt = p;
                 p->q = 0;
                 p->w[0] = tag;
@@ -155,7 +155,7 @@ int triangle_particles_update_draw(Mesh *mesh, Particle *part, Matrix model, int
             pkt->w[0] = (cnt * 10) | 0x70000000;
             info ^= 1;
             drawn += cnt;
-            p = info == 0 ? bank : (Qword *)EE_ADDR(0x70002100);
+            p = info == 0 ? bank : (Qword *)0x70002100;
             cnt = 0;
             sceGsSyncPath(0, 0);
             sceDmaSend(ch, DMA_SCRATCHPAD_CHAIN(pkt));

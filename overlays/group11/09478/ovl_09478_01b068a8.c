@@ -1,8 +1,9 @@
 #include "common.h"
 #include "ovl_resident.h"
-#include "p8_api.h"
 
 extern u8 *g_scene;
+
+extern void effect_screen_fade_gray_start(void *, float, float, int, int);
 
 void zanmato_fade_in(void)
 {

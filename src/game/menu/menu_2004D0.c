@@ -1,14 +1,16 @@
 /* tu_224 0x2004d0-0x200c58: low; unk_2004D0 (config/tu_map.tsv) */
 /* Three kinds of 2D drawing for menus. TOMkpMovieMessageImage stretches the texture with the message text over a
  * playing movie (called from to_20D058.c). The message box shows the messages of the save and load menu
- * (tk_23CBD0.c), in a fixed width or in 0x1E2 minus the width of the text. The scroll bar shows which part of a list
- * is visible, in the main menu, the shops, the save and load menu and on the battle result screen. */
+ * (tk_23CBD0.c), in a fixed width or fitted to the text. The scroll bar shows which part of a list is visible, in the
+ * main menu, the shops, the save and load menu and on the battle result screen. */
 #include "common.h"
 #include "ffx/gs_prim.h"
 #include "ffx/menu_queue.h"
 #include "ffx/menu_to_ext.h"
 #include "ffx/menu_popup.h"
 #include "ffx/menu_layout.h"
+
+Quad32 *TOAdpBoxXY2RGBA(GsAdPacket *p, int x0, int y0, int x1, int y1, int r, int g, int b, int a);
 
 void TOMkpMovieMessageImage(int tex, int x, int y, int w, int h)
 {
@@ -49,8 +51,6 @@ void TODrawMesBox(u8 *text, int x, int y, int color)
     TOMkpBaseMesFont(text, x + 15, y + 2, color);
 }
 
-/* The width is 0x1E2 minus that of the text, and the caller gives the same number as x: the box reaches the right edge of the
- * screen while the text is at most 226 wide. The two texts that come here are 150 wide in English. */
 void TODrawMesBoxFit(u8 *text, int x, int y, int color)
 {
     s16 size[2];

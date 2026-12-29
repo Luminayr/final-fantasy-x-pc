@@ -7,7 +7,6 @@
 #include "p6_fade_model.h"
 #include "ovl_resident.h"
 #include "externs.h"
-#include "power_wave_steps.h"
 
 typedef struct {
     s32 v[3];
@@ -34,26 +33,27 @@ typedef struct {
     EgoSe sound;                /* 0x9BF4 */
 } PowerWaveScene;
 
-extern PowerWaveModels g_actor_chr_ids;      /* battle ids of the three characters */
+extern PowerWaveModels g_actor_chr_ids;      /* models to look for */
 extern PowerWaveModels g_actor_model_ids;      /* model of each character of the scene */
 extern u8 g_chr_glow_mdc_buf[];
 
 extern void power_wave_caster_motion_start(EgoPair9622 *, EgoPairActor *, s32, EgoVec *);
 extern int MsSetChrTransparent(s32, float, s32);
+extern int MsGetMotionNum(s32);
 extern void power_wave_chr_glow_start(EgoFadeModel *, EgoPairActor *, EgoStdMat *, void *, s32);
 
 void power_wave_scene_task(EgoTaskCall *call)
 {
     EgoFloat4 unused; /* DEBT(PADDING): 16 bytes of the stack, nothing uses them */
-    PowerWaveScene *scene = call->context;
+    PowerWaveScene *w = call->context;
     int i;
 
 loop:
-    switch (scene->state) {
-    case POWER_WAVE_SCENE_SETUP: {
+    switch (w->state) {
+    case 0: {
         PowerWaveModels ids = g_actor_chr_ids;
         PowerWaveModels models = g_actor_model_ids;
-        EgoPairActor *actors[3] = { &scene->lead, &scene->actors[0], &scene->actors[1] };
+        EgoPairActor *actors[3] = { &w->lead, &w->actors[0], &w->actors[1] };
         s32 count;
         int member, j;
         u8 *id;
@@ -67,115 +67,113 @@ loop:
             }
         }
 
-        ego_vec_init(&scene->position, &g_scene_root);
-        ego_chr_get_pos(&scene->lead, &scene->position.v);
-        scene->position.v.w = 1.0f;
-        ego_ivec_init(&scene->rotation, &g_scene_root);
-        ego_chr_get_yaw16(&scene->lead, &scene->rotation.v);
-        ego_vec_init(&scene->scale, &g_scene_root);
-        ego_chr_get_scale(&scene->lead, &scene->scale.v);
-        ego_std_mat_init(&scene->transform, &g_scene_root, &g_root_mat, &scene->position, &scene->rotation,
-                         &scene->scale);
+        ego_vec_init(&w->position, &g_scene_root);
+        ego_chr_get_pos(&w->lead, &w->position.v);
+        w->position.v.w = 1.0f;
+        ego_ivec_init(&w->rotation, &g_scene_root);
+        ego_chr_get_yaw16(&w->lead, &w->rotation.v);
+        ego_vec_init(&w->scale, &g_scene_root);
+        ego_chr_get_scale(&w->lead, &w->scale.v);
+        ego_std_mat_init(&w->transform, &g_scene_root, &g_root_mat, &w->position, &w->rotation, &w->scale);
 
-        ego_vec_init(&scene->origins[0], &g_scene_root);
-        ego_chr_get_pos(&scene->actors[0], &scene->origins[0].v);
-        scene->origins[0].v.x -= -12.0f;
-        scene->origins[0].v.y -= 5.0f;
-        scene->origins[0].v.z -= 0.0f;
-        scene->origins[0].v.w = 1.0f;
-        ego_vec_init(&scene->origins[1], &g_scene_root);
-        ego_chr_get_pos(&scene->actors[1], &scene->origins[1].v);
-        scene->origins[1].v.x -= 12.0f;
-        scene->origins[1].v.y -= 5.0f;
-        scene->origins[1].v.z -= 0.0f;
-        scene->origins[1].v.w = 1.0f;
+        ego_vec_init(&w->origins[0], &g_scene_root);
+        ego_chr_get_pos(&w->actors[0], &w->origins[0].v);
+        w->origins[0].v.x -= -12.0f;
+        w->origins[0].v.y -= 5.0f;
+        w->origins[0].v.z -= 0.0f;
+        w->origins[0].v.w = 1.0f;
+        ego_vec_init(&w->origins[1], &g_scene_root);
+        ego_chr_get_pos(&w->actors[1], &w->origins[1].v);
+        w->origins[1].v.x -= 12.0f;
+        w->origins[1].v.y -= 5.0f;
+        w->origins[1].v.z -= 0.0f;
+        w->origins[1].v.w = 1.0f;
 
-        power_wave_caster_motion_start(&scene->sequences[0], &scene->actors[0], 0, &scene->origins[0]);
-        power_wave_caster_motion_start(&scene->sequences[1], &scene->actors[1], 1, &scene->origins[1]);
+        power_wave_caster_motion_start(&w->sequences[0], &w->actors[0], 0, &w->origins[0]);
+        power_wave_caster_motion_start(&w->sequences[1], &w->actors[1], 1, &w->origins[1]);
 
-        ego_se_init(&scene->sound, &g_scene_root, &scene->transform, &g_root_pos, g_effect_oef2, 0);
-        ego_se_start(&scene->sound, 0);
+        ego_se_init(&w->sound, &g_scene_root, &w->transform, &g_root_pos, g_effect_oef2, 0);
+        ego_se_start(&w->sound, 0);
 
-        scene->idCount = 0;
-        id = MsGetBattleList(BATTLE_LIST_ALL, &count);
+        w->idCount = 0;
+        id = MsGetBattleList(0x10, &count);
         for (i = 0; i < count; i++, id++) {
             if (*id == 20 || *id == 21 || *id == 22) {
                 continue;
             }
             MsSetChrTransparent(*id, 0.0f, 10);
-            scene->ids[scene->idCount] = *id;
-            scene->idCount++;
+            w->ids[w->idCount] = *id;
+            w->idCount++;
         }
 
-        scene->timer = 15;
-        scene->state++;
+        w->timer = 15;
+        w->state++;
         break;
     }
-    case POWER_WAVE_SCENE_FLASH:
-        if (scene->timer <= 0) {
-            ego_flash_init(&scene->flash, &g_effect_root);
-            scene->flash.color.x = scene->flash.color.y = scene->flash.color.z = 255.0f;
-            scene->flash.color.w = 64.0f;
-            scene->flash.targetColor.w = scene->flash.targetColor.x = scene->flash.targetColor.y =
-                scene->flash.targetColor.z = 0.0f;
-            ego_flash_start_fade_and_detach(&scene->flash, 0.05f, 1);
-            scene->state = POWER_WAVE_SCENE_WAIT_BEAMS;
+    case 1:
+        if (w->timer <= 0) {
+            ego_flash_init(&w->flash, &g_effect_root);
+            w->flash.color.x = w->flash.color.y = w->flash.color.z = 255.0f;
+            w->flash.color.w = 64.0f;
+            w->flash.targetColor.w = w->flash.targetColor.x = w->flash.targetColor.y = w->flash.targetColor.z = 0.0f;
+            ego_flash_start_fade_and_detach(&w->flash, 0.05f, 1);
+            w->state = 10;
             goto loop; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
         }
         break;
-    case POWER_WAVE_SCENE_WAIT_BEAMS:
-        scene->state = POWER_WAVE_SCENE_START_BEAMS;
-        scene->timer = 38;
+    case 10:
+        w->state = 11;
+        w->timer = 38;
         break;
-    case POWER_WAVE_SCENE_START_BEAMS:
-        if (scene->timer <= 0) {
-            if (MsGetMotionNum(scene->lead.id) == 16) {
-                MsEffectSetMotion(scene->lead.id, 176);
+    case 11:
+        if (w->timer <= 0) {
+            if (MsGetMotionNum(w->lead.id) == 16) {
+                MsEffectSetMotion(w->lead.id, 176);
             } else {
-                MsEffectSetMotion(scene->lead.id, 184);
+                MsEffectSetMotion(w->lead.id, 184);
             }
-            power_wave_dual_beam_start(&scene->effects[0], &scene->lead, &scene->actors[0], 0, &scene->origins[0]);
-            power_wave_dual_beam_start(&scene->effects[1], &scene->lead, &scene->actors[1], 1, &scene->origins[1]);
-            scene->timer = 40;
-            scene->state++;
+            power_wave_dual_beam_start(&w->effects[0], &w->lead, &w->actors[0], 0, &w->origins[0]);
+            power_wave_dual_beam_start(&w->effects[1], &w->lead, &w->actors[1], 1, &w->origins[1]);
+            w->timer = 40;
+            w->state++;
         }
         break;
-    case POWER_WAVE_SCENE_START_GLOW:
-        if (scene->timer <= 0) {
-            power_wave_chr_glow_start(&scene->fade, &scene->lead, &scene->transform, g_chr_glow_mdc_buf, 0x60000);
-            scene->state++;
+    case 12:
+        if (w->timer <= 0) {
+            power_wave_chr_glow_start(&w->fade, &w->lead, &w->transform, g_chr_glow_mdc_buf, 0x60000);
+            w->state++;
         }
         break;
-    case POWER_WAVE_SCENE_WAIT_END:
-        if (MsEffectCheckMotion(scene->lead.id) != 0) {
+    case 13:
+        if (MsEffectCheckMotion(w->lead.id) != 0) {
             int i;
 
-            MsEffectEndMotion(scene->lead.id, 0);
-            for (i = 0; i < scene->idCount; i++) {
-                MsSetChrVisible(scene->ids[i], 1);
-                MsSetChrTransparent(scene->ids[i], 1.0f, 15);
+            MsEffectEndMotion(w->lead.id, 0);
+            for (i = 0; i < w->idCount; i++) {
+                MsSetChrVisible(w->ids[i], 1);
+                MsSetChrTransparent(w->ids[i], 1.0f, 15);
             }
-            scene->state = POWER_WAVE_SCENE_END;
+            w->state = 10000;
             goto loop; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
         }
         break;
-    case POWER_WAVE_SCENE_END: {
-        u32 done = POWER_WAVE_FINISHED;
+    case 10000: {
+        u32 done = 20000;
 
-        done &= scene->sequences[0].common.state & POWER_WAVE_FINISHED;
-        done &= scene->sequences[1].common.state & POWER_WAVE_FINISHED;
-        done &= scene->effects[0].state & POWER_WAVE_FINISHED;
-        done &= scene->effects[1].state & POWER_WAVE_FINISHED;
+        done &= w->sequences[0].common.state & 20000;
+        done &= w->sequences[1].common.state & 20000;
+        done &= w->effects[0].state & 20000;
+        done &= w->effects[1].state & 20000;
         if (done != 0) {
-            ego_chr_detach(&scene->actors[0]);
-            ego_chr_restore(&scene->actors[0]);
-            ego_chr_detach(&scene->actors[1]);
-            ego_chr_restore(&scene->actors[1]);
+            ego_chr_detach(&w->actors[0]);
+            ego_chr_restore(&w->actors[0]);
+            ego_chr_detach(&w->actors[1]);
+            ego_chr_restore(&w->actors[1]);
             ego_task_unlink(call->task);
         }
         break;
     }
     }
 
-    scene->timer--;
+    w->timer--;
 }

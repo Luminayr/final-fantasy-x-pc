@@ -8,7 +8,7 @@ extern unsigned char g_se_oef2_data[];
 extern s32 g_effect_id;
 extern s32 g_ready_sent;
 
-extern void effect_targets_init_battle(HOST_ONLY(s32 effectId)); /* the original leaves the argument out; a0 still holds it */
+extern void effect_targets_init_battle(void);
 extern void effect_save_screen_color(void);
 extern void effect_task_pool_init(void);
 extern void effect_list_pool_init(void);

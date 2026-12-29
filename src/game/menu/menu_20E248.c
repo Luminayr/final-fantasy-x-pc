@@ -2,9 +2,7 @@
 /* Text helpers of the menu code. The main group belongs to the small 8 pixel high font: it converts ASCII text and
  * numbers to the codes of this font, finds the texture rectangle of a character and draws or measures a string;
  * to_1F5060.c draws its small-font strings with it. The others give the width of texts with fixed 12 or 10 pixel
- * characters. A queue of numbers is drawn and emptied each time the message windows are drawn, but nothing in the sources
- * calls TONumberQueuePush, which fills it. The same holds for TOAsciiToFontCodes, TODrawFontString,
- * TOMakePktTexAlphaState, TOTextWidth12Raw, TOStrWidth12 and TOStrWidth10. */
+ * characters. A queue of numbers is drawn and emptied each time the message windows are drawn. */
 #include "common.h"
 #include "ffx/gs_psm.h"
 #include "ffx/menu_queue.h"
@@ -13,10 +11,6 @@
 #include "ffx/menu_track.h"
 #include "ffx/menu_popup.h"
 #include "ffx/menu_layout.h"
-#include "ffx/menu_screens.h"
-#include "ffx/gs_values.h"
-
-extern u8 g_TOFontGlyphTable[][4];
 
 void TOAsciiToFontCodes(s8 *text, u8 *out)
 {
@@ -24,11 +18,11 @@ void TOAsciiToFontCodes(s8 *text, u8 *out)
         if (*text >= 0x20 && *text < 0x7B) {
             int index = *text - 0x20;
 
-            if (g_TOAsciiFontCodeTable[index][0] == 0) {
-                *out++ = g_TOAsciiFontCodeTable[index][1];
+            if (U3_CHARMAP[index][0] == 0) {
+                *out++ = U3_CHARMAP[index][1];
             } else {
-                out[0] = g_TOAsciiFontCodeTable[index][0];
-                out[1] = g_TOAsciiFontCodeTable[index][1];
+                out[0] = U3_CHARMAP[index][0];
+                out[1] = U3_CHARMAP[index][1];
                 out += 2;
             }
         }
@@ -86,6 +80,8 @@ void TODrawFontStringEx(u8 *text, s16 x, s16 y, int clut)
     }
 }
 
+extern u8 g_TOFontGlyphTable[][4];
+
 u8 *TOFontGlyphSprite(u8 *text, TOGlyphInfo *out)
 {
     int glyph;
@@ -105,7 +101,11 @@ u8 *TOFontGlyphSprite(u8 *text, TOGlyphInfo *out)
     u = g_TOFontGlyphTable[glyph][0];
     out->u0 = u;
     v = g_TOFontGlyphTable[glyph][1];
+#ifdef FFX_MSG_EARLY
+    out->u1 = out->u0 + out->width;
+#else
     out->u1 = u + width;
+#endif
     out->v0 = v;
     out->v1 = v + 8;
     out->marks = g_TOFontGlyphTable[glyph][2];
@@ -118,12 +118,12 @@ void TONumberFontString(const char *text, u8 *out)
     V4Rgba4 symbols = g_TOFontNumberSymbolChars;
 
     while (*text != 0) {
-        if (*text >= '0' && *text <= '9') {
+        if ((u8)(*text - '0') < 10) {
             *out++ = *text++;
         } else if (*text == ' ') {
             *out++ = ':';
             text++;
-        } else if (*text >= '-' && *text <= '/') {
+        } else if ((u8)(*text - '-') < 3) {
             *out++ = symbols.c[*text++ - '-'];
         }
     }
@@ -147,7 +147,7 @@ void TODrawNumberQueue(void)
     u8 codes[0x20];
     int i;
 
-    TOMakePktScissor(0, 0, MENU_SCREEN_W - 1, MENU_SCREEN_H - 1);
+    TOMakePktScissor(0, 0, 0x1FF, 0x19F);
     for (i = 0; i < g_TONumberQueueCount; i++) {
         sprintf(text, g_TONumberQueueFmt, g_TONumberQueue[i].value);
         TONumberFontString(text, codes);
@@ -159,7 +159,7 @@ void TODrawNumberQueue(void)
 GsAdPacket *TOMakePktTexAlphaState(GsAdPacket *packet)
 {
     packet[0].data = SCE_GIF_SET_TAG(5, 1, 0, 0, 0, 1);
-    packet[0].reg = GIF_REG_AD;
+    packet[0].reg = 0xE;
     packet[1].data = 0;
     packet[1].reg = GS_REG_TEXFLUSH;
     packet[2].data = SCE_GS_SET_ALPHA(0, 1, 0, 1, 0x80);

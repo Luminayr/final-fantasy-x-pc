@@ -1,5 +1,3 @@
-/* Effect 09711 (Delta Attack, full scene): prepares a shape that flies along a curve. The caller gives the points,
- * the time, and how scale and colour change on the way; the tangents of the curve are calculated here. */
 #include "scene_objects.h"
 #include "ovl_resident.h"
 
@@ -20,7 +18,7 @@ void scene_curve_init(SceneCurve *curve, float (*points)[4], int count, int dura
     curve->spacing = 0.005f;
     curve->color = color;
     curve->colorStep = colorStep;
-    curve->pointCount = count;
+    curve->segments = count;
     curve->frame = 0;
 
     count--;

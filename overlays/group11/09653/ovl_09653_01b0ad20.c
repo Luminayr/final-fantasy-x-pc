@@ -1,12 +1,11 @@
 #include "thors_hammer.h"
-#include "thors_hammer_steps.h"
 
 /* A step that goes on at once calls the function again; the compiler makes a jump of it. */
 static inline void thors_hammer_short_arcs_step(EgoTaskCall *call, ShortArcs *arcs, LinkedEffectNode *firstTarget, LinkedEffectNode *lastTarget,
                                                 ParticleNode *arc, ParticleNode *thinArcs, ParticleTracker *tracker)
 {
     switch (arcs->state) {
-    case THOR_ARCS_SETUP:
+    case 0:
         firstTarget->f30 = 30.0f;
         firstTarget->f34 = 1.0f;
         firstTarget->f38 = 5.0f;
@@ -38,12 +37,12 @@ static inline void thors_hammer_short_arcs_step(EgoTaskCall *call, ShortArcs *ar
     case 20:
         arcs->state = 21;
         break;
-    case THOR_ARCS_RELEASE:
-        arcs->state = THOR_ARCS_RUN;
-    case THOR_ARCS_RUN:
+    case 30:
+        arcs->state = 31;
+    case 31:
         tracker->sampleTime += 4.0f;
         break;
-    case THOR_ARCS_END:
+    case 10000:
         ego_task_unlink(call->task);
         break;
     }
@@ -87,5 +86,5 @@ void thors_hammer_short_arcs_start(ShortArcs *arcs, ParticleNode *arc, ParticleN
     arcs->thinArcs = thinArcs;
     arcs->tracker = tracker;
     arcs->totalFrames = 0;
-    arcs->state = THOR_ARCS_SETUP;
+    arcs->state = 0;
 }

@@ -1,5 +1,4 @@
 #include "controller.h"
-#include "thors_hammer_steps.h"
 
 extern EgoTaskTag g_task_tag;
 
@@ -23,5 +22,5 @@ void thors_hammer_uw_caster_start(ActorController *controller, EgoChr *actor)
     ego_chr_play_motion_thunk(actor, 188);
 
     controller->stateFrames = 0;
-    controller->state = THOR_CASTER_IDLE;
+    controller->state = 0;
 }

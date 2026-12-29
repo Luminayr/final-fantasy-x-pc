@@ -1,30 +1,30 @@
-/* Event scene 09708 (Macalania spring): the first ripple, which follows bone 3 of Yuna on the surface of the water
- * and starts again whenever it has ended. */
 #include "looping_particle.h"
 #include "ovl_resident.h"
 #include "externs.h"
-#include "p8_api.h"
-#include "macalania_spring_particles.h"
 extern float g_ripple_surface_y;
 extern char g_msg_s1_hamon_init[];
 
-int macalania_spring1_ripple_init(Slot80 *part)
+
+extern int effect_debug_log(char *, ...);
+
+int macalania_spring1_ripple_init(Slot80 *p)
 {
     effect_debug_log(g_msg_s1_hamon_init, g_effect_frame);
-    StartParticlePart(part, &g_particle_heap_mgr, g_particle_cfg, SPRING_PARTICLE_RIPPLE);
-    SetPartPosition(part, 0.0f, 0.0f, 0.0f);
-    SetPartAngles(part, 0, 0, 0);
-    SetPartScale(part, 0.100000001f);
+    g_PppCurrentHeapMgr = &g_particle_heap_mgr;
+    _pppStartPart(p, 0x1000, PARTICLE_PART(g_particle_cfg->parts, 13), 1);
+    SetPartPosition(p, 0.0f, 0.0f, 0.0f);
+    SetPartAngles(p, 0, 0, 0);
+    SetPartScale(p, 0.100000001f);
     return 1;
 }
 
-int macalania_spring1_ripple_update(Slot80 *part)
+int macalania_spring1_ripple_update(Slot80 *p)
 {
-    float surface[4][4];
+    float m[4][4];
 
-    lake_build_surface_mtx_bone3(surface, g_yuna_chr, g_ripple_surface_y, part->pose.scale[0]);
-    sceVu0CopyMatrix(&g_pppWorldMatrix, surface);
+    lake_build_surface_mtx_bone3(m, g_yuna_chr, g_ripple_surface_y, p->pose.scale[0]);
+    sceVu0CopyMatrix(&g_pppWorldMatrix, m);
     sceVu0MulMatrix(&g_pppWorldViewMatrix, &g_pppCameraMatrix, &g_pppWorldMatrix);
     sceVu0MulMatrix(&g_pppWorldScreenMatrix, &g_pppScreenMatrix, &g_pppWorldViewMatrix);
-    return RunLoopingPart(part, SPRING_PARTICLE_RIPPLE);
+    return RunLoopingPart(p, 13);
 }

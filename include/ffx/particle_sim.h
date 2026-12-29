@@ -1,8 +1,6 @@
 #ifndef FFX_PARTICLE_SIM_H
 #define FFX_PARTICLE_SIM_H
 
-/* The particle simulation of rc. */
-
 #include "ffx/types.h"
 
 typedef struct R2ObjA8 {

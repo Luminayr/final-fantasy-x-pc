@@ -1,8 +1,5 @@
 #ifndef FFX_S3_H
 #define FFX_S3_H
-
-/* Signals that a hit character gives to a battle effect, message windows of the battle, and texts of its menu. */
-
 #include "ffx/types.h"
 #include "ffx/battle_excel.h"
 

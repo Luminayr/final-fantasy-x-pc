@@ -6,7 +6,7 @@
 /* Shared extern declarations for overlay container 09617. */
 extern struct Oef2Hdr *g_effect_oef2;
 extern int g_caster_id;                  /* battle id of the caster */
-extern u8 g_target_ids[];                   /* battle ids of the targets; only the first is used */
+extern u8 g_target_ids;                   /* battle id of the target */
 extern EgoIVec g_root_rot;              /* no rotation */
 extern EgoStdMat g_root_mat;            /* identity transform */
 extern EgoTaskTag g_task_tag;

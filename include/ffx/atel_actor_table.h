@@ -1,20 +1,17 @@
 #ifndef FFX_U0_H
 #define FFX_U0_H
-
-/* Tables in the expansion data of an event script: actors, sounds of the steps, actors of the guide map. And functions of atel,
- * main, tk and chr. */
-
 #include "common.h"
 #include "ffx/types.h"
 #include "ffx/globals.h"
 #include "ffx/funcs.h"
+/* ---- worker u0: chunks c_1008D8 .. c_14C478 ---- */
 
 
 void ChN_AddEventMgrp(sptr a, int b);
 struct R0Heap;
 void Ch_MemRelinkBack(struct R0Heap *h);
 void Sg_MemCheckHeap(struct R0Heap *h, void *b, s32 c);
-void AtelActorSetUp2(u8 *actorWork, ScrBlobQ *b, AtelTextEntry *messages, AtelTextEntry *secondary, int e, AtelDbgWork *dbg, int g);
+
 extern float g_SgPlayerCameraYaw;
 extern float g_SgPlayerDirOffset;
 extern float g_SgPlayerStickDir;
@@ -31,7 +28,7 @@ int Sg_IdFindTriangle(float *v);
 #define va_start(ap, last) VA_START_SLOTS(ap, last, __builtin_args_info(0) >= 8 ? 0 : 8 - __builtin_args_info(0))
 #endif
 int vsprintf(char *buf, char *fmt, va_list ap);
-/* Counter of timer 1 of the EE, although the macro says T0 */
+/* EE timer 0 counter (hardware register) */
 #define T0_COUNT (*(volatile u32 *)EE_ADDR(0x10000800)) /* volatile: EE T1_COUNT (HW MMIO) */
 void func_2035A80(void);
 void func_20318A8(void);

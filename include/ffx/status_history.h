@@ -1,8 +1,6 @@
 #ifndef FFX_S6_H
 #define FFX_S6_H
 
-/* The history of the SQS state, colours of the main menu plates, and functions of menu, op and abm. */
-
 #include "common.h"
 #include "ffx/oef2.h"
 
@@ -70,7 +68,7 @@ extern char g_AbmapDumpBytesByteNewlineFmt[];
 extern char g_AbmapDumpBytesByteFmt[];
 extern char g_AbmapDumpBytesNewlineStr[];
 
-extern float g_pppScreenMatrix[4][4];
+extern u8 g_pppScreenMatrix[];
 extern int g_AbmapPacketBufIndex;
 extern HeapMgr g_AbmapHeapMgr[];
 extern u8 g_pppCameraMatrix[];

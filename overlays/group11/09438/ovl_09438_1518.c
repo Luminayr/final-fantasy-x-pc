@@ -6,7 +6,6 @@
 #include "effect_script.h"
 #include "scene.h"
 #include "externs.h"
-#include "p8_api.h"
 
 extern u8 g_particle_prop_ops[];
 extern EffectScriptWord g_scene_script_code[];
@@ -14,44 +13,38 @@ extern void effect_scene_script_task(P8Task *);
 extern void effect_scene_particle_task(P8Task *);
 extern void *g_particle_heap_buf;
 extern EffectScript g_scene_script;
-extern u8 *g_framebuffer_save_buf;
+extern void *g_framebuffer_save_buf;
 extern u8 g_work_mem[];
 
 extern void effect_scene_init_state(void);
-
-/* Places in the work memory; the particle heap is at its start. */
-enum {
-    WORK_HEAP_SIZE = 0x40000,
-    WORK_PPP_PACKETS = WORK_HEAP_SIZE,
-    WORK_SHAPE_PACKETS = 0x140000,
-    WORK_FRAMEBUFFER = 0x180000,
-    WORK_ANIMATED_PARTICLES = 0x1E8000,
-    WORK_SCENE = 0x1F8000
-};
+extern void effect_set_map_color_mod(int);
+extern void particle_mgr_init(P8PppMgr *, void *, void *, int);
+extern void effect_script_start(EffectScript *, EffectScriptWord *);
+extern void *animated_particle_pool_init(void *, int);
 
 int effect_script_anim_scene_init(void)
 {
     P8PppMgr *mgr;
-    u8 *memory = g_work_mem;
-    P8Task *task;
+    u8 *p = g_work_mem;
+    P8Task *t;
 
-    g_particle_heap_buf = memory;
-    g_ppp_packet_buf = memory + WORK_PPP_PACKETS;
+    g_particle_heap_buf = p;
+    g_ppp_packet_buf = p + 0x40000;
     mgr = &g_particle_mgr;
-    g_shape_packet_buf = memory + WORK_SHAPE_PACKETS;
-    g_framebuffer_save_buf = memory + WORK_FRAMEBUFFER;
-    g_scene_work = (SceneWork_09438 *)(memory + WORK_SCENE);
+    g_shape_packet_buf = p + 0x140000;
+    g_framebuffer_save_buf = p + 0x180000;
+    g_scene_work = (SceneWork_09438 *)(p + 0x1F8000);
     mgr->cfg = P8ParticleConfig(&g_effect_oef2_data, 0);
-    particle_mgr_init(mgr, g_particle_prop_ops, g_particle_heap_buf, WORK_HEAP_SIZE);
+    particle_mgr_init(mgr, g_particle_prop_ops, g_particle_heap_buf, 0x40000);
     effect_scene_init_state();
     effect_script_start(&g_scene_script, g_scene_script_code);
     effect_set_map_color_mod(1);
-    task = effect_task_alloc(effect_scene_script_task);
-    task->group = 1;
-    effect_task_enqueue(task);
-    animated_particle_pool_init(memory + WORK_ANIMATED_PARTICLES, 0x200);
-    task = effect_task_alloc(effect_scene_particle_task);
-    task->group = 2;
-    effect_task_enqueue(task);
+    t = effect_task_alloc(effect_scene_script_task);
+    t->group = 1;
+    effect_task_enqueue(t);
+    animated_particle_pool_init(p + 0x1E8000, 0x200);
+    t = effect_task_alloc(effect_scene_particle_task);
+    t->group = 2;
+    effect_task_enqueue(t);
     return 0;
 }

@@ -110,30 +110,30 @@ void gatling_gun_shell_draw_init(void)
     OverlayDraw *p = &g_shell_draw_req;
 
     p->flags = 0x80;
-    p->workBuffer = Sg_PacketGetPtr();
-    p->blend.fix = 0x80;
+    p->packetStart = Sg_PacketGetPtr();
+    p->drawIdHi = 0x80;
     p->red = 0x80;
     p->green = 0x80;
     p->blue = 0x80;
     p->alpha = 0x80;
-    p->blend.alpha = 0x44;
-    p->x40[1] = 9;
+    p->drawIdLo = 0x44;
+    p->x42 = 9;
     p->x0A = 0;
-    p->textureOffsets.texture = 0;
-    p->textureOffsets.palette = 0;
+    p->x0C = 0;
+    p->x0E = 0;
     p->u = 0;
     p->v = 0;
-    p->specular[0] = 0;
-    p->specular[1] = 0;
-    p->specular[2] = 0;
-    p->specular[3] = 0;
+    p->x1C = 0;
+    p->x1D = 0;
+    p->x1E = 0;
+    p->x1F = 0;
     p->matrix = 0;
-    p->packet = 0;
-    p->points = 0;
-    p->normals = 0;
-    p->x40[0] = 0;
-    p->secondMatrix = 0;
-    p->x48 = 0;
+    mdcRequest(p)->packet = 0;
+    mdcRequest(p)->geometry.points = 0;
+    mdcRequest(p)->geometry.normals = 0;
+    p->x40 = 0;
+    mdcRequest(p)->secondMatrix = 0;
+    mdcRequest(p)->x48 = 0;
 }
 
 void gatling_gun_packet_reset_task(P8Task *task)

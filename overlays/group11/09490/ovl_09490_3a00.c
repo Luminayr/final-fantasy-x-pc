@@ -2,7 +2,6 @@
  * the damage, the screen flashes, and the weapon bounces off and fades out. Also used by 09587 to 09590 and 09599 to
  * 09603, the elemental and status shots, Aurochs Shot and Attack Reels: all of them hold the same effect scripts, and
  * a table that differs per container selects the one that is played. */
-#include "ffx/types.h"
 #include "effect_script.h"
 #include "trail_scene.h"
 #include "ffx/oef2.h"
@@ -11,19 +10,24 @@
 
 extern u8 g_extra_tex_oef2_data[];
 extern u8 g_work_mem[];
-extern PppPropOps g_particle_prop_ops[];
+extern u8 g_particle_prop_ops[];
 extern Oef2Hdr g_effect_oef2_data;
 extern EffectScriptWord **g_scene_script_tables[];
-extern ShapeDrawWork g_shape_draw_work;
+extern void *g_shape_packet_ptr;
 extern void *g_particle_heap_buf;
 extern u8 *g_ppp_packet_buf;
 extern EffectScript g_scene_script;
 extern u8 *g_shape_packet_buf;
 
+extern void effect_task_terminate_after_delay(P8Task *);
 extern void reels_scene_state_reset(void);
 extern void reels_scene_cleanup(void);
 extern s32 effect_motion_seq_update_gated(void *);
+extern void effect_set_map_color_mod(s32);
+extern void particle_mgr_init(P8PppMgr *, void *, void *, s32);
 extern s32 particle_mgr_update_gated(P8PppMgr *, u8 *);
+extern void shape_draw_work_reset(void);
+extern void effect_script_start(EffectScript *, EffectScriptWord *);
 extern s32 effect_script_run_gated(EffectScript *);
 
 void reels_scene_script_task(P8Task *task);
@@ -68,7 +72,7 @@ void reels_scene_script_task(P8Task *task) {
     TrailScene *work = g_scene;
 
     shape_draw_work_reset();
-    g_shape_draw_work.draw.packet = g_shape_packet_buf;
+    g_shape_packet_ptr = g_shape_packet_buf;
 
     switch (work->sequenceState) {
     case 0:
@@ -89,7 +93,7 @@ void reels_scene_script_task(P8Task *task) {
         break;
     }
 
-    effect_motion_seq_update_gated(&g_caster_motion_seq);
+    effect_motion_seq_update_gated(g_caster_motion_seq);
 }
 
 void reels_scene_particles_task(P8Task *task) {

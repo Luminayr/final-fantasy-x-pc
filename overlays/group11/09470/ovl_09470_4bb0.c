@@ -1,5 +1,3 @@
-/* Effect 09470 (Vitality, Stamina Tablet and Tonic): the node that draws a copy of the character over the character,
- * with the lights of the scene. */
 #include "chr_ovr.h"
 #include "chr_vu0.h"
 #include "p6_short_visit.h"
@@ -7,7 +5,7 @@
 #include "ovl_resident.h"
 
 typedef struct {
-    u64 a, b;
+    unsigned long long a, b;
 } VecCopy;
 
 typedef union {
@@ -15,8 +13,8 @@ typedef union {
     float values[4];
 } Vec;
 
-extern u64 g_GsEnvZbufEntry;
-extern float g_ego_world_screen_mtx[4][4];  /* world to screen */
+extern unsigned long long g_GsEnvZbufEntry;
+extern float g_ego_world_screen_mtx[4][4];  /* camera matrix */
 extern VecCopy g_vec4_ones;
 
 extern void Sg_LightGetDir(s32, float *);
@@ -92,8 +90,8 @@ void EgoChrOvr_visit(EgoShortVisit *visit)
     scale.copy = g_vec4_ones;
 
     if (ovr->flags & CHR_OVR_LOAD_TEXTURE) {
-        Ch_TextureLoadImage((Chr *)ovr->source->chr, -1);
-        Ch_TextureLoadClut((Chr *)ovr->source->chr, -1);
+        Ch_TextureLoadImage(((EgoChr *)ovr->source)->chr, -1);
+        Ch_TextureLoadClut(((EgoChr *)ovr->source)->chr, -1);
     }
 
     light_get_color(0, lightColors[0]);
@@ -115,19 +113,19 @@ void EgoChrOvr_visit(EgoShortVisit *visit)
 
     sceVu0MulMatrix(matrix, g_ego_world_screen_mtx, ovr->transform->mA0);
 
-    dataScale = Ch_GetDataScale((Chr *)ovr->source->chr);
+    dataScale = Ch_GetDataScale(((EgoChr *)ovr->source)->chr);
     scale.values[3] = dataScale;
 
-    ctx.fog_tex0 = *(u64 *)ovr->tex0;
+    ctx.q08 = *(unsigned long long *)ovr->tex0;
     ctx.payload = (ChrPayload *)ovr->model;
     ctx.q58 = g_GsEnvZbufEntry;
-    ctx.color = &color;
-    ctx.fog_end = ovr->height * dataScale * 10.0f;
-    ctx.scale = &scale;
+    ctx.col = &color;
+    ctx.f54 = ovr->height * dataScale * 10.0f;
+    ctx.scl = &scale;
     ctx.light_colors = lightColors;
     ctx.light_directions = lightDirections;
-    ctx.matrix = matrix;
-    ctx.f50 = ctx.fog_end + ovr->blend * dataScale * 10.0f;
+    ctx.mtx = matrix;
+    ctx.f50 = ctx.f54 + ovr->blend * dataScale * 10.0f;
     EgoChrOvr_draw_mdc(&ctx);
     if (ovr->flags & CHR_OVR_DONE) {
         ego_node_detach(&ovr->node);

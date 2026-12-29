@@ -1,4 +1,3 @@
-/* Overlay 09621: Ultimate Jecht Shot, the light of the map: fades it, its fog and the background from frame to frame. */
 #include "ego_bg_val_l.h"
 #include "ovl_resident.h"
 #include "p6_short_visit.h"
@@ -9,8 +8,8 @@ extern void EgoBgValL_cleanup(void *);
 
 static __inline__ void ego_bg_val_l_cleanup(EgoBgValL *light)
 {
-    EgoBgValL *self = light;
-    EgoBgValL_cleanup(&self);
+    EgoBgValL *m = light;
+    EgoBgValL_cleanup(&m);
 }
 
 void EgoBgValL_visit(EgoShortVisit *visit)

@@ -1,4 +1,3 @@
-/* The includer defines OVL_NODE_INIT_B_FUNC, the function, and OVL_NODE_INIT_B_VTABLE, the class of the node. */
 #include "p6_overlay.h"
 #include "p6_attach.h"
 

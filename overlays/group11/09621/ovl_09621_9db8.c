@@ -1,39 +1,38 @@
 #include "jecht_shot.h"
 #include "ovl_resident.h"
-#include "effect_start_states.h"
-#include "ffx/oef2.h"
 
-extern int g_start_state;                  /* state of the loading */
-extern int g_effect_id;                  /* key of the effect: character, kind and serial */
+extern int g_start_state;                  /* state of the loading, 4: ready */
+extern int g_effect_id;                  /* the command */
 extern EgoTaskTag g_precam_task_tag;
+
+extern int op_oef2_tex_clut_cue_check(int);
 
 int jecht_shot_pre_update(void)
 {
-    /* Loading steps: go on to the next step in the same frame as soon as the present one is done. */
     for (;;) {
         switch (g_start_state) {
-        case EFFECT_START_WAIT_CUE:
-            if (op_et_cue_busy_check(OEF2_USER_EGO) == 0) {
+        case 0:
+            if (op_et_cue_busy_check(2) == 0) {
                 g_start_state++;
                 continue;
             }
             return 0;
-        case EFFECT_START_WAIT_TEXTURES:
-            if (op_oef2_tex_clut_cue_check(OEF2_USER_EGO) != 0) {
+        case 1:
+            if (op_oef2_tex_clut_cue_check(2) != 0) {
                 return 0;
             }
             g_start_state++;
             continue;
-        case EFFECT_START_WAIT_SOUNDS:
-            if (op_oef2_sound_cue_check(OEF2_USER_EGO) != 0) {
+        case 2:
+            if (op_oef2_sound_cue_check(2) != 0) {
                 return 0;
             }
             MsEffectReady(g_effect_id, 0);
-            g_start_state = EFFECT_START_READY;
+            g_start_state = 4;
             break;
         }
 
-        if (g_start_state < EFFECT_START_READY) {
+        if (g_start_state < 4) {
             return 0;
         }
 

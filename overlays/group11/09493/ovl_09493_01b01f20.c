@@ -1,4 +1,3 @@
-/* Overlay 09493: Energy Rain under water, the explosion at the end: flash, shake, and the targets that are pushed away. */
 #include "common.h"
 #include "vector_ops.h"
 
@@ -6,14 +5,21 @@
 #include "externs.h"
 #include "scene.h"
 #include "vu0_overlay.h"
-#include "color_flash.h"
 extern u8 g_explosion_success_sound_cmds[];
 extern u8 g_explosion_miss_sound_cmds[];
 extern P8Targets g_targets;
 extern void energy_rain_targets_knockback_task(P8Task *);
 
 extern float effect_target_get_height(s32);
+extern float effect_target_get_width(s32);
+extern void effect_target_get_root_mtx(s32, void *);
 extern s32 effect_target_can_move(s32);
+extern void effect_target_set_org_mtx(s32, void *);
+extern P8Task *effect_task_alloc(P8TaskFn);
+extern void effect_task_enqueue(P8Task *);
+extern void vec3_dir_to_pitch_yaw(float *, void *, void *);
+extern void effect_color_flash_start(ColorTrack *, s32);
+extern void effect_screen_shake_start(ParticleShake *, s32);
 
 void energy_rain_explosion_start(void) {
     float identity[16];
@@ -22,7 +28,7 @@ void energy_rain_explosion_start(void) {
     float angles[4];
     EnergyRainWork *work = g_scene_work;
     u8 *soundCmds;
-    s32 part;
+    s32 idx;
     P8PObj *obj;
     ColorTrack *flash;
     ParticleShake *shake;
@@ -31,25 +37,34 @@ void energy_rain_explosion_start(void) {
     P8Task *task;
 
     if (work->success != 0) {
-        part = ENERGY_RAIN_PARTICLE_EXPLOSION;
+        idx = 0;
         soundCmds = g_explosion_success_sound_cmds;
     } else {
-        part = ENERGY_RAIN_PARTICLE_EXPLOSION_MISS;
+        idx = 9;
         soundCmds = g_explosion_miss_sound_cmds;
     }
 
-    obj = &work->particles[part];
-    particle_mgr_start(&g_particle_mgr, obj, part, 0.3f, 0, 0, 0);
-    obj->rot.f[1] = work->returnRotation.f[1];
+    obj = &work->particles[idx];
+    particle_mgr_start(&g_particle_mgr, obj, idx, 0.3f, 0, 0, 0);
+    obj->rot.f[1] = work->swimRotation.f[1];
     copy_vec(&obj->trans, &work->targetCenter);
     obj->trans.f[1] -= 0.5f;
 
-    effect_sound_seq_init(&work->sounds[2], &g_effect_oef2_data, soundCmds);
+    effect_sound_seq_init(&work->sounds[2], g_effect_oef2_data, soundCmds);
     obj->attachment = &work->sounds[2];
 
-    /* a white flash of 20 frames and a shake of 50 */
     flash = &work->flashes[1];
-    set_flash(flash, 0x80, 0x80, 0, 0);
+    flash->start[3] = 0x80;
+    flash->start[2] = 0x80;
+    flash->start[1] = 0x80;
+    flash->start[0] = 0x80;
+    flash->end[0] = 0x80;
+    flash->end[1] = 0x80;
+    flash->end[2] = 0x80;
+    flash->end[3] = 0;
+    flash->delay = 0;
+    flash->blend = 0x48;
+    flash->fix = 0;
     effect_color_flash_start(flash, 20);
 
     shake = &work->shake;
@@ -69,50 +84,45 @@ void energy_rain_explosion_start(void) {
 
     target = work->targets;
     for (i = 0; i < g_targets.count; i++, target++) {
-        /* the throw takes 45 to 50 frames; at its end the target gets the damage */
         effect_target_get_root_mtx(i, &target->matrix);
-        copy_vec(&target->ground, &target->matrix.r[3]);
+        copy_vec(&target->origin, &target->matrix.r[3]);
         effect_target_set_org_mtx(i, &target->matrix);
-        target->frames = target->duration = rand() % 6 + 45;
-        target->jumps = effect_target_can_move(i);
-        if (target->jumps == 1) {
+        target->remaining = target->duration = rand() % 6 + 45;
+        target->moves = effect_target_can_move(i);
+        if (target->moves == 1) {
             float width, height;
-            /* Away from the explosion with 1.2 units a frame and slowed down so that it stands still at the end. One
-             * turn forwards or backwards on the way, but only small targets really turn. */
-            vec3_dir_to_pitch_yaw(angles, &target->ground, &work->targetCenter);
+            vec3_dir_to_pitch_yaw(angles, &target->origin, &work->targetCenter);
             direction[2] = 1.2f;
             sceVu0RotMatrixX(rotation, identity, angles[0]);
             sceVu0RotMatrixY(rotation, rotation, angles[1]);
             sceVu0ApplyMatrix(target->velocity.f, rotation, direction);
-            OVL_DIV_XYZ(target->acceleration.f, target->velocity.f, -(float)target->frames);
+            OVL_DIV_XYZ(target->acceleration.f, target->velocity.f, -(float)target->remaining);
             sceVu0CopyMatrix(&target->start, &target->matrix);
-            target->angle.f[0] = 0.0f;
-            target->angle.f[1] = 0.0f;
-            target->angle.f[2] = 0.0f;
+            target->angles.f[0] = 0.0f;
+            target->angles.f[1] = 0.0f;
+            target->angles.f[2] = 0.0f;
             if ((rand() & 1) == 0) {
-                target->spin.f[0] = 6.2831855f;
+                target->endAngles.f[0] = 6.2831855f;
             } else {
-                target->spin.f[0] = -6.2831855f;
+                target->endAngles.f[0] = -6.2831855f;
             }
-            target->spin.f[1] = op_random(0.31415927f);
-            target->spin.f[2] = op_random(1.5707964f);
+            target->endAngles.f[1] = op_random(0.31415927f);
+            target->endAngles.f[2] = op_random(1.5707964f);
             width = effect_target_get_width(i);
             height = effect_target_get_height(i);
             if (width <= 13.0f && height <= 26.0f) {
-                target->turns = 1;
+                target->rotates = 1;
             } else {
-                target->turns = 0;
+                target->rotates = 0;
             }
         } else {
-            /* a target that cannot be thrown away gets the damage after 4 frames */
-            target->frames = 4;
+            target->remaining = 4;
         }
     }
 
     task = effect_task_alloc(energy_rain_targets_knockback_task);
     task->group = 1;
     effect_task_enqueue(task);
-    /* after 50 frames the picture gets its light back; the picture that follows the sword goes away */
     effect_screen_fade_gray_start(&work->fades[2], 0.5f, 1.0f, 30, 50);
     work->fades[2].start[0] = 0.6f;
     op_et_weapon_afterimage_fade(work->afterimage);

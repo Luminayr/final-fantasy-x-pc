@@ -1,8 +1,8 @@
-/* The same in 4 overlays (units.json lists them), here for 09513 (Gravija): keeps the particle at bone 153 of the
- * caster. */
+/* Shared 09513-family sound/effect trigger wrapper (20 B). */
+
 #include "p8_types.h"
 
-extern void effect_target_get_bone_pos(int, int, void *, void *);
+extern void effect_target_get_bone_pos(int, int, int, void *);
 
 void boss_attach_bone153_cb(P8PObj *particle)
 {

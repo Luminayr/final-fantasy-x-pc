@@ -1,7 +1,9 @@
 #ifndef FFX_P6_OVERLAY_H
 #define FFX_P6_OVERLAY_H
 
-/* Package P6: shared battle-camera/effect library, linked into about 120 containers. The reference is 09047. */
+/* Package P6: shared battle-camera/effect library TUs found in ~116 group 0x11 containers
+ * (families F2, F7, F14 of docs/overlay-families.tsv). Symbols are named by their address
+ * in the reference container file09047. */
 
 #include "common.h"
 #include "ffx/particle_slot.h"
@@ -17,7 +19,7 @@ float MsGetChrGround(int id);
 int Sg_GetCurExecFrames(void);
 void MsCopyCameraMatrix(void *m);
 void MsCopyScreenMatrix(void *m);
-void sceVu0MulMatrix(void *a, const void *b, const void *c);
+void sceVu0MulMatrix(void *a, void *b, void *c);
 void sceVu0CopyMatrix(void *src, void *dst);
 
 extern int g_pppUpdatePaused;
@@ -45,7 +47,7 @@ typedef struct EgoIVec {
 
 struct EgoStdMat;
 
-/* 0x150-byte transform object (such as g_root_mat) with a node each for position, rotation and scale */
+/* 0x150-byte transform object (D_01B00690 in file09047) bound to three EgoVec components */
 typedef struct EgoStdMat {
     EgoNode node;            /* 0x000 */
     u8 pad01C[4];
@@ -74,7 +76,7 @@ typedef struct EgoStdMatInit {
 } EgoStdMatInit;
 
 
-/* Particle (ppp) effect element */
+/* F2 particle (ppp) effect element */
 typedef struct EgoPartRes {
     HeapCfg config;
     EgoFloat4 scale[0];         /* 0x20, one initial scale per part */
@@ -116,16 +118,16 @@ typedef struct {
     int val;
 } EgoPartControl;
 
-/* Positional sound emitter */
+/* F2 positional sound emitter */
 typedef struct EgoSe {
     EgoNode node;            /* 0x00 */
     EgoStdMat *frame;        /* 0x1C */
     EgoVec *pos;          /* 0x20 */
     struct PtrHolder8 *se;  /* 0x24 bank-six sound entry */
-    int w28;                /* 0x28 volume, 256 = full */
+    int w28;                /* 0x28 */
     int flags;              /* 0x2C bit0: start pending, bit1: non-positional */
     int delay;              /* 0x30 */
-    int vol;                /* 0x34 pan of a non-positional sound, 64 = center */
+    int vol;                /* 0x34 */
 } EgoSe;
 
 /* resident vector / matrix helpers */

@@ -1,8 +1,8 @@
 /* tu_232 0x20cc98-0x20d058: low; meswin (config/tu_map.tsv) */
 /* File loading for the menus and message windows: reads one file of a disc file group into newly allocated memory, or
  * starts a read into a given buffer and lets the caller poll for its end. The startup of the interface loads the
- * fonts, menu textures and text macros with it; the first-read step of the menu, a change of the language and the
- * world map load their data in the background. One unused function uploads a file straight to GS memory. */
+ * fonts and menu textures with it, and the first-read step of the menu loads its data in the background. One unused
+ * function uploads a file straight to GS memory. */
 #include "common.h"
 #include "ffx/menu_vram.h"
 #include "ffx/dma_channel.h"
@@ -14,8 +14,32 @@
 #include "ffx/menu_panel.h"
 #include "ffx/menu_track.h"
 #include "ffx/menu_layout.h"
-#include "ffx/menu_files.h"
 
+/* Allocation diagnostics record the line in the original message-window source. */
+#if defined(FFX_TARGET_JP)
+#define MESWIN_UPLOAD_LINE 0x995
+#elif defined(FFX_TARGET_OPM) || defined(FFX_TARGET_EUDEMO) || defined(FFX_TARGET_EUBETA)
+#define MESWIN_UPLOAD_LINE 0x999
+#elif defined(FFX_TARGET_SEP28)
+#define MESWIN_UPLOAD_LINE 0x99B
+#elif defined(FFX_TARGET_OCT26)
+#define MESWIN_UPLOAD_LINE 0xC04
+#elif defined(FFX_TARGET_USA)
+#define MESWIN_UPLOAD_LINE 0xC46
+#elif defined(FFX_TARGET_JP_INTL)
+#define MESWIN_UPLOAD_LINE 0xC85
+#else
+#define MESWIN_UPLOAD_LINE 0xCD5
+#endif
+
+#ifdef FFX_MSG_EARLY
+void TOReadMessageFileAsync(int id, void *buffer, int unused)
+{
+    g_TOCdLib = GetCD();
+    g_TOCdLib->f10(0x12);
+    g_TOCdLib->readFile(id, buffer, 0, 0);
+}
+#else
 void *TODVDFileReadAuto(int group, int id)
 {
     SysVt *vt = GetCD();
@@ -27,7 +51,7 @@ void *TODVDFileReadAuto(int group, int id)
     if (size == 0) {
         return 0;
     }
-    buf = user_malloc(size, 2, g_TOMeswinSrcFileName, 0xC67);
+    buf = user_malloc(size, 2, g_TOMeswinSrcFileName, MESWIN_UPLOAD_LINE - 110);
     if (buf == 0) {
         return 0;
     }
@@ -44,6 +68,8 @@ void TODVDFileStartRead(int group, int id, void *buffer)
     }
 }
 
+#endif
+
 int TODVDFileReadPoll(void)
 {
     return g_TOCdLib->f8(1);
@@ -58,9 +84,9 @@ void TODVDFileLoadToGsImage(int id, int dbp, int dpsm, int dsax, int dsay, int r
     int dbw;
     int qwc;
 
-    vt->f10(MENU_FILES_MAIN);
+    vt->f10(0x12);
     size = vt->f14(id);
-    pkt = user_malloc(size + 7 * sizeof(Qword), 2, g_TOMeswinSrcFileName, 0xCD5);
+    pkt = (Qword *)user_malloc(size + 0x70, 2, g_TOMeswinSrcFileName, MESWIN_UPLOAD_LINE);
     if (pkt == 0) {
         return;
     }
@@ -72,7 +98,7 @@ void TODVDFileLoadToGsImage(int id, int dbp, int dpsm, int dsax, int dsay, int r
     pkt[0].ul128 = 0;
     pkt[0].ui32[0] = DMA_TAG_END(qwc + 6);
     pkt[1].ul64[0] = SCE_GIF_SET_TAG(4, 0, 0, 0, 0, 1);
-    pkt[1].ul64[1] = GIF_REG_AD;
+    pkt[1].ul64[1] = 0xE; /* A+D */
     pkt[2].ul64[0] = GS_SET_BITBLTBUF(0, 0, 0, dbp, dbw, dpsm);
     pkt[2].ul64[1] = GS_REG_BITBLTBUF;
     pkt[3].ul64[0] = ((u64)dsax << 32) | ((u64)dsay << 48);
@@ -94,7 +120,7 @@ void TODVDFileLoadToGsImage(int id, int dbp, int dpsm, int dsax, int dsay, int r
 
 int TODVDFileGetSize(int id)
 {
-    g_CdSys.f10(MENU_FILES_MAIN);
+    g_CdSys.f10(0x12);
     return g_CdSys.f14(id);
 }
 

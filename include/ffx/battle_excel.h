@@ -1,15 +1,13 @@
 #ifndef FFX_Q4_H
 #define FFX_Q4_H
 
-/* The tables of the battle that are read from files, with the records for sounds and magic effects, and functions of
- * battle, chr and op. */
-
 #include "common.h"
 #include "ffx/chr_shade.h"
 #include "ffx/types.h"
 #include "ffx/globals.h"
 #include "ffx/funcs.h"
 
+/* q4 area: globals and records first seen in chunks c_1A8850..c_1EC020 */
 extern u8 g_MsVectorBuildDateString[];
 extern s32 g_BtlComBufCount;
 extern u8 g_BtlMoveTarget[];
@@ -131,6 +129,7 @@ float MsGetChrCamWidth(int id);
 float MsGetChrCamHeight(int id);
 float MsGetChrBtlPosHeight2(int id);
 
+/* Data used by the newly recovered script/debug helpers. */
 extern char g_MsWeaponNameMemLabel[];
 
 #endif

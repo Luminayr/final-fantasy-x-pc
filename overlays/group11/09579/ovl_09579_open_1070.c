@@ -1,5 +1,3 @@
-/* Effect 09579 (Aqua Breath): the sweep of the breath, 39 frames from one side to the other. Every frame gives off
- * rings of water, every 16 frames a wave. */
 #include "aqua_breath.h"
 
 extern void rcef_spark_trail_hit_check_task(W3Task *task);

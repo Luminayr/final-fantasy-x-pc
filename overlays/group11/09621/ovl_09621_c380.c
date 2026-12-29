@@ -1,4 +1,3 @@
-/* Overlay 09621: Ultimate Jecht Shot, the camera node: moves eye, target, depth and angles on and sets the battle camera. */
 #include "ego_cam_state.h"
 #include "p6_visit.h"
 #include "vu0.h"
@@ -9,8 +8,9 @@
 #define ANGLE_SIN(a) eff_sin_t[((a) & 0xFFFF) >> 4]
 #define ANGLE_COS(a) eff_sin_t[(((a) + 0x4000) & 0xFFFF) >> 4]
 
-extern void ego_mtx_mul(void *out, void *a, void *b);
+#include "ego_mtx_mul.h"
 extern void MsCameraSetRect(int id, int which, void *position);
+extern void MsCameraSetRoll(int id, float roll);
 
 /* Rotation about z, x and y; 0x10000 = full turn. */
 static inline void make_rotation_zxy(float (*out)[4], int *angle)
@@ -91,7 +91,6 @@ void EgoCam_visit_no_screen_offset(EgoIter *visit)
         EgoFloat4 *eye;
         int i;
 
-        /* the goals of eye and target follow their sources */
         if (cam->eyeSource != 0) {
             eyeVisit.cur = &cam->eyeSource->node;
             eyeVisit.mark = visit->mark;
@@ -114,12 +113,11 @@ void EgoCam_visit_no_screen_offset(EgoIter *visit)
         }
 
         switch (cam->eyeMode) {
-        case EGO_CAM_EYE_DAMPED:
+        case 0:
             eye = &cam->eye;
             OVL_CAMERA_TRACK_X(eye);
             break;
-        case EGO_CAM_EYE_LINEAR:
-            /* one frame in seconds; matrix[0] only serves as a vector here */
+        case 1:
             cam->moveLeft -= 1.0f / 30.0f;
             if (cam->moveLeft < 0.0f) {
                 cam->moveLeft = 0.0f;
@@ -138,20 +136,18 @@ void EgoCam_visit_no_screen_offset(EgoIter *visit)
             OVL_CAMERA_TRACK_Y(eye);
         }
 
-        /* the rest of the way to the final depth shrinks by a factor every frame */
         if (cam->depthMode == 0) {
             cam->rampLeft.w *= cam->rampRate.w;
             cam->depth = cam->rampEnd.w + cam->rampDelta.w * cam->rampLeft.w;
         }
 
-        /* the same for the share of the angles that is still to turn, by a factor or by a fixed step */
         switch (cam->angleMode) {
-        case EGO_CAM_ANGLE_FACTOR:
+        case 0:
             cam->angleLeft[0] *= cam->angleRate[0];
             cam->angleLeft[1] *= cam->angleRate[1];
             cam->angleLeft[2] *= cam->angleRate[2];
             break;
-        case EGO_CAM_ANGLE_STEP:
+        case 1:
             for (i = 0; i < 3; i++) {
                 if (cam->angleRate[i] > 0.0f) {
                     cam->angleLeft[i] -= cam->angleRate[i];
@@ -168,7 +164,6 @@ void EgoCam_visit_no_screen_offset(EgoIter *visit)
             break;
         }
 
-        /* how far it has turned by now */
         for (i = 0; i < 3; i++) {
             if (cam->angleLeft[i] < 0.0f) {
                 angle[i] = -cam->angles[i];
@@ -178,8 +173,6 @@ void EgoCam_visit_no_screen_offset(EgoIter *visit)
             angle[i] -= (int)((float)cam->angles[i] * cam->angleLeft[i]);
         }
 
-        /* The third angle is the roll. The other two turn the distance; the goal of the target lies that far from the
-         * eye (flags 8 and 1). */
         cam->roll = cam->baseRoll + (float)angle[2] * 3.1415927f * (1.0f / 32768.0f);
         angle[2] = 0;
         make_rotation_zxy(matrix, angle);

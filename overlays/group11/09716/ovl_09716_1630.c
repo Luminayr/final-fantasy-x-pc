@@ -2,17 +2,21 @@
 #include "effect_script.h"
 #include "common.h"
 #include "externs.h"
-#include "p8_api.h"
-#include "ovl_resident.h"
 
-extern u8 *g_ppp_packet_buf;
+extern void *g_ppp_packet_buf;
 extern EffectScript g_scene_script;
 extern P8Motion g_caster_motion_seq;
 extern int g_caster_motion_seq_done;
 
+extern int effect_script_run(EffectScript *);
+extern int effect_motion_seq_update(P8Motion *);
+extern int particle_mgr_update(void *, void *);
 extern void boss_hsv_death_cleanup(void);
+extern void MsEffectTerminate(int);
+extern float effect_target_get_yaw(int);
+extern void effect_target_get_pos(int, void *, int);
 
-void boss_hsv_death_script_task(P8Task *task)
+void boss_hsv_death_script_task(void *task)
 {
     BossHsvDeathWork *work = g_scene_work;
     int finished = effect_script_run(&g_scene_script);

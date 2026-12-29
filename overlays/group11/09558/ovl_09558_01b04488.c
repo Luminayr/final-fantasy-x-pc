@@ -1,35 +1,33 @@
-/* Effect 09558 (Passado): the hit of one needle, which ends with its particle. */
 #include "scene.h"
-#include "passado_steps.h"
 
-static inline void passado_needle_hit_step(EgoTaskCall *call, SecondaryEffect *hit)
+static inline void passado_needle_hit_step(EgoTaskCall *call, SecondaryEffect *s)
 {
-    switch (hit->state) {
-    case PASSADO_HIT_START:
-        hit->timer = 2;
-        hit->state++;
+    switch (s->state) {
+    case 0:
+        s->timer = 2;
+        s->state++;
         /* fallthrough */
-    case PASSADO_HIT_START_WAITS:
-        if (hit->timer > 0) {
+    case 1:
+        if (s->timer > 0) {
             break;
         }
-        hit->state = PASSADO_HIT_WAIT_PARTICLE;
-        passado_needle_hit_step(call, hit);
+        s->state = 10000;
+        passado_needle_hit_step(call, s);
         return;
-    case PASSADO_HIT_WAIT_PARTICLE:
-        if ((hit->part.flags & 4) != 0) {
-            ego_std_mat_detach(&hit->transform);
-            ego_std_mat_free(&hit->transform);
-            ego_vec_detach(&hit->origin);
-            ego_vec_free(&hit->origin);
-            ego_vec_detach(&hit->scale);
-            ego_vec_free(&hit->scale);
+    case 10000:
+        if ((s->part.flags & 4) != 0) {
+            ego_std_mat_detach(&s->transform);
+            ego_std_mat_free(&s->transform);
+            ego_vec_detach(&s->origin);
+            ego_vec_free(&s->origin);
+            ego_vec_detach(&s->scale);
+            ego_vec_free(&s->scale);
             ego_task_unlink(call->task);
-            hit->state = PASSADO_DONE;
+            s->state = 20000;
         }
         break;
     }
-    hit->timer--;
+    s->timer--;
 }
 
 void passado_needle_hit_task(EgoTaskCall *call)

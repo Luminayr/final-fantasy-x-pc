@@ -1,5 +1,5 @@
 #include "rcef_overlay.h"
-extern struct PppPropOps *g_particle_prop_ops_tbl[];
+extern int g_particle_prop_ops_tbl[];
 extern u8 g_particle_heap_mgr[];
 extern u8 g_effect_oef2_packet[];
 void aqua_breath_init_bone4a_seq(W3Task *task);

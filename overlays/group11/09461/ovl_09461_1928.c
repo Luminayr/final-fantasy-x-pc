@@ -1,7 +1,9 @@
 #include "p8_types.h"
-#include "p8_api.h"
 
-extern struct Oef2Hdr g_effect_oef2_data;
+extern void effect_target_get_bone_pos(s32, s32, void *, void *);
+extern void effect_vibrate_stream_play(void *, s32, s32);
+
+extern u8 g_effect_oef2_data;
 
 void stone_breath_attach_bone11_cb(P8PObj *pobj)
 {

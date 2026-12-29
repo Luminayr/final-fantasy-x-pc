@@ -28,6 +28,6 @@ typedef struct {
     int delay, colorDuration, colorFrame;
     int scaleDuration, scaleFrame;
     int stopOnLastFrame, active;
-} ScaledBreathParticle; /* 0x80 */
+} ScaledImpactParticle; /* 0x80 */
 
 #endif

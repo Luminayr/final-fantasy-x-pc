@@ -1,52 +1,46 @@
-/* Effect 09733: starts a particle part at its place in g_explosion_spawn_table. The part ends after 164 frames and
- * fades out in the last 64 of them. The script starts only part 0. */
+/* 09733 spawn, fade, and wrappers (292 B, 4 funcs). */
 
 #include "particle_spawn.h"
 #include "vu0.h"
 
 extern ParticleSpawnScene3 *g_scene_work;
-extern P8PppMgr g_particle_mgr;
+extern P8PppMgr g_ovl_mgr;
 extern ParticleSpawn g_explosion_spawn_table[];
 
-extern P8PObj *particle_mgr_start(P8PppMgr *, P8PObj *, int, float, int, int, void *);
+extern P8PObj *particle_mgr_start(P8PppMgr *, P8PObj *, int, float, int, int, int);
 
-P8PObj *overpass_expl2_start_entry(int index)
+P8PObj *overpass_expl2_start_entry(int idx)
 {
-    ParticleSpawn *entry = &g_explosion_spawn_table[index];
-    P8PObj *ctx = &g_scene_work->particles[index];
+    ParticleSpawn *e = &g_explosion_spawn_table[idx];
+    P8PObj *ctx = &g_scene_work->particles[idx];
 
-    particle_mgr_start(&g_particle_mgr, ctx, entry->resource, entry->scale, 0, 0, 0);
-    MMI_COPY_VEC_A3(&ctx->trans, &entry->position);
-    ctx->rot.v.y = entry->yaw;
+    particle_mgr_start(&g_ovl_mgr, ctx, e->resource, e->speed, 0, 0, 0);
+    MMI_COPY_VEC_A3(&ctx->trans, &e->position);
+    ctx->rot.v.y = e->yaw;
     return ctx;
-}
-
-/* x at t = d, 0 at t = 0. */
-static inline int lerp_int(int x, int t, int d)
-{
-    return (t * x) / d;
 }
 
 void overpass_expl2_fade_cb(P8PObj *ctx)
 {
-    int left = --ctx->param.countdown;
+    int t = --ctx->param.countdown;
 
-    if (left < 64) {
-        if (left > 0) {
-            int level = lerp_int(4096, left, 64);
-            ctx->channels[3] = level;
-            ctx->channels[2] = level;
-            ctx->channels[1] = level;
-            ctx->channels[0] = level;
+    if (t < 64) {
+        if (t > 0) {
+            int d = 64;
+            int v = (t << 12) / d;
+            ctx->channels[3] = v;
+            ctx->channels[2] = v;
+            ctx->channels[1] = v;
+            ctx->channels[0] = v;
             return;
         }
         ctx->flags |= 0x4000;
     }
 }
 
-void overpass_expl2_start_fade(int index, int delay)
+void overpass_expl2_start_fade(int idx, int delay)
 {
-    P8PObj *ctx = overpass_expl2_start_entry(index);
+    P8PObj *ctx = overpass_expl2_start_entry(idx);
 
     ctx->param.countdown = delay + 164;
     ctx->on_tick = overpass_expl2_fade_cb;

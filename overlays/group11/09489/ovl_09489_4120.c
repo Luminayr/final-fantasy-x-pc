@@ -1,16 +1,16 @@
 #define CLEAR_COLOR EgoNode_detach
 #include "color_transition_update.h"
 
-void EgoFlash_visit(EgoIter *iter)
+void EgoFlash_visit(EgoIter *it)
 {
-    UpdateColorTransition(iter);
+    UpdateColorTransition(it);
 }
 
-void EgoFlash_start_fade(ColorTransitionMessage *args)
+void EgoFlash_start_fade(ColorTransitionMessage *a)
 {
-    ColorTransition *transition = args->transition;
-    sceVu0SubVector(&transition->delta, &transition->target, &transition->current);
-    transition->step = args->step;
-    transition->remaining = args->repetitions;
-    transition->phase = 0.0f;
+    ColorTransition *o = a->transition;
+    sceVu0SubVector(&o->delta, &o->target, &o->current);
+    o->step = a->step;
+    o->remaining = a->repetitions;
+    o->phase = 0.0f;
 }

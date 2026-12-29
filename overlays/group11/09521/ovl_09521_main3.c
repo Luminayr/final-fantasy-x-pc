@@ -1,16 +1,16 @@
-/* Scene 5 is the last one: its end, or effect flag 6, ends the effect. */
 #include "common.h"
 
 #include "ovl_resident.h"
 #include "externs.h"
 #include "vu0_overlay.h"
-#include "p8_api.h"
 
-extern u8 *g_pppPacketPtr;
+extern void *g_pppPacketPtr;
 
 extern void *g_anim_particle_packet_ptr;
 extern char g_msg_effect_terminate_time[];
 
+int timed_effect_ring_update(void *);
+int timed_effect_ring_end_quiet(void *);
 
 void besaid_splash_busy_wait_delay(void)
 {
@@ -38,26 +38,26 @@ int besaid_splash_effect_update(void)
     g_pppPacketPtr = g_ppp_packet_buf;
     g_anim_particle_packet_ptr = g_anim_particle_packet_buf;
     if (AtelGetEffectFlag(1) != 0) {
-        timed_effect_ring_update(&g_s1_tt_scene);
+        timed_effect_ring_update(g_s1_tt_scene);
     }
     if (AtelGetEffectFlag(2) != 0) {
-        timed_effect_ring_update(&g_s2_tt_scene);
+        timed_effect_ring_update(g_s2_tt_scene);
     }
     if (AtelGetEffectFlag(3) != 0) {
-        timed_effect_ring_update(&g_s3_tt_scene);
+        timed_effect_ring_update(g_s3_tt_scene);
     }
     if (AtelGetEffectFlag(4) != 0) {
-        timed_effect_ring_update(&g_s4_tt_scene);
+        timed_effect_ring_update(g_s4_tt_scene);
     }
     if (AtelGetEffectFlag(5) != 0) {
-        if (timed_effect_ring_update(&g_s5_tt_scene) == 0) {
+        if (timed_effect_ring_update(g_s5_tt_scene) == 0) {
             effect_debug_log(g_msg_effect_terminate_time, g_effect_frame);
             MsEffectTerminate(g_effect_id);
             return 1;
         }
     }
     if (AtelGetEffectFlag(6) != 0) {
-        timed_effect_ring_end_quiet(&g_s5_tt_scene);
+        timed_effect_ring_end_quiet(g_s5_tt_scene);
         effect_debug_log(g_msg_effect_terminate_time, g_effect_frame);
         MsEffectTerminate(g_effect_id);
         return 1;

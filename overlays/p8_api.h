@@ -11,7 +11,6 @@
 struct ShapeAnimation;
 struct EffectScript;
 struct TargetShadePulse;
-struct Chr;
 
 /* Task queue and pool */
 P8Task *effect_task_alloc(P8TaskFn fn);
@@ -27,7 +26,6 @@ void particle_mgr_init(void *mgr, void *data, void *buf, int size);
 void *particle_mgr_start(void *mgr, void *obj, int idx, float scale, int delay, int trigger, void *on_frame);
 int particle_mgr_update(void *mgr, void *arg);
 int particle_mgr_free(void *mgr, void *obj);
-int particle_mgr_free_all(void *mgr);
 struct ShapeAnimation **particle_mgr_get_shape_anim(void *mgr, int idx);
 void particle_apply_damage(P8PObj *obj);
 void particle_apply_hit_motion_only(P8PObj *obj);
@@ -56,7 +54,6 @@ void shape_projectile_spawn_bounce_debris(void *flight);
 void shape_draw_work_reset_packet(P8Task *task);
 void effect_motion_particles_done_task(P8Task *task);
 void effect_motion_particles_hide_caster_task(P8Task *task);
-void effect_motion_particles_wait_done_task(P8Task *task);
 void death_hide_and_terminate_task(P8Task *task);
 
 /* Target table and character queries */
@@ -72,7 +69,6 @@ void effect_target_get_btl_pos(int idx, float *pos);
 void effect_targets_get_center_pos(void *out);
 void effect_get_map_center(void *out);
 float effect_target_get_yaw(int idx);
-void effect_target_set_yaw(int idx, float yaw);
 float effect_target_get_ground_y(int idx);
 float effect_target_get_width(int idx);
 float effect_target_get_height_scale(int idx);
@@ -80,17 +76,14 @@ int effect_target_is_flying(int idx);
 int effect_targets_find_chr_index(int chr);
 int effect_target_get_model_id(int idx);
 void effect_target_get_bone_pos(int idx, int bone, void *ofs, void *out);
-void effect_target_get_opt_pos(int idx, int point, void *out);
 void effect_target_get_bone_mtx(int idx, int bone, void *out);
 void effect_target_get_bone_mtx_unscaled(int idx, int bone, void *out);
 void effect_target_get_root_mtx(int idx, void *out);
 void effect_target_get_root_light_mtx(int idx, void *out);
 void effect_target_make_scale_rot_mtx(int idx, void *mtx, void *rot);
 void effect_target_set_org_mtx(int idx, void *mtx);
-void effect_target_set_org_mtx_scale(int idx, float scale);
 void effect_target_set_visible(int idx, int visible);
 void effect_target_set_visible_appear(int idx, int visible);
-void effect_target_set_hide_effect(int idx, int hide);
 void effect_target_set_motion_speed(int idx, int speed);
 void effect_target_set_damage_motion(int idx, int motion);
 void effect_target_set_shade_color(int idx, float r, float g, float b, int frames);
@@ -115,11 +108,6 @@ void effect_set_party_visible(int visible);
 void effect_set_other_allies_visible(int visible);
 void effect_set_opponents_visible(int visible);
 void effect_caster_face_target(int idx, int a1, int a2);
-struct Chr *effect_caster_weapon_get_handle(void);
-void effect_caster_weapon_get_pos(void *out);
-void effect_caster_weapon_sync_pobj_pos(P8PObj *obj);
-void effect_caster_weapon_hide(void);
-void effect_overdrive_slot_reset(void);
 
 /* Motion, sound, and resource cues */
 void effect_motion_seq_init(int target, void *seq, const void *cmds);
@@ -135,12 +123,10 @@ void effect_sound_cue_range(void *res, int from, int to);
 void effect_sound_stream_cue(void *res, int idx, int a2);
 void effect_tex_clut_cue_range(void *res, u16 from, u16 to);
 void effect_se_play(void *res, int idx, int a, int b);
-void effect_se_3d_play(void *res, int idx, void *pos, int volumeScale);
 void effect_vibrate_stream_play(void *res, int a1, int a2);
 
 /* Screen effects, camera, lighting, GS state, and character loading */
 void effect_set_map_color_mod(int on);
-void effect_set_map_render(int on);
 void effect_save_screen_color(void);
 void effect_screen_blur_start(void *track, int duration);
 void effect_screen_fade_gray_start(void *fade, float from, float to, int frames, int delay);
@@ -153,13 +139,10 @@ void effect_camera_free(void);
 void effect_camera_update_all(void);
 void *effect_camera_get_slot(int idx);
 int effect_camera_set_active(int id);
-float effect_camera_get_depth_scale(void);
 void effect_camera_track_set_table(void *cam, int sel, float *src, int count, int frames_per_key);
 void effect_gs_restore_test_zbuf(void);
 void effect_gs_set_overlay_blend_state(void);
 void effect_get_light_color_mtx(void *out);
-void effect_get_light_dir_mtx(void *out);
-void effect_get_saved_back_color(void *out);
 void effect_light_mgr_init(void *mgr);
 void effect_light_mgr_set_color(void *mgr, int idx, void *target, int duration);
 void effect_light_mgr_set_dir(void *mgr, int idx, void *target, int duration);
@@ -173,7 +156,6 @@ int effect_debug_log(char *fmt, ...);
 void effect_debug_error(char *fmt, ...);
 void effect_debug_screen_locate(int x, int y);
 int effect_debug_screen_print(char *fmt, ...);
-void effect_debug_draw_matrix_axes(void *mtx, float length);
 
 /* Vector, matrix, curve, and script runtime helpers */
 void vec3_dir_to_pitch_yaw(void *out, void *from, void *to);
@@ -184,17 +166,14 @@ float bezier_eval_cubic(float a, float b, float c, float d, float t);
 float curve_blend_5pt(float a, float b, float c, float d, float e, float t);
 float float_table_sample_smooth(float t, float *tbl, int count, int stride);
 float angle_table_sample_smooth(float x, float *tbl, int count, int stride);
-float angle_unwrap_signed(float reference, float angle);
 void mtx_rot_zxy(void *m, void *rot);
 void mtx_make_scale_uniform(void *m, float scale);
-void mtx_scale_xyz(void *m, float scale);
 void effect_vec_copy(void *dst, void *src);
 void effect_script_start(void *vm, const void *script);
 s32 effect_script_run(struct EffectScript *vm);
 void effect_script_particles_poll(P8Task *task);
 int timed_effect_ring_update(void *ring);
 void timed_effect_ring_init_quiet(void *ring, void *tbl, int count);
-/* tex0 is a u64, but 09396 includes this file and defines u64 itself */
 void mesh_draw_animated_uv(void *chr, void *mesh, void *model, void *texture, unsigned long long tex0, float u, float v, int alpha);
 void mesh_draw_influence_spheres(void *chr, void *mesh, void *a2, void *a3, void *a4, void *a5, int a6);
 void vu0_vec3_sub(void *dst, const void *left, const void *right);

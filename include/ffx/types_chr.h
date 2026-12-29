@@ -1,12 +1,13 @@
 #ifndef FFX_TYPES_CHR_H
 #define FFX_TYPES_CHR_H
 
-/* Part of types.h: the character (Chr), its model, texture and motion files, and the cache. */
-
 #include "ffx/disc_ptr.h"
 
-/* DEBT(NAME): members still named by type and offset (b=byte h=half w=word f=float v=vector)
- * have no proven meaning yet. */
+/* ======== types from the 0x100000-0x127880 chr/entity accessors (w0) ======== */
+
+/* Accessor-only object layouts, one per source chunk. Only the members touched by
+ * the matched accessors are known; everything else is padding.
+ * DEBT(NAME): members still named by type and offset (b=byte h=half w=word f=float v=vector) have no proven meaning yet. */
 typedef struct Chr Chr;
 
 typedef struct ParamTbl ParamTbl;
@@ -14,8 +15,6 @@ typedef struct ParamTbl ParamTbl;
 typedef struct ChrSlot ChrSlot;
 
 typedef struct ChrEnt ChrEnt;
-
-/* ---- motion channels and small records ---- */
 
 /* One motion channel, nine per bone: rotation, translation and scale (Ch_MotionSetupFcurve, SG_StepChannels, Ch_AnimCopy2).
  * Angles have 4096 steps for a full turn, a scale of 1 is 0x1000. */
@@ -72,8 +71,6 @@ typedef struct GsAdEntry {
 
 typedef struct ChrParam ChrParam;
 
-/* ---- the model file ---- */
-
 typedef struct {
     u16 parent;
     s16 rotX; /* 1/100 degree */
@@ -97,37 +94,39 @@ typedef struct {
 
 /* Header of a model file. Its u32 address words are relocated in place, read them with DISC_PTR. */
 struct ChrHdr {
-    u8 pad00[0x4];
+    u32 mappedBase;
     u16 version;
     u16 modelCount;
     u16 envelopeCount;
     u16 boneCount;
-    u8 pad0C[0x4];
+    u16 materialCount;
+    u16 pad0E;
     u32 models;      /* ChrSlotData[modelCount] */
     u32 positionEnvelopes;      /* ChrNormEntry[envelopeCount] */
     u32 materials;      /* addresses of the materials */
     u32 boneInit; /* ChrBoneInit[boneCount] */
-    u8 pad20[4];
+    u16 normalEnvelopeCount;
+    u16 pad22;
     u32 normalEnvelopes;      /* ChrNormEntry[envelopeCount] */
     u8 pad28[4];
     u16 collisionCount;
+    u16 pad2E;
+    u32 collisions;
 };
 
-/* ---- textures and the texture file ---- */
-
 typedef struct {
-    u64 TBP0 : 14;
-    u64 TBW : 6;
-    u64 PSM : 6;
-    u64 TW : 4;
-    u64 TH : 4;
-    u64 TCC : 1;
-    u64 TFX : 2;
-    u64 CBP : 14;
-    u64 CPSM : 4;
-    u64 CSM : 1;
-    u64 CSA : 5;
-    u64 CLD : 3;
+    unsigned long long TBP0 : 14;
+    unsigned long long TBW : 6;
+    unsigned long long PSM : 6;
+    unsigned long long TW : 4;
+    unsigned long long TH : 4;
+    unsigned long long TCC : 1;
+    unsigned long long TFX : 2;
+    unsigned long long CBP : 14;
+    unsigned long long CPSM : 4;
+    unsigned long long CSM : 1;
+    unsigned long long CSA : 5;
+    unsigned long long CLD : 3;
 } ChrTex0Bits;
 
 typedef struct ChrTextureInfo {
@@ -198,8 +197,6 @@ typedef struct ChrParamSub {
 #define CHR_TEX_PALETTES(s) DISC_GET(ChrPaletteSource, (s)->palettes)
 #define CHR_TEX_IMAGES(s) DISC_GET(ChrTextureImage, (s)->images)
 
-/* ---- motion clips ---- */
-
 typedef struct ChrBoneRemap {
     s16 group;
     u16 count;
@@ -220,8 +217,6 @@ typedef struct ChrViewerSlot {
 
 typedef struct MotionTblOld1 MotionTblOld1;
 typedef struct MotionTblOld2 MotionTblOld2;
-
-/* ---- model blocks, bones and tweens ---- */
 
 /* One of 40 model blocks. The archive and legacy motion paths share this layout. */
 struct ChrParam {
@@ -300,10 +295,10 @@ typedef union ChrFlagWord {
         u32 b30 : 1;
     } collision;
     struct { /* the same word written as 64-bit fields (Ch_CalcMain) */
-        u64 pad0 : 17;
-        u64 running : 1;    /* speed above runSpeed */
-        u64 pad18 : 11;
-        u64 underWater : 1; /* 8.5 units below the water surface */
+        unsigned long long pad0 : 17;
+        unsigned long long running : 1;    /* speed above runSpeed */
+        unsigned long long pad18 : 11;
+        unsigned long long underWater : 1; /* 8.5 units below the water surface */
     } motion;
 } ChrFlagWord;
 
@@ -352,8 +347,6 @@ struct ChrSlot {
 
 /* A motion group file holds ChrVmRes objects with their ChrVmHdr and ChrVmRec arrays.
  * The u32 address words are relocated in place, read them with DISC_PTR. */
-
-/* ---- animation commands and events ---- */
 
 /* Animation command stream and the interpreter state at Chr +0x718. */
 typedef struct ChrVmRec { /* 16 bytes */
@@ -413,8 +406,6 @@ typedef struct ChrMotionEvent {
 } ChrMotionEvent;
 
 typedef void (*ChrMotionCallback)(s32 context, s32 value);
-
-/* ---- the character ---- */
 
 struct Chr {
     u16 id;
@@ -513,10 +504,9 @@ struct Chr {
     float thicknessBtlCam;
     float fixHeight;
     float camHeight;
-    float hiju; /* Ch_SetHiju; only copied to other characters */
+    float hiju; /* Ch_SetHiju, not read */
     float f508;
-    float weight; /* Ch_SetWeight, a negative one is not pushed away by one that is not negative;
-                   * between two negative ones the way each has gone decides (Sg_ChrPushApart) */
+    float weight; /* Ch_SetWeight, a negative one is not pushed away */
     float grav; /* falling speed, Ch_GetGrav, Ch_AddGrav */
     u8 pad514[8];
     float optHeight;
@@ -588,8 +578,6 @@ struct Chr {
     u8 pad834[0xC];
 };
 
-/* ---- registers, strips and parts of a model ---- */
-
 typedef struct { s8 b0; s8 size; s16 off; } RegEntry; /* value in g_SgRegBytes: 1 byte, 2 bytes or a string of up to `size` bytes */
 
 typedef struct EffectVtx {
@@ -620,11 +608,15 @@ typedef struct ChrSlotData {
     u16 h2;
     u16 vertexCount;
     u16 partCount;
-    u8 pad08[8];
+    u32 positions; /* packed vertexCount triples */
+    u32 normals;   /* packed normalCount triples */
     u32 parts; /* ChrModelPart[partCount] */
     u8 pad14[2];
     u16 normalCount;
-    u16 h18;
+    u16 groupCount;
+    u16 pad1A;
+    u32 groups; /* cloth groups in 0x28-byte model records */
+    u8 pad20[8];
 } ChrSlotData;
 
 struct ChrEnt { /* size 0x30 */
@@ -632,15 +624,13 @@ struct ChrEnt { /* size 0x30 */
     Vec4 *normals;
     Vec4 *positions;
     void *work0C;
-    u8 pad10[4];
+    s32 clothVertexCount;
     float alpha;
     s8 hidden;
     u8 pad19[7];
     float clothOrigin[3];
     u8 pad2C[4];
 };
-
-/* ---- archives, history and cache ---- */
 
 typedef struct { u16 key; s16 val; float offset[3]; } ParamEntry;
 

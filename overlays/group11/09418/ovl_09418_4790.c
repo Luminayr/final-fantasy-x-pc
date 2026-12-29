@@ -1,15 +1,11 @@
-/* Overlay 09418: collapse of the platform at Geosgano, the update of the effect in each frame: runs the tasks and
- * draws the objects. A debug mode moves one of the particle parts with the pad. */
 #include "p6_overlay.h"
 #include "vu0.h"
-#include "debug_pad.h"
-#include "ovl_resident.h"
 
 extern int g_start_state;
 extern u32 g_ego_packet_ptr;
 extern u32 g_packet_buf_start;
-extern struct HeapMgr g_particle_heap_mgr;
-extern struct HeapMgr *g_PppCurrentHeapMgr;
+extern u8 g_particle_heap_mgr[];
+extern void *g_PppCurrentHeapMgr;
 extern EgoTaskTag g_task_tag;
 extern u8 g_ego_visit_mark;
 extern EgoStdMat g_root_mat;
@@ -19,8 +15,8 @@ extern u32 g_debug_edit_enabled;
 extern int g_debug_edit_part_count;
 extern int g_debug_edit_part_index;
 extern EgoNdPart *g_debug_edit_parts;
-extern float g_debug_cursor_pos[4];
-extern int g_effect_id;
+extern u8 g_debug_cursor_pos[];
+extern u32 g_effect_id;
 
 void ego_sync_camera_and_pause(void);
 void EgoTaskTag_run_tasks(void *);
@@ -28,6 +24,7 @@ void EgoStdMat_visit_thunk(void *);
 void EgoCtrl_visit(void *);
 u16 effect_debug_pad_transform_ctrl(void *, void *, void *);
 void debug_draw_axis_cross(void);
+extern void MsEffectTerminate(int);
 int geosgano_collapse_update(void)
 {
     struct {
@@ -36,7 +33,7 @@ int geosgano_collapse_update(void)
     } arg;
 
     if (g_start_state >= 4) {
-        g_PppCurrentHeapMgr = &g_particle_heap_mgr;
+        g_PppCurrentHeapMgr = g_particle_heap_mgr;
         g_ego_packet_ptr = g_packet_buf_start;
         ego_sync_camera_and_pause();
         g_ego_visit_mark++;
@@ -56,12 +53,12 @@ int geosgano_collapse_update(void)
             EgoStdMat_visit_thunk(&arg);
             *(u_long128 *)g_debug_cursor_pos = *(u_long128 *)&g_debug_edit_parts[g_debug_edit_part_index].transform->n0->v;
             debug_draw_axis_cross();
-            if (pressed & OP_PAD_R2) {
+            if (pressed & 2) {
                 g_debug_edit_part_index++;
                 if (g_debug_edit_part_index >= g_debug_edit_part_count) {
                     g_debug_edit_part_index = 0;
                 }
-            } else if (pressed & OP_PAD_L2) {
+            } else if (pressed & 1) {
                 g_debug_edit_part_index--;
                 if (g_debug_edit_part_index < 0) {
                     g_debug_edit_part_index = g_debug_edit_part_count - 1;

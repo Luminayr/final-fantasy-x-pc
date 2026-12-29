@@ -1,19 +1,19 @@
-/* Effect 09475 (Kozuka): chooses where the three knives stick. The list of the triangles that suit is divided into
- * three parts, and each knife gets a random one of its part, with the direction of its surface. If fewer than three
- * were found, the knives get places 5000 units to the side, where they are not seen (guess). */
 #include "triangle_scene.h"
 
 #include "ovl_resident.h"
 #include "vector_ops.h"
-#include "p8_api.h"
-#include "p8_math.h"
+extern void effect_target_get_root_mtx(int, void *);
+extern void effect_target_get_pos(int, void *, int);
+extern void vec3_dir_to_pitch_yaw(void *, void *, void *);
+extern void vec3_add_rotated_offset(void *, void *, void *);
 extern void tri_calc_normal(void *, void *, void *, void *);
+extern void effect_target_set_hide_effect(int, int);
 
-/* dst = a - b over xyzw. */
+/* Tier 1.5: dst = a - b over xyzw. */
 #define VEC_SUB(dst, a, b)                                                                         \
     OVL_SUB_XYZW(dst, a, b)
 
-/* dst = src * s over xyzw, s passed as its IEEE bits in a GPR. */
+/* Tier 1.5: dst = src * s over xyzw, s passed as its IEEE bits in a GPR. */
 #define VEC_SCALE(dst, src, bits)                                                                  \
     OVL_SCALE_XYZW_SRC_FIRST(dst, src, bits)
 
@@ -37,7 +37,11 @@ void kozuka_choose_hit_triangles(void)
     effect_target_get_pos(0, position, 4);
     vec3_dir_to_pitch_yaw(angles, origin, position);
     sceVu0UnitMatrix(matrix);
-    angle = wrapped_angle(-angles[1] + PI);
+    angle = -angles[1] + 3.1415927f;
+    if (angle > 3.1415927f)
+        angle -= 6.2831855f;
+    else if (angle < -3.1415927f)
+        angle += 6.2831855f;
     sceVu0RotMatrixY(matrix, matrix, angle);
     sceVu0MulMatrix(world, matrix, world);
     effect_target_get_pos(0, origin, 0);
@@ -60,9 +64,9 @@ void kozuka_choose_hit_triangles(void)
             copy_vec(item->rotation, angles);
             item->rotation[0] += op_random(0.09424778f);
             item->rotation[1] += op_random(0.09424778f);
-            item->rotation[2] = op_random(PI);
+            item->rotation[2] = op_random(3.1415927f);
             item->direction[0] = 0.0f;
-            item->direction[1] = -HALF_PI;
+            item->direction[1] = -1.5707964f;
             item->direction[2] = 0.0f;
             item->direction[3] = 0.0f;
             item->matrix = &work->matrices[i];
@@ -86,7 +90,8 @@ void kozuka_choose_hit_triangles(void)
     base = 0;
     for (part = 2, i = 0; i < 3; part++, i++, base += stride, item++) {
         for (tries = 0; tries < 10; tries++) {
-            index = rand() % stride + base;
+            int choice = rand() % stride;
+            index = choice + base;
             hit = &hits[index];
             if (hit->vertices)
                 break;
@@ -99,7 +104,7 @@ void kozuka_choose_hit_triangles(void)
         copy_vec(item->rotation, angles);
         item->rotation[0] += op_random(0.09424778f);
         item->rotation[1] += op_random(0.09424778f);
-        item->rotation[2] = op_random(PI);
+        item->rotation[2] = op_random(3.1415927f);
         item->points[0] = &hit->vertices[hit->triangle->vertex[0]];
         item->points[1] = &hit->vertices[hit->triangle->vertex[1]];
         item->points[2] = &hit->vertices[hit->triangle->vertex[2]];

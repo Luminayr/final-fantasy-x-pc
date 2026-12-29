@@ -1,46 +1,46 @@
-/* Draws a line in eight pieces and leaves out those that are clipped. The including file defines DEBUG_LINE_EMIT, which sends
- * one piece, and declares ClipVert and what else is used here. */
-#include "ffx/int64.h"
-void effect_debug_draw_line_3d(void *mtx, float *from, float *to, u64 rgba)
+/* Draws a line in eight pieces and leaves out those that are clipped. The including file defines DEBUG_LINE_EMIT, which sends one piece. */
+void effect_debug_draw_line_3d(void *mtx, float *p0, float *p1, u64 rgba)
 {
-    float point[4];
+    float cur[4];
     float step[4];
     float proj[4];
-    ClipVert vertex;
-    ClipVert previous;
+    ClipVert vcur;
+    ClipVert vprev;
     int i;
 
-    step[0] = (to[0] - from[0]) * 0.125f;
-    step[1] = (to[1] - from[1]) * 0.125f;
-    step[2] = (to[2] - from[2]) * 0.125f;
-    point[0] = from[0];
-    point[1] = from[1];
-    point[2] = from[2];
-    point[3] = 1.0f;
+    step[0] = (p1[0] - p0[0]) * 0.125f;
+    step[1] = (p1[1] - p0[1]) * 0.125f;
+    step[2] = (p1[2] - p0[2]) * 0.125f;
+    cur[0] = p0[0];
+    cur[1] = p0[1];
+    cur[2] = p0[2];
+    cur[3] = 1.0f;
     effect_debug_line_pkt_alloc();
-    for (i = 9; i != 0; i--) {
-        float depth;
-        sceVu0ApplyMatrix(proj, mtx, point);
-        depth = proj[3];
-        if (depth > 0.0f) {
-            sceVu0DivVectorXYZ(proj, proj, depth);
+    i = 9;
+    do {
+        float w;
+        sceVu0ApplyMatrix(proj, mtx, cur);
+        w = proj[3];
+        if (w > 0.0f) {
+            sceVu0DivVectorXYZ(proj, proj, w);
             if (sceVu0ClipScreen(proj) == 0) {
-                vu0_ftoi4_xy(&vertex.x, proj);
-                vertex.f10 = proj[3];
-                vertex.clipped = 0;
+                vu0_ftoi4_xy(&vcur.x, proj);
+                vcur.f10 = proj[3];
+                vcur.clipped = 0;
             } else {
-                vertex.clipped = 1;
+                vcur.clipped = 1;
             }
         } else {
-            vertex.clipped = 1;
+            vcur.clipped = 1;
         }
-        if (i != 9 && vertex.clipped == 0 && previous.clipped == 0) {
-            DEBUG_LINE_EMIT(previous.x, previous.y, previous.z, vertex.x, vertex.y, vertex.z, rgba);
+        if (i != 9 && vcur.clipped == 0 && vprev.clipped == 0) {
+            DEBUG_LINE_EMIT(vprev.x, vprev.y, vprev.z, vcur.x, vcur.y, vcur.z, rgba);
         }
-        previous = vertex;
-        point[0] += step[0];
-        point[1] += step[1];
-        point[2] += step[2];
-    }
+        i--;
+        vprev = vcur;
+        cur[0] += step[0];
+        cur[1] += step[1];
+        cur[2] += step[2];
+    } while (i != 0);
     effect_debug_line_pkt_free();
 }

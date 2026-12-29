@@ -1,9 +1,10 @@
-/* Effect 09405 (Munch, Chow Time): the first step. It notes the color status of the target and whether the target
- * will die, and whether the caster is model 0x1041, which stops farther from its target. Then it starts the sound
- * stream and waits until the resources are loaded. */
+/* EE Battle-Effect Overlay: group 0x11, file 09405
+ * .text: 0x01B005F8..0x01B006CC (1 function).
+ */
 #include "rcef_overlay.h"
 
 int MsGetColorStatus(int id);
+int MsGetDamageStatus(int effect, int id, u32 *, u32 *, u32 *, u32 *, u32 *, u32 *);
 
 extern W3Task *g_target_task;
 extern int g_use_long_approach_dist;

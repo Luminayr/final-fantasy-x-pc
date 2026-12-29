@@ -1,12 +1,9 @@
-/* Overlay 09521: Besaid splashes, start, update and end of the kick splash and of the splash of the landing, and
- * droplets around Tidus. */
 #include "particle_step.h"
 #include "particle_runtime.h"
 
 #include "ovl_resident.h"
 #include "ovl_globals.h"
 #include "externs.h"
-#include "particle_slot_pose.h"
 typedef struct SceneVector {
     float x, y, z, w;
 } __attribute__((aligned(8))) SceneVector;
@@ -17,7 +14,7 @@ extern HeapMgr g_particle_heap_mgr;
 extern Slot80 g_kicksplash_part;
 extern Slot80 g_landsplash_part;
 
-extern Vec4 g_kicksplash_pos;
+extern float g_kicksplash_pos[4];
 
 extern char g_msg_s5_kicksplash_init[];
 extern char g_msg_s5_kicksplash_close[];
@@ -28,12 +25,12 @@ extern char g_msg_s5_landsplash_close[];
 
 int besaid_splash_emit_tidus_droplets(void)
 {
-    float position[4];
+    float v[4];
     int i;
 
-    Ch_OptposGet(g_tidus_chr, 6, position);
+    Ch_OptposGet(g_tidus_chr, 6, v);
     for (i = 0; i < 5; i++) {
-        besaid_splash_spawn_droplet(&g_splash_particle_pools[0], g_splash_shape_anim, position);
+        besaid_splash_spawn_droplet(&g_splash_particle_pools[0], g_splash_shape_anim, v);
     }
     return 1;
 }
@@ -47,9 +44,13 @@ int besaid_splash_kick_init(void)
     g_kicksplash_part.pose.position.y = 0.0f;
     g_kicksplash_part.pose.position.z = 0.0f;
     g_kicksplash_part.pose.position.w = 1.0f;
-    SetPartAngles(&g_kicksplash_part, 0, 0, 0);
-    SetPartScale(&g_kicksplash_part, 0.0625f);
-    Ch_ElemGetPos(g_tidus_chr, 0x55, 0, &g_kicksplash_pos);
+    g_kicksplash_part.pose.angles[0] = 0;
+    g_kicksplash_part.pose.angles[1] = 0;
+    g_kicksplash_part.pose.angles[2] = 0;
+    g_kicksplash_part.pose.angles[3] = 1;
+    g_kicksplash_part.pose.scale[2] = g_kicksplash_part.pose.scale[1] = g_kicksplash_part.pose.scale[0] = 0.0625f;
+    g_kicksplash_part.pose.scale[3] = 1.0f;
+    Ch_ElemGetPos(g_tidus_chr, 0x55, 0, (struct Vec4 *)g_kicksplash_pos);
     return 1;
 }
 
@@ -58,9 +59,9 @@ int besaid_splash_kick_update(void)
     g_PppCurrentHeapMgr = &g_particle_heap_mgr;
     MsCopyScreenMatrix(g_pppScreenMatrix);
     MsCopyCameraMatrix(g_pppCameraMatrix);
-    g_kicksplash_part.pose.position.x = g_kicksplash_pos.x;
-    g_kicksplash_part.pose.position.y = g_kicksplash_pos.y;
-    g_kicksplash_part.pose.position.z = g_kicksplash_pos.z;
+    g_kicksplash_part.pose.position.x = g_kicksplash_pos[0];
+    g_kicksplash_part.pose.position.y = g_kicksplash_pos[1];
+    g_kicksplash_part.pose.position.z = g_kicksplash_pos[2];
     pppSetMatrix(&g_kicksplash_part);
     sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
     sceVu0MulMatrix(g_pppWorldScreenMatrix, g_pppScreenMatrix, g_pppWorldViewMatrix);
@@ -86,21 +87,25 @@ int besaid_splash_land_init(void)
     g_landsplash_part.pose.position.y = 0.0f;
     g_landsplash_part.pose.position.z = 0.0f;
     g_landsplash_part.pose.position.w = 1.0f;
-    SetPartAngles(&g_landsplash_part, 0, 0, 0);
-    SetPartScale(&g_landsplash_part, 0.05f);
+    g_landsplash_part.pose.angles[0] = 0;
+    g_landsplash_part.pose.angles[1] = 0;
+    g_landsplash_part.pose.angles[2] = 0;
+    g_landsplash_part.pose.angles[3] = 1;
+    g_landsplash_part.pose.scale[2] = g_landsplash_part.pose.scale[1] = g_landsplash_part.pose.scale[0] = 0.05f;
+    g_landsplash_part.pose.scale[3] = 1.0f;
     return 1;
 }
 
 int besaid_splash_land_update(void)
 {
-    SceneVector position = g_landsplash_fixed_pos;
+    SceneVector v = g_landsplash_fixed_pos;
 
     g_PppCurrentHeapMgr = &g_particle_heap_mgr;
     MsCopyScreenMatrix(g_pppScreenMatrix);
     MsCopyCameraMatrix(g_pppCameraMatrix);
-    g_landsplash_part.pose.position.x = position.x;
-    g_landsplash_part.pose.position.y = position.y + 5.0f;
-    g_landsplash_part.pose.position.z = position.z;
+    g_landsplash_part.pose.position.x = v.x;
+    g_landsplash_part.pose.position.y = v.y + 5.0f;
+    g_landsplash_part.pose.position.z = v.z;
     pppSetMatrix(&g_landsplash_part);
     sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
     sceVu0MulMatrix(g_pppWorldScreenMatrix, g_pppScreenMatrix, g_pppWorldViewMatrix);

@@ -1,11 +1,9 @@
 #include "ego_init.h"
 #include "../../ego_visit.h"
 #include "externs.h"
-#include "effect_start_states.h"
-#include "ovl_resident.h"
 
 extern s32 g_start_state;
-extern struct HeapMgr g_particle_heap_mgr;
+extern u8 g_particle_heap_mgr[];
 extern void *g_refract_cache_start;
 extern void *g_refract_cache_ptr;
 extern s32 g_debris_particle_index;
@@ -17,14 +15,15 @@ extern s32 g_precam_task_tag_flags;
 extern int g_effect_id;
 
 extern void ego_sync_camera_and_pause(void);
+extern void MsEffectTerminate(int);
 
 s32 aerospark_uw_update(void)
 {
-    if (g_start_state < EFFECT_START_READY) {
+    if (g_start_state < 4) {
         return 0;
     }
 
-    g_PppCurrentHeapMgr = &g_particle_heap_mgr;
+    g_PppCurrentHeapMgr = g_particle_heap_mgr;
     ego_sync_camera_and_pause();
 
     g_debris_particle_index = 0;

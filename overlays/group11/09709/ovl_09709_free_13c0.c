@@ -1,11 +1,11 @@
 #include "looping_particle.h"
-#include "p8_api.h"
-/* Effect 09709: the end of a ripple at Yuna or Tidus ("hamon"). */
+/* Overlay 09709: particle update and cleanup callbacks. */
 extern int g_effect_frame;
 extern char g_msg_s1_hamon_close[];
+int effect_debug_log(char *, ...);
 
-int macalania_spring2_ripple_close(Slot80 *part)
+int macalania_spring2_ripple_close(Slot80 *p)
 {
     effect_debug_log(g_msg_s1_hamon_close, g_effect_frame);
-    return FreePart(part);
+    return FreePart(p);
 }

@@ -11,11 +11,11 @@ OvlR6Obj *opu_init(int a, void *b, Oef2Hdr *c, void *d, int e, int f, int g);
 
 void opus_ovl_init(OvlR6Obj *);
 void op_oef2_set(Oef2Hdr *, void *);
-extern struct Oef2Hdr g_tex_data_oef2;
+extern u8 g_tex_data_oef2[];
 #define SHARED_FN opus_ovl_boot_with_bank
 #define SHARED_S1 g_work_mem
 #define SHARED_S2 g_effect_oef2
-#define SHARED_S3 &g_tex_data_oef2
+#define SHARED_S3 g_tex_data_oef2
 #define SHARED_S4 opus_ovl_init
 #include "shared/func_01B01498_09198.inc.c"
 #undef SHARED_FN

@@ -1,11 +1,13 @@
 #include "externs.h"
-#include "looping_particle.h"
+extern unsigned char g_particle_heap_mgr[];
 
 extern void effect_chr_build_mdc_delhide(void);
 
-int particle_free_pobject_done(Slot80 *part)
+int particle_free_pobject_done(void *object)
 {
-    return FreePart(part);
+    g_PppCurrentHeapMgr = g_particle_heap_mgr;
+    _pppAllFreePObject(object);
+    return 1;
 }
 
 int reaper_fade_init(void)

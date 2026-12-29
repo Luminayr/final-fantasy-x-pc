@@ -1,15 +1,16 @@
 #include "looping_particle.h"
-#include "p8_api.h"
-#include "externs.h"
 
 extern int g_effect_frame;
 extern char g_msg_s2_smoke_init[];
 
-void geosgano_escape_s2_smoke_init(Slot80 *part)
+extern int effect_debug_log(char *, ...);
+
+void geosgano_escape_s2_smoke_init(Slot80 *p)
 {
     effect_debug_log(g_msg_s2_smoke_init, g_effect_frame);
-    StartParticlePart(part, &g_particle_heap_mgr, g_particle_cfg, ESCAPE_PARTICLE_SMOKE_S2);
-    SetPartPosition(part, 6.0f, -23.5f, 23.0f);
-    SetPartAngles(part, 0, -0xF800, 0);
-    SetPartScale(part, 0.1904940009f);
+    g_PppCurrentHeapMgr = &g_particle_heap_mgr;
+    _pppStartPart(p, 0x1000, PARTICLE_PART(g_particle_cfg->parts, 6), 1);
+    SetPartPosition(p, 6.0f, -23.5f, 23.0f);
+    SetPartAngles(p, 0, -0xF800, 0);
+    SetPartScale(p, 0.1904940009f);
 }

@@ -3,8 +3,9 @@
 
 #include "ffx/oef2.h"
 
-/* P7: the battle-effect "target" helper library that is linked next to ovl_09053_pool into more than 200 containers.
- * The units.json of 09053 gives the addresses in each of them. */
+/* P7: F3 family (docs/overlay-families.tsv), the battle-effect "target" helper library that is
+ * linked next to ovl_09053_pool into ~215 containers. Names are file09053 addresses.
+ * Overlay-internal addresses are relocated per container (overlays/units/p7.py). */
 
 #include "common.h"
 #include "ffx/chr_shade.h"
@@ -18,9 +19,9 @@ typedef struct P7Targets {
     int mode;           /* 0x00C 0: battle chr ids, 1: ids[] / handles[] set by effect_targets_init_field */
     struct Chr *handle; /* 0x010 owner handle */
     u8 ids[48];         /* 0x014 */
-    sptr handles[48];   /* 0x044 indexed by chr id: Chr * (the loop over `count` loads it again after each store) */
+    sptr handles[48];   /* 0x044 indexed by chr id: handles, Chr * (the loop over `count` loads it again after each store) */
     P8Dmg dmg[8];       /* 0x104 indexed by target list position */
-    int total;          /* 0x1E4 number of all hits, sum of dmg[].amount */
+    int total;          /* 0x1E4 sum of damage amounts */
     int arg;            /* 0x1E8 */
 } P7Targets;
 
@@ -29,7 +30,7 @@ extern int g_single_target_focus_scenes[];    /* -1 terminated */
 extern int g_flying_model_ids[];    /* -1 terminated */
 extern int g_keep_opponents_visible_scenes[];    /* -1 terminated */
 
-/* library functions */
+/* library functions (file09053 addresses) */
 int effect_target_get_chr_id(int idx);
 void *effect_target_get_handle(int idx);
 float effect_target_get_rot(int idx);
@@ -49,7 +50,6 @@ struct Chr *effect_chr_get_handle(int chr);
 void effect_targets_fill_damage_info(int arg, P7Targets *t, u8 *list);
 
 /* resident */
-struct Chr;
 int MsGetEff2Chr(int arg);
 u8 *MsGetTargetList(int arg, int *count);
 u8 *MsGetTargetSortList(int arg, int *count, int a2);
@@ -64,17 +64,19 @@ signed char Ch_GetGravMode(void *h);
 void Ch_SetPos(void *h, float x, float z);
 void Ch_SetPos3(void *h, float x, float y, float z);
 int MsGetChrBtlPos(int chr, float *pos);
-float Ch_GetDataScale(struct Chr *chr);
+float Ch_GetDataScale(void *h);
 float Ch_GetScaleX(void *h);
 float Ch_GetScaleY(void *h);
-float Ch_GetScaleZ(struct Chr *chr);
+float Ch_GetScaleZ(void *h);
 void Ch_SetScale(void *h, int flags, float x, float y, float z);
 float Ch_GetFixHeight(void *h);
 float MsGetChrWidth(int chr);
-float Ch_GetThicknessBtl(struct Chr *chr);
+float Ch_GetThicknessBtl(void *h);
 int MsGetChrModelID(int chr);
+struct Chr;
 struct Vec4;
 void Ch_ElemGetPos(struct Chr *chr, int bone, struct Vec4 *in, struct Vec4 *out);
+struct Chr;
 void *Ch_GetRootGlobalMatrix(struct Chr *chr, void *src);
 void Ch_ElemGetMatrix(struct Chr *chr, int i, void *dst);
 void sceVu0ScaleVectorXYZ(float *dst, float *src, float s);
@@ -140,11 +142,11 @@ void MsEffectEndMotion(int id, int a);
 void Sg_Blur(int a0);
 void MsScreenOffset(float a, float b);
 void yiGetColorScale(void *p);
-void yiGetColorOffsetInt(int *p);
-void yiGetBackColor(int *p);
+void yiGetColorOffsetInt(void *p);
+void yiGetBackColor(void *p);
 void yiSetColorScale(void *p);
-void yiSetColorOffset(int *p);
-void yiSetBackColor(const int *p);
+void yiSetColorOffset(void *p);
+void yiSetBackColor(void *p);
 void yiRenderEnable(int a0);
 void yiRenderDisable(int a0);
 void TkSetVibrateStream(int a0, int a1, void *a2);

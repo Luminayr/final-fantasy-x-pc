@@ -1,21 +1,19 @@
-/* Effect 09404 (Mortar): the task that fires the shell. It starts near attach point 6 of the caster, together with the
- * task for the trail of smoke, and flies in an arc that would reach the middle of the targets after 60 frames; its task
- * ends after 54. */
 #include "rcef_overlay.h"
 #include "rcef_pose.h"
 #include "vu0.h"
 #include "vu0_overlay.h"
-#include "mortar_particles.h"
-#include "rcef_seq.h"
+
+void rcefGetChrPosOpt(int chr_id, int idx, float *out);
 
 #define VEC3_ADD(d, a, b) RC_VEC3_ADD(d, a, b)
 
 void mortar_smoke_trail_emitter_task(W3Task *task);
+void rcef_seq_task_finish(W3Task *task);
 
-/* The shell flies from attach point 6 of the caster in an arc of 60 frames to the middle of the targets, but ends
- * after 54. */
-void mortar_shell_arc_par_task(RcefObj *obj)
+/* Launch the shell from the caster's joint 6 in an arc to the middle of the targets; it lands after 60 frames. */
+void mortar_shell_arc_par_task(W3Task *task)
 {
+    RcefObj *obj = (RcefObj *)task;
     float start[4];
     float center[4];
     float velocity[4];
@@ -46,7 +44,10 @@ void mortar_shell_arc_par_task(RcefObj *obj)
     gravity[3] = 0.0f;
     velocity[1] -= gravity[1] * (frames / 2);
     rcefMainCreateTask(&g_RcefMainCtx, mortar_smoke_trail_emitter_task);
-    rcef_obj_set_pos(obj, start[0], start[1], start[2]);
+    obj->pos[0] = start[0];
+    obj->pos[1] = start[1];
+    obj->pos[2] = start[2];
+    obj->pos[3] = 0.0f;
     obj->vel[0] = velocity[0];
     obj->vel[1] = velocity[1];
     obj->vel[2] = velocity[2];
@@ -56,7 +57,7 @@ void mortar_shell_arc_par_task(RcefObj *obj)
     obj->acc[2] = gravity[2];
     obj->acc[3] = 0.0f;
     rcef_obj_set_scale(obj, 0.26f);
-    rcefMainKickPar(&g_RcefMainCtx, obj, 0, MORTAR_PARTICLE_SHELL);
-    rcefTaskSetSeq(&obj->task, rcef_seq_task_finish);
-    rcefTaskWait(&obj->task, 54);
+    rcefMainKickPar(&g_RcefMainCtx, obj, 0, 2);
+    rcefTaskSetSeq(task, rcef_seq_task_finish);
+    rcefTaskWait(task, 54);
 }

@@ -1,9 +1,11 @@
 #include "ffx/model_work.h"
 #include "common.h"
-#include "p8_api.h"
 
-extern struct MdcHdr *g_yuna_mdc;
+extern void *g_yuna_mdc;
 
+void *effect_target_get_handle(int target);
+void effect_target_set_texture_base(int target, int image, int clut);
+void *Sg_PacketGetPtr(void);
 struct Chr;
 
 void yojimbo_summon_capture_yuna_mdc(void)

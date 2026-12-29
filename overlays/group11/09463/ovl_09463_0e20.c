@@ -1,13 +1,15 @@
-/* Effect 09463 (Self-Destruct): two embers a frame from random bones of the caster until the bomb goes off. They sink
- * at first, then rise, and fade out in 32 frames. */
 #include "animated_particle_slot.h"
 #include "ffx/oef2.h"
 
 #include "ovl_resident.h"
 #include "p8_types.h"
-#include "p8_api.h"
 extern s32 g_detonation_timer;
 extern Oef2Hdr g_effect_oef2_data;
+
+extern void effect_target_get_bone_pos(int, int, void *, AnimatedParticleSlot *);
+extern void effect_task_free(P8Task *);
+extern void shape_player_init(ShapePlayer *, ShapeAnimation *);
+extern AnimatedParticleSlot *animated_particle_pool_alloc(void);
 
 void bomb_self_destruct_emit_embers_task(P8Task *task)
 {

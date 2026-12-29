@@ -245,7 +245,7 @@ typedef void (*OpusUpdateHandler)(struct ScriptThread *, u16 *);
 
 extern OpusCommandHandler g_OpusCommandHandlerTable[];
 extern OpusUpdateHandler jtbl_00373518[];
-extern OpusDrawHandler g_OppDrawHandlerTable[];
+extern OpusDrawHandler g_OppDrawHandlerTable[20];
 
 struct Oef2Hdr;
 struct OpusParticleBindingTarget;
@@ -629,7 +629,10 @@ typedef struct OpTestPaths {
 typedef struct HwRegs2008250 {
     u8 pad0;
     s8 b1;
-    s8 printNumbers;
+    union {
+        s8 printNumbers;
+        s8 b2;
+    };
     s8 b3;
     s8 restartAfterRead;
     s8 hideGui;

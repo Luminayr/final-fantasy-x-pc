@@ -1,8 +1,5 @@
-/* Overlay 09711: Delta Attack, the editor of the scene camera for debugging. The first pad moves and turns the eye or
- * the point it looks at, the second one sets roll and depth, prints the values and plays the keys g_camera_edit_*. */
 #include "scene_camera.h"
 #include "p8_math.h"
-#include "ffx/op_pad.h"
 
 #include "ovl_vec.h"
 #include "ovl_resident.h"
@@ -41,24 +38,24 @@ void effect_camera_track_set_table(SceneCamera *, int, Vec3 *, int, int);
 void effect_camera_roll_set_table(SceneCamera *, float *, int, int);
 void effect_camera_depth_set_table(SceneCamera *, float *, int, int);
 void effect_get_map_center(float *);
-void Cam_GetPos(u32, int, float *, float *, float *);
+void Cam_GetPos(int, int, float *, float *, float *);
 float vec3_distance(float *, float *);
 
 void scene_camera_debug_print_edit(void)
 {
-    float rotation[16];
-    float move[4];
-    float angles[4];
-    float camPos[4];
-    float mapCenter[4];
+    float mtx[16];
+    float delta[4];
+    float ang[4];
+    float cam_pos[4];
+    float map_center[4];
     int held0;
     int trigger0;
     int held1;
     int trigger1;
-    int markerButton;
+    int btn_b;
     SceneCamera *camera;
-    float turnStep;
-    float moveStep;
+    float rot_step;
+    float mov_step;
     int i;
 
     held0 = scene_pad_get_held(0);
@@ -69,16 +66,15 @@ void scene_camera_debug_print_edit(void)
     op_num(g_msg_ka_camera_info);
     op_num(g_msg_now_cam, effect_camera_get_active_index());
 
-    /* second pad: triangle changes between cameras 0 and 1, R2 switches the marker on and off */
-    if (trigger1 & OP_PAD_TRIANGLE) {
+    if (trigger1 & 0x10) {
         if (effect_camera_get_active_index() == 0) {
             effect_camera_set_active(1);
         } else {
             effect_camera_set_active(0);
         }
     }
-    markerButton = trigger1 & OP_PAD_R2;
-    if (markerButton) {
+    btn_b = trigger1 & 0x2;
+    if (btn_b) {
         if (g_camera_marker_enabled == 1) {
             g_camera_marker_enabled = 0;
         } else {
@@ -86,8 +82,7 @@ void scene_camera_debug_print_edit(void)
         }
     }
     camera = scene_camera_get_slot(-1);
-    /* first pad: triangle changes between the eye and the point it looks at */
-    if (trigger0 & OP_PAD_TRIANGLE) {
+    if (trigger0 & 0x10) {
         camera->targetSelect = (camera->targetSelect + 1) & 1;
     }
     if (camera->targetSelect == 0) {
@@ -95,107 +90,99 @@ void scene_camera_debug_print_edit(void)
     } else {
         op_num(g_msg_mode_ref);
     }
-    /* cross on the first pad: 40 times faster, 2 degrees and 4 units a frame */
-    if (held0 & OP_PAD_CROSS) {
-        turnStep = 0.034906585f;
-        moveStep = 4.0f;
+    if (held0 & 0x40) {
+        rot_step = 0.034906585f;
+        mov_step = 4.0f;
     } else {
-        turnStep = 0.00087266468f;
-        moveStep = 0.1f;
+        rot_step = 0.00087266468f;
+        mov_step = 0.1f;
     }
-    /* second pad: left and right turn the roll, cross sets it to 0 */
-    if (held1 & OP_PAD_RIGHT) {
-        wrap_angle(&camera->roll, turnStep);
-    } else if (held1 & OP_PAD_LEFT) {
-        wrap_angle(&camera->roll, -turnStep);
+    if (held1 & 0x2000) {
+        wrap_angle(&camera->roll, rot_step);
+    } else if (held1 & 0x8000) {
+        wrap_angle(&camera->roll, -rot_step);
     }
-    if (trigger1 & OP_PAD_CROSS) {
+    if (trigger1 & 0x40) {
         camera->roll = 0.0f;
     }
-    move[0] = 0.0f;
-    move[3] = 1.0f;
-    move[1] = 0.0f;
-    move[2] = 0.0f;
-    /* while L1 is held on the first pad, eye and point stay; the second pad still works */
-    if (!(held0 & OP_PAD_L1)) {
-        if (!(held0 & OP_PAD_L2)) {
-            /* Without L2 the chosen point moves: the eye turned by the yaw, the other one along the axes of the
-             * world. */
-            float *point = (camera->targetSelect == 0) ? camera->eye : camera->ref;
-            if (held0 & OP_PAD_RIGHT) {
-                move[0] = -moveStep;
-            } else if (held0 & OP_PAD_LEFT) {
-                move[0] = moveStep;
+    delta[0] = 0.0f;
+    delta[3] = 1.0f;
+    delta[1] = 0.0f;
+    delta[2] = 0.0f;
+    if (!(held0 & 0x4)) {
+        if (!(held0 & 0x1)) {
+            float *tgt = (camera->targetSelect == 0) ? camera->eye : camera->ref;
+            if (held0 & 0x2000) {
+                delta[0] = -mov_step;
+            } else if (held0 & 0x8000) {
+                delta[0] = mov_step;
             }
             if (camera->targetSelect == 1) {
-                move[0] = -move[0];
+                delta[0] = -delta[0];
             }
-            if (held0 & OP_PAD_R1) {
-                move[2] = moveStep;
-            } else if (held0 & OP_PAD_R2) {
-                move[2] = -moveStep;
+            if (held0 & 0x8) {
+                delta[2] = mov_step;
+            } else if (held0 & 0x2) {
+                delta[2] = -mov_step;
             }
-            if (held0 & OP_PAD_UP) {
-                point[1] -= moveStep;
-            } else if (held0 & OP_PAD_DOWN) {
-                point[1] += moveStep;
+            if (held0 & 0x1000) {
+                tgt[1] -= mov_step;
+            } else if (held0 & 0x4000) {
+                tgt[1] += mov_step;
             }
             if (camera->targetSelect == 0) {
-                sceVu0UnitMatrix(rotation);
-                sceVu0RotMatrixY(rotation, rotation, camera->yaw);
-                sceVu0ApplyMatrix(move, rotation, move);
+                sceVu0UnitMatrix(mtx);
+                sceVu0RotMatrixY(mtx, mtx, camera->yaw);
+                sceVu0ApplyMatrix(delta, mtx, delta);
             }
-            point[0] += move[0];
-            point[1] += move[1];
-            point[2] += move[2];
-            vec3_dir_to_pitch_yaw(angles, camera->eye, camera->ref);
-            camera->pitch = angles[0];
-            camera->yaw = angles[1];
+            tgt[0] += delta[0];
+            tgt[1] += delta[1];
+            tgt[2] += delta[2];
+            vec3_dir_to_pitch_yaw(ang, camera->eye, camera->ref);
+            camera->pitch = ang[0];
+            camera->yaw = ang[1];
         } else {
-            /* with L2 the view turns, the eye stays; R1 and R2 change the distance of the point it looks at */
-            if (held0 & OP_PAD_RIGHT) {
-                wrap_angle(&camera->yaw, turnStep);
-            } else if (held0 & OP_PAD_LEFT) {
-                wrap_angle(&camera->yaw, -turnStep);
+            if (held0 & 0x2000) {
+                wrap_angle(&camera->yaw, rot_step);
+            } else if (held0 & 0x8000) {
+                wrap_angle(&camera->yaw, -rot_step);
             }
-            if (held0 & OP_PAD_UP) {
-                wrap_angle(&camera->pitch, -turnStep);
-            } else if (held0 & OP_PAD_DOWN) {
-                wrap_angle(&camera->pitch, turnStep);
+            if (held0 & 0x1000) {
+                wrap_angle(&camera->pitch, -rot_step);
+            } else if (held0 & 0x4000) {
+                wrap_angle(&camera->pitch, rot_step);
             }
-            move[2] = -camera->dist;
-            if (held0 & OP_PAD_R1) {
-                move[2] += moveStep;
-            } else if (held0 & OP_PAD_R2) {
-                move[2] -= moveStep;
+            delta[2] = -camera->dist;
+            if (held0 & 0x8) {
+                delta[2] += mov_step;
+            } else if (held0 & 0x2) {
+                delta[2] -= mov_step;
             }
-            sceVu0UnitMatrix(rotation);
-            sceVu0RotMatrixX(rotation, rotation, camera->pitch);
-            sceVu0RotMatrixY(rotation, rotation, camera->yaw);
-            rotation[12] = camera->eye[0];
-            rotation[13] = camera->eye[1];
-            rotation[14] = camera->eye[2];
-            sceVu0ApplyMatrix(camera->ref, rotation, move);
+            sceVu0UnitMatrix(mtx);
+            sceVu0RotMatrixX(mtx, mtx, camera->pitch);
+            sceVu0RotMatrixY(mtx, mtx, camera->yaw);
+            mtx[12] = camera->eye[0];
+            mtx[13] = camera->eye[1];
+            mtx[14] = camera->eye[2];
+            sceVu0ApplyMatrix(camera->ref, mtx, delta);
         }
     }
-    /* second pad: up and down change the depth, square prints the values, R1 takes the last key away, L2 plays the
-     * keys */
-    if (held1 & OP_PAD_UP) {
+    if (held1 & 0x1000) {
         camera->screenDepth += 10.0f;
-    } else if (held1 & OP_PAD_DOWN) {
+    } else if (held1 & 0x4000) {
         camera->screenDepth -= 10.0f;
     }
-    if (trigger1 & OP_PAD_SQUARE) {
+    if (trigger1 & 0x80) {
         printf(g_msg_tick, camera->frame);
         printf(g_msg_dump_ang, (double)camera->pitch, (double)camera->yaw, (double)camera->roll);
         printf(g_msg_dump_pos, (double)camera->eye[0], (double)camera->eye[1], (double)camera->eye[2]);
         printf(g_msg_dump_lok, (double)camera->ref[0], (double)camera->ref[1], (double)camera->ref[2]);
         printf(g_msg_dump_len_projection, (double)camera->dist, (double)camera->screenDepth);
-    } else if (trigger1 & OP_PAD_R1) {
+    } else if (trigger1 & 0x8) {
         if (g_camera_edit_last_key >= 0) {
             g_camera_edit_last_key--;
         }
-    } else if (!markerButton && (trigger1 & OP_PAD_L2)) {
+    } else if (!btn_b && (trigger1 & 0x1)) {
         if (g_camera_edit_last_key >= 0) {
             effect_camera_track_set_table(camera, 0, g_camera_edit_eye_keys, g_camera_edit_last_key + 1, 32);
             effect_camera_track_set_table(camera, 1, g_camera_edit_ref_keys, g_camera_edit_last_key + 1, 32);
@@ -203,22 +190,21 @@ void scene_camera_debug_print_edit(void)
             effect_camera_depth_set_table(camera, g_camera_edit_depth_keys, g_camera_edit_last_key + 1, 32);
         }
     }
-    /* `move` is now the line from the eye to the point it looks at */
-    sceVu0SubVector(move, camera->ref, camera->eye);
-    camera->dist = (float)sqrt((double)(move[0] * move[0] + move[1] * move[1] + move[2] * move[2]));
+    sceVu0SubVector(delta, camera->ref, camera->eye);
+    camera->dist = (float)sqrt((double)(delta[0] * delta[0] + delta[1] * delta[1] + delta[2] * delta[2]));
     op_num(g_msg_ang, (double)camera->pitch, (double)camera->yaw, (double)camera->roll);
     op_num(g_msg_pos, (double)camera->eye[0], (double)camera->eye[1], (double)camera->eye[2]);
     op_num(g_msg_lok, (double)camera->ref[0], (double)camera->ref[1], (double)camera->ref[2]);
     op_num(g_msg_len_projection, (double)camera->dist, (double)camera->screenDepth);
-    mapCenter[0] = 0.0f;
-    mapCenter[1] = 0.0f;
-    mapCenter[2] = 0.0f;
-    mapCenter[3] = 1.0f;
-    effect_get_map_center(mapCenter);
-    Cam_GetPos(g_effect_camera_id, 1, &camPos[0], &camPos[1], &camPos[2]);
-    camPos[3] = 1.0f;
-    camPos[1] = 0.0f;
-    op_num(g_msg_field_len, (double)vec3_distance(mapCenter, camPos));
+    map_center[0] = 0.0f;
+    map_center[1] = 0.0f;
+    map_center[2] = 0.0f;
+    map_center[3] = 1.0f;
+    effect_get_map_center(map_center);
+    Cam_GetPos(g_effect_camera_id, 1, &cam_pos[0], &cam_pos[1], &cam_pos[2]);
+    cam_pos[3] = 1.0f;
+    cam_pos[1] = 0.0f;
+    op_num(g_msg_field_len, (double)vec3_distance(map_center, cam_pos));
     for (i = 0; i <= g_camera_edit_last_key; i++) {
         Vec3 *key = &g_camera_edit_eye_keys[i];
         op_num(g_msg_key_cam, (double)key->x, (double)key->y, (double)key->z, (double)g_camera_edit_roll_keys[i]);

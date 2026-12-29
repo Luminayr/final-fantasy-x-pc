@@ -35,7 +35,7 @@ void fire_fury_burst_start(FireFuryBurst *burst, EgoChr *target, float size)
     burst->target = target;
     burst->time = 0.0f;
     burst->index = 0;
-    burst->state = FIRE_FURY_BURST_EXPLODES;
+    burst->state = 0;
 }
 
 void fire_fury_scene_task(EgoTaskCall *call)
@@ -48,11 +48,11 @@ void fire_fury_scene_task(EgoTaskCall *call)
     float pick;
 
     switch (scene->state) {
-    case MULTI_HIT_SETUP:
+    case 0:
         ego_tgts_init(targets, &g_scene_root, g_effect_id, 0, 1);
-        scene->state = MULTI_HIT_SHARE_OUT;
+        scene->state = 10;
         /* fallthrough */
-    case MULTI_HIT_SHARE_OUT:
+    case 10:
         scene->hitsLeft = 0;
         for (i = 0; i < targets->count; i++) {
             scene->hits[i] = MsGetDamageInfo(g_caster_id, targets->chrs[i].id, &target, &target, &target);
@@ -63,17 +63,15 @@ void fire_fury_scene_task(EgoTaskCall *call)
             scene->shares[i] = scene->hits[i] / total;
         }
         for (i = 0; i < 6; i++) {
-            scene->bursts[i].state = STRIKE_FREE;
+            scene->bursts[i].state = 255;
         }
         scene->delay = 0;
         scene->state++;
         /* fallthrough */
-    case MULTI_HIT_STRIKES:
+    case 11:
         if (scene->delay-- <= 0) {
-            /* one of five places in turn; as long as it is busy the hit waits */
             i = scene->hitsLeft % 5;
-            if (scene->bursts[i].state == STRIKE_FREE) {
-                /* frnd gives 1 to 2; the shares are the chances of the targets */
+            if (scene->bursts[i].state == 255) {
                 pick = frnd() - 0.99f;
                 for (target = 0; target < targets->count - 1 && !(pick < scene->shares[target]); target++) {
                     pick -= scene->shares[target];
@@ -81,7 +79,7 @@ void fire_fury_scene_task(EgoTaskCall *call)
                 fire_fury_burst_start(&scene->bursts[i], &targets->chrs[target], (frnd() - 0.99f) * 0.4f + 0.8f);
                 if (--scene->hitsLeft == 0) {
                     MsEffectSetMotion(g_caster_id, 0x6A);
-                    scene->state = MULTI_HIT_END;
+                    scene->state = 10000;
                 } else {
                     scene->hits[target]--;
                     scene->delay = 20;
@@ -92,7 +90,7 @@ void fire_fury_scene_task(EgoTaskCall *call)
             }
         }
         break;
-    case MULTI_HIT_END:
+    case 10000:
         if (MsEffectCheckMotion(g_caster_id)) {
             MsEffectEndMotion(g_caster_id, 0);
             ego_task_unlink(call->task);

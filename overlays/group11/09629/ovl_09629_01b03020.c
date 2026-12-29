@@ -1,6 +1,5 @@
 #include "draws_sword_tasks.h"
 #include "ovl_resident.h"
-#include "ffx/oef2.h"
 
 extern EgoTaskTag g_task_tag;   /* the tasks of the scene */
 extern struct Oef2Hdr *g_effect_oef2;   /* resources of the effect */
@@ -20,7 +19,7 @@ void draws_sword_blade_trail_start(TrailWork *trail, EgoChr *caster)
     offset.w = 1.0f;
     sceVu0ApplyMatrix(&trail->previous, mtx, &offset);
 
-    trail->animation = op_oef2_a_get(g_effect_oef2, OEF2_TABLE_DATA, 0);
-    trail->state = TRAIL_SET_DELAY;
+    trail->animation = op_oef2_a_get(g_effect_oef2, 9, 0);
+    trail->state = 0;
     trail->caster = caster;
 }

@@ -1,34 +1,33 @@
 #include "death_scene.h"
 #include "externs.h"
 
-extern void ego_death_burst_start(DeathBurst *, float *, float);
+extern void ego_death_burst_start(DeathBurst *, void *, float);
 
 void ego_death_burst_spawner_task(EgoTaskCall *call) {
-    EgoFloat4 matrix[4]; /* DEBT(PADDING): nothing uses these 96 bytes; ego_death_burst_spawner_start has a matrix and an offset here */
-    EgoFloat4 offset;
-    EgoFloat4 unused;
+    u8 pad[0x60]; /* DEBT(PADDING): not used, stack space of the original */
     DeathBurstSpawner *spawner = call->context;
 
     switch (spawner->state) {
-    case DEATH_SPAWNER_START:
-        spawner->state = DEATH_SPAWNER_RUNS;
+    case 0:
+        spawner->state = 10;
         spawner->timer = 40;
         break;
-    case DEATH_SPAWNER_RUNS:
+    case 10:
         if (spawner->timer <= 0) {
-            int index = spawner->count % 2;
-            if (spawner->bursts[index].state == DEATH_FINISHED) {
-                ego_death_burst_start(&spawner->bursts[index], spawner->position, 1.0f);
+            int idx = spawner->count % 2;
+            if (spawner->bursts[idx].state == 20000) {
+                ego_death_burst_start(&spawner->bursts[idx], spawner->position, 1.0f);
                 spawner->timer = 55;
                 spawner->count++;
             }
         }
         break;
-    case DEATH_SPAWNER_END:
+    case 10000:
         ego_task_unlink(call->task);
         ego_task_free(call->task);
-        spawner->state = DEATH_FINISHED;
+        spawner->state = 20000;
         break;
     }
     spawner->timer--;
+    (void)pad;
 }

@@ -1,5 +1,4 @@
-/* Used by 09044, 09065, 09168, 09169 and 09335; the includer defines SHARED_FN and SHARED_S*, the overlay symbols it
- * uses, and declares the types and externs. */
+/* One function shared by containers 09044, 09065, 09168, 09169, 09192, 09198, 09214, 09327, 09335, 09466, 09613, 09651, 09652, 09750, 09754: the includer defines SHARED_FN and SHARED_S*, the overlay symbols it uses, and declares the types and externs. */
 void SHARED_FN(ScriptSub *o)
 {
     HeapCfg *c;

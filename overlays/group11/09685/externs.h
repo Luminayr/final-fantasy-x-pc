@@ -7,7 +7,7 @@
 
 /* Shared extern declarations for overlay container 09685. */
 extern int g_effect_id;
-extern struct Oef2Hdr *g_effect_oef2;
+extern void *g_effect_oef2;
 extern int g_effect_frame;
 extern int g_window_draw_hook_id;
 extern int g_window_flags[WINDOW_COUNT];

@@ -265,6 +265,7 @@ typedef struct BtlEndListEntry {
     s8 flashFrames; /* left */
     u8 pad0B[3];
 } BtlEndListEntry;
+typedef BtlEndListEntry Rec0E;
 extern BtlEndListEntry g_BtlEndListEntries[];
 
 /* cursor queued by TOBtlAddCursorQueue: the arguments of TOMakePktShapeCursor */
@@ -485,6 +486,7 @@ typedef struct MessageWindowSet {
     TOMsgWindow *message;
     MessageInput *input;
 } MessageWindowSet;
+typedef MessageWindowSet R4Ptrs;
 
 /* ---- disc callback, and command windows of the battle ---- */
 

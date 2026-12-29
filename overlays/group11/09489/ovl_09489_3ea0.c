@@ -1,4 +1,3 @@
-/* Effect 09489 (Ultima Fury): the flag is one of the main program, bit 1 of g_OpSysFlags.bE. */
 #include "common.h"
 
 extern void op_et_notice3_origin_on(void);

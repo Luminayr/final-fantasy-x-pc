@@ -21,22 +21,28 @@ extern void effect_clear_screen_offset(void *);
 
 static __inline__ void ego_shake_init(EgoShake *shake, EgoNode *parent)
 {
-    struct { EgoShake *shake; EgoNode *parent; } args;
-    args.shake = shake;
-    args.parent = parent;
-    EgoShake_init(&args);
+    struct { EgoShake *shake; EgoNode *parent; } m;
+    m.shake = shake;
+    m.parent = parent;
+    EgoShake_init(&m);
 }
 
 static __inline__ void ego_shake_detach(EgoShake *shake)
 {
-    EgoShake *arg = shake;
-    EgoShake_detach(&arg);
+    EgoShake *m = shake;
+    EgoShake_detach(&m);
 }
 
 static __inline__ void ego_shake_reset(EgoShake *shake)
 {
-    EgoShake *arg = shake;
-    effect_clear_screen_offset(&arg);
+    EgoShake *m = shake;
+    effect_clear_screen_offset(&m);
+}
+
+static __inline__ void light_set_target(ModelLight *light, float level)
+{
+    light->factors[0] = light->factors[1] = light->factors[2] = light->factors[3] = level;
+    light->color[0] = light->color[1] = light->color[2] = level;
 }
 
 static __inline__ void get_targets_center(float *center)
@@ -76,43 +82,43 @@ void total_annihilation_scene_task(EgoTaskCall *call)
 
 loop:
     switch (w->state) {
-    case ANNIHILATION_SCENE_SETUP:
+    case 0:
         ego_chr_init(&g_caster_ego_chr, &g_scene_root, g_caster_id, 0);
         ego_tgts_init(&w->targets, &g_scene_root, g_caster_id, 0, 0);
         ego_shake_init(&w->shake, &g_effect_root);
         ego_bg_val_init(&g_bg_light, &g_effect_root);
-        ego_bg_val_set_level(&g_bg_light, 0.5f);
+        light_set_target(&g_bg_light, 0.5f);
         ego_bg_val_start_fade(&g_bg_light, 0, 0.03f);
-        ego_bone_pos_init(&w->bonePos, &g_scene_root, (Chr *)g_caster_ego_chr.chr, 112);
-        ego_se_init(&w->se, &g_scene_root, &g_root_mat, &w->bonePos.position, g_effect_oef2, ANNIHILATION_SE_START);
+        ego_bone_pos_init(&w->bonePos, &g_scene_root, g_caster_ego_chr.chr, 112);
+        ego_se_init(&w->se, &g_scene_root, &g_root_mat, &w->bonePos.position, g_effect_oef2, 0);
         ego_se_start(&w->se, 0);
         total_annihilation_caster_motion_start(&w->casterMotion, &g_caster_ego_chr);
-        w->state = ANNIHILATION_SCENE_START_BOLTS;
+        w->state = 10;
         goto loop; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
 
-    case ANNIHILATION_SCENE_START_BOLTS:
+    case 10:
         if (w->frame >= 40) {
             total_annihilation_bolt_volley_start(&w->boltVolley, &g_caster_ego_chr, &w->targets, &w->bonePos.position);
             w->state++;
         }
         break;
-    case ANNIHILATION_SCENE_BOLTS_FLY:
+    case 11:
         if (w->frame >= 52) {
-            w->state = ANNIHILATION_SCENE_START_MISSILES;
+            w->state = 30;
             goto loop; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
         }
         break;
 
-    case ANNIHILATION_SCENE_START_MISSILES:
+    case 30:
         if (w->frame >= 102) {
             total_annihilation_barrage_start(&w->barrage, &g_caster_ego_chr, &w->targets, &w->shake);
             total_annihilation_damage_seq_start(&w->damage, &w->targets);
-            w->state = ANNIHILATION_SCENE_START_LASERS;
+            w->state = 20;
             goto loop; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
         }
         break;
 
-    case ANNIHILATION_SCENE_START_LASERS:
+    case 20:
         if (w->frame >= 298) {
             get_targets_center(&center.x);
             total_annihilation_dual_laser_start(&w->dualLaser, &g_caster_ego_chr, &center, &w->shake, &w->targets);
@@ -120,17 +126,17 @@ loop:
             w->state++;
         }
         break;
-    case ANNIHILATION_SCENE_BRIGHTEN:
+    case 21:
         if (w->timer <= 0) {
-            ego_bg_val_set_level(&g_bg_light, 1.0f);
+            light_set_target(&g_bg_light, 1.0f);
             ego_bg_val_start_fade_with_threshold(&g_bg_light, 0, 0.02f, 1.0f);
-            w->state = ANNIHILATION_SCENE_END;
+            w->state = 10000;
             goto loop; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
         }
         break;
 
-    case ANNIHILATION_SCENE_END:
-        if (w->casterMotion.state == ANNIHILATION_TASK_FINISHED) {
+    case 10000:
+        if (w->casterMotion.state == 20000) {
             ego_shake_detach(&w->shake);
             ego_shake_reset(&w->shake);
             ego_tgts_detach(&w->targets);

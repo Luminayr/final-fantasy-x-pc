@@ -15,5 +15,5 @@ void draws_sword_aura_fp_start(AuraFpWork *work)
     ego_se_init(&work->se, &g_scene_root, &g_root_mat, &g_root_pos, g_effect_oef2, 1);
     work->se.flags |= 6;
     ego_se_start(&work->se, 0);
-    work->state = FP_SET_DELAY;
+    work->state = 0;
 }

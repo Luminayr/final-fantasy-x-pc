@@ -27,16 +27,16 @@ extern void EgdBlur_detach(void *);     /* name inferred, the same code as EgoNo
 
 static __inline__ void ego_screen_blur_init(EgdBlur *blur, EgoNode *parent)
 {
-    EgdBlurInit args;
-    args.blur = blur;
-    args.parent = parent;
-    EgdBlur_init_zero_flag(&args);
+    EgdBlurInit m;
+    m.blur = blur;
+    m.parent = parent;
+    EgdBlur_init_zero_flag(&m);
 }
 
 static __inline__ void ego_screen_blur_detach(EgdBlur *blur)
 {
-    EgdBlur *arg = blur;
-    EgdBlur_detach(&arg);
+    EgdBlur *m = blur;
+    EgdBlur_detach(&m);
 }
 
 #endif

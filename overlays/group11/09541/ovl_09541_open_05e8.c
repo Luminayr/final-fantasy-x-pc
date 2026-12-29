@@ -1,8 +1,8 @@
-/* Effect 09541: three white point lights at one place, which are switched on for the model of Seymour; the debug pad
- * can move them. The last function starts the flash at its fixed place. */
+/* EE Battle-Effect Overlay: group 0x11, file 09541
+ * .text: 0x01B005E8..0x01B008C4 (4 functions).
+ */
 #include "looping_particle.h"
 #include "externs.h"
-#include "p8_api.h"
 
 extern float g_light_radius;
 extern float g_light_pos[4];
@@ -10,8 +10,11 @@ extern char g_msg_s1_plight_init[];
 extern char g_msg_s1_plight_close[];
 extern char g_msg_s1_flash_init[];
 
+extern int effect_debug_log(char *, ...);
 extern void effect_debug_pad_transform_ctrl(float *pos, s32 *rot, float *scale);
-extern void effect_debug_draw_point(float *, float);
+extern void func_01B01FA0(float *, float);
+extern void Sg_PLightAllocate(int);
+extern void Sg_PLightDefine(int light, float x, float y, float z, float radius, int r, int g, int b, int chr_light);
 
 int bevelle_transform_lights_start(void)
 {
@@ -39,7 +42,7 @@ int bevelle_transform_lights_update(void)
     for (i = 0; i < 3; i++) {
         Sg_PLightDefine(i, g_light_pos[0], g_light_pos[1], g_light_pos[2], g_light_radius, 0xFF, 0xFF, 0xFF, i);
     }
-    effect_debug_draw_point(g_light_pos, g_light_radius);
+    func_01B01FA0(g_light_pos, g_light_radius);
     return 1;
 }
 
@@ -55,7 +58,8 @@ int bevelle_transform_lights_end(void)
 int bevelle_transform_part0_start(Slot80 *slot)
 {
     effect_debug_log(g_msg_s1_flash_init, g_effect_frame);
-    StartParticlePart(slot, &g_particle_heap_mgr, g_particle_cfg, 0);
+    g_PppCurrentHeapMgr = &g_particle_heap_mgr;
+    _pppStartPart(slot, 0x1000, PARTICLE_PART(g_particle_cfg->parts, 0), 1);
     SetPartPosition(slot, -13.0f, -81.0f, 49.0f);
     SetPartAngles(slot, 0, 0x2000, 0);
     SetPartScale(slot, 0.175595999f);

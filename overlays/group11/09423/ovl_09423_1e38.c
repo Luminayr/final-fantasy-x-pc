@@ -4,20 +4,14 @@
  * banish_init in ovl_09423_2438.c starts the task. */
 #include "ego_objects.h"
 #include "ego_tgts.h"
-#include "banish_scene.h"
 #include "ovl_resident.h"
 
-/* Steps of the scene. The motions are those of the target. */
-enum BanishStep {
-    BANISH_SETUP = 0,
-    BANISH_START_CENTER_PART = 10,          /* plays motion 64, dims the light */
-    BANISH_WAIT_64 = 11,
-    BANISH_PLAY_24 = 20,
-    BANISH_START_GROUND_PART = 21,          /* after motion 24; plays 25, brings the light back */
-    BANISH_FADE_TARGET = 22,
-    BANISH_WAIT_END = 23,
-    BANISH_END = 10000
-};
+typedef struct {
+    u8 pad00[24];
+    u32 state;
+    u8 pad1c[16];
+    int frame;
+} BanishScene;
 
 /* Angle of a character plus an offset. */
 typedef struct {
@@ -57,7 +51,7 @@ extern void EgoChrPos2_init(void *);
 extern void EgoMulVec_init(void *);
 
 extern int g_effect_id;
-extern int g_caster_id;
+extern u8 g_caster_id;
 extern struct Oef2Hdr *g_effect_oef2;
 extern EgoPartRes *g_particle_cfg;
 extern struct HeapMgr g_particle_heap_mgr;
@@ -79,28 +73,28 @@ extern EgoSe g_center_se, g_ground_se;
 
 static __inline__ void chr_get_center_pos(EgoChr *chr, EgoFloat4 *out)
 {
-    EgoChrQuery args;
-    args.chr = chr;
-    args.out = out;
-    EgoChr_get_center_pos_thunk(&args);
+    EgoChrQuery m;
+    m.chr = chr;
+    m.out = out;
+    EgoChr_get_center_pos_thunk(&m);
 }
 
 static __inline__ void chr_follow_pos_init(ChrFollowPos *position, EgoNode *parent, EgoChr *chr)
 {
-    struct { ChrFollowPos *position; EgoNode *parent; EgoChr *chr; } args;
-    args.position = position;
-    args.parent = parent;
-    args.chr = chr;
-    EgoChrPos2_init(&args);
+    struct { ChrFollowPos *position; EgoNode *parent; EgoChr *chr; } m;
+    m.position = position;
+    m.parent = parent;
+    m.chr = chr;
+    EgoChrPos2_init(&m);
 }
 
 static __inline__ void mul_vec_init(MulVec *vec, EgoNode *parent, EgoVec *source)
 {
-    struct { MulVec *vec; EgoNode *parent; EgoVec *source; } args;
-    args.vec = vec;
-    args.parent = parent;
-    args.source = source;
-    EgoMulVec_init(&args);
+    struct { MulVec *vec; EgoNode *parent; EgoVec *source; } m;
+    m.vec = vec;
+    m.parent = parent;
+    m.source = source;
+    EgoMulVec_init(&m);
 }
 
 void banish_scene_task(EgoTaskCall *call) {
@@ -108,7 +102,7 @@ void banish_scene_task(EgoTaskCall *call) {
 
 retry:
     switch (scene->state) {
-    case BANISH_SETUP: {
+    case 0: {
         EgoTgts *targets = &g_target_group;
         EgoNode *root = &g_scene_root;
         ChrAngle *angle = &g_caster_back_angle;
@@ -120,11 +114,11 @@ retry:
         ego_chr_scl_init((EgoChrScl *)chrScale, root);
         chrScale->chrId = g_caster_id;
         ego_bg_val_init(&g_bg_val, &g_effect_root);
-        scene->state = BANISH_START_CENTER_PART;
+        scene->state = 10;
         break;
     }
 
-    case BANISH_START_CENTER_PART: {
+    case 10: {
         EgoVec *position = &g_center_part_vecs[0];
         EgoNode *root = &g_scene_root;
         EgoTgts *targets = &g_target_group;
@@ -160,19 +154,19 @@ retry:
         break;
     }
 
-    case BANISH_WAIT_64:
+    case 11:
         if (MsEffectCheckMotion(g_target_group.chrs[0].id) != 0) {
-            scene->state = BANISH_PLAY_24;
+            scene->state = 20;
             goto retry; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
         }
         break;
 
-    case BANISH_PLAY_24:
+    case 20:
         MsEffectSetMotion(g_target_group.chrs[0].id, 24);
         scene->state += 1;
         break;
 
-    case BANISH_START_GROUND_PART: {
+    case 21: {
         EgoTgts *targets = &g_target_group;
         if (MsEffectCheckMotion(targets->chrs[0].id) == 0) {
             break;
@@ -213,7 +207,7 @@ retry:
         }
     }
 
-    case BANISH_FADE_TARGET:
+    case 22:
         if (scene->frame < 30) {
             break;
         }
@@ -222,14 +216,14 @@ retry:
         scene->state += 1;
         break;
 
-    case BANISH_WAIT_END:
+    case 23:
         if (scene->frame < 30) {
             break;
         }
-        scene->state = BANISH_END;
+        scene->state = 10000;
         goto retry; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
 
-    case BANISH_END:
+    case 10000:
         ego_task_unlink(call->task);
         break;
     }

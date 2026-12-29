@@ -93,7 +93,7 @@ void MenuWorldMap_DrawNop(void) {
 void MenuWorldMap_RegistNop(void) {
 }
 
-void MenuWorldMap_ResetStep(V5Proc *window) { window->state = WORLD_MAP_START; }
+void MenuWorldMap_ResetStep(Task *window) { window->state = WORLD_MAP_START; }
 
 void MenuWorldMap_SleepNop(void) {
 }

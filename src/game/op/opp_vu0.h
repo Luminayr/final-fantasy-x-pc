@@ -162,7 +162,7 @@ static inline void vu0m_trail_follow(void *p, const void *move, float len, float
 #define OPP_TRAIL_FOLLOW(p, th, len, t, ground, hits) \
     vu0m_trail_follow(p, (th)->workMatrix.values[0], len, t, ground, (s32 *)&(hits))
 
-/* Loop bookkeeping next to that block: the next segment, the point before (points are 16 bytes), v = hits */
+/* Loop bookkeeping that the original wrote as asm next to that block: i++, p-- (a point is 16 bytes), v = hits */
 #define OPP_TRAIL_NEXT_INDEX(i) ((i)++)
 #define OPP_TRAIL_NEXT_POINT(p) ((p)--)
 #define OPP_TRAIL_GET_HITS(v, th, hits) ((v) = (hits))

@@ -63,8 +63,7 @@ typedef struct {
     s16 count;
 } OppCmdFrameRange;
 
-/* The 16-bit field that the channel in bits 12 to 14 of the flags selects: 0 scale, 1 its step per tick, 2 angle, 3 its step.
- * The table has no more entries. */
+/* The 16-bit field that the channel in bits 12 to 14 of the flags selects */
 static inline s16 *oppAnimField(const ScriptThread *th, AnimWork *work)
 {
     return (s16 *)((u8 *)work + g_OppAnimChannelOffsetTable[(th->flags & 0x7000) >> 12]);
@@ -187,8 +186,7 @@ u8 *opp_anmm_branch_random(ScriptThread *th, OpusPool *pool, u8 *command, AnimWo
     return command + offset;
 }
 
-/* From now on adds step to one channel of the color in each tick, and waits until it has come to the target. Nothing stops it
- * there, that is left to the next commands. If the target is less than one step away, there is no wait. */
+/* Lets one channel run to the target by step per tick; the script waits as long as that takes. */
 u8 *opp_anmm_rgba3(ScriptThread *th, OpusPool *pool, u8 *command, AnimWork *work)
 {
     OppCmdColorStep *fade = (OppCmdColorStep *)command;
@@ -222,8 +220,7 @@ u8 *opp_anmm_gw_lf(ScriptThread *th, OpusPool *pool, u8 *command, AnimWork *work
     return command + sizeof(*copy);
 }
 
-/* Multiplies a float of the entry by the scale in y that the battle gives a character. The character is that of the slot that
- * draws the list; the other commands take that of the entry's own slot. */
+/* Multiplies a float of the entry by the height scale of the slot's character. */
 u8 *opp_anmm_gw_bscale(ScriptThread *th, OpusPool *pool, u8 *command, AnimWork *work)
 {
     OppCmdCopy *copy = (OppCmdCopy *)command;
@@ -241,9 +238,7 @@ u8 *opp_anmm_gw_bscale(ScriptThread *th, OpusPool *pool, u8 *command, AnimWork *
     return command + sizeof(*copy);
 }
 
-/* Goes on at a random frame. opp_anmm counts it up in the same tick before it draws, so the first one shown is one of first + 1
- * to first + count. Count -1 stands for frameCount - first: the last of these is then behind the last frame, which starts the
- * animation again at 0 or, without a loop, ends the entry. */
+/* Starts the animation at a random frame of a range; count -1: up to the last frame. */
 u8 *opp_anmm_seq(ScriptThread *th, OpusPool *pool, u8 *command, AnimWork *work)
 {
     OppCmdFrameRange *range = (OppCmdFrameRange *)command;
@@ -303,8 +298,7 @@ u8 *opp_anmm_fin_en_bone3x(ScriptThread *th, OpusPool *pool, u8 *command, AnimWo
     return command + sizeof(*bone);
 }
 
-/* Multiplies the selected field by a factor for the size of the character and limits the result. Flags 0x000: the larger of
- * height and width, 0x400: the width, 0x800: the scale in y that the battle gives it. */
+/* Multiplies the selected field by a scale of the character (as such, its width or its height) and limits the result. */
 u8 *opp_anmm_scale_cscale(ScriptThread *th, OpusPool *pool, u8 *command, AnimWork *work)
 {
     OppCmdScaleRange *range = (OppCmdScaleRange *)command;
@@ -444,7 +438,7 @@ static inline void oppBlurFill(OppSpritePacket *packet, ScriptSub *sub, GsEnvPac
 }
 
 /* Draws the other frame buffer over the screen as a blended sprite, which gives a blur over the frames. The slot has the centre in pos, half
- * the size in params[0] (the height for a screen of 512 lines, not 416), the color and the blend mode. */
+ * the size in params[0], the color and the blend mode. */
 void opp_blur(ScriptThread *th, OpusPool *pool)
 {
     OppSpritePacket *packet = EE_GET(OppSpritePacket *, pool->packetCursor);

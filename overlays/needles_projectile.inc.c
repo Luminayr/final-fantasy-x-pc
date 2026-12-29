@@ -1,10 +1,8 @@
-/* One needle of 1000 Needles (09400) and 10000 Needles (09401): it flies to a random point of the
- * target in 15 frames. About half of them, chosen at random, end there and show a hit at another random point;
- * the others fly on for 15 frames. The including file defines
+/* One needle of 1000 Needles (09400) and 10000 Needles (09401): it flies to a random point of the target, and every second one shows
+ * a hit there. The including file defines
  *   NEEDLES_PROJECTILE_TASK, NEEDLES_HIT_TASK   the two tasks
  *   NEEDLES_PROJECTILE_HITS(r)                  whether the needle with the random number r hits
- *   NEEDLES_HIT_SIZE                            smallest scale of the hit; the largest is twice as much
- * The includer declares what is used here. */
+ *   NEEDLES_HIT_SIZE                            smallest scale of the hit; the largest is twice as much */
 void NEEDLES_PROJECTILE_TASK(W3Task *task)
 {
     RcefObj *obj = (RcefObj *)task;
@@ -15,8 +13,9 @@ void NEEDLES_PROJECTILE_TASK(W3Task *task)
     float step[4];
     int caster = g_RcefMainCtx.caster;
     int target = g_RcefMainCtx.targets[0];
-    float randomX, randomHeight, casterEyeHeight, targetEyeHeight, casterWidth, targetWidth;
+    float randomX, randomHeight, casterEyeHeight, targetEyeHeight, casterWidth, targetWidth, back;
     float rate;
+    int flags;
     int random;
 
     randomX = RCEF_RANDOM();
@@ -30,17 +29,19 @@ void NEEDLES_PROJECTILE_TASK(W3Task *task)
     start[3] = 1.0f;
     end[3] = 1.0f;
     end[2] = -targetWidth;
-    end[0] = randomX * targetWidth * 2.0f - targetWidth;
-    start[0] = randomX * casterWidth * 2.0f - casterWidth;
+    end[0] = (randomX * targetWidth + randomX * targetWidth) - targetWidth;
+    start[0] = (randomX * casterWidth + randomX * casterWidth) - casterWidth;
     start[1] = -randomHeight * casterEyeHeight;
-    start[2] = -casterWidth * 2.0f;
+    back = -casterWidth;
+    start[2] = back + back;
     end[1] = -randomHeight * targetEyeHeight;
     sceVu0ApplyMatrix(start, caster_mtx, start);
     sceVu0ApplyMatrix(end, target_mtx, end);
     VEC3_SUB(step, end, start);
     rate = 0.06666667f;
     VEC3_SCALE(step, step, rate);
-    obj->flagsBC |= RCEF_OBJ_FACE_VELOCITY;
+    flags = obj->flagsBC | RCEF_OBJ_FACE_VELOCITY;
+    obj->flagsBC = flags;
     obj->pos[0] = start[0];
     obj->pos[1] = start[1];
     obj->pos[2] = start[2];
@@ -52,8 +53,7 @@ void NEEDLES_PROJECTILE_TASK(W3Task *task)
     obj->scale[3] = 0;
     obj->scale[2] = obj->scale[1] = obj->scale[0] = 0.01f;
     rcefObjSetupDraw(&g_RcefMainCtx, obj, 1);
-    /* DEBT(CAST): low byte only; a store to the member is 1 instruction off */
-    *(u8 *)&obj->draw.draw.request.drawId = 66;
+    *(u8 *)&obj->draw.draw.request.drawId = 66; /* low byte only */
     random = rand();
     if (NEEDLES_PROJECTILE_HITS(random)) {
         rcefTaskSetSeq(task, needles_spawn_hit_anime);
@@ -76,12 +76,15 @@ void NEEDLES_HIT_TASK(W3Task *task)
     float target_mtx[16];
     float pos[4];
     int target = g_RcefMainCtx.targets[0];
-    float eyeHeight, width, randomHeight, angle, scale;
+    float eyeHeight, width, offsetX, randomHeight, angle, scale;
 
     rcefGetChrMatrixOpt(target, 0, target_mtx);
     eyeHeight = rcefGetChrEyeHeight(target);
     width = rcefGetChrWidth(target);
-    pos[0] = RCEF_RANDOM() * width * 2.0f - width;
+    offsetX = RCEF_RANDOM();
+    offsetX = offsetX * width;
+    offsetX = offsetX + offsetX;
+    pos[0] = offsetX - width;
     randomHeight = RCEF_RANDOM();
     pos[3] = 1.0f;
     pos[2] = -width * 0.5f;

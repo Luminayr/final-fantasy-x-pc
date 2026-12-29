@@ -1,11 +1,8 @@
-/* Effect 09654 (Zanmato, short): brings in the blade (model 0x3018), still hidden, in the pose of the first model,
- * and darkens the scene to half. */
 #include "vu0.h"
 
 #include "ovl_resident.h"
 #include "effect_target_table.h"
 #include "externs.h"
-#include "zanmato_particles.h"
 
 extern PairedScene *g_scene;
 extern EffectTargetTable g_targets;
@@ -21,7 +18,7 @@ void zanmato_short_alloc_blade_prop(void)
     EffectTargetTable *targets = &g_targets;
     void *blade;
 
-    blade = effect_chr_alloc_with_mgrp(ZANMATO_MODEL_SWORD);
+    blade = effect_chr_alloc_with_mgrp(0x3018);
     targets->ids[0] = 0x20;
     targets->handles[0x20] = (uptr)blade;
     Ch_EnClip(blade, 0);
@@ -38,5 +35,5 @@ void zanmato_short_fade_in(void)
 
     Sg_SetFocus(0, 0x8000);
     Sg_SetFocus(1, 0x10000);
-    effect_screen_fade_gray_start(&scene->effects.screen.fades[0], 1.0f, 0.5f, 20, 0);
+    effect_screen_fade_gray_start(&scene->effects.screen.fades[0], 1.0f, 0.5f, 0x14, 0);
 }

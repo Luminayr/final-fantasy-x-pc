@@ -1,9 +1,9 @@
-/* Overlay 09702: the end of the compiled-out debug output, and the ring of timed effects. */
-#define TT_RING_STUB_0 effect_debug_unused_1
-#define TT_RING_STUB_1 effect_debug_unused_2
-#define TT_RING_STUB_2 effect_debug_screen_locate
-#define TT_RING_STUB_3 effect_debug_unused_3
-#define TT_RING_STUB_4 effect_debug_unused_4
-#define TT_RING_STUB_5 effect_debug_unused_5
+/* Overlay 09702: six empty functions whose names are not known, and the ring of timed effects. */
+#define TT_RING_STUB_0 func_01B01198
+#define TT_RING_STUB_1 func_01B011A0
+#define TT_RING_STUB_2 func_01B011A8
+#define TT_RING_STUB_3 func_01B011B0
+#define TT_RING_STUB_4 func_01B011B8
+#define TT_RING_STUB_5 func_01B011C0
 
 #include "timed_effect_ring_debug.inc.c"

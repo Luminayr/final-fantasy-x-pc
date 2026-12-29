@@ -5,11 +5,17 @@
 #include "common.h"
 
 #include "ovl_resident.h"
-#include "p8_api.h"
 extern int g_effect_id;
 extern int g_ready_sent;
-extern struct Oef2Hdr g_effect_oef2_data;
-extern struct Oef2Hdr g_sound_oef2_data;
+extern u8 g_effect_oef2_data[];
+extern u8 g_sound_oef2_data[];
+
+extern void effect_targets_init_battle(int id);
+extern void effect_save_screen_color(void);
+extern void effect_task_pool_init(void);
+extern void effect_list_pool_init(void);
+extern void effect_tex_clut_cue_range(void *a0, u16 a1, u16 a2);
+extern void effect_sound_cue_range(void *a0, int a1, int a2);
 
 int dark_hellfire_effect_init(int id)
 {
@@ -19,11 +25,11 @@ int dark_hellfire_effect_init(int id)
     effect_task_pool_init();
     effect_list_pool_init();
     op_vram_clear(0x3400, 0x800);
-    op_oef2_set2(&g_effect_oef2_data);
-    effect_tex_clut_cue_range(&g_effect_oef2_data, 0, 1000);
-    effect_sound_cue_range(&g_effect_oef2_data, 0, 1000);
-    op_oef2_set2(&g_sound_oef2_data);
-    effect_sound_cue_range(&g_sound_oef2_data, 0, 1000);
+    op_oef2_set2(g_effect_oef2_data);
+    effect_tex_clut_cue_range(g_effect_oef2_data, 0, 1000);
+    effect_sound_cue_range(g_effect_oef2_data, 0, 1000);
+    op_oef2_set2(g_sound_oef2_data);
+    effect_sound_cue_range(g_sound_oef2_data, 0, 1000);
     g_ready_sent = 0;
     return 0;
 }

@@ -1,12 +1,10 @@
 #ifndef FFX_S0_H
 #define FFX_S0_H
 
-/* Filter slots of the Sg library, sequences of characters, TIM pictures, and functions of main, chr and atel. */
-
 #include "common.h"
 #include "ffx/disc_ptr.h"
 
-/* 8-byte rodata strings (resource-name suffixes: "skl", ...) */
+/* c_1008D8: 8-byte rodata strings (resource-name suffixes: "skl", ...) */
 extern char g_ChrDbNameSkl[];
 extern char g_ChrDbNamePc[];
 extern char g_ChrDbNameMon[];
@@ -17,6 +15,7 @@ extern char g_ChrDbNameObj[];
 
 int Ch_SetMotionSeq(Chr *chr, void *arg, s32 id, s32 x, s32 y);
 
+/* c_126830 */
 extern char g_AtelChNDataDisposeFmt[];
 u32 AtelGetBindMaskStatus(void);
 void Atel_SetBindMask(int id); /* v0: was u16; the asm compares and divides it signed */
@@ -24,6 +23,7 @@ int Ch_DataReadSync(int chr);
 int printf(const char *fmt, ...);
 void MsBindOffCamera(Actor *a);
 
+/* c_1402F8 */
 void Atel_CheckLineTouch(Actor *a, ActorBind *op, Actor *t);
 void Atel_CheckLineCrosses(Actor *a, ActorBind *op);
 void Atel_CheckBoxTrigger(Actor *a, ActorBind *op, Actor *t);
@@ -121,7 +121,8 @@ typedef struct ChrTimView {
 ChrTimView *Ch_TimGetView(ChrTimView *out);
 void func_002EA328(s32 status) __attribute__((noreturn)); /* never returns: the error exit */
 
-extern CacheEntry *g_CacheSweepList[]; /* the entries Cache_SweepBG may move, sorted by Cache_SortSweepList */
+/* c_111500 */
+extern CacheEntry *g_CacheSweepList[100]; /* the entries Cache_SweepBG may move, sorted by Cache_SortSweepList */
 extern char g_CacheAssertModuleName[], g_CacheNotFoundFmt[], g_CacheKindNameMot[], g_CacheAssertEmptyTypeName[], g_CacheKindNameChr[];
 char *ch_create_name(int v);
 void Cache_SortSweepList(int n, int desc);
@@ -134,7 +135,7 @@ void Sg_GsSCISSOR(int x0, int x1, int y0, int y1);
 void Sg_GsXYZF2(int x, int y);
 
 /* src/game/main/mem.c: heap block helpers */
-void *memmove(void *dst, const void *source, LIBC_SIZE(int) count); /* memmove */
+void *memmove(void *dst, const void *source, int count); /* memmove */
 void Sg_MemSetFree(R0Blk *blk);
 void *Sg_MemCache_SlideNextFree(void *mem);
 R0Blk *Sg_MemMergeFree(R0Blk *blk);
@@ -143,7 +144,7 @@ extern char g_SgMemAlreadyFreeMsg[], g_SgMemOwnerDiffersMsg[];
 void Sg_MemClearStr(void *p);
 void Sg_MemErrMCB(R0Blk *blk, char *msg, int c);
 
-/* character pool setup */
+/* c_101B70: character pool setup */
 ChrSlotData *Ch_ModelGetData(int i, int a, int b);
 extern u8 g_ChrWorkLabel[];
 void Ch_Allocate_InitAll(int n);
@@ -153,6 +154,7 @@ char *ch_create_chrname(int id);
 extern char g_ChrAssertDisposeFunc[], g_ChrAssertDisposeMsg[];
 int ChN_DataDispose(int id, int quiet);
 
+/* c_102B98 */
 void func_2026AC0(void);
 void Sg_InitFilter(void);
 void Sg_DbInitAll(void);
@@ -160,6 +162,7 @@ void Ch_SysSetKeepSpeed(int v);
 void Ch_TextureSpecInitAll(void);
 void Sg_InitAll(void);
 
+/* c_10D380 */
 s32 Sg_MFIFOInitState(s32 a);
 
 #endif

@@ -1,13 +1,5 @@
 #include "chr_ovr.h"
 
-enum AuraStep {
-    AURA_START = 0,
-    AURA_RUNS = 1,              /* 30 frames */
-    AURA_RESTORE_CHARACTER = 10000,
-    AURA_END = 10001,
-    AURA_FINISHED = 20000
-};
-
 /* Aura over a character that receives the effect. */
 typedef struct {
     EgoTask task;
@@ -30,20 +22,20 @@ void vitality_chr_aura_task(EgoTaskCall *call)
     ChrAura *aura = call->context;
 
     switch (aura->state) {
-    case AURA_START:
+    case 0:
         aura->timer = 30;
         aura->state++;
-    case AURA_RUNS:
+    case 1:
         if (aura->timer <= 0) {
-            aura->state = AURA_RESTORE_CHARACTER;
+            aura->state = 10000;
             vitality_chr_aura_task(call);
             return;
         }
         break;
-    case AURA_RESTORE_CHARACTER:
+    case 10000:
         ego_chr_ovr_restore_chr(&aura->overlay);
         aura->state++;
-    case AURA_END:
+    case 10001:
         if (aura->overlay.node.parent != 0) {
             ego_std_mat_detach(&aura->transform.base);
             ego_std_mat_free(&aura->transform.base);
@@ -52,7 +44,7 @@ void vitality_chr_aura_task(EgoTaskCall *call)
             ego_vec_detach(&aura->position);
             ego_vec_free(&aura->position);
             ego_task_unlink(call->task);
-            aura->state = AURA_FINISHED;
+            aura->state = 20000;
         }
         break;
     }
@@ -76,5 +68,5 @@ void vitality_chr_aura_start(ChrAura *aura, EgoChr *character, MdcHdr *buffer, s
     ego_chr_ovr_build_mdc(&aura->overlay, buffer, size, 0xF0000, 0xBB800, 1, 0, 1);
     ego_chr_ovr_enable(&aura->overlay);
 
-    aura->state = AURA_START;
+    aura->state = 0;
 }

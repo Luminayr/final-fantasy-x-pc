@@ -1,53 +1,75 @@
-#include "total_annihilation.h"
-#include "ovl_resident.h"
-#include "total_annihilation_steps.h"
+#include "common.h"
 
-void total_annihilation_caster_motion_task(EgoTaskCall *call)
+#include "ovl_resident.h"
+typedef struct {
+    u8 pad00[84];
+    s32 obj;
+} Inner1a198;
+
+typedef struct {
+    u8 pad00[24];
+    s32 state;
+    u8 pad1c[24];
+    s32 timer;
+    u8 pad38[4];
+    Inner1a198 *sub;
+} Data1a198;
+
+typedef struct {
+    void *ctx0;
+    Data1a198 *data;
+} Arg1a198;
+
+extern void EgoListItm_unlink(void **a0);
+
+void total_annihilation_caster_motion_task(Arg1a198 *arg)
 {
-    CasterMotion *motion = call->context;
-    EgoChr *caster = motion->caster;
+    Data1a198 *data = arg->data;
+    Inner1a198 *sub = data->sub;
 
     for (;;) {
-        switch (motion->state) {
-        case ANNIHILATION_CASTER_PLAY_186:
-            MsEffectSetMotion(caster->id, 186);
-            motion->state++;
+        switch (data->state) {
+        case 0:
+            MsEffectSetMotion(sub->obj, 186);
+            data->state++;
             break;
-        case ANNIHILATION_CASTER_PLAY_187:
-            if (MsEffectCheckMotion(caster->id) != 0) {
-                MsEffectSetMotion(caster->id, 187);
-                motion->timer = 0;
-                motion->state++;
+        case 1:
+            if (MsEffectCheckMotion(sub->obj) != 0) {
+                MsEffectSetMotion(sub->obj, 187);
+                data->timer = 0;
+                data->state++;
             }
             break;
-        case ANNIHILATION_CASTER_HOLDS_187:
-            if (motion->timer < 89) {
+        case 2:
+            if (data->timer < 89) {
                 break;
             }
-            motion->state = ANNIHILATION_CASTER_PLAY_188;
+            data->state = 10;
             continue;
-        case ANNIHILATION_CASTER_PLAY_188:
-            MsEffectSetMotion(caster->id, 188);
-            motion->state++;
+        case 10:
+            MsEffectSetMotion(sub->obj, 188);
+            data->state++;
             break;
-        case ANNIHILATION_CASTER_WAIT_188:
-            if (MsEffectCheckMotion(caster->id) != 0) {
-                motion->state = ANNIHILATION_CASTER_PLAY_190;
+        case 11:
+            if (MsEffectCheckMotion(sub->obj) != 0) {
+                data->state = 20;
                 continue;
             }
             break;
-        case ANNIHILATION_CASTER_PLAY_190:
-            MsEffectSetMotion(caster->id, 190);
-            motion->state++;
+        case 20:
+            MsEffectSetMotion(sub->obj, 190);
+            data->state++;
             break;
-        case ANNIHILATION_CASTER_WAIT_190:
-            if (MsEffectCheckMotion(caster->id) != 0) {
-                ego_task_unlink(call->task);
-                motion->state = ANNIHILATION_TASK_FINISHED;
+        case 21:
+            if (MsEffectCheckMotion(sub->obj) != 0) {
+                void *tmp;
+                tmp = arg->ctx0;
+                EgoListItm_unlink(&tmp);
+                data->state = 20000;
             }
             break;
         }
-        motion->timer++;
+        data->timer++;
         break;
     }
 }

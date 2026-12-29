@@ -1,6 +1,4 @@
-/* Effect 09556 (Razzia): draws the trail of one end of the lance, sprites along its last sixteen positions. Each
- * sprite is turned by an angle of its own, which stays the same from frame to frame. The trail fades out in 15
- * frames. */
+/* Draw a fading trail of rotating sprites along the sixteen most recent source positions. */
 #include "razzia.h"
 #include "p6_short_visit.h"
 #include "vu0.h"
@@ -13,7 +11,7 @@ typedef struct {
     u16 pad00, drawFlags;
     u8 color[4];
     u32 textureOffset;
-    u16 orderIndex, depthBias;
+    u16 orderIndex, field0e;
     void *matrix, *packet;
     u8 field18, pad19[3];
     void *secondMatrix;
@@ -22,7 +20,7 @@ typedef struct {
 
 extern u8 g_ego_visit_mark;
 extern Vector g_root_world_mtx[4], g_ego_camera_mtx[4], g_ego_screen_mtx[4];
-extern u8 *g_ego_packet_ptr;
+extern void *g_ego_packet_ptr;
 extern float eff_sin_t[4096];
 extern void sceVu0SubVector(void *, void *, void *), sceVu0DivVector(void *, void *, float);
 extern float KeVu0VecLen(void *);
@@ -55,7 +53,7 @@ void razzia_lance_trail_task(EgoTaskCall *call)
     EgoVisitShortNode(work.visit.cur, &work.visit);
 retry:
     switch (trail->state) {
-    case RAZZIA_TRAIL_WAITS:
+    case 0:
         if (trail->timer > 0)
             break;
         trail->state++;
@@ -64,11 +62,11 @@ retry:
         trail->ticks = 0;
         trail->samples = 0;
         break;
-    case RAZZIA_TRAIL_RUNS:
+    case 1:
         if (trail->timer <= 0) {
             trail->opacity -= 0.06666667f;
             if (trail->opacity <= 0) {
-                trail->state = RAZZIA_TRAIL_END;
+                trail->state = 0x1000;
                 goto retry; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
             }
             opacity = trail->opacity;
@@ -85,8 +83,7 @@ retry:
             int duration, frameCount;
             unsigned int clock;
             float shrink = 0.003968254f;    /* from 0.3 to 0.05 in 63 steps */
-            /* 64 sprites from the newest sample backwards, each a little smaller, closer, redder and fainter than the
-             * one before. */
+            /* 64 sprites from the newest sample backwards, each a little smaller, closer and darker than the one before. */
             spritesLeft = 64;
             work.color[0] = 128;
             seed = 0;
@@ -106,7 +103,7 @@ retry:
             work.draw.drawFlags = 0x80;
             work.draw.matrix = work.matrix;
             work.draw.textureOffset = 0;
-            work.draw.depthBias = work.draw.orderIndex = 0;
+            work.draw.field0e = work.draw.orderIndex = 0;
             work.draw.secondMatrix = 0;
             shape = trail->animation;
             sceVu0CopyMatrix(work.basis, g_root_world_mtx);
@@ -145,12 +142,12 @@ retry:
                 work.draw.packet = g_ego_packet_ptr;
                 g_ego_packet_ptr = op_shape_draw(image, &work.draw);
                 if (--spritesLeft == 0)
-                    goto endTrail; /* goto: the trail ends inside the loops; a normal way out turns the loop round, the original does not */
+                    goto endTrail; /* DEBT(GOTO): a `return` in total_annihilation_orb_trail_task (09431) */
                 VU0_KE_SUB_XYZW(work.color, work.color, work.colorStep);
                 spacing -= shrink;
                 scale -= shrink;
                 if (spacing <= 0)
-                    goto endTrail; /* goto: the trail ends inside the loops; a normal way out turns the loop round, the original does not */
+                    goto endTrail; /* DEBT(GOTO): a `return` in total_annihilation_orb_trail_task (09431) */
                 for (;;) {
                     if (spacing <= segmentLeft) {
                         VU0_KE_SCALE_XYZW(work.current, work.difference, along / segmentLength);
@@ -166,7 +163,7 @@ retry:
                             index = 0;
                     }
                     if (index == oldest)
-                        goto endTrail; /* goto: the trail ends inside the loops; a normal way out turns the loop round, the original does not */
+                        goto endTrail; /* DEBT(GOTO): a `return` in total_annihilation_orb_trail_task (09431) */
                     VU0_KE_COPY_XYZW(work.previous, work.next);
                     VU0_KE_COPY_XYZW(work.next, (float *)(index * sizeof(EgoFloat4) + (uptr)history));
                     VU0_KE_SUB_XYZW(work.difference, work.next, work.previous);
@@ -179,7 +176,7 @@ retry:
     endTrail:
         trail->ticks += 512;
         break;
-    case RAZZIA_TRAIL_END:
+    case 0x1000:
         ego_vec_detach(&trail->position);
         ego_vec_free(&trail->position);
         ego_vec_detach(&trail->scale);
@@ -190,7 +187,7 @@ retry:
         ego_std_mat_free(&trail->transform);
         ego_task_unlink(call->task);
         ego_task_free(call->task);
-        trail->state = RAZZIA_TRAIL_FINISHED;
+        trail->state = 0x2000;
         break;
     }
     trail->timer--;

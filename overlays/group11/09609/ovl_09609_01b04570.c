@@ -1,7 +1,7 @@
 #include "scene.h"
 #include "vu0.h"
-#include "ovl_resident.h"
 
+extern void sceVu0UnitMatrix(float (*)[4]);
 extern void reels_elem_spawn_particles(s32, float *);
 extern void reels_elem_hit_start_with_se(TrailFlight *, float *, s32);
 extern void seeded_trail_draw(SeededTrail *, float (*)[4], float *);

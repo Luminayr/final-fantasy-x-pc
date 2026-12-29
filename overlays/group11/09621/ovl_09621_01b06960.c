@@ -10,5 +10,5 @@ void jecht_shot_camera_start(JechtShotCamera *w, EgoChr *actor, ScreenShake *sha
     ego_task_push_back(&g_task_tag, &w->task);
     w->shake = shake;
     w->actor = actor;
-    w->state = JECHT_CAMERA_SETUP;
+    w->state = 0;
 }

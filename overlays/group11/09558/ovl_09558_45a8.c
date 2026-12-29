@@ -1,45 +1,62 @@
-/* Effect 09558 (Passado): one needle hits, at a random place on the target that depends on its width. Particle,
- * damage and vibration start together. */
-#include "ffx/oef2.h"
 #include "scene.h"
-#include "passado_steps.h"
 #include "ovl_resident.h"
 
+extern float MsGetChrWidth(int);
+#ifdef FFX_EFFECT_JP
+extern s32 g_passado_hit_motion_kinds[];
+#endif
+
+#ifdef FFX_EFFECT_JP
+void passado_needle_hit_start(SecondaryEffect *s, EgoStdMat *target, EgoChr *targetChr, EgoIVec *rotation)
+#else
 /* `last` marks the last needle; it is not used. */
-void passado_needle_hit_start(SecondaryEffect *hit, EgoStdMat *target, EgoChr *targetChr, EgoIVec *rotation, s32 last)
+void passado_needle_hit_start(SecondaryEffect *s, EgoStdMat *target, EgoChr *targetChr, EgoIVec *rotation, s32 last)
+#endif
 {
+#if !defined(FFX_EFFECT_EARLY) && !defined(FFX_EFFECT_JP)
     EgoFloat4 offset;
+#endif
     float width;
 
-    width = MsGetChrWidth(g_target_ids);
+    width = MsGetChrWidth(D_01B007C8);
     if (width > 20.0f) {
         width = 20.0f;
     }
     width *= 0.1f;
 
-    ego_task_init(&hit->task, passado_needle_hit_task, hit);
-    ego_task_push_back(&g_task_tag, &hit->task);
+    ego_task_init(&s->task, passado_needle_hit_task, s);
+    ego_task_push_back(&D_01B00B80, &s->task);
 
-    ego_vec_init(&hit->origin, &g_scene_root);
-    ego_chr_get_optpos17(targetChr, &hit->origin.v);
+    ego_vec_init(&s->origin, &D_01B00B98);
+    ego_chr_get_optpos17(targetChr, &s->origin.v);
+#if defined(FFX_EFFECT_EARLY) || defined(FFX_EFFECT_JP)
+    s->origin.v.x += width * ((frnd() - 0.99f) * 14.0f + -7.0f);
+    s->origin.v.y += width * ((frnd() - 0.99f) * 14.0f + -7.0f);
+    s->origin.v.z -= width * ((frnd() - 0.99f) * 5.0f + 4.0f);
+#else
     offset.x = width * ((frnd() - 0.99f) * 14.0f + -7.0f);
     offset.y = width * ((frnd() - 0.99f) * 14.0f + -7.0f);
     offset.z = width * ((frnd() - 0.99f) * 5.0f + 4.0f);
     offset.w = 0.0f;
     sceVu0ApplyMatrix(&offset, target->mE0, &offset);
-    sceVu0AddVector(&hit->origin.v, &hit->origin.v, &offset);
-    hit->origin.v.w = 1.0f;
-    ego_vec_init(&hit->scale, &g_scene_root);
-    hit->scale.v.x = 1.0f;
-    hit->scale.v.y = 1.0f;
-    hit->scale.v.z = 1.0f;
-    hit->scale.v.w = (frnd() - 0.99f) + 0.5f;
-    ego_std_mat_init(&hit->transform, &g_scene_root, &g_root_mat, &hit->origin, rotation, &hit->scale);
-    ego_part_init(&hit->part, &g_effect_root, &hit->transform, g_particle_cfg,
-                  &g_particle_heap_mgr, PASSADO_PARTICLE_HIT);
+    sceVu0AddVector(&s->origin.v, &s->origin.v, &offset);
+#endif
+    s->origin.v.w = 1.0f;
+    ego_vec_init(&s->scale, &D_01B00B98);
+    s->scale.v.x = 1.0f;
+    s->scale.v.y = 1.0f;
+    s->scale.v.z = 1.0f;
+    s->scale.v.w = (frnd() - 0.99f) + 0.5f;
+    ego_std_mat_init(&s->transform, &D_01B00B98, &D_01B00970, &s->origin, rotation, &s->scale);
+    ego_part_init(&s->part, &D_01B00BB8, &s->transform, D_01B110FC, &D_01B110D0, 2);
 
-    MsSetDamage(g_caster_id, g_target_ids, 0);
-    TkSetVibrateStream(7, 1, op_oef2_a_get(g_effect_oef2, OEF2_TABLE_VIBRATIONS, 0));
-    hit->target = target;
-    hit->state = PASSADO_HIT_START;
+#ifdef FFX_EFFECT_JP
+    MsDamageSetMotion(D_01B007C8, g_passado_hit_motion_kinds[MsRnd() & 1], 1);
+    MsSetDamage(D_01B007BC, D_01B007C8, 6);
+#else
+    MsSetDamage(D_01B007BC, D_01B007C8, 0);
+#endif
+    TkSetVibrateStream(7, 1, op_oef2_a_get(D_01B007A8, 5, 0));
+    s->target = target;
+    s->state = 0;
 }

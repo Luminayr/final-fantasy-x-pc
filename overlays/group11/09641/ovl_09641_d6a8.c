@@ -13,10 +13,13 @@ void EgoCam_start_depth_ramp(CameraRange *args)
 {
     EgoCam *cam = args->object;
     if (args->mode < 2) {
+        float cur = cam->depth;
+        float end;
         cam->rampLeft.w = 1.0f;
         cam->rampRate.w = args->rate;
-        cam->rampEnd.w = args->distance;
-        cam->rampDelta.w = cam->depth - cam->rampEnd.w;
+        end = args->distance;
+        cam->rampEnd.w = end;
+        cam->rampDelta.w = cur - end;
         cam->depthMode = args->mode;
     }
 }
@@ -35,6 +38,8 @@ int EgoCam_init(CameraInit *args)
 {
     EgoCam *cam = args->object;
     EgoNode *parent = args->parent;
+    EgoFloat4 *eye;
+    float depth;
 
     cam->node.klass = &g_ego_cam_class;
     cam->node.mark = 0xFF;
@@ -54,7 +59,8 @@ int EgoCam_init(CameraInit *args)
         parent->count++;
     }
 
-    OVL_CAMERA_RESET(&cam->eye);
+    eye = &cam->eye;
+    OVL_CAMERA_RESET(eye);
 
     cam->targetSource = 0;
     cam->eyeSource = 0;
@@ -65,8 +71,10 @@ int EgoCam_init(CameraInit *args)
     cam->depthMode = 0;
     cam->id = MsEffectCameraGet(1, 0, 7);
     cam->originalDepth = MsCameraGetScrDpt();
-    cam->rampEnd.w = cam->depth = args->distance;
+    depth = args->distance;
+    cam->depth = depth;
     cam->rampLeft.w = 0.0f;
+    cam->rampEnd.w = depth;
     MsBattleSpecialCameraPause(1);
     MsCameraResetMove(cam->id, 0);
     return MsCameraResetMove(cam->id, 1);

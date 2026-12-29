@@ -1,10 +1,9 @@
 #include "ego_init.h"
 #include "ego_visit.h"
 #include "ovl_resident.h"
-#include "effect_start_states.h"
 
-extern struct HeapMgr *g_PppCurrentHeapMgr;
-extern struct HeapMgr g_particle_heap_mgr;
+extern void *g_PppCurrentHeapMgr;
+extern u8 g_particle_heap_mgr[];
 extern u8 g_ego_visit_mark;
 extern int g_start_state;
 extern int g_effect_id;
@@ -20,12 +19,12 @@ int energy_ray_short_update(void)
 {
     u32 idle;
 
-    if (g_start_state < EFFECT_START_READY) {
+    if (g_start_state < 4) {
         return 0;
     }
 
     func_002B37A0();
-    g_PppCurrentHeapMgr = &g_particle_heap_mgr;
+    g_PppCurrentHeapMgr = g_particle_heap_mgr;
     ego_sync_camera_and_pause();
 
     ego_task_tag_run_tasks(&g_task_tag);

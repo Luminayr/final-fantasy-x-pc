@@ -1,7 +1,6 @@
 #ifndef OVERLAYS_CHR_VU0_H
 #define OVERLAYS_CHR_VU0_H
 
-#include "ffx/int64.h"
 #include "vu0.h"
 #include "vu0_overlay.h"
 
@@ -75,24 +74,24 @@ typedef struct {
 
 typedef struct {
     u8 pad00[8];
-    u64 fog_tex0;     /* GS TEX0 of the fog texture */
+    unsigned long long q08;
     void *light_colors;
     void *light_directions;
     u8 pad18[0x18];
-    void *color;
+    void *col;
     u8 pad34[0x10];
-    void *matrix;
+    void *mtx;
     ChrPayload *payload;
-    void *scale;
-    float f50;                  /* height where the fog is full; at fog_end it is gone. y of the model, downwards */
-    float fog_end;
-    u64 q58;          /* ZBUF register of the frame, ANDed into the first packet */
+    void *scl;
+    float f50;
+    float f54;
+    unsigned long long q58;
 } ChrDrawCtx;
 
 typedef struct {
     u_long128 gif_tag;       /* 0x0000 */
-    u64 tex0;      /* 0x0010 */
-    u64 tex0_reg;  /* 0x0018 */
+    unsigned long long tex0;      /* 0x0010 */
+    unsigned long long tex0_reg;  /* 0x0018 */
     u8 pad20[0x40];          /* 0x0020 */
     ChrVtx vtx[3];           /* 0x0060 */
     u8 pad90[0x40];          /* 0x0090 */
@@ -101,8 +100,8 @@ typedef struct {
     u8 *buf_start;           /* 0x0104 */
     u8 *buf_end;             /* 0x0108 */
     u8 *cur;                 /* 0x010C */
-    u64 fog_tex0;  /* 0x0110 */
-    u64 fog_reg;   /* 0x0118 */
+    unsigned long long fog_tex0;  /* 0x0110 */
+    unsigned long long fog_reg;   /* 0x0118 */
     u8 vu0_state[0xB0];      /* 0x0120 */
     ChrModel *model;         /* 0x01D0 */
     u8 *vtx_base;            /* 0x01D4 */
@@ -117,8 +116,7 @@ typedef struct {
 
 /* CHR_VU0_INIT_STATE(spr, ctx, tbl, mtx, scale, col, context): the constants for the whole model, and the GIF state at spr->cur.
  * context is what ctx points to. CHR_VU0_MUL_MTX: the matrices of one mesh. CHR_VU0_DRAW_TRI: the triangle in spr->vtx and spr->st,
- * once textured and, if a corner lies below the end of the height fog, once more with the fog texture; only the second when
- * all corners are in the full fog. */
+ * once textured and, above the start of the height fog, once more with the fog texture. */
 /* $vf1..3: light colours, $vf4: model colour, $vf5: GIF tag, $vf7: fog texture, $vf10: fog start, end and 1 / (start - end),
  * $vf23: GS screen size */
 static inline void chrInitState(ChrSpr *spr, const void *setup, unsigned long long clampMask, const void *projection, const void *scale,

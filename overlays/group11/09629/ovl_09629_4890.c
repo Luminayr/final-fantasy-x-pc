@@ -1,11 +1,9 @@
-/* Effect 09629 (Draws sword.): chooses how the copy over the caster (EgoChrOvr) is textured, see
- * chr_ovr_tex_modes.h. */
 #include "../09622/ego_chr_ovr.h"
 
 typedef struct {
     EgoChrOvr *overlay;
     int mode;
-    u32 *tex0;                  /* two words, not used with CHR_OVR_TEX_CHARACTER */
+    int *values;                /* two, not used in mode 0 */
 } ChrOvrTexMode;
 
 void EgoChrOvr_set_tex_mode(ChrOvrTexMode *arg)
@@ -13,17 +11,17 @@ void EgoChrOvr_set_tex_mode(ChrOvrTexMode *arg)
     EgoChrOvr *overlay = arg->overlay;
     int mode = arg->mode;
 
-    overlay->flags &= ~CHR_OVR_LOAD_TEXTURE;
+    overlay->flags &= ~2;
     switch (mode) {
-    case CHR_OVR_TEX_CHARACTER:
-        overlay->flags |= CHR_OVR_LOAD_TEXTURE;
+    case 0:
+        overlay->flags |= 2;
         break;
-    case CHR_OVR_TEX_BOTH:
-        overlay->flags |= CHR_OVR_LOAD_TEXTURE;
+    case 2:
+        overlay->flags |= 2;
         /* fallthrough */
-    case CHR_OVR_TEX_GIVEN:
-        overlay->tex0[0] = arg->tex0[0];
-        overlay->tex0[1] = arg->tex0[1];
+    case 1:
+        overlay->unk60 = arg->values[0];
+        overlay->unk64 = arg->values[1];
         break;
     }
     overlay->texMode = arg->mode;

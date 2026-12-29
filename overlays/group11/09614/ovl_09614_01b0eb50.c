@@ -1,13 +1,10 @@
 /* Group 11 effect 09614 (summon of Dark Ixion): start of the effect. */
-#include "ffx/types.h"
 #include "p8_particle_setup.h"
 #include "../../ego_init.h"
 #include "../../debris_particle.h"
 
 #include "ovl_resident.h"
 #include "ffx/oef2.h"
-#include "ego_targets_init.h"
-#include "dark_ixion_work.h"
 
 extern u8 g_refract_cache_and_packet_mem[];
 extern void *g_packet_buf_start;
@@ -19,22 +16,24 @@ extern EgoNode g_precam_scene_root;
 extern EgoNode g_effect_root;
 extern EgoNode g_precam_effect_root;
 extern struct Oef2Hdr *g_effect_oef2;
-extern PppPropOps g_particle_prop_ops[];
+extern u8 g_particle_prop_ops[];
 extern P8PppCfg *g_particle_cfg;
 extern struct HeapMgr g_particle_heap_mgr;
 extern u8 g_work_mem[];
-extern void (*g_debris_particle_callbacks[])(void *);
+extern void *g_debris_particle_callbacks[];
 extern DebrisParticle g_debris_particles[];
 extern u8 g_debris_particle_ids[];
-extern void ego_random_debris_particle_step(void *);
+extern u8 ego_random_debris_particle_step[];
 extern int g_caster_id;
-extern SceneWork g_scene_task;
-extern CameraWork g_camera_task;
+extern u8 g_scene_task[];
+extern u8 g_camera_task[];
 
+extern void ego_targets_init_battle(int);
 extern void _pppInitData(P8PppCfg *, void *);
 extern void pppInitEnv(struct HeapMgr *, P8PppCfg *, void *, int);
-extern void ego_effect_start_task_reset_frame(SceneWork *);
-extern void ixion_summon_camera_start(CameraWork *);
+extern int MsSetChrVisibleAppear(int, int);
+extern void ego_effect_start_task_reset_frame(void *);
+extern void ixion_summon_camera_start(void *);
 
 int dark_ixion_summon_init(int effect_id)
 {
@@ -61,18 +60,18 @@ int dark_ixion_summon_init(int effect_id)
     pppInitEnv(&g_particle_heap_mgr, g_particle_cfg, g_work_mem, 0x100000);
 
     for (i = 86; i >= 0; i--) {
-        g_debris_particles[i].state = DEBRIS_SET_MODEL;
+        g_debris_particles[i].state = 0;
         g_debris_particle_callbacks[g_debris_particle_ids[i]] = ego_random_debris_particle_step;
     }
 
-    op_oef2_tex_clut_cue_multi(g_effect_oef2, 0, 9, OEF2_USER_EGO);
-    op_oef2_sound_cue_multi(g_effect_oef2, 0, 1000, OEF2_USER_EGO);
-    op_oef2_stream_cue(op_oef2_a_get(g_effect_oef2, OEF2_TABLE_SOUNDS, 5), 0, OEF2_USER_EGO);
+    op_oef2_tex_clut_cue_multi(g_effect_oef2, 0, 9, 2);
+    op_oef2_sound_cue_multi(g_effect_oef2, 0, 1000, 2);
+    op_oef2_stream_cue(op_oef2_a_get(g_effect_oef2, OEF2_TABLE_SOUNDS, 5), 0, 2);
 
     MsSetChrVisibleAppear(g_caster_id, 1);
     MsSetChrVisible(g_caster_id, 0);
-    ego_effect_start_task_reset_frame(&g_scene_task);
-    ixion_summon_camera_start(&g_camera_task);
+    ego_effect_start_task_reset_frame(g_scene_task);
+    ixion_summon_camera_start(g_camera_task);
     Ch_DrawSetSituation(MsGetChrHandle(g_caster_id), 255);
 
     return 0;

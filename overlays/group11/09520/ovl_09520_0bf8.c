@@ -2,7 +2,6 @@
  * start at its position after 0, 30, 150 and 300 frames, the map gets darker, and during the first 120 frames
  * ovl_09520_0f68.c shifts hue, saturation and brightness of its textures. The caster plays two motions. No damage is
  * applied. */
-#include "ffx/types.h"
 #include "p8_motion.h"
 #include "p8_effects.h"
 #include "p8_particle_setup.h"
@@ -10,11 +9,11 @@
 
 #include "ovl_vec.h"
 #include "ovl_resident.h"
-#include "p8_api.h"
 
-extern PppPropOps g_particle_prop_ops[];
+extern u8 g_particle_prop_ops[];
 extern const P8MotCmd g_caster_motion_cmds[];
 extern P8Targets g_targets;
+extern void effect_task_terminate_after_delay(P8Task *);
 extern s32 g_effect_id;
 extern P8Motion g_caster_motion_seq;
 extern P8Fade g_screen_fades[];
@@ -24,26 +23,35 @@ extern P8PppMgr g_particle_mgr;
 extern P8PObj g_caster_particles[];
 extern u8 *g_particle_heap_buf;
 extern u8 *g_ppp_packet_buf;
-extern struct Oef2Hdr g_effect_oef2_data;
+extern u8 g_effect_oef2_data[];
 extern u8 g_work_mem[];
 
 extern void Ch_ClutCreate(void *);
 extern void op_chara_hsv_make(void *, void *);
 
+extern void effect_targets_init_field(int);
+extern void *effect_target_get_handle(int);
+extern float effect_target_get_yaw(int);
+extern void effect_target_get_pos(int, Vec4 *, int);
+extern void effect_target_bindeff_off(int);
+extern void effect_motion_seq_init(int, P8Motion *, const P8MotCmd *);
+extern int effect_motion_seq_update(P8Motion *);
+extern void effect_set_map_color_mod(int);
+extern void effect_se_play(void *, int, int, int);
+extern P8Task *effect_task_alloc(P8TaskFn);
+extern void effect_task_enqueue(P8Task *);
+extern void particle_mgr_init(void *, void *, void *, int);
+extern void *particle_mgr_start(void *, void *, int, float, int, int, void *);
+extern int particle_mgr_update(void *, void *);
+extern void effect_screen_fade_gray_start(P8Fade *, float, float, int, int);
+
 extern void sin_death_hsv_fade_task(P8Task *);
 void sin_death_main_task(P8Task *task);
-
-/* Places in the work memory; the particle heap is at its start. */
-enum {
-    WORK_HEAP_SIZE = 0x40000,
-    WORK_PPP_PACKETS = WORK_HEAP_SIZE,
-    WORK_HSV_PALETTE = 0x140000
-};
 
 int sin_death_scene_init(void)
 {
     u8 *p = g_work_mem;
-    struct Oef2Hdr *res;
+    u8 *res;
     P8PppMgr *mgr;
     P8PObj *ctx;
     Vec4 pos;
@@ -51,16 +59,16 @@ int sin_death_scene_init(void)
     void *chr;
 
     g_particle_heap_buf = p;
-    g_ppp_packet_buf = p + WORK_PPP_PACKETS;
-    g_caster_hsv_palette = p + WORK_HSV_PALETTE;
+    g_ppp_packet_buf = p + 0x40000;
+    g_caster_hsv_palette = p + 0x140000;
     g_targets.chr = 20;
     g_targets.count = 0;
     effect_targets_init_field(g_effect_id);
 
-    res = &g_effect_oef2_data;
+    res = g_effect_oef2_data;
     mgr = &g_particle_mgr;
     mgr->cfg = P8ParticleConfig(res, 0);
-    particle_mgr_init(mgr, g_particle_prop_ops, g_particle_heap_buf, WORK_HEAP_SIZE);
+    particle_mgr_init(mgr, g_particle_prop_ops, g_particle_heap_buf, 0x40000);
     effect_target_get_pos(-1, &pos, 0);
     yaw = effect_target_get_yaw(-1);
 

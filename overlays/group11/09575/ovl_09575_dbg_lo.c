@@ -1,10 +1,9 @@
-/* Debug aid of 09574 and 09575 (Blaster): sends a packet from the scratchpad to the GIF, and the scratchpad memory
- * for the packets of the lines. */
+/* Twin DMA + sprite resource helpers for 09575 (0x01B02398..0x01B02458) and 09574 (0x01B023F8..0x01B024B8). */
 #include "common.h"
 #include "ffx/dma_channel.h"
 
 #include "ovl_resident.h"
-#include "debug_line_packet.h"
+extern void *g_debug_line_pkts[2];
 
 void effect_gif_dma_send_scratchpad(void *p)
 {
@@ -15,12 +14,12 @@ void effect_gif_dma_send_scratchpad(void *p)
 
 void effect_debug_line_pkt_alloc(void)
 {
-    g_debug_line_pkts[0] = op_spr_alloc(sizeof(DebugLinePacket));
-    g_debug_line_pkts[1] = op_spr_alloc(sizeof(DebugLinePacket));
+    g_debug_line_pkts[0] = op_spr_alloc(0x90);
+    g_debug_line_pkts[1] = op_spr_alloc(0x90);
 }
 
 void effect_debug_line_pkt_free(void)
 {
-    op_spr_free(sizeof(DebugLinePacket));
-    op_spr_free(sizeof(DebugLinePacket));
+    op_spr_free(0x90);
+    op_spr_free(0x90);
 }

@@ -1,9 +1,10 @@
 #include "looping_particle.h"
-#include "p8_api.h"
 
 extern Slot80 g_ballup_part;
 extern float g_ballup_pos[4];
 extern char g_msg_scene_ballup_init[];
+
+extern int effect_debug_log(char *, ...);
 
 void blitzoff_ballup_init(void)
 {
@@ -26,9 +27,9 @@ void blitzoff_ballup_init(void)
 }
 
 #define SHARED_FN blitzoff_ballup_update
-#define BALL_PART g_ballup_part
-#define BALL_POSITION g_ballup_pos
+#define SHARED_S1 g_ballup_part
+#define SHARED_S2 g_ballup_pos
 #include "shared/func_01B05660_09549.inc.c"
 #undef SHARED_FN
-#undef BALL_PART
-#undef BALL_POSITION
+#undef SHARED_S1
+#undef SHARED_S2

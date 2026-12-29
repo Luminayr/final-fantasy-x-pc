@@ -17,7 +17,8 @@ static inline float opVectorOperand(const s16 *operand, int i, s32 scale)
     return (float)(operand[i] * (s16)scale) / 4096.0f;
 }
 
-/* v[axis] = operand for the selected components. Returns the number of operands. */
+/* v[axis] = operand, or v[axis] += operand * random[i] with a random factor per operand (random may be 0). Returns the
+ * number of operands. */
 static inline int opVectorSet(float *v, const s16 *operand, s32 scale, int flags, int axes)
 {
     int axis;
@@ -31,8 +32,6 @@ static inline int opVectorSet(float *v, const s16 *operand, s32 scale, int flags
     return n;
 }
 
-/* v[axis] += operand * random[i], with a random factor per operand; without one if random is 0. Returns the number of
- * operands. */
 static inline int opVectorAdd(float *v, const s16 *operand, s32 scale, int flags, int axes, const float *random)
 {
     int axis;

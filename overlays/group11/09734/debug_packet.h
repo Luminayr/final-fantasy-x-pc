@@ -3,6 +3,7 @@
 
 #include "debug_gif_packet.h"
 
+extern u64 g_GsEnvInitPacket[];
 extern int g_debug_line_pkt_index;
 extern DbgPkt *g_debug_line_pkts[2];
 

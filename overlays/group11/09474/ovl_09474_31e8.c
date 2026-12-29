@@ -1,6 +1,9 @@
 #include "ovl_resident.h"
 #include "yojimbo_scene.h"
 
+extern void *effect_target_get_handle(int);
+extern void vec3_add_rotated_offset(void *, void *, void *);
+
 void yojimbo_summon_load_gate_tex(void)
 {
     void *gate = effect_target_get_handle(2);

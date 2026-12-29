@@ -1,4 +1,3 @@
-#include "p8_math.h"
 #include "scene.h"
 
 extern float Ch_GetRot(struct Chr *chr);
@@ -20,5 +19,5 @@ void event_particle_group_bind_chr(EventParticleGroup *group, int chrNo)
 {
     struct Chr *character = op_get_chrhd_by_chrno(chrNo);
     group->character = character;
-    group->yaw = (s16)(Ch_GetRot(character) * 32768.0f / PI);
+    group->yaw = (s16)(Ch_GetRot(character) * 32768.0f / 3.1415927f);
 }

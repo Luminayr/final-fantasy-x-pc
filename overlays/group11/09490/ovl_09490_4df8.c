@@ -1,7 +1,7 @@
 #include "common.h"
-#include "p8_api.h"
 
 struct Chr;
+extern struct Chr *effect_target_get_handle(s32);
 extern float Ch_GetThicknessBtl(struct Chr *chr);
 extern float Ch_GetScaleZ(struct Chr *);
 

@@ -1,16 +1,14 @@
-/* Effect 09612 (Summon): one frame in which the upper and the lower part of the rock (objects 3 and 5) and Ifrit
- * himself rise along a table of heights. */
 #include "particle_part_scene.h"
-#include "p8_api.h"
 
-extern float g_platform_rise_y_offsets[];
+extern u8 g_platform_rise_y_offsets[];
 extern PartScene9612 *g_scene_work;
+extern float float_table_sample_smooth(float, void *, int, int);
 
+/* Lifts the two sides of the platform (objects 3 and 5) and Ifrit himself along the height table. */
 void dark_ifrit_summon_platform_rise_step(void)
 {
     PartScene9612 *work = g_scene_work;
     float rise = float_table_sample_smooth(work->phase, g_platform_rise_y_offsets, 5, 1);
-
     float side3Y;
     float side5Y;
     float ifritY;

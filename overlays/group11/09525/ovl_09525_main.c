@@ -10,7 +10,7 @@
 #include "vu0_overlay.h"
 
 extern void *g_pppPacketPtr;
-extern PppPropOps g_particle_prop_ops[];
+extern T6_PrOps g_particle_prop_ops[];
 extern float g_flag3_path_points[];
 extern float g_flag2_path_points[];
 extern int g_flag2_next_part_index;
@@ -64,7 +64,8 @@ static inline void free_trail_parts(void)
 /* The particle that flies along a path (flags 1 and 3). */
 static inline void start_path_part(Slot80 *part)
 {
-    StartParticlePart(part, &g_particle_heap_mgr, &g_particle_cfg_data, 14);
+    g_PppCurrentHeapMgr = &g_particle_heap_mgr;
+    _pppStartPart(part, 0x1000, PARTICLE_PART(g_particle_cfg_data.parts, 14), 1);
     part->slotIndex = 1;
 }
 
@@ -94,7 +95,7 @@ int salvage_sin_update(void)
     }
     if (g_effect_frame == 0) {
         _pppInitData(&g_particle_cfg_data, g_particle_prop_ops);
-        pppInitEnv(&g_particle_heap_mgr, &g_particle_cfg_data, g_particle_heap_mem, PARTICLE_HEAP_SIZE);
+        pppInitEnv(&g_particle_heap_mgr, &g_particle_cfg_data, g_particle_heap_mem, 0x80000);
     }
     if (Sg_GetCurExecFrames() == 0) {
         g_pppUpdatePaused = 1;
@@ -105,8 +106,6 @@ int salvage_sin_update(void)
     EE_PROTO(int (*)(void *), MsCopyCameraMatrix)(g_pppCameraMatrix);
     g_pppPacketPtr = g_ppp_packet_mem;
 
-    /* The flags are asked from the late scenes to the early ones, so that a new scene takes over although the flag of
-     * the old one stays set. Most scenes end the particles of the one before when they begin. */
     if (AtelGetEffectFlag(10) != 0) {
         if (g_flag10_started == 0) {
             yiRenderDisable(0x400);
@@ -115,7 +114,6 @@ int salvage_sin_update(void)
                           0.5f, 0.5f, 0.5f);
             g_flag10_started = 1;
         }
-        /* appears after 90 frames */
         if (g_flag10_frame >= 90) {
             particle_slot_update_active(&g_flag10_part);
         }
@@ -135,7 +133,6 @@ int salvage_sin_update(void)
             g_flag11_frame++;
         }
     } else if (AtelGetEffectFlag(8) != 0) {
-        /* flags 8 and 9 show nothing: 8 ends the scenes of flags 7 to 0, 9 only those of 4 to 0 */
     } else if (AtelGetEffectFlag(7) != 0) {
         if (g_flag7_started == 0) {
             FreePart(&g_flag6_fade_part);
@@ -151,7 +148,6 @@ int salvage_sin_update(void)
         particle_slot_update_active(&g_flag7_part10);
         particle_slot_update_active(&g_flag7_part11);
         if (g_pppUpdatePaused == 0) {
-            /* three small shapes a frame, from bones of Tidus drawn at random */
             salvage_sin_debris_emit(g_tidus_chr, 3, -0.5f, 2.0f);
         }
         salvage_sin_debris_update_draw();
@@ -168,27 +164,23 @@ int salvage_sin_update(void)
                           0.1f, 0.1f, 0.1f);
             g_flag6_started = 1;
         }
-        /* The first particle fades out in 34 frames, slowly at the beginning. g_flag6_tidus_part is put at Tidus with
-         * the same level, but this effect never starts or draws it. */
         if (g_flag6_frame < 34) {
             Slot80 *flash = &g_flag6_fade_part;
             Slot80 *glow = &g_flag6_tidus_part;
-            float level = g_flag6_frame / 34.0f;
+            float f = g_flag6_frame / 34.0f;
             int fade;
 
-            level = 1.0f - level * level;
-            fade = level * 4096.0f;
+            f = 1.0f - f * f;
+            fade = f * 4096.0f;
             glow->scale[3] = fade;
             flash->scale[3] = fade;
             Ch_OptposGet(g_tidus_chr, 6, &glow->pose.position.x);
             glow->pose.position.y -= 0.5f;
             particle_slot_update_active(flash);
         }
-        /* these two are fixed to the camera */
         salvage_sin_step_part_world(&g_flag6_view_part8);
         salvage_sin_step_part_world(&g_flag6_view_part9);
         if (g_pppUpdatePaused == 0) {
-            /* eight small shapes a frame */
             salvage_sin_debris_emit(g_tidus_chr, 8, -1.5f, 10.0f);
         }
         salvage_sin_debris_update_draw();
@@ -207,14 +199,12 @@ int salvage_sin_update(void)
         }
     } else if (AtelGetEffectFlag(9) != 0) {
     } else if (AtelGetEffectFlag(4) != 0 && g_flag3_frame >= 48) {
-        /* flag 4 waits until the flight of flag 3 is over (48 frames) */
         if (g_flag4_started == 0) {
             free_trail_parts();
             particle_slot_start_transform(&g_flag4_part, 6, -30.405022f, 18.072748f, -247.125885f, 0.0f, 0.0f, 0.0f,
                           1.5f, 1.5f, 1.5f);
             g_flag4_started = 1;
         }
-        /* appears after 25 frames */
         if (g_flag4_frame >= 25) {
             particle_slot_update_active(&g_flag4_part);
         }
@@ -235,7 +225,6 @@ int salvage_sin_update(void)
         }
         part = &g_flag3_path_part;
         if (part->slotIndex != 0) {
-            /* along the path in 48 frames, turned by the line to a point a little earlier on it */
             float t = g_flag3_frame / 48.0f;
 
             op_spline_xyz(position, t, g_flag3_path_points, g_flag3_path_table, 4);
@@ -253,7 +242,7 @@ int salvage_sin_update(void)
             g_flag3_frame++;
         }
     } else if (AtelGetEffectFlag(2) != 0 && g_flag2_ready != 0) {
-        int frame;
+        int n;
 
         if (g_flag2_started == 0) {
             g_flag2_started = 1;
@@ -267,19 +256,17 @@ int salvage_sin_update(void)
                 }
             }
         }
-        /* After 220 frames a trail: every 5 frames a new particle at a point that takes 50 frames for the path. The
-         * oldest of the eight makes room for it. */
-        frame = g_flag2_frame - 220;
-        if (frame >= 0) {
-            if (frame % 5 == 0) {
-                float t = frame / 50.0f;
-                Slot80 *trail = &g_flag2_trail_parts[g_flag2_next_part_index];
+        n = g_flag2_frame - 220;
+        if (n >= 0) {
+            if (n % 5 == 0) {
+                float t = n / 50.0f;
+                Slot80 *p = &g_flag2_trail_parts[g_flag2_next_part_index];
 
-                if (trail->slotIndex != 0) {
-                    FreePart(trail);
+                if (p->slotIndex != 0) {
+                    FreePart(p);
                 }
                 op_spline_xyz(pos, t, g_flag2_path_points, g_flag2_path_table, 4);
-                particle_slot_start_transform(trail, 0, pos[0], pos[1], pos[2], 0.0f, 0.0f, 0.0f, 0.4f, 0.4f, 0.4f);
+                particle_slot_start_transform(p, 0, pos[0], pos[1], pos[2], 0.0f, 0.0f, 0.0f, 0.4f, 0.4f, 0.4f);
                 if (++g_flag2_next_part_index >= 8) {
                     g_flag2_next_part_index = 0;
                 }
@@ -308,7 +295,6 @@ int salvage_sin_update(void)
         }
         part = &g_flag1_path_part;
         if (part->slotIndex != 0) {
-            /* along the path in 128 frames, turned as with flag 3 */
             float t = g_flag1_frame * 0.0078125f;
 
             op_spline_xyz(pos, t, g_flag1_path_points, g_flag1_path_table, 4);
@@ -325,7 +311,6 @@ int salvage_sin_update(void)
         if (g_pppUpdatePaused == 0) {
             g_flag1_frame++;
             if (AtelGetEffectFlag(2) != 0) {
-                /* the scene of flag 2 begins with the next frame */
                 g_flag2_ready = 1;
             }
         }
@@ -335,7 +320,6 @@ int salvage_sin_update(void)
                           0.9f, 0.9f, 0.9f);
             g_flag0_started = 1;
         }
-        /* appears after 170 frames */
         if (g_flag0_frame >= 170) {
             particle_slot_update_active(&g_flag0_part);
         }

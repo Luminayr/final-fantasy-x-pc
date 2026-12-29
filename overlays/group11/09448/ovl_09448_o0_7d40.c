@@ -1,5 +1,4 @@
-/* Effect 09448 (Freedom and others): takes the light object of the battle map (EgoBgVal) out and sets the kept
- * colours of the background and the fog again. Compiled without optimization. */
+/* Shared P6 -O0 helper: light fade cleanup (hash 56790d, 172B). */
 #include "p6_overlay.h"
 #include "model_light_fade.h"
 

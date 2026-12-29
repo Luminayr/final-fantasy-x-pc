@@ -1,19 +1,18 @@
-/* Effect 09478 (Zanmato): makes the blade, model 0x3018, and puts it into the first place of the target table. It
- * stands in the first pose of the scene; its triangles are copied for drawing. */
 #include "vu0.h"
 #include "common.h"
 #include "ovl_resident.h"
 #include "effect_target_table.h"
 #include "paired_scene.h"
 #include "externs.h"
-#include "p8_api.h"
-#include "zanmato_particles.h"
 
 extern Scene9478 *g_scene;
 
 extern EffectTargetTable g_targets;
 
+extern void *effect_chr_alloc_with_mgrp(int);
+extern void effect_target_set_org_mtx(int, void *);
 extern void zanmato_capture_blade_mdc(void);
+extern void effect_target_set_hide_effect(int, int);
 
 void zanmato_alloc_blade_prop(void)
 {
@@ -22,7 +21,7 @@ void zanmato_alloc_blade_prop(void)
     float (*matrix)[4] = work->scene.transforms[1].m;
     void *chr;
 
-    chr = effect_chr_alloc_with_mgrp(ZANMATO_MODEL_SWORD);
+    chr = effect_chr_alloc_with_mgrp(0x3018);
     targets->ids[0] = 0x20;
     targets->handles[0x20] = (uptr)chr;
     Ch_EnClip(chr, 0);

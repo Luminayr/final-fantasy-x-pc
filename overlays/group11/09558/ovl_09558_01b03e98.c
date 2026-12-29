@@ -1,87 +1,84 @@
-/* Effect 09558 (Passado): the light on the copy of Mindy. She gets darker, flashes 16 times, 6 frames apart, and
- * gets bright again. */
 #include "scene.h"
-#include "passado_steps.h"
 
-static inline void passado_chr_glow_step(EgoTaskCall *call, CharacterEffect *glow)
+static inline void passado_chr_glow_step(EgoTaskCall *call, CharacterEffect *s)
 {
-    switch (glow->state) {
-    case PASSADO_GLOW_DIM:
-        glow->draw.baseLevel -= 2;
-        if (glow->draw.baseLevel == 0x60) {
-            glow->timer = 26;
-            glow->state++;
+    switch (s->state) {
+    case 0:
+        s->draw.baseLevel -= 2;
+        if (s->draw.baseLevel == 0x60) {
+            s->timer = 26;
+            s->state++;
         }
         break;
-    case PASSADO_GLOW_DIM_WAITS:
-        if (glow->timer > 0) {
+    case 1:
+        if (s->timer > 0) {
             break;
         }
-        glow->state = PASSADO_GLOW_BEFORE_PULSES;
-        passado_chr_glow_step(call, glow);
+        s->state = 30;
+        passado_chr_glow_step(call, s);
         return;
-    case PASSADO_GLOW_BEFORE_PULSES:
-        glow->timer = 40;
-        glow->state++;
+    case 30:
+        s->timer = 40;
+        s->state++;
         /* fallthrough */
-    case PASSADO_GLOW_BEFORE_PULSES_WAITS:
-        if (glow->timer > 0) {
+    case 31:
+        if (s->timer > 0) {
             break;
         }
-        glow->pulses = 16;
-        glow->timer = 0;
-        glow->state++;
-        passado_chr_glow_step(call, glow);
+        s->pulses = 16;
+        s->timer = 0;
+        s->state++;
+        passado_chr_glow_step(call, s);
         return;
-    case PASSADO_GLOW_PULSES:
-        if (glow->draw.lightLevel != 0) {
-            glow->draw.lightLevel -= 0x20;
+    case 32:
+        if (s->draw.lightLevel != 0) {
+            s->draw.lightLevel -= 0x20;
         }
-        if (glow->timer > 0) {
+        if (s->timer > 0) {
             break;
         }
-        glow->draw.lightLevel = 0x80;
-        if (--glow->pulses != 0) {
-            glow->timer = 6;
+        s->draw.lightLevel = 0x80;
+        if (--s->pulses != 0) {
+            s->timer = 6;
         } else {
-            glow->state++;
+            s->state++;
         }
         break;
-    case PASSADO_GLOW_LAST_PULSE_FADES:
-        glow->draw.lightLevel -= 0x20;
-        if (glow->draw.lightLevel != 0) {
+    case 33:
+        s->draw.lightLevel -= 0x20;
+        if (s->draw.lightLevel != 0) {
             break;
         }
-        glow->state = PASSADO_GLOW_AFTER_PULSES;
-        passado_chr_glow_step(call, glow);
+        s->state = 10;
+        passado_chr_glow_step(call, s);
         return;
-    case PASSADO_GLOW_AFTER_PULSES:
-        glow->timer = 20;
-        glow->state++;
+    case 10:
+        s->timer = 20;
+        s->state++;
         /* fallthrough */
-    case PASSADO_GLOW_AFTER_PULSES_WAITS:
-        if (glow->timer > 0) {
+    case 11:
+        if (s->timer > 0) {
             break;
         }
-        glow->state++;
+        s->state++;
         break;
-    case PASSADO_GLOW_BRIGHTEN:
-        glow->draw.baseLevel += 2;
-        if (glow->draw.baseLevel == 0x80) {
-            ego_chr_ovr_restore_chr(&glow->draw);
-            glow->timer = 2;
-            glow->state++;
+    case 12:
+        s->draw.baseLevel += 2;
+        if (s->draw.baseLevel == 0x80) {
+            ego_chr_ovr_restore_chr(&s->draw);
+            s->timer = 2;
+            s->state++;
         }
         break;
-    case PASSADO_GLOW_END:
-        if (glow->timer > 0) {
+    case 13:
+        if (s->timer > 0) {
             break;
         }
         ego_task_unlink(call->task);
-        glow->state = PASSADO_DONE;
+        s->state = 20000;
         break;
     }
-    glow->timer--;
+    s->timer--;
 }
 
 void passado_chr_glow_task(EgoTaskCall *call)

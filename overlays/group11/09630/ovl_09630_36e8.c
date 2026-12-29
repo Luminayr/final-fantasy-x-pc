@@ -1,15 +1,18 @@
-/* Effect 09630 (Summon, Shiva): the start values. Shiva stands at her place with a matrix of her own and is still
- * hidden; two points 15 and 24 units behind her are kept, and the texture coordinates of the crystal are computed. */
 #include "three_pass_mesh_state.h"
 #include "vu0.h"
 #include "externs.h"
-#include "p8_api.h"
 
 extern s32 g_caster_motion_seq_done;
 extern s32 g_prop_motion_seq_done;
 extern s32 g_cloak_motion_seq_done;
 extern MeshEffect09630 *g_scene_work;
 
+extern void effect_target_get_pos(s32, void *, s32);
+extern float effect_target_get_yaw(s32);
+extern void effect_target_set_org_mtx(s32, void *);
+extern void effect_target_set_visible_appear(s32, s32);
+extern void effect_target_set_visible(s32, s32);
+extern void effect_target_set_effect_level(s32, s32);
 extern void shiva_summon_build_crystal_uvs(void);
 
 void dark_shiva_summon_init_state(void) {

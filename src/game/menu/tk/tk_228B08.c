@@ -2,11 +2,9 @@
 /* The Status screen, menu number 6 in the process table of the menu (tk_242040.c). It shows face, stats, weapon,
  * armor and overdrive gauge of a character; L1 and R1 change the character, confirm turns the pages with the
  * abilities of the worn equipment and the learned commands. The aeon, Overdrive and Equip screens draw with parts of
- * this file. It also reads the status layout and collects the commands of an aeon.
- * Nothing in the sources calls TkMn2GetStatusWeaponMesPos2. */
+ * this file. It also reads the status layout and collects the commands of an aeon. */
 #include "common.h"
 #include "ffx/menu_aeon.h"
-#include "ffx/menu_layout.h"
 #include "ffx/menu_queue.h"
 #include "ffx/menu_tk_ui_ext.h"
 #include "ffx/menu_tk_ext.h"
@@ -15,10 +13,6 @@
 #include "ffx/tk_sprite.h"
 #include "ffx/op_pad.h"
 #include "ffx/menu_screens.h"
-#include "ffx/menu_sound.h"
-#include "ffx/menu_texts.h"
-#include "ffx/battle_codes.h"
-#include "ffx/menu_draw.h"
 
 /* Steps of the status screen. Confirm goes from the main page through the pages of g_TkMenuStatusPageWindowTasks. */
 enum {
@@ -44,17 +38,6 @@ enum {
     STATUS_END
 };
 
-/* Mode of MenuStatus_DrawPage and MenuStatus_DrawSummonPlate */
-enum {
-    STATUS_DRAW_PLAYER = 0,
-    STATUS_DRAW_SUMMON = 1,      /* face, overdrive gauge and commands */
-    STATUS_DRAW_NAME_PLATE = 2,
-    STATUS_DRAW_SUMMON_GAUGE = 3 /* only the overdrive gauge */
-};
-
-/* Texts for TOMenuGetStatusMes */
-enum { STATUS_TEXT_WEAPON = 5, STATUS_TEXT_ARMOR = 6 }; /* the others are in ffx/menu_texts.h */
-
 Task *MenuStatus_OpenMainWindow(void);
 
 /* tk_224930 draw helpers (not in funcs.h: other units call them without a prototype) */
@@ -78,7 +61,7 @@ int TMn2SetStatusBGDiff(int diff)
 int TkMn2CalcStatusBGRatio(void)
 {
     g_TkMn2StatusBGValue += g_TkMn2StatusBGDiff;
-    g_TkMn2StatusBGValue = g_TkMn2StatusBGValue < 0 ? 0 : (g_TkMn2StatusBGValue > MENU_RATIO_ONE ? MENU_RATIO_ONE : g_TkMn2StatusBGValue);
+    g_TkMn2StatusBGValue = g_TkMn2StatusBGValue < 0 ? 0 : (g_TkMn2StatusBGValue > 0x1000 ? 0x1000 : g_TkMn2StatusBGValue);
     NO_RESULT;
 }
 
@@ -175,7 +158,7 @@ void TkMn2GetStatusPos(void)
 
 int MenuMn2_Ease(int ratio, int dir) {
     if (dir < 0) {
-        ratio = MENU_RATIO_ONE - Math_ExpEaseLookupReverse(MENU_RATIO_ONE - ratio);
+        ratio = 0x1000 - Math_ExpEaseLookupReverse(0x1000 - ratio);
     } else {
         ratio = Math_ExpEaseLookupReverse(ratio);
     }
@@ -183,9 +166,9 @@ int MenuMn2_Ease(int ratio, int dir) {
 }
 
 
-void TkMenuCtrlStatus(V5Proc *task)
+void TkMenuCtrlStatus(Task *task)
 {
-    s32 *state = &task->state;
+    s32 *state = &task->control.step;
     int pad = TOMenuGetControlPad();
     int rep = TOMenuGetControlPadRep();
     int trg = TOMenuGetControlPadTrg();
@@ -211,18 +194,18 @@ void TkMenuCtrlStatus(V5Proc *task)
         break;
     case STATUS_MAIN:
         if (trg & OP_PAD_CIRCLE) {
-            SndSepPlaySimple(MENU_SE_CURSOR);
+            SndSepPlaySimple(0x80000001);
             TkMenuMainFreeWindowGroup(0);
             *state = STATUS_ABILITIES_OPEN;
         } else if (trg & OP_PAD_CROSS) {
-            SndSepPlaySimple(MENU_SE_CANCEL);
+            SndSepPlaySimple(0x80000004);
             *state = STATUS_CLOSE;
         } else if (TkMenuGetPlayerListMax() >= 2 && TkMenuGetPlayerSwitchEnabled() != 0) {
             if ((rep & OP_PAD_L1) && pad == OP_PAD_L1) {
-                SndSepPlaySimple(MENU_SE_CANCEL);
+                SndSepPlaySimple(0x80000004);
                 TkMenuSetPrevPlayer();
             } else if ((rep & OP_PAD_R1) && pad == OP_PAD_R1) {
-                SndSepPlaySimple(MENU_SE_CANCEL);
+                SndSepPlaySimple(0x80000004);
                 TkMenuSetNextPlayer();
             }
         }
@@ -235,11 +218,11 @@ void TkMenuCtrlStatus(V5Proc *task)
         break;
     case STATUS_ABILITIES:
         if (trg & OP_PAD_CIRCLE) {
-            SndSepPlaySimple(MENU_SE_CURSOR);
+            SndSepPlaySimple(0x80000001);
             TkMenuCloseStatusPageWindow(0);
             *state = STATUS_PAGE1_OPEN;
         } else if (trg & OP_PAD_CROSS) {
-            SndSepPlaySimple(MENU_SE_CANCEL);
+            SndSepPlaySimple(0x80000004);
             TkMenuCloseStatusPageWindow(0);
             *state = STATUS_RETURN;
         }
@@ -250,11 +233,11 @@ void TkMenuCtrlStatus(V5Proc *task)
         break;
     case STATUS_PAGE1:
         if (trg & OP_PAD_CIRCLE) {
-            SndSepPlaySimple(MENU_SE_CURSOR);
+            SndSepPlaySimple(0x80000001);
             TkMenuCloseStatusPageWindow(1);
             *state = STATUS_PAGE2_OPEN;
         } else if (trg & OP_PAD_CROSS) {
-            SndSepPlaySimple(MENU_SE_CANCEL);
+            SndSepPlaySimple(0x80000004);
             TkMenuCloseStatusPageWindow(1);
             *state = STATUS_RETURN;
         }
@@ -265,11 +248,11 @@ void TkMenuCtrlStatus(V5Proc *task)
         break;
     case STATUS_PAGE2:
         if (trg & OP_PAD_CIRCLE) {
-            SndSepPlaySimple(MENU_SE_CURSOR);
+            SndSepPlaySimple(0x80000001);
             TkMenuCloseStatusPageWindow(2);
             *state = STATUS_PAGE3_OPEN;
         } else if (trg & OP_PAD_CROSS) {
-            SndSepPlaySimple(MENU_SE_CANCEL);
+            SndSepPlaySimple(0x80000004);
             TkMenuCloseStatusPageWindow(2);
             *state = STATUS_RETURN;
         }
@@ -280,11 +263,11 @@ void TkMenuCtrlStatus(V5Proc *task)
         break;
     case STATUS_PAGE3:
         if (trg & OP_PAD_CIRCLE) {
-            SndSepPlaySimple(MENU_SE_CURSOR);
+            SndSepPlaySimple(0x80000001);
             TkMenuCloseStatusPageWindow(3);
             *state = STATUS_PAGE4_OPEN;
         } else if (trg & OP_PAD_CROSS) {
-            SndSepPlaySimple(MENU_SE_CANCEL);
+            SndSepPlaySimple(0x80000004);
             TkMenuCloseStatusPageWindow(3);
             *state = STATUS_RETURN;
         }
@@ -295,22 +278,22 @@ void TkMenuCtrlStatus(V5Proc *task)
         break;
     case STATUS_PAGE4:
         if (trg & OP_PAD_CIRCLE) {
-            SndSepPlaySimple(MENU_SE_CURSOR);
+            SndSepPlaySimple(0x80000001);
             TkMenuCloseStatusPageWindow(4);
             *state = STATUS_PAGES_END;
         } else if (trg & OP_PAD_CROSS) {
-            SndSepPlaySimple(MENU_SE_CANCEL);
+            SndSepPlaySimple(0x80000004);
             TkMenuCloseStatusPageWindow(4);
             *state = STATUS_RETURN;
         }
         break;
     case STATUS_PAGE5:
         if (trg & OP_PAD_CIRCLE) {
-            SndSepPlaySimple(MENU_SE_CURSOR);
+            SndSepPlaySimple(0x80000001);
             TkMenuCloseStatusPageWindow(5);
             *state = STATUS_RETURN;
         } else if (trg & OP_PAD_CROSS) {
-            SndSepPlaySimple(MENU_SE_CANCEL);
+            SndSepPlaySimple(0x80000004);
             TkMenuCloseStatusPageWindow(5);
             *state = STATUS_RETURN;
         }
@@ -387,24 +370,24 @@ void TkMn2DrawOverDriveGauge(int x, int y, int cur, int max)
     h = g_TkMn2OverDriveGaugeRect[3];
     w = g_TkMn2OverDriveGaugeRect[2];
     if (cur >= max) {
-        ratio = MENU_RATIO_ONE;
+        ratio = 0x1000;
     } else {
         ratio = (cur << 12) / max;
     }
     colorA = g_TkMn2OverDriveGaugeColorA;
     colorB = g_TkMn2OverDriveGaugeColorB;
-    inv = MENU_RATIO_ONE - ratio;
+    inv = 0x1000 - ratio;
     red = colorA & 0xFF;
     green = (colorA >> 8) & 0xFF;
     blue = (colorA >> 16) & 0xFF;
     alpha = colorA >> 24;
-    red = (int)((colorB & 0xFF) * inv + red * ratio) / MENU_RATIO_ONE;
-    green = (int)(((colorB >> 8) & 0xFF) * inv + green * ratio) / MENU_RATIO_ONE;
-    blue = (int)(((colorB >> 16) & 0xFF) * inv + blue * ratio) / MENU_RATIO_ONE;
-    alpha = (int)((colorB >> 24) * inv + alpha * ratio) / MENU_RATIO_ONE;
+    red = (int)((colorB & 0xFF) * inv + red * ratio) / 4096;
+    green = (int)(((colorB >> 8) & 0xFF) * inv + green * ratio) / 4096;
+    blue = (int)(((colorB >> 16) & 0xFF) * inv + blue * ratio) / 4096;
+    alpha = (int)((colorB >> 24) * inv + alpha * ratio) / 4096;
     color1 = red | (green << 8) | (blue << 16) | (alpha << 24);
-    w = w * ratio / MENU_RATIO_ONE;
-    if (ratio == MENU_RATIO_ONE) {
+    w = w * ratio / 4096;
+    if (ratio == 0x1000) {
         color0 = color1 = g_TkMn2OverDriveGaugeColor;
     } else {
         color0 = colorB;
@@ -425,8 +408,8 @@ void MenuPlayer_DrawFaceSlide(int x, int y, int ratio, int from, int to)
         TkMn2DrawCharFace(x, y, from);
     }
     if (ratio != 0) {
-        alpha = (MENU_RATIO_ONE - (ratio < 0 ? -ratio : ratio)) >> 5;
-        slideX = x + (ratio * g_TkMn2FaceSlideWidth) / MENU_RATIO_ONE;
+        alpha = (0x1000 - (ratio < 0 ? -ratio : ratio)) >> 5;
+        slideX = x + (ratio * g_TkMn2FaceSlideWidth) / 4096;
         TkMn2SaveFontShade();
         TkMn2SetFontShade(0x80, 0x80, 0x80, alpha);
         if (TOMenuGetFirstReadEndFlag() != 0) {
@@ -449,8 +432,8 @@ void MenuSummon_DrawFaceSlide(int x, int y, int ratio, int from, int to)
         TkMn2DrawCharFace(x, y, from);
     }
     if (ratio != 0) {
-        alpha = (MENU_RATIO_ONE - (ratio < 0 ? -ratio : ratio)) >> 5;
-        slideX = x + (ratio * g_TkMn2FaceSlideWidth) / MENU_RATIO_ONE;
+        alpha = (0x1000 - (ratio < 0 ? -ratio : ratio)) >> 5;
+        slideX = x + (ratio * g_TkMn2FaceSlideWidth) / 4096;
         TkMn2SaveFontShade();
         TkMn2SetFontShade(0x80, 0x80, 0x80, alpha);
         if (TOMenuGetFirstReadEndFlag() != 0) {
@@ -471,8 +454,8 @@ void MenuNameEntry_DrawSummonFaceSlide(int x, int y, int ratio, int from, int to
         TkMn2DrawCharFace(x, y, from);
     }
     if (ratio != 0) {
-        alpha = (MENU_RATIO_ONE - (ratio < 0 ? -ratio : ratio)) >> 5;
-        slideX = x + (ratio * g_TkMn2FaceSlideWidth) / MENU_RATIO_ONE;
+        alpha = (0x1000 - (ratio < 0 ? -ratio : ratio)) >> 5;
+        slideX = x + (ratio * g_TkMn2FaceSlideWidth) / 4096;
         TkMn2SaveFontShade();
         TkMn2SetFontShade(0x80, 0x80, 0x80, alpha);
         if (TOMenuGetFirstReadEndFlag() != 0) {
@@ -531,12 +514,12 @@ void DrawLimitPageOverDrive(int x, int y, int chr)
             py = g_TkMn2LimitPageGaugePlate.rect[1] + g_TkMn2LimitPageTextPosB[1] + dy;
         }
     }
-    TkMn2DrawShapeXY(px, py, MENU_SHAPE_LIMIT_GAUGE_A2);
+    TkMn2DrawShapeXY(px, py, 0x108);
     TkMn2DrawOverDriveGauge(g_TkMn2OverDriveGaugeRect[0] + dx + gaugeX, g_TkMn2OverDriveGaugeRect[1] + dy, TkMenuGetLimit(chr), TkMenuGetLimitMax(chr));
     if (chr < 8) {
         px = g_TkMn2LimitPageOverDriveNamePlate.rect[0] + g_TkMn2LimitPageOverDriveNameOfs[0] + dx;
         py = g_TkMn2LimitPageOverDriveNamePlate.rect[1] + g_TkMn2LimitPageOverDriveNameOfs[1] + dy;
-        TkMn2DrawMesL(px, py, TkMenuMenu1Mes(TkMn2GetOverDriveId(chr) + BTL_TEXT_LIMIT_MODE), 0);
+        TkMn2DrawMesL(px, py, TkMenuMenu1Mes(TkMn2GetOverDriveId(chr) + 0x1033), 0);
     }
 }
 
@@ -581,14 +564,14 @@ void MenuStatus_DrawEquipPlate(int chr, int slideX)
     plate.rect[0] += slideX;
     TkMn2DrawCommonPlateR(&plate);
 
-    TkMn2DrawShapeXY(slideX + g_TkMn2StatusWeaponMes2Plate.rect[0] + 0x58, g_TkMn2StatusWeaponMes2Plate.rect[1], MENU_SHAPE_ROW_LINE_A2);
-    TkMn2DrawShapeXY(slideX + g_TkMn2StatusWeaponMes2PlateShifted.rect[0] + 0x58, g_TkMn2StatusWeaponMes2PlateShifted.rect[1], MENU_SHAPE_ROW_LINE_A2);
+    TkMn2DrawShapeXY(slideX + g_TkMn2StatusWeaponMes2Plate.rect[0] + 0x58, g_TkMn2StatusWeaponMes2Plate.rect[1], 0xD7);
+    TkMn2DrawShapeXY(slideX + g_TkMn2StatusWeaponMes2PlateShifted.rect[0] + 0x58, g_TkMn2StatusWeaponMes2PlateShifted.rect[1], 0xD7);
     px = g_TkMn2StatusWeaponMesPlate.rect[0];
     py = g_TkMn2StatusWeaponMesPlate.rect[1];
-    TkMn2DrawMesL(slideX + px + g_TkMn2StatusWeaponMesTextOfs[0], py + g_TkMn2StatusWeaponMesTextOfs[1], TOMenuGetStatusMes(STATUS_TEXT_WEAPON), 0);
+    TkMn2DrawMesL(slideX + px + g_TkMn2StatusWeaponMesTextOfs[0], py + g_TkMn2StatusWeaponMesTextOfs[1], TOMenuGetStatusMes(5), 0);
     px = g_TkMn2StatusWeaponMesPlateShifted.rect[0];
     py = g_TkMn2StatusWeaponMesPlateShifted.rect[1];
-    TkMn2DrawMesL(slideX + px + g_TkMn2StatusWeaponMesTextOfs[0], py + g_TkMn2StatusWeaponMesTextOfs[1], TOMenuGetStatusMes(STATUS_TEXT_ARMOR), 0);
+    TkMn2DrawMesL(slideX + px + g_TkMn2StatusWeaponMesTextOfs[0], py + g_TkMn2StatusWeaponMesTextOfs[1], TOMenuGetStatusMes(6), 0);
     weapon = TkMenuGetWeapon(chr);
     px = g_TkMn2StatusWeaponMes2Plate.rect[0];
     py = g_TkMn2StatusWeaponMes2Plate.rect[1];
@@ -596,10 +579,10 @@ void MenuStatus_DrawEquipPlate(int chr, int slideX)
     armor = TkMenuGetArmor(chr);
     px = g_TkMn2StatusWeaponMes2PlateShifted.rect[0];
     py = g_TkMn2StatusWeaponMes2PlateShifted.rect[1];
-    if (armor != MENU_GEAR_NONE) {
+    if (armor != 0xFF) {
         TkMn2DrawWeaponName(slideX + px + g_TkMn2StatusWeaponNameOfs[0], py + g_TkMn2StatusWeaponNameOfs[1], armor, 0);
     } else {
-        TkMn2DrawMesL(slideX + px + g_TkMn2StatusNoArmorMesOfs[0], py + g_TkMn2StatusNoArmorMesOfs[1], TOMenuGetStatusMes(STATUS_TEXT_NO_EQUIPMENT), 0);
+        TkMn2DrawMesL(slideX + px + g_TkMn2StatusNoArmorMesOfs[0], py + g_TkMn2StatusNoArmorMesOfs[1], TOMenuGetStatusMes(0x17), 0);
     }
 }
 
@@ -627,7 +610,7 @@ void MenuSummon_DrawCommandRow(int x, int y, int index)
     TkMn2DrawCommonPlateL(&mesPlate);
     TkMn2DrawRectPlate(&mes2Plate);
     TkMn2DrawCommonPlateR(&equipPlate2);
-    TkMn2DrawShapeXY(mes2Plate.rect[0] + 0x58, mes2Plate.rect[1], MENU_SHAPE_ROW_LINE_A2);
+    TkMn2DrawShapeXY(mes2Plate.rect[0] + 0x58, mes2Plate.rect[1], 0xD7);
     textX = mesPlate.rect[0] + g_TkMn2StatusWeaponMesTextOfs[0];
     textY = mesPlate.rect[1] + g_TkMn2StatusWeaponMesTextOfs[1];
     TkMn2DrawMesL(textX, textY, index < g_TkMenuSummonCommandCountA ? TOMenuGetStatusMes(0x15) : TOMenuGetStatusMes(0x16), 0);
@@ -636,7 +619,7 @@ void MenuSummon_DrawCommandRow(int x, int y, int index)
     TkMn2DrawMesL(textX, textY, TkMn2GetCommandName(g_TkMenuSummonCommands[index]), 0);
 }
 
-void MenuSummon_DrawCommandRows(int chr, int x)
+void MenuSummon_DrawCommandRows(int unused, int x)
 {
     int count = g_TkMenuSummonCommandCountA + g_TkMenuSummonCommandCountB;
     int step;
@@ -658,13 +641,13 @@ void MenuSummon_DrawCommandRows(int chr, int x)
 void MenuStatus_DrawSummonPlate(int x, int y, int chr, int mode, s32 *slideRatio, s32 *slideFrom, s32 *slideTo, s32 *playerPos)
 {
     switch (mode) {
-    case STATUS_DRAW_PLAYER:
+    case 0:
         break;
-    case STATUS_DRAW_SUMMON:
-    case STATUS_DRAW_SUMMON_GAUGE:
+    case 1:
+    case 3:
         TkMn2DrawSummonPlateCheckHP(g_TkMn2SummonNamePlatePos[0], g_TkMn2SummonNamePlatePos[1], chr);
         break;
-    case STATUS_DRAW_NAME_PLATE:
+    case 2:
         break;
     }
 }
@@ -673,35 +656,35 @@ void MenuStatus_DrawEquipPlate(int chr, int slideX);
 
 int MenuStatus_DrawPage(int x, int y, int chr, int mode, int *slideRatio, int *slideFrom, int *slideTo, int *playerPos, int openRatio)
 {
-    int slideX = (MenuMn2_Ease(openRatio, 1) * 0x155) / MENU_RATIO_ONE;
+    int slideX = (MenuMn2_Ease(openRatio, 1) * 0x155) / 0x1000;
 
     MenuPlayer_DamageClass(chr);
     switch (mode) {
-    case STATUS_DRAW_PLAYER:
+    case 0:
         chr = TkMenuGetCurrentPlayer();
         TkMn2TransFaceTex(0);
         MenuPlayer_DrawFaceSlide(x + g_TkMn2StatusFaceSlidePos[0], y + g_TkMn2StatusFaceSlidePos[1], *slideRatio, *slideFrom, *slideTo);
         break;
-    case STATUS_DRAW_SUMMON_GAUGE:
+    case 3:
         chr = TkMenuGetCurrentSummon();
         break;
-    case STATUS_DRAW_SUMMON:
+    case 1:
         chr = TkMenuGetCurrentSummon();
         TkMn2TransFaceTex(1);
         MenuSummon_DrawFaceSlide(x + g_TkMn2FaceSlideOfs[0], y + g_TkMn2FaceSlideOfs[1], *slideRatio, *slideFrom, *slideTo);
         break;
     }
     switch (mode) {
-    case STATUS_DRAW_PLAYER:
+    case 0:
         MenuStatus_DrawEquipPlate(chr, slideX);
         DrawLimitPageOverDrive(slideX + g_TkMn2LimitPageGaugePlate.rect[0], g_TkMn2LimitPageGaugePlate.rect[1], chr);
-    case STATUS_DRAW_NAME_PLATE:
+    case 2:
         TkMn2DrawChrStatusPlate(g_TkMn2StatusNamePlateRect[0], g_TkMn2StatusNamePlateRect[1], chr);
         break;
-    case STATUS_DRAW_SUMMON_GAUGE:
+    case 3:
         DrawLimitPageOverDrive(slideX + g_TkMn2LimitPageSummonGaugePlate.rect[0], g_TkMn2LimitPageSummonGaugePlate.rect[1], chr);
         break;
-    case STATUS_DRAW_SUMMON:
+    case 1:
         DrawLimitPageOverDrive(slideX + g_TkMn2LimitPageSummonGaugePlate.rect[0], g_TkMn2LimitPageSummonGaugePlate.rect[1], chr);
         MenuSummon_DrawCommandRows(chr, slideX);
         break;
@@ -714,7 +697,7 @@ typedef struct { s32 labelId; s32 statOffset; } StatEntry; /* text of the status
 extern StatEntry g_TkMn2StatusStatEntryTable[];
 extern void TkMn2DrawStatusPlate(int x, int y, int w, int h, int chr, int label, int offset);
 
-void TkMn2MainStatusPlayerStatus(int offsetX, int offsetY, int chr, int openRatio)
+void TkMn2MainStatusPlayerStatus(int unused, int offsetY, int chr, int openRatio)
 {
     FlagRec plate;
     int off;
@@ -723,7 +706,7 @@ void TkMn2MainStatusPlayerStatus(int offsetX, int offsetY, int chr, int openRati
     int i;
 
     i = 0;
-    off = (MenuMn2_Ease(openRatio, 1) * 0xD0) / MENU_RATIO_ONE;
+    off = (MenuMn2_Ease(openRatio, 1) * 0xD0) / 4096;
     rowX = g_TkMn2StatusLeftStatPos[0];
     rowY = g_TkMn2StatusLeftStatPos[1];
     while (1) {
@@ -746,16 +729,16 @@ void TkMn2MainStatusPlayerStatus(int offsetX, int offsetY, int chr, int openRati
         TkMn2DrawKickSyncPacket2();
     }
     switch (chr) {
-    case SUMMON_ID_YOJIMBO:
-    case SUMMON_ID_CINDY:
-    case SUMMON_ID_SANDY:
-    case SUMMON_ID_MINDY:
+    case 0xE:
+    case 0xF:
+    case 0x10:
+    case 0x11:
         break;
     default:
             plate = g_TkMn2StatusCommonPlate;
             plate.rect[1] += offsetY;
             TkMn2DrawCommonWindow(&plate);
-            TkMn2DrawShapeXY(g_TkMn2StatusCommonPlate.rect[0] + g_TkMn2StatusIconOfs[0], offsetY + g_TkMn2StatusCommonPlate.rect[1] + g_TkMn2StatusIconOfs[1], MENU_SHAPE_NOTICE_A2);
+            TkMn2DrawShapeXY(g_TkMn2StatusCommonPlate.rect[0] + g_TkMn2StatusIconOfs[0], offsetY + g_TkMn2StatusCommonPlate.rect[1] + g_TkMn2StatusIconOfs[1], 0xF3);
             TkMn2DrawMesL(g_TkMn2StatusCommonPlate.rect[0] + g_TkMn2StatusLabelOfs[0], offsetY + g_TkMn2StatusCommonPlate.rect[1] + g_TkMn2StatusLabelOfs[1], TOMenuGetStatusMes(0x1A), 0);
         break;
     }
@@ -775,14 +758,14 @@ void TkMenuStatusClearWindowSlots(void)
     TkMn2GetStatusPos();
 }
 
-void MenuStatus_Start(V5Proc *task, int startArg)
+void MenuStatus_Start(Task *task, int startArg)
 {
     g_TkMenuFaceSlideRatio = 0;
     g_TkMenuFaceSlideFromPos = TkMenuGetCurrentPlayerPos();
     g_TkMenuFaceSlideToPos = TkMenuGetCurrentPlayerPos();
     g_TkMenuFacePlayerPos = TkMenuGetCurrentPlayerPos();
     task->startArg = startArg;
-    task->state = 0;
+    task->control.step = 0;
     g_TkMenuStatusMainWindow = MenuStatus_OpenMainWindow();
     TkMn2InitStatusBG();
     TkMn2SeqStartScene(g_TkMn2StatusSeqScene0);
@@ -814,7 +797,7 @@ void MenuStatus_DrawMainWindow(Task *window)
     TkMenuDrawKick();
     TkVU1SyncPath_thunk();
     TkMn2DrawInitPacket();
-    MenuStatus_DrawPage(0, 0, player, STATUS_DRAW_PLAYER, &g_TkMenuFaceSlideRatio, &g_TkMenuFaceSlideFromPos, &g_TkMenuFaceSlideToPos, &g_TkMenuFacePlayerPos, window->openRatio);
+    MenuStatus_DrawPage(0, 0, player, 0, &g_TkMenuFaceSlideRatio, &g_TkMenuFaceSlideFromPos, &g_TkMenuFaceSlideToPos, &g_TkMenuFacePlayerPos, window->openRatio);
     TkMn2MainStatusPlayerStatus(0, 0, player, window->openRatio);
     TkMn2DrawStatusBG(TkMn2GetStatusBG(), 0);
     TkMn2DrawKickSyncPacket();
@@ -839,8 +822,8 @@ Task * MenuStatus_OpenMainWindow(void)
 void TkMn2WindowStepFade(Task *window) {
     if (window->openStep != 0) {
         window->openRatio += window->openStep;
-        if (window->openRatio >= MENU_RATIO_ONE) {
-            window->openRatio = MENU_RATIO_ONE;
+        if (window->openRatio >= 0x1000) {
+            window->openRatio = 0x1000;
         }
         if (window->openRatio <= 0) {
             window->openRatio = 0;
@@ -883,8 +866,6 @@ int TkMenuGetCommandOffset(MenuCommandEntry *entry, int flag, int group, int sub
 
 extern int MsGetSaveCommandMenuPanel(int cmd);
 
-/* Only Yojimbo has commands of subgroup 4: two with the same name, Wakizashi. One line stands for both, with the number of
- * the first. */
 void TkMenuFlushSummonCommand(int chr)
 {
     u8 *dummy;
@@ -967,12 +948,12 @@ int TkMenuGetDispCommand(int page, int kind, int sub, int chr, int *out)
     if (kind == 1) {
         for (i = 0; i < max; i++) {
             u16 id = (tbl + i)[offset].id;
-            if (id != SUMMON_ID_TRIO) {
+            if (id != 0x64) {
                 if (MsGetSavePlyJoin(id)) {
                     *out = id;
                 }
             } else {
-                if (MsGetSavePlyJoin(SUMMON_ID_CINDY)) {
+                if (MsGetSavePlyJoin(0xF)) {
                     *out = id;
                 }
             }
@@ -984,20 +965,20 @@ int TkMenuGetDispCommand(int page, int kind, int sub, int chr, int *out)
         int weapon = TkMenuGetWeapon(chr);
         int armor = TkMenuGetArmor(chr);
 
-        if (weapon != MENU_GEAR_NONE) {
+        if (weapon != 0xFF) {
             u16 *abilities = MsGetSaveWeapon(weapon, &dummy2)->abilities;
             for (i = 0; i < 4; i++) {
                 u16 ability = abilities[i];
-                if (ability != 0 && ability != MENU_ABILITY_NONE) {
+                if (ability != 0 && ability != 0xFF) {
                     *out++ = ability;
                 }
             }
         }
-        if (armor != MENU_GEAR_NONE) {
+        if (armor != 0xFF) {
             u16 *abilities = MsGetSaveWeapon(armor, &dummy2)->abilities;
             for (i = 0; i < 4; i++) {
                 u16 ability = abilities[i];
-                if (ability != 0 && ability != MENU_ABILITY_NONE) {
+                if (ability != 0 && ability != 0xFF) {
                     *out++ = ability;
                 }
             }
@@ -1090,14 +1071,14 @@ void MenuStatus_WindowDraw(Task *window)
     slide = MenuMn2_Ease(window->openRatio, window->openStep);
     if (window->openStep > 0) {
         dx = 0;
-        dy = slide * 0xD0 / MENU_RATIO_ONE;
+        dy = slide * 0xD0 / 4096;
     } else {
         dy = 0;
         dx = slide / 16;
     }
     TkMn2SaveFontShade();
     TkMn2SetFontShade(0x80, 0x80, 0x80, window->openRatio >> 5);
-    TkMn2DrawSheetCellPlateShade(g_TkMn2StatusWindowHeadRect[0], headY + dy, MENU_PAGE(window)->heading);
+    TkMn2DrawSheetCellPlateShade(g_TkMn2StatusWindowHeadRect[0], headY + dy, MENU_PAGE(window)->width);
     TkMn2RestoreFontShade();
     for (i = 0; i < count; i++) {
         id = cmds[i];
@@ -1108,9 +1089,9 @@ void MenuStatus_WindowDraw(Task *window)
         } else {
             x = g_TkMn2StatusWindowLeftPos[0] - Menu_Scale32(dx, row);
         }
-        if (y <= MENU_SCREEN_H && x <= MENU_SCREEN_W && x >= -MENU_SCREEN_W) {
-            TkMn2DrawShapeByKind(x, y, MENU_ROW_ABILITY);
-            TkMn2DrawShapeXY(x + g_TkMenuWeaponAbilityIconOfs[0] + 0x58, y + g_TkMenuWeaponAbilityIconOfs[1], MENU_SHAPE_ROW_LINE_A2);
+        if (y < 0x1A1 && x < 0x201 && x >= -0x200) {
+            TkMn2DrawShapeByKind(x, y, 0x10);
+            TkMn2DrawShapeXY(x + g_TkMenuWeaponAbilityIconOfs[0] + 0x58, y + g_TkMenuWeaponAbilityIconOfs[1], 0xD7);
             if (id != 0) {
                 if (kind == 1) {
                     MenuDrawChrNameOrCommand(id, x + 0xC, y + 1, 0);
@@ -1133,25 +1114,25 @@ int TkMenuWindowFadedOut(Task *window) { return window->openRatio == 0; }
 Task *TkMenuOpenStatusPageWindow(int mode, int page, int kind, int sub)
 {
     Task *window;
-    int heading;
+    int width;
     int layer;
 
-    heading = 0;
+    width = 0;
     switch (page) {
     case 0:
-        heading = 1;
+        width = 1;
         break;
     case 1:
-        heading = 2;
+        width = 2;
         break;
     case 2:
-        heading = 3;
+        width = 3;
         break;
     case 3:
-        heading = 5;
+        width = 5;
         break;
     case 4:
-        heading = 4;
+        width = 4;
         break;
     }
     window = TkMenuMainAllocWindow();
@@ -1161,7 +1142,7 @@ Task *TkMenuOpenStatusPageWindow(int mode, int page, int kind, int sub)
     layer = page + 3;
     MENU_PAGE(window)->page = page;
     MENU_PAGE(window)->mode = mode;
-    MENU_PAGE(window)->heading = heading;
+    MENU_PAGE(window)->width = width;
     window->onRegister = MenuStatus_PageWindowInitNop;
     window->update = TkMn2WindowStepFade;
     window->draw = MenuStatus_WindowDraw;

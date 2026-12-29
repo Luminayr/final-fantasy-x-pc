@@ -1,41 +1,46 @@
-/* Effect 09540 (the port of Kilika): starts one of the two water ripples, "s1_hamon" in the log texts. The first has
- * a particle and a size of its own. */
+/* Battle-effect overlay 09540: 0x01B021F0..0x01B0232C */
 #include "looping_particle.h"
-#include "p8_api.h"
-#include "kilika_port_particles.h"
 
 extern Slot80 g_ripple_parts[];
 extern float g_ripple_pos_table[][4];
 extern int g_effect_frame;
 extern char g_msg_s1_hamon_init[];
 
+int effect_debug_log(char *, ...);
+
 int effect_unused_stub_return_1(void)
 {
     return 1;
 }
 
-int kilika_port_ripple_init(Slot80 *part)
+int kilika_port_ripple_init(Slot80 *p)
 {
-    int index;
-    float scale;
+    int idx;
+    float s;
 
     effect_debug_log(g_msg_s1_hamon_init, g_effect_frame);
-    index = part - g_ripple_parts;
-    if (index == 0) {
-        StartParticlePart(part, &g_particle_heap_mgr, g_particle_cfg, KILIKA_PORT_PARTICLE_RIPPLE_0);
-        scale = 0.1875f;
-        part->pose.scale[2] = part->pose.scale[1] = part->pose.scale[0] = scale;
-        part->pose.scale[3] = 1.0f;
+    idx = p - g_ripple_parts;
+    if (idx == 0) {
+        float one;
+        g_PppCurrentHeapMgr = &g_particle_heap_mgr;
+        _pppStartPart(p, 0x1000, PARTICLE_PART(g_particle_cfg->parts, 0), 1);
+        s = 0.1875f;
+        one = 1.0f;
+        p->pose.scale[2] = p->pose.scale[1] = p->pose.scale[0] = s;
+        p->pose.scale[3] = one;
     } else {
-        StartParticlePart(part, &g_particle_heap_mgr, g_particle_cfg, KILIKA_PORT_PARTICLE_RIPPLE_1);
-        scale = 0.209501f;
-        part->pose.scale[2] = part->pose.scale[1] = part->pose.scale[0] = scale;
-        part->pose.scale[3] = 1.0f;
+        float one;
+        g_PppCurrentHeapMgr = &g_particle_heap_mgr;
+        _pppStartPart(p, 0x1000, PARTICLE_PART(g_particle_cfg->parts, 1), 1);
+        s = 0.209501f;
+        one = 1.0f;
+        p->pose.scale[2] = p->pose.scale[1] = p->pose.scale[0] = s;
+        p->pose.scale[3] = one;
     }
-    part->pose.position.x = g_ripple_pos_table[index][0];
-    part->pose.position.y = g_ripple_pos_table[index][1];
-    part->pose.position.z = g_ripple_pos_table[index][2];
-    part->pose.position.w = 1.0f;
-    SetPartAngles(part, 0, 0, 0);
+    p->pose.position.x = g_ripple_pos_table[idx][0];
+    p->pose.position.y = g_ripple_pos_table[idx][1];
+    p->pose.position.z = g_ripple_pos_table[idx][2];
+    p->pose.position.w = 1.0f;
+    SetPartAngles(p, 0, 0, 0);
     return 1;
 }

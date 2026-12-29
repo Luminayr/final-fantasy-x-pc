@@ -1,9 +1,6 @@
 #ifndef FFX_R5_H
 #define FFX_R5_H
 
-/* Values of an aeon, the letters of the name entry, globals of the main menu windows, and functions of menu and
- * battle. */
-
 #include "common.h"
 #include "ffx/types.h"
 #include "ffx/globals.h"
@@ -38,8 +35,9 @@ extern u16 *g_MenuKaizouWeaponList;
 extern int g_TkMenuIShopShopId;
 extern ExcelTable *g_TkMenuIShopPriceTable;
 extern int g_TkMenuNameEntryChrId;
-typedef struct NameEntryChar { u8 lead; u8 trail; u8 end; u8 pad3; } NameEntryChar; /* g_TkMenuNameEntryChars: text cells; lead and trail are the bytes of the character, trail is 0 for one of a single byte, end is 0 behind two */
-extern NameEntryChar g_TkMenuNameEntryChars[];
+/* 4-byte records, first byte is an in-use flag */
+typedef struct Flag4 { u8 on; u8 b1; u8 b2; u8 pad3; } Flag4; /* g_TkMenuNameEntryChars: text cells, on = first byte of the character */
+extern Flag4 g_TkMenuNameEntryChars[];
 extern Task *TkMenuOpenSubCmdWindowMain(MenuSelectionCheck check, u8 **labels, u8 **help, s32 count, s32 width, s32 mode);
 int NkzGetItemSellPrice(int a, int b);
 
@@ -75,7 +73,8 @@ extern s16 g_TkMenuSelListRightColPos[];
 extern s16 g_TkMenuSelListRowPos[2]; /* x, y */
 extern s32 g_TkMn2StatusBGColor0;
 extern s32 g_TkMn2StatusBGColor1;
-extern s8 g_TkMenuConfigCursor;
+extern s16 g_TkMenuKaizouIconPosY;
+extern u8 g_TkMenuConfigCursor;
 extern MenuConfigItem **g_TkMenuConfigRowList;
 
 /* Offsets select the current and base values in PartySlot. */
@@ -121,6 +120,7 @@ extern char g_TkMenuSummonSeqScene0[];
 extern char g_TkMenuSummonSeqScene15[];
 extern s32 g_BtlEndSwapping;
 extern s32 g_BtlEndSpoilWeaponSide;
+extern s32 g_BtlEndEquipSlot;
 extern s32 g_BtlEndSpoilWeaponTop;
 extern u16 *g_BtlEndSaveWeaponList;
 void MenuSummon_CmdWindowCtrl(Task *window);
@@ -140,8 +140,13 @@ extern void TkMenuHelpWindowUpdate(Task *window);
 extern void TkMenuHelpWindowDraw(Task *window);
 
 extern int g_MenuKaizouWeaponCount;
-extern s32 g_TkMenuWShopCount; /* rows of the shop window */
-extern s32 g_TkMenuIShopCount;
+/* Item counts are stored as words. Task initialization reads the low half. */
+typedef union ShopCount {
+    s32 value;
+    u16 low;
+} ShopCount;
+extern ShopCount g_TkMenuWShopCount;
+extern ShopCount g_TkMenuIShopCount;
 extern Task *g_TOMenuMainWindowTask;
 
 int TkMenuEquip_DrawCursor(void);

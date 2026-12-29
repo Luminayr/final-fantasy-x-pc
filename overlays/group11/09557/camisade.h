@@ -6,7 +6,7 @@
 #include "ego_objects.h"
 #include "ego_screen_shake.h"
 
-/* Objects of Camisade: the caster jumps, and lands in front of the target. */
+/* Objects of Camisade: the caster jumps, and lands on the target. */
 
 /* Position of a character. */
 typedef struct {
@@ -31,10 +31,10 @@ typedef struct {
     EgoVec *target;
 } EgoVecGdHitInit;
 
-/* Matrix with its components, and the particle that follows it. */
+/* Matrix with its components, and the particles that follow it. */
 typedef struct {
     EgoTask task;
-    u32 state;                  /* 0x018 enum CamisadeBurstStep */
+    u32 state;                  /* 0x018; 20000: finished */
     int timer;                  /* 0x01C */
     EgoStdMat mat;              /* 0x020 */
     EgoVec position;            /* 0x170 */
@@ -46,7 +46,7 @@ typedef struct {
 /* Plays the motions of the caster; the scene writes `state` to start one. */
 typedef struct {
     EgoTask task;
-    u32 state;                  /* 0x18 enum CamisadeCasterStep */
+    u32 state;                  /* 0x18 */
     int timer;                  /* 0x1C */
     float frames, totalFrames;  /* 0x20 of the way back */
     u8 pad28[8];
@@ -59,7 +59,7 @@ typedef struct {
 
 typedef struct {
     EgoTask task;
-    u32 state;                  /* 0x0018 enum CamisadeSceneStep */
+    u32 state;                  /* 0x0018 */
     EgoFloat4 way;              /* 0x0020 from the caster to a point before the target */
     EgoFloat4 jumpStart;        /* 0x0030 */
     EgoFloat4 start;            /* 0x0040 */
@@ -92,17 +92,17 @@ typedef struct {
 
 extern Oef2Hdr *g_effect_oef2;
 extern int g_caster_id;
-extern u8 g_target_ids;
-extern EgoVec g_root_pos;
+extern u8 D_01B00658;
+extern EgoVec D_01B00770;
 extern EgoStdMat g_root_mat;
 extern EgoTaskTag g_task_tag;
 extern u8 g_ego_visit_mark;
 extern EgoNode g_scene_root;
 extern EgoNode g_effect_root;
 extern ScreenShake g_screen_shake;
-extern ModelLight g_bg_light;
+extern ModelLight D_01B00AB0;
 extern struct HeapMgr g_particle_heap_mgr;
-extern EgoPartRes *g_particle_cfg;
+extern EgoPartRes *D_01B1055C;
 
 extern void EgoVec_visit(void *);
 extern void EgoIVec_visit(void *);
@@ -113,44 +113,44 @@ extern void EgoChrPos2_init(void *);
 /* The two visit functions compute the value now; objects that carry `mark` were visited already. */
 static __inline__ void ego_vec_visit(EgoVec *vec, u8 mark)
 {
-    struct { EgoVec *vec; u8 done, mark; } args;
-    args.vec = vec;
-    args.mark = mark;
-    EgoVec_visit(&args);
+    struct { EgoVec *vec; u8 done, mark; } m;
+    m.vec = vec;
+    m.mark = mark;
+    EgoVec_visit(&m);
 }
 
 static __inline__ void ego_ivec_visit(EgoIVec *vec, u8 mark)
 {
-    struct { EgoIVec *vec; u8 done, mark; } args;
-    args.vec = vec;
-    args.mark = mark;
-    EgoIVec_visit(&args);
+    struct { EgoIVec *vec; u8 done, mark; } m;
+    m.vec = vec;
+    m.mark = mark;
+    EgoIVec_visit(&m);
 }
 
 /* The vector is added to `target` in every frame. */
 static __inline__ void ego_vec_gd_hit_init(EgoVecGdHit *vec, EgoVec *target)
 {
-    EgoVecGdHitInit args;
-    args.vec = vec;
-    args.target = target;
-    EgoVecGdHit_init(&args);
+    EgoVecGdHitInit m;
+    m.vec = vec;
+    m.target = target;
+    EgoVecGdHit_init(&m);
 }
 
 static __inline__ void ego_add_vec_init(EgoVec *vec, EgoVec *target)
 {
-    struct { EgoVec *vec, *target; } args;
-    args.vec = vec;
-    args.target = target;
-    EgoAddVec_init(&args);
+    struct { EgoVec *vec, *target; } m;
+    m.vec = vec;
+    m.target = target;
+    EgoAddVec_init(&m);
 }
 
 static __inline__ void ego_chr_pos2_init(EgoChrPos2 *position, EgoNode *parent, EgoChr *chr)
 {
-    struct { EgoChrPos2 *position; EgoNode *parent; EgoChr *chr; } args;
-    args.position = position;
-    args.parent = parent;
-    args.chr = chr;
-    EgoChrPos2_init(&args);
+    struct { EgoChrPos2 *position; EgoNode *parent; EgoChr *chr; } m;
+    m.position = position;
+    m.parent = parent;
+    m.chr = chr;
+    EgoChrPos2_init(&m);
 }
 
 extern void camisade_cindy_anim_task(EgoTaskCall *);

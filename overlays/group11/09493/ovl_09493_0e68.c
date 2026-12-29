@@ -3,14 +3,17 @@
 #include "common.h"
 #include "vector_ops.h"
 #include "scene.h"
-#include "ffx/types_shape.h"
 
-extern ShapeDrawWork g_shape_draw_work;
+extern void *g_shape_packet_ptr;
 extern EffectScript g_scene_script;
 extern P8Motion g_caster_motion_seq;
 extern void *g_shape_packet_buf;
 
 extern void energy_rain_uw_cleanup_stub(void);
+extern int effect_motion_seq_update(P8Motion *);
+extern void effect_task_free(void *);
+extern void shape_draw_work_reset(void);
+extern int effect_script_run(EffectScript *);
 
 #define ENERGY_RAIN_CLEANUP energy_rain_uw_cleanup_stub
 #include "shared/energy_rain_script_task.inc.c"

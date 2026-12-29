@@ -1,28 +1,43 @@
-/* Effect 09439 (Dragon Fang): the two tasks of the scene and the functions for its script. The particle of the slam
- * starts at the caster with sound, a flash and the motion for good or bad input; if the input was good, the map goes
- * dark. Then the bursts follow, one per target and 8 to 10 frames apart, each with a screen shake and the damage;
- * they are larger and shake more if the input was good, and the light comes back. */
 #include "p8_motion.h"
+/* EE Battle-Effect Overlay: group 0x11, file 09439 (0x01B016E8..0x01B01D5C)
+ * .text: 9 functions (1,644 bytes)
+ */
 #include "effect_script.h"
 #include "scene.h"
 
 #include "ovl_resident.h"
 #include "externs.h"
 #include "vu0.h"
-#include "p8_api.h"
-#include "color_flash.h"
 extern int g_caster_motion_seq_done;
 extern EffectScript g_scene_script;
 extern P8Motion g_caster_motion_seq;
-extern struct Oef2Hdr g_effect_oef2_data;
-extern P8SeqCmd g_slam_sound_cmds[];
-extern P8SeqCmd g_hit_success_sound_cmds[];
-extern P8SeqCmd g_hit_miss_sound_cmds[];
+extern u8 g_effect_oef2_data[];
+extern u8 g_slam_sound_cmds[];
+extern u8 g_hit_success_sound_cmds[];
+extern u8 g_hit_miss_sound_cmds[];
 extern const P8MotCmd g_slam_success_motion_cmds[];
 extern const P8MotCmd g_slam_miss_motion_cmds[];
 extern P8Targets g_targets;
+extern void particle_apply_damage(P8PObj *);
 
+int effect_script_run(EffectScript *);
+extern int effect_motion_seq_update(P8Motion *);
+void effect_task_free(P8Task *task);
+int particle_mgr_update(void *mgr, void *packet);
+void effect_target_get_pos(int actor_idx, void *pos, int mode);
+float effect_target_get_yaw(int idx);
 void effect_overdrive_slot_reset(void);
+void *effect_target_get_handle(int idx);
+void particle_mgr_start(P8PppMgr *, P8PObj *, int, float, int, int, P8PObjFn);
+void effect_sound_seq_init(void *g, void *resource, void *commands);
+void effect_color_flash_start(ColorTrack *flash, int duration);
+extern void effect_motion_seq_init(int, P8Motion *, const P8MotCmd *);
+void effect_screen_fade_gray_start(P8Fade *f, float from, float to, int frames, int delay);
+void effect_vibrate_stream_play(void *resource, int entry, int vibration);
+void effect_targets_pick_weighted_hits(u8 *buf);
+int effect_target_is_flying(int idx);
+int effect_target_get_chr_id(int idx);
+void effect_screen_shake_start(TargetTrack *, int);
 
 void effect_clear_pause(void);
 
@@ -94,10 +109,20 @@ void dragon_fang_slam_start(void)
     slam->offset.v.x = -1.7f;
     slam->offset.v.z = -10.0f;
     attachment = work->attachment;
-    effect_sound_seq_init(attachment, &g_effect_oef2_data, g_slam_sound_cmds);
+    effect_sound_seq_init(attachment, g_effect_oef2_data, g_slam_sound_cmds);
     slam->attachment = attachment;
     color = &work->color;
-    set_flash(color, 0x80, 0x80, 0, 8);
+    color->delay = 8;
+    color->blend = 0x48;
+    color->start[3] = 0x80;
+    color->start[2] = 0x80;
+    color->start[1] = 0x80;
+    color->start[0] = 0x80;
+    color->end[0] = 0x80;
+    color->end[1] = 0x80;
+    color->end[2] = 0x80;
+    color->end[3] = 0;
+    color->fix = 0;
     effect_color_flash_start(color, 0x14);
     if (g_limit_mode == 0) {
         effect_motion_seq_init(-1, &g_caster_motion_seq, g_slam_miss_motion_cmds);
@@ -113,16 +138,16 @@ void dragon_fang_slam_start(void)
 void dragon_fang_vibrate_play(void)
 {
     if (g_limit_mode != 0) {
-        effect_vibrate_stream_play(&g_effect_oef2_data, 0, 0);
+        effect_vibrate_stream_play(g_effect_oef2_data, 0, 0);
     } else {
-        effect_vibrate_stream_play(&g_effect_oef2_data, 0, 1);
+        effect_vibrate_stream_play(g_effect_oef2_data, 0, 1);
     }
 }
 
 void dragon_fang_target_bursts_start(void)
 {
     u8 hits[16];
-    P8SeqCmd *soundCmds;
+    u8 *soundCmds;
     SceneWork_09439 *work = g_scene_work;
     P8PObj *object = &work->objects[6];
     TargetTrack *track = work->targets;
@@ -134,8 +159,6 @@ void dragon_fang_target_bursts_start(void)
     for (i = 0; i < g_targets.count; i++) {
         u8 id = hits[i];
         u8 *attachment;
-        /* particles 2 and 3 are for targets on the ground, 0 and 1 for flying ones; the first of each for good
-         * input */
         if (effect_target_is_flying(id) == 0) {
             int effectId;
             float scale;
@@ -156,7 +179,7 @@ void dragon_fang_target_bursts_start(void)
         object->rot.v.y = work->yaw;
         object->param.chr = effect_target_get_chr_id(id);
         attachment = work->targetAttachments[i];
-        effect_sound_seq_init(attachment, &g_effect_oef2_data, soundCmds);
+        effect_sound_seq_init(attachment, g_effect_oef2_data, soundCmds);
         object->attachment = attachment;
         object++;
         if (g_limit_mode != 0) {

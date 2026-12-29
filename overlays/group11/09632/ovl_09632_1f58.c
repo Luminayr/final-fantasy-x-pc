@@ -5,7 +5,7 @@
 
 extern int g_warp_grid_hook_id;
 
-extern void yojimbo_summon_warp_grid_cb(void *, void *);
+extern void yojimbo_summon_warp_grid_cb(void *unused0, void *unused1);
 
 void yojimbo_summon_warp_grid_start(void)
 {

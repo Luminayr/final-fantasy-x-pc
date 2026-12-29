@@ -2,9 +2,6 @@
 
 #define FFX_W11_H
 
-/* Numbers of the soft floating point (libgcc) and of the C mathematics library, and the arguments and the packet of
- * the Deci2 debug connection. */
-
 #include "common.h"
 #include "ffx/types.h"
 #include "ffx/globals.h"

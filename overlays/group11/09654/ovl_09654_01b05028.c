@@ -1,4 +1,3 @@
-/* Effect 09654 (Zanmato, short): keeps the picture of the slash in front of the camera, turned by about 50 degrees. */
 #include "common.h"
 
 #include "ovl_resident.h"

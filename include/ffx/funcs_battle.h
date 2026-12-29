@@ -1,8 +1,7 @@
 #ifndef FFX_FUNCS_BATTLE_H
 #define FFX_FUNCS_BATTLE_H
 
-/* Part of funcs.h: functions of battle. */
-
+/* ---- functions of the w4 chunks, 0x1A9C50-0x1D1BF0 ---- */
 u16 *MsGetSaveWeaponList(int chr, int kind, int unequipped, int *out);
 void MsCameraPriority(int id, int v);
 void MsCameraResetScale(int a);
@@ -17,7 +16,9 @@ int MsGetScreenData(int *a, int *b, int *c, int *d, s32 *unused);
 void *MsGetScreenMatrix(void);
 void MsCopyScreenMatrix(void *a0);
 void MsScreenLinkSet(u32 idx, int i, int v);
+#if !defined(FFX_BTL_LEGACY) || defined(FFX_TARGET_USA)
 void MsScreenFocusReset(void);
+#endif
 void MsScreenFocusResetAll(void);
 void MsCameraShakeProcess(MsShakeParam *s, float *out, float t);
 void MsCameraMatrix(float *dst, float *eye, float *at, float *up, float roll);
@@ -135,8 +136,15 @@ void MsClearDamageSlots(BtlChr *p);
 void MsSetRamChrAbility(int id, BtlChr *chr);
 CtbListEntry *MsGetCTBlist(s32 *out_cnt);
 void MsSetCTBlistEntry(int slot, int id, const s32 *ctb);
+#ifdef FFX_BTL_US
+int MsCheckRamChrNameConvert(int id);
+int MsGetRamChrNameSize(int id);
+#else
+#ifndef FFX_BTL_EARLY
 int MsCheckRamChrNameConvert(BtlChr *c);
+#endif
 int MsGetRamChrNameSize(void);
+#endif
 s32 MsGetRamChrHP(int id);
 s32 MsGetRamChrMP(int id);
 u8 MsGetRamChrStr(int id);
@@ -229,7 +237,6 @@ int MsGetSaveCommandUse(int id, int cmd);
 int MsAddLoveParam(int i, int add);
 void MsSetItemCheck(int n, u16 *bits);
 int MsSaveItemUse(int item, int delta);
-u8 *MsSaveItemNumBuffer(int *n);
 u8 *MsGetSaveWeaponName(int id);
 u8 *MsImportantName(int a);
 void MsSetUseItem(int v);
@@ -238,7 +245,6 @@ u16 *MsGetSaveItemUse(void);
 int MsGetSaveChrWeaponModel(int id);
 int MsGetSaveChrArmorModel(int id);
 int MsGetSaveWeaponModel(int id);
-int MsGetSaveWeaponAmount(int *out);
 int MsRemoveSaveWeapon(int id);
 int SwapSaveGear(int id1, int id2);
 int MsAddEquipment(SaveEquipment *src);
@@ -276,6 +282,11 @@ int MsSetBerserkCommand(int id, BtlChr *c, BattleCommand *e, int arg, int mode);
 int MsSetProvokingCommand(int id, BtlChr *c, BattleCommand *e, int arg);
 int MsSetDeathSentence(int id, BtlChr *c, BattleCommand *e, int arg);
 void MsInitMimic(void);
+/* The earlier interface has no caller-specified stop command. Drop that
+ * constant in both the declaration/definition and the calls. */
+#ifdef FFX_BTL_LEGACY
+#define MsGetCommand(id, mode, stop, list, out) MsGetCommand(id, mode, list, out)
+#endif
 BattleActionData *MsGetCommand(int id, int a, int stop_cmd, const BattleAction *cmd_list, int *io_cmd);
 int MsUseItem(int id, BattleCommand *command, int mode);
 int MsCalcCommand(BattleCommand *command, int index);
@@ -393,7 +404,11 @@ void MsStatusEffectCheck(int id);
 int MsSetChrEffectNext(int, int, int);
 void MsCalcCursorPos(void);
 void MsNumberDrawProcess(void);
+#ifdef FFX_BTL_EARLY
+int MsMenuReadText(int);
+#else
 int MsMenuReadText(int, int);
+#endif
 void op_oef2_sep_free_all(int);
 void op_et_weapon_init(struct Oef2Hdr *effect, int flag);
 void op_et_weapon_free(struct Oef2Hdr *effect);
@@ -402,6 +417,7 @@ void op_et_battle_effect_free(void);
 void op_et_bindeff_send_common_signal(void *chr, int signal);
 void op_et_bindeff2(Chr *chr);
 
+/* ---- functions of the w5 chunks, 0x1D2258-0x1EF878 ---- */
 u8 *MsGetTargetSortList(int chr_id, int *out_cnt, int mode);
 /* Prototypes below match the C definitions in src/ (the compiler checks them against the bodies). */
 void MsMotionPosCheckAll(void);
@@ -514,7 +530,7 @@ u16 *MsGetSaveMonsterDefeat(void);
 int AddMonsterCapture(int idx, int delta);
 int MsMonsterCapture(int a, int id);
 W5OffTbl *MsSetMotBinAddress(BtlChr *c, int idx);
-void func_001E1C68(void);
+void func_001E1C68(BtlChr *chr, int id);
 int msVoiceCheckStanby(int a);
 int MsVoiceStop(void);
 int MsSetVoiceWait(int v);
@@ -534,7 +550,7 @@ s32 msResetHeadTarget(BtlChr *c);
 void MsEffectChrMotionOut(u8 id);
 void *MsGetEffectMemory(int *out);
 int MsGetBtlGilAmount(int unused);
-void func_001E4F50(void);
+void func_001E4F50(int id);
 u8 *MsGetTargetRandomList2(int id, int *out);
 int MsGetYoujinbouCom(void);
 void MsAddYoujinbouCom(int delta);
@@ -636,7 +652,7 @@ int MsSetChrDirTarget(int id, int a, int b, int c, int d, int e);
 float MsGetChrBtlPosHeight(s32 id);
 float MsGetDirMode(int id, BtlChr *chr, float *pos, int flag, s32 *out_ok, s32 *out_ang_flag);
 float MsGetMoveTargetPos(int id, BtlChr *chr, int mode, float *pos, int *out_flag);
-/* Returns the state that it stores in battleDirectionIndex. */
+/* Returns the state that it stores in f1D1. */
 int MsSetDirThetaMode(BtlChr *c);
 int MsGetDamageResult(int a, int b, int *c, int *d, int *e);
 void MsSetAutoStatus(BtlChr *c);
@@ -665,7 +681,7 @@ int MsChrSePlay(int id, int b);
 int MsRegSEplay(int id, u32 key);
 SphereGridBonuses *MsGetAbilityMap(int a);
 void MsWeaponSetTransparent(int id, int a, int b);
-int MsRegMotionRead(int a); /* the function does not read its parameter */
+int MsRegMotionRead(int a); /* callee asm reads no argument register (unused parameter); C callers c_1E6F08.c:93 pass 1 */
 struct Sep3dNode *MsSEP3DFind(int a);
 int MsSEP3Dregist(int mode, int id, int key, int flag, float *pos);
 int MsLimitTypeExpGet(int a, int b, int c);

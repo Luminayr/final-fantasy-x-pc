@@ -1,5 +1,4 @@
-/* The same in 68 overlays (units.json lists them), here for 09518 (Gaze): starts a flash of the screen whose colour
- * changes within `duration` frames; it does not stay after that. */
+/* Shared 09518-family task spawner (64 B). */
 #include "trail_flight.h"
 
 extern P8Task *effect_task_alloc(P8TaskFn);

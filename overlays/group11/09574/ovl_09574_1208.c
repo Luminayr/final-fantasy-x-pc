@@ -7,17 +7,14 @@
 
 #include "ovl_resident.h"
 #include "externs.h"
-#include "load_sound_cue.h"
 #include "p6_overlay.h"
-#include "p8_api.h"
-#include "timed_effect.h"
 extern u8 g_work_mem[];
 extern Oef2Hdr g_effect_oef2_data;
-extern PppPropOps g_particle_prop_ops[];
-extern TtEnt g_motion_177_effect_timeline[];
-extern TtEnt g_motion_185_effect_timeline[];
-extern TtRing g_motion_177_tt_scene;
-extern TtRing g_motion_185_tt_scene;
+extern T6_PrOps g_particle_prop_ops[];
+extern u8 g_motion_177_effect_timeline[];
+extern u8 g_motion_185_effect_timeline[];
+extern u8 g_motion_177_tt_scene[];
+extern u8 g_motion_185_tt_scene[];
 
 extern u8 *g_particle_heap_buf;
 extern u8 *g_ppp_packet_buf;
@@ -31,6 +28,15 @@ extern struct Chr *g_target_chr;
 extern int g_caster_motion_variant;
 extern int g_stone_inflicted;
 
+extern int MsGetMotionNum(int);
+extern void timed_effect_ring_init_quiet(void *, void *, int);
+
+static __inline__ void load_se(void **dst, void *res, int idx)
+{
+    *dst = op_oef2_a_get(res, OEF2_TABLE_SOUNDS, idx);
+}
+
+#ifndef FFX_EFFECT_JP
 static __inline__ void init_resources(Oef2Hdr **oef2, u8 **work, u8 *mem, u8 **packet, int *slot, int id)
 {
     *oef2 = &g_effect_oef2_data;
@@ -38,6 +44,7 @@ static __inline__ void init_resources(Oef2Hdr **oef2, u8 **work, u8 *mem, u8 **p
     *packet = mem + 0x80000;
     *slot = id;
 }
+#endif
 
 int blaster_beam_init(int eff_id)
 {
@@ -46,10 +53,17 @@ int blaster_beam_init(int eff_id)
     u8 *target_ids;
     int motion;
 
+#ifdef FFX_EFFECT_JP
+    g_effect_id = eff_id;
+    g_particle_heap_buf = g_work_mem;
+    g_ppp_packet_buf = g_particle_heap_buf + 0x80000;
+    g_effect_oef2 = &g_effect_oef2_data;
+#else
     init_resources(&g_effect_oef2, &g_particle_heap_buf, g_work_mem, &g_ppp_packet_buf, &g_effect_id, eff_id);
+#endif
     op_oef2_set2(g_effect_oef2);
-    op_oef2_tex_clut_cue_multi(g_effect_oef2, 0, 1000, OEF2_USER_TIMED_EFFECT);
-    op_oef2_sound_cue_multi(g_effect_oef2, 0, 1000, OEF2_USER_TIMED_EFFECT);
+    op_oef2_tex_clut_cue_multi(g_effect_oef2, 0, 1000, 0x2000);
+    op_oef2_sound_cue_multi(g_effect_oef2, 0, 1000, 0x2000);
     load_se(&g_beam_sound_cue, g_effect_oef2, 0);
     load_se(&g_hit_sound_cue, g_effect_oef2, 1);
     g_particle_cfg = op_oef2_a_get(g_effect_oef2, OEF2_TABLE_PARTICLES, 0);
@@ -70,9 +84,9 @@ int blaster_beam_init(int eff_id)
     MsGetDamageStatus(g_effect_id, g_target_id, &damage_status, 0, 0, 0, 0, 0);
     g_stone_inflicted = (damage_status >> 2) & 1;
     if (g_caster_motion_variant == 0) {
-        timed_effect_ring_init_quiet(&g_motion_177_tt_scene, g_motion_177_effect_timeline, 5);
+        timed_effect_ring_init_quiet(g_motion_177_tt_scene, g_motion_177_effect_timeline, 5);
     } else {
-        timed_effect_ring_init_quiet(&g_motion_185_tt_scene, g_motion_185_effect_timeline, 5);
+        timed_effect_ring_init_quiet(g_motion_185_tt_scene, g_motion_185_effect_timeline, 5);
     }
     return 1;
 }

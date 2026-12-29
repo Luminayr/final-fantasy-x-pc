@@ -1,22 +1,30 @@
 #include "ffx/particle_step.h"
-/* Overlay 09567: start, frame and end of the hit particle, and the start of the flash. */
+/* EE Battle-Effect Overlay: group 0x11, file 09567
+ * Load base: 0x01B00000, .text: 0x01B01148..0x01B01D04
+ *
+ * Particle scene shell ("tt_scene"): ppp part start/run/free, a small timed-callback ring
+ * (24-byte entries, 8-byte slots) and debug-print stubs.
+ */
 #include "timed_effect.h"
 #include "particle_runtime.h"
 
 #include "ovl_resident.h"
-#include "particle_slot_pose.h"
 #include "ovl_globals.h"
-#include "p8_api.h"
-#include "home_outside_particles.h"
 extern HeapCfg *g_particle_cfg;
 extern HeapMgr g_particle_heap_mgr;
 extern Slot80 g_hit_parts[];
-extern struct Chr *g_monster1_chr;
-extern struct Chr *g_monster2_chr;
+extern void *g_monster1_chr;
+extern void *g_monster2_chr;
 extern char g_msg_s1_hit_close[];
 struct Chr;
+void Ch_ElemGetPos(struct Chr *chr, int bone, struct Vec4 *in, struct Vec4 *out);
 extern int g_hit_joint_ids[];
+void Sg_PLightAllocate(int);
+void Sg_PLightDefine(int idx, float x, float y, float z, float w, int a, int b, int c, int d);
 extern int g_effect_frame;
+
+
+int effect_debug_log(char *fmt, ...);
 
 extern float g_hit_random_vecs[][4];
 
@@ -29,10 +37,17 @@ void home_outside_part0_start(Slot80 *p)
 {
     int index = p - g_hit_parts;
     int i;
-    StartParticlePart(p, &g_particle_heap_mgr, g_particle_cfg, HOME_OUTSIDE_PARTICLE_HIT);
-    Ch_ElemGetPos(g_monster1_chr, g_hit_joint_ids[index], 0, &p->pose.position);
-    SetPartAngles(p, 0, 0, 0);
-    SetPartScale(p, 0.013197f);
+    g_PppCurrentHeapMgr = &g_particle_heap_mgr;
+    _pppStartPart(p, 0x1000, PARTICLE_PART(g_particle_cfg->parts, 0), 1);
+    Ch_ElemGetPos(g_monster1_chr, g_hit_joint_ids[index], 0, (struct Vec4 *)&p->pose.position.x);
+    p->pose.angles[0] = 0;
+    p->pose.angles[1] = 0;
+    p->pose.angles[2] = 0;
+    p->pose.angles[3] = 1;
+    p->pose.scale[0] = 0.013197f;
+    p->pose.scale[1] = 0.013197f;
+    p->pose.scale[2] = 0.013197f;
+    p->pose.scale[3] = 1.0f;
     for (i = 0; i < 11; i++) {
         g_hit_random_vecs[i][0] = ((float)(rand() & 0x7FFF) / 32767.0f) * 1000.0f;
         g_hit_random_vecs[i][1] = ((float)(rand() & 0x7FFF) / 32767.0f) * 1000.0f;
@@ -44,7 +59,7 @@ void home_outside_part0_start(Slot80 *p)
 int home_outside_part0_update(Slot80 *p)
 {
     int index = p - g_hit_parts;
-    Ch_ElemGetPos(g_monster1_chr, g_hit_joint_ids[index], 0, &p->pose.position);
+    Ch_ElemGetPos(g_monster1_chr, g_hit_joint_ids[index], 0, (struct Vec4 *)&p->pose.position.x);
     pppSetMatrix(p);
     sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
     sceVu0MulMatrix(g_pppWorldScreenMatrix, g_pppScreenMatrix, g_pppWorldViewMatrix);
@@ -62,11 +77,21 @@ int home_outside_part0_end(Slot80 *p)
 void home_outside_part1_start(Slot80 *p)
 {
     float s;
-    StartParticlePart(p, &g_particle_heap_mgr, g_particle_cfg, HOME_OUTSIDE_PARTICLE_FLASH);
-    SetPartPosition(p, 19.899818f, -12.19992f, 49.39981f);
-    SetPartAngles(p, 0, 0, 0);
+    g_PppCurrentHeapMgr = &g_particle_heap_mgr;
+    _pppStartPart(p, 0x1000, PARTICLE_PART(g_particle_cfg->parts, 1), 1);
+    p->pose.position.x = 19.899818f;
+    p->pose.position.y = -12.19992f;
+    p->pose.position.z = 49.39981f;
+    p->pose.position.w = 1.0f;
+    p->pose.angles[0] = 0;
+    p->pose.angles[1] = 0;
+    p->pose.angles[2] = 0;
+    p->pose.angles[3] = 1;
     s = (float)((double)((((float)(rand() & 0x7FFF) / 32767.0f) - 0.5f) * 2.0f) * 0.037697 + 0.037697);
-    SetPartScale(p, s);
+    p->pose.scale[0] = s;
+    p->pose.scale[1] = s;
+    p->pose.scale[2] = s;
+    p->pose.scale[3] = 1.0f;
     Sg_PLightAllocate(1);
     Sg_PLightDefine(0, 19.899818f, -12.19992f, 49.39981f, 1000.0f, 0xFF, 0, 0, 0);
     Ch_PLightSetEnable(g_monster2_chr, 1);

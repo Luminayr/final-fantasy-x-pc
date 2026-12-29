@@ -1,72 +1,72 @@
-/* Effect 09431 (Total Annihilation): a node of the Ego runtime that shakes the picture. Every frame it moves the
- * screen by a new random offset; after the last frame it puts the screen back and, with flag 2, takes itself out of
- * the tree. */
 #include "p6_short_visit.h"
-#include "ovl_resident.h"
 
 typedef struct EgoShake EgoShake;
 
 struct EgoShake {
-    EgoClass *klass;            /* 0x00 */
-    u32 pad04;                  /* 0x04 */
-    EgoShake *next;             /* 0x08 */
-    u32 pad0c;                  /* 0x0c */
-    EgoShake *child;            /* 0x10 */
-    u32 pad14;                  /* 0x14 */
-    u8 pad18[2];                /* 0x18 */
-    u8 mark;                    /* 0x1a */
-    u8 pad1b;                   /* 0x1b */
-    float x, xRange;            /* 0x1c */
-    float y, yRange;            /* 0x24 */
-    float frames;               /* 0x2c */
-    u8 flags;                   /* 0x30 */
+    EgoClass *klass; /* 0x00 */
+    u32 pad04;             /* 0x04 */
+    EgoShake *next;       /* 0x08 */
+    u32 pad0c;             /* 0x0c */
+    EgoShake *child;      /* 0x10 */
+    u32 pad14;             /* 0x14 */
+    u8 pad18[2];           /* 0x18 */
+    u8 state;              /* 0x1a */
+    u8 pad1b;              /* 0x1b */
+    float f1c;             /* 0x1c */
+    float f20;             /* 0x20 */
+    float f24;             /* 0x24 */
+    float f28;             /* 0x28 */
+    float timer;           /* 0x2c */
+    u8 flags;              /* 0x30 */
 };
 
-/* EgoShortVisit for this type. */
-typedef struct EgoShakeVisit {
-    EgoShake *node;             /* 0x00 */
-    u8 done;                    /* 0x04 */
-    u8 mark;                    /* 0x05 */
-} EgoShakeVisit;
+typedef struct Visit1ED48 {
+    EgoShake *node;       /* 0x00 */
+    u8 visited;            /* 0x04 */
+    u8 target_state;       /* 0x05 */
+} Visit1ED48;
 
+extern float frnd(void);
+extern s32 MsRnd(void);
+extern void MsScreenOffset(float, float);
 extern void EgoNode_detach(EgoShake **);
 extern void effect_clear_screen_offset(EgoShake **);
 
-void EgoShake_visit(EgoShakeVisit *visit) {
-    EgoShake *shake = visit->node;
-    EgoShake *child;
+void EgoShake_visit(Visit1ED48 *v) {
+    EgoShake *self = v->node;
+    EgoShake *cur;
 
-    if (shake->mark == visit->mark) {
-        visit->done = 0;
+    if (self->state == v->target_state) {
+        v->visited = 0;
     } else {
-        child = shake->child;
-        while (child != shake) {
-            visit->node = child;
-            child = child->next;
-            visit->node->klass->methods[EGO_NODE_VISIT].visitShort((EgoShortVisit *)visit);
+        cur = self->child;
+        while (cur != self) {
+            v->node = cur;
+            cur = cur->next;
+            v->node->klass->methods[EGO_NODE_VISIT].visitShort((EgoShortVisit *)v);
         }
-        visit->node = shake;
-        shake->mark = visit->mark;
-        visit->done = 1;
+        v->node = self;
+        self->state = v->target_state;
+        v->visited = 1;
     }
 
-    if (visit->done & 1) {
-        shake = visit->node;
-        if (shake->flags & 1) {
-            if (shake->frames-- != 0.0f) {
-                float random = frnd() - 0.99f;
-                float offsetX = (shake->x + shake->xRange * random) * (float)(1 - (MsRnd() & 2));
-                float offsetY = (shake->y + shake->yRange * random) * (float)(1 - (MsRnd() & 2));
-                MsScreenOffset(offsetX, offsetY);
+    if (v->visited & 1) {
+        self = v->node;
+        if (self->flags & 1) {
+            if (self->timer-- != 0.0f) {
+                float r = frnd() - 0.99f;
+                float x = (self->f1c + self->f20 * r) * (float)(1 - (MsRnd() & 2));
+                float y = (self->f24 + self->f28 * r) * (float)(1 - (MsRnd() & 2));
+                MsScreenOffset(x, y);
             } else {
-                shake->flags &= ~1;
-                if (shake->flags & 2) {
-                    EgoShake *detachArg;
-                    EgoShake *offsetArg;
-                    detachArg = shake;
-                    EgoNode_detach(&detachArg);
-                    offsetArg = shake;
-                    effect_clear_screen_offset(&offsetArg);
+                self->flags &= ~1;
+                if (self->flags & 2) {
+                    EgoShake *arg0;
+                    EgoShake *arg1;
+                    arg0 = self;
+                    EgoNode_detach(&arg0);
+                    arg1 = self;
+                    effect_clear_screen_offset(&arg1);
                 }
             }
         } else {

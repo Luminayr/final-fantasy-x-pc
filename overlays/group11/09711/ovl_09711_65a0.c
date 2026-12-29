@@ -1,4 +1,9 @@
-#include "camera_keyframe.h"
+#include "common.h"
+
+typedef struct CameraKeyframe {
+    u8 pad00[0x24];
+    int endFrame;        /* 0x24 */
+} CameraKeyframe;             /* 0x28 */
 
 extern CameraKeyframe *g_camera_keyframe;
 extern int g_camera_keyframe_frames;
@@ -21,5 +26,4 @@ int scene_camera_seq_step(void)
             return scene_camera_apply_keyframe(g_camera_keyframe);
         }
     }
-    HOST_ONLY(return 0;)
 }

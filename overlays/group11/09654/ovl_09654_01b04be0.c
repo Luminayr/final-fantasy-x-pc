@@ -1,8 +1,6 @@
-/* Overlay 09654: Zanmato (short), the ribbon behind the blade, dust at the feet and where the blade drags. */
 #include "effect_script.h"
 #include "ovl_resident.h"
 #include "externs.h"
-#include "zanmato_particles.h"
 
 extern PairedScene *g_scene;
 extern u32 g_footstep_bones[];
@@ -14,11 +12,12 @@ extern void effect_task_enqueue(void *);
 extern P8PObj *particle_obj_pool_alloc(void);
 extern void effect_target_get_bone_pos(int, int, void *, void *);
 extern float effect_target_get_ground_y(int);
+extern void *effect_target_get_handle(int);
 struct Chr;
 extern void Ch_EffectSetMotionEventFunc(struct Chr *chr, void (*a)(void *, int), s32 b);
-extern void zanmato_get_blade_tip_pos(float *);
+extern void zanmato_get_blade_tip_pos(void *);
 
-void zanmato_blade_ribbon_task(P8Task *task)
+void zanmato_blade_ribbon_task(void *task)
 {
     RibbonVector right;
     RibbonVector left;
@@ -49,13 +48,13 @@ void zanmato_footstep_dust_cb(void *unused, int foot)
 {
     if (foot < 2) {
         PairedScene *scene = g_scene;
-        P8PObj *dust = particle_obj_pool_alloc();
-        if (dust != 0) {
-            float random = op_random_p(1.0f);
-            particle_mgr_start(&g_particle_mgr, dust, ZANMATO_PARTICLE_FOOT_DUST, (random + 0.5f) * 0.01f, 0, 0, 0);
-            effect_target_get_bone_pos(-1, g_footstep_bones[foot], 0, dust->trans.f);
-            dust->rot.v.y = scene->heading;
-            dust->trans.v.y = effect_target_get_ground_y(-1);
+        P8PObj *obj = particle_obj_pool_alloc();
+        if (obj != 0) {
+            float r = op_random_p(1.0f);
+            particle_mgr_start(g_particle_mgr, obj, 4, (r + 0.5f) * 0.01f, 0, 0, 0);
+            effect_target_get_bone_pos(-1, g_footstep_bones[foot], 0, obj->trans.f);
+            obj->rot.v.y = scene->heading;
+            obj->trans.v.y = effect_target_get_ground_y(-1);
         }
     }
 }
@@ -74,13 +73,13 @@ void zanmato_blade_drag_spark_cb(EffectScript *script)
 {
     if ((++script->reg[0].number & 1) == 0) {
         PairedScene *scene = g_scene;
-        P8PObj *spark = particle_obj_pool_alloc();
-        if (spark != 0) {
-            float random = op_random_p(1.0f);
-            particle_mgr_start(&g_particle_mgr, spark, ZANMATO_PARTICLE_DRAG_DUST, (random + 0.5f) * 0.015f, 0, 0, 0);
-            zanmato_get_blade_tip_pos(spark->trans.f);
-            spark->rot.v.y = scene->heading;
-            spark->trans.v.y = effect_target_get_ground_y(-1);
+        P8PObj *obj = particle_obj_pool_alloc();
+        if (obj != 0) {
+            float r = op_random_p(1.0f);
+            particle_mgr_start(g_particle_mgr, obj, 3, (r + 0.5f) * 0.015f, 0, 0, 0);
+            zanmato_get_blade_tip_pos(obj->trans.f);
+            obj->rot.v.y = scene->heading;
+            obj->trans.v.y = effect_target_get_ground_y(-1);
         }
     }
 }

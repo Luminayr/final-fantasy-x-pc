@@ -88,7 +88,7 @@ s16 *opus_cmd_tri_dissolve(ScriptThread *th, s16 *pc)
         f = work->max[1] - (work->max[1] - work->min[1]) * other->params[1].xyz[1] * (1.0f / 256);
         model = op_oef2_a_get(res, OEF2_TABLE_MODELS, pc[2]);
         pc += 4;
-        opus_tri_fade_pool_collect(model, work, other_work, m80_p, (void *)EE_ADDR(0x01F80000), f);
+        opus_tri_fade_pool_collect(model, work, other_work, m80_p, (void *)0x01F80000, f);
         opus_tri_fade_pool_update(work);
         break;
     case 0x6000:

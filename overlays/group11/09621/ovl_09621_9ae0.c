@@ -1,14 +1,10 @@
-/* Effect 09621 (Ultimate Jecht Shot): start of the effect: the trees and tasks of the Ego runtime, blur and
- * particles, the textures and sounds, the extra model 0x301E, and the tasks for the camera and the scene. */
-#include "ffx/oef2.h"
 #include "p8_particle_setup.h"
 #include "particle_runtime.h"
 #include "jecht_shot.h"
 #include "ovl_resident.h"
-#include "ego_targets_init.h"
 
 extern void *g_packet_buf_start;
-extern PppPropOps g_particle_prop_ops;
+extern T6_PrOps g_particle_prop_ops;
 extern EgoTaskTag g_task_tag;
 extern EgoTaskTag g_precam_task_tag;
 extern ScreenShake g_screen_shake;
@@ -18,6 +14,7 @@ extern JechtShot g_scene_task;
 extern u8 g_packet_buf[];
 extern u8 g_work_mem[];
 
+extern void ego_targets_init_battle(int id);
 extern void EgoShake_init(void *);
 extern void jecht_shot_camera_start(JechtShotCamera *, EgoChr *, ScreenShake *);
 extern void jecht_shot_scene_start(JechtShot *, EgoChr *, ScreenShake *);
@@ -41,20 +38,20 @@ s32 jecht_shot_init(int id)
     ego_ctrl_init(&g_precam_scene_root, 0);
     g_precam_scene_root.b1B = 1;
     ego_ctrl_init(&g_effect_root, 0);
-    ego_chr_init(&g_caster_ego_chr, &g_scene_root, g_caster_id, 0);
+    ego_chr_init(&g_caster_ego_chr, &g_scene_root, D_01B007BC, 0);
     screen_shake_init(&g_screen_shake, &g_scene_root);
     ego_blur_init(&g_screen_blur, &g_effect_root, &g_root_pos, &g_root_mat);
     g_screen_blur.fade.currentColor[0] = g_screen_blur.fade.currentColor[1] = g_screen_blur.fade.currentColor[2] =
         g_screen_blur.fade.targetColor[0] = g_screen_blur.fade.targetColor[1] = g_screen_blur.fade.targetColor[2] = 128.0f;
     g_screen_blur.fade.currentColor[3] = g_screen_blur.fade.targetColor[3] = 0.0f;
     g_screen_blur.fade.targetScalar = g_screen_blur.fade.currentScalar = 1.0f;
-    op_oef2_set2(g_effect_oef2);
+    op_oef2_set2(D_01B00708);
     op_oef2_set2(g_tex_se_oef2);
-    g_particle_cfg = (EgoPartRes *)P8ParticleConfig(g_effect_oef2, 0);
+    g_particle_cfg = (EgoPartRes *)P8ParticleConfig(D_01B00708, 0);
     _pppInitData(&g_particle_cfg->config, &g_particle_prop_ops);
     pppInitEnv(&g_particle_heap_mgr, &g_particle_cfg->config, g_work_mem, 0x00100000);
-    op_oef2_tex_clut_cue_multi(g_tex_se_oef2, 0, 10, OEF2_USER_EGO);
-    op_oef2_sound_cue_multi(g_tex_se_oef2, 0, 1000, OEF2_USER_EGO);
+    op_oef2_tex_clut_cue_multi(g_tex_se_oef2, 0, 10, 2);
+    op_oef2_sound_cue_multi(g_tex_se_oef2, 0, 1000, 2);
     ChN_ReadSystemMGRPstart(0x301E, 1);
     Ch_DataRead(0x301E);
     jecht_shot_camera_start(&g_camera_task, &g_caster_ego_chr, &g_screen_shake);

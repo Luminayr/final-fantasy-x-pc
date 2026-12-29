@@ -1,10 +1,6 @@
-/* Effect 09404 (Mortar): the steps of the attack. The screen darkens in 15 frames while the caster charges, then he
- * fires with motion 186, a white flash and the shell. He recoils with motion 187; 30 frames later come the impact and
- * the damage, and at the end motion 188. No step leads to the two with the motions 184 and 185. The two last tasks
- * are the particles of the charge and of the muzzle, both at attach point 6 of the caster. */
+/* EE Battle-Effect Overlay: group 0x11, file 09404 (part 1: 0x01B00738..0x01B00D68, 15 functions) */
 #include "rcef_overlay.h"
 #include "rcef_pose.h"
-#include "mortar_particles.h"
 
 extern RcefObj *g_shell_obj;
 extern s32 g_smoke_trail_frames_left;
@@ -24,8 +20,8 @@ void mortar_seq_restore_color_delay20(W3Task *task);
 void mortar_seq_end_motion_188_wait(W3Task *task);
 void rcef_seq_reset_caster_wait_only(W3Task *task);
 void rcef_seq_task_finish(W3Task *task);
-void mortar_charge_par_task(RcefObj *obj);
-void mortar_muzzle_par_task(RcefObj *obj);
+void mortar_charge_par_task(W3Task *task);
+void mortar_muzzle_par_task(W3Task *task);
 extern void mortar_shell_arc_par_task(W3Task *task);
 extern void mortar_ground_blast_par_task(W3Task *task);
 
@@ -63,7 +59,7 @@ void mortar_seq_aim_motion_185(W3Task *task)
 void mortar_seq_darken_and_charge(W3Task *task)
 {
     rcefColorSet(0, 0, 0, 0x40, 15);
-    rcefPlaySe(MORTAR_SE_CHARGE);
+    rcefPlaySe(0);
     rcefMainCreateTask(&g_RcefMainCtx, mortar_charge_par_task);
     rcefTaskSetSeq(task, mortar_seq_fire_motion_delay24);
     rcefTaskWait(task, 36);
@@ -79,10 +75,12 @@ void mortar_seq_fire_motion_delay24(W3Task *task)
 void mortar_seq_launch_shell_wait_motion(W3Task *task)
 {
     int caster = g_RcefMainCtx.caster;
+    RcefObj *r;
 
     rcefColorFade(0xFF, 0xFF, 0xFF, 0x80, 0, 0, 0, 0x40, 8);
     rcefMainCreateTask(&g_RcefMainCtx, mortar_muzzle_par_task);
-    g_shell_obj = rcefMainCreateTask(&g_RcefMainCtx, mortar_shell_arc_par_task);
+    r = rcefMainCreateTask(&g_RcefMainCtx, mortar_shell_arc_par_task);
+    g_shell_obj = r;
     rcefTaskSetSeq(task, mortar_seq_recoil_motion_delay30);
     rcefTaskCallSeq(task, rcefTaskWaitMotionSeq);
     task->frame[task->sp].count = caster;
@@ -98,7 +96,7 @@ void mortar_seq_recoil_motion_delay30(W3Task *task)
 void mortar_seq_impact_flash_damage(W3Task *task)
 {
     rcefColorFade(0xFF, 0xFF, 0xFF, 0x80, 0, 0, 0, 0x40, 12);
-    rcefPlaySe(MORTAR_SE_IMPACT);
+    rcefPlaySe(1);
     rcefSetDamage(-5, 0);
     rcefMainCreateTask(&g_RcefMainCtx, mortar_ground_blast_par_task);
     rcefTaskSetSeq(task, mortar_seq_restore_color_delay20);
@@ -134,24 +132,28 @@ void rcef_seq_task_finish(W3Task *task)
     task->flags |= RCEF_TASK_END;
 }
 
-void mortar_charge_par_task(RcefObj *obj)
+void mortar_charge_par_task(W3Task *task)
 {
+    RcefObj *obj = (RcefObj *)task;
+
     rcefObjAttachChrOpt(obj, g_RcefMainCtx.caster, 6);
     rcef_obj_set_pos(obj, 0.0f, 0.0f, -20.0f);
     rcef_obj_set_rot(obj, -15.0f, 0.0f, 0.0f);
     rcef_obj_set_scale(obj, 0.25f);
-    rcefMainKickPar(&g_RcefMainCtx, obj, 0, MORTAR_PARTICLE_CHARGE);
-    rcefTaskSetSeq(&obj->task, rcef_seq_task_finish);
-    rcefTaskCallSeq(&obj->task, rcefTaskWaitParEndSeq);
+    rcefMainKickPar(&g_RcefMainCtx, obj, 0, 3);
+    rcefTaskSetSeq(task, rcef_seq_task_finish);
+    rcefTaskCallSeq(task, rcefTaskWaitParEndSeq);
 }
 
-void mortar_muzzle_par_task(RcefObj *obj)
+void mortar_muzzle_par_task(W3Task *task)
 {
+    RcefObj *obj = (RcefObj *)task;
+
     rcefObjAttachChrOpt(obj, g_RcefMainCtx.caster, 6);
     rcef_obj_set_pos(obj, 0.0f, 0.0f, -13.0f);
     rcef_obj_set_rot(obj, -15.0f, 0.0f, 0.0f);
     rcef_obj_set_scale(obj, 0.15f);
-    rcefMainKickPar(&g_RcefMainCtx, obj, 0, MORTAR_PARTICLE_MUZZLE);
-    rcefTaskSetSeq(&obj->task, rcef_seq_task_finish);
-    rcefTaskCallSeq(&obj->task, rcefTaskWaitParEndSeq);
+    rcefMainKickPar(&g_RcefMainCtx, obj, 0, 1);
+    rcefTaskSetSeq(task, rcef_seq_task_finish);
+    rcefTaskCallSeq(task, rcefTaskWaitParEndSeq);
 }

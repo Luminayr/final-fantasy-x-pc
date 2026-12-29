@@ -1,4 +1,3 @@
-/* Effect 09653 (Thor's Hammer, short, also used underwater): the node that follows the center of a group of targets. */
 #include "p6_short_visit.h"
 #include "ego_children.h"
 #include "group_position.h"
@@ -9,7 +8,7 @@ typedef struct {
     const float *origin;
 } CenterCommand;
 
-extern float g_root_pos_vec[4];
+extern float g_01b00a50[4];
 extern void EgoTgts_get_center(CenterCommand *);
 
 /* Follows the center of a target group. */
@@ -27,14 +26,14 @@ void EgoGrpPos_visit(EgoShortVisit *visit)
             EgoVisitShortNode(groupVisit.cur, &groupVisit);
             command.group = self->group;
             command.result = self->position;
-            command.origin = g_root_pos_vec;
+            command.origin = g_01b00a50;
             EgoTgts_get_center(&command);
             self->position[3] = 1.0f;
         }
     }
 }
 
-void EgoGrpPos_append_child(EgoAppendChildArg *arg)
+void EgoGrpPos_push_front(EgoAppendChildArg *arg)
 {
     EgoAppendChild(arg);
 }

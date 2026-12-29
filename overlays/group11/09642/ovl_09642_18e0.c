@@ -1,9 +1,10 @@
 #include "scene.h"
 #include "ovl_resident.h"
-#include "p8_api.h"
 
 extern P8PppMgr g_particle_mgr;
 extern Scene9642 *g_scene_work;
+
+extern int particle_mgr_free(void *, void *);
 
 void shiva_summon_short_cloak_drop_start(void)
 {

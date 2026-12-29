@@ -2,20 +2,24 @@
  * motions one after the other. During the second motion a particle part starts in front of the caster and the screen
  * darkens; 80 frames later a flash, a sound and a second part at the first target follow, and 15 frames after that
  * the damage. The effect ends with the last motion of the caster. */
+/* The earlier scene loads two sound cues without playing them and uses a smaller target burst. */
 #include "particle_runtime.h"
 #include "ffx/particle_step.h"
 #include "penance_actor.h"
+/* EE Battle-Effect Overlay: group 0x11, file 09748
+ * Load base: 0x01B00000, .text: 0x01B00738..0x01B01258 (14 functions)
+ */
 #include "oef_particle_slot.h"
-#include "ovl_resident.h"
 
-extern PppPropOps g_particle_prop_ops[];
+
+extern T6_PrOps g_particle_prop_ops[];
 extern int g_cue_done;
 extern int g_ready_sent;
 extern int g_motion_ready;
 extern int g_effect_id;
-extern Oef2SoundCue *g_sound_cue_0;
-extern Oef2SoundCue *g_sound_cue_1;
-extern Oef2SoundCue *g_sound_cue_2;
+extern void *g_sound_cue_0;
+extern void *g_sound_cue_1;
+extern void *g_sound_cue_2;
 extern OefParticleSlot g_caster_part;
 extern OefParticleSlot g_target_part;
 extern HeapMgr g_particle_heap_mgr;
@@ -28,9 +32,22 @@ extern struct Chr *g_caster_chr;
 extern struct Chr *g_target_chr;
 extern PenanceActor g_penance_actors[3];
 extern HeapCfg g_particle_cfg_data;
-extern struct Oef2Hdr g_effect_oef2_data;
+extern u8 g_effect_oef2_data[];
 
-void op_flash_path3(s32 rgba, int blend, int fix);
+void pppGetRotMatrixY(void *mtx, int angle);
+void sceVu0ApplyMatrix(void *out, void *matrix, void *in);
+void op_packet_add_ot_after_ppp(void *pkt, int qwc, int prio, int unused);
+void op_flash_path3(u32 rgba, int blend, int fix);
+float MsGetChrBtlDir(int id);
+float MsGetChrGround(int id);
+int MsEffectMotionLevel(int id);
+void MsEffectEndMotion(int id, int motion);
+int MsEffectSetMotion(int id, int motion);
+int MsGetEff2Chr(int id);
+int op_oef2_se_on(void *se, int pan, int volumeScale);
+int op_et_cue_busy_check(int id);
+void op_oef2_set2(void *res);
+int Sg_GetCurExecFrames(void);
 s8 Ch_ModelSetHide(void *chr, int index, int hide);
 
 void vec3_from_yaw_len(float *out, int angle, float len)
@@ -38,26 +55,38 @@ void vec3_from_yaw_len(float *out, int angle, float len)
 #include "shared/vec_polar_09559_body.inc.c"
 }
 
+#define SHARED_FN scene_screen_flash_draw
 #include "shared/func_01B048A8_09559.inc.c"
+#undef SHARED_FN
 
-void immolation_cue_resources(struct Oef2Hdr *resources)
+#ifdef FFX_EFFECT_EARLY_PENANCE
+#define TARGET_SCALE 0.15f
+#else
+#define TARGET_SCALE 0.3f
+#endif
+
+void immolation_cue_resources(void *res)
 {
-    Oef2SoundCue **cue0 = &g_sound_cue_0;
-    Oef2SoundCue **cue1 = &g_sound_cue_1;
-    Oef2SoundCue **cue2 = &g_sound_cue_2;
+    void **cue0 = &g_sound_cue_0;
+    void **cue1 = &g_sound_cue_1;
+#ifndef FFX_EFFECT_EARLY_PENANCE
+    void **cue2 = &g_sound_cue_2;
+#endif
 
-    op_oef2_set2(resources);
-    op_oef2_tex_clut_cue_multi(resources, 0, 1000, 0x100);
-    op_oef2_sound_cue_multi(resources, 0, 1000, 0x100);
-    *cue0 = op_oef2_a_get(resources, OEF2_TABLE_SOUNDS, 0);
-    *cue1 = op_oef2_a_get(resources, OEF2_TABLE_SOUNDS, 1);
-    *cue2 = op_oef2_a_get(resources, OEF2_TABLE_SOUNDS, 2);
+    op_oef2_set2(res);
+    op_oef2_tex_clut_cue_multi(res, 0, 1000, 0x100);
+    op_oef2_sound_cue_multi(res, 0, 1000, 0x100);
+    *cue0 = op_oef2_a_get(res, OEF2_TABLE_SOUNDS, 0);
+    *cue1 = op_oef2_a_get(res, OEF2_TABLE_SOUNDS, 1);
+#ifndef FFX_EFFECT_EARLY_PENANCE
+    *cue2 = op_oef2_a_get(res, OEF2_TABLE_SOUNDS, 2);
+#endif
 }
 
 void penance_actor_init(PenanceActor *actor, int chr)
 {
     int yaw;
-    float chrScale[4]; /* DEBT(PADDING): nothing uses these 16 bytes; scene_actor_init_from_chr (09711) has the scale of the character here */
+    int pad[4]; /* DEBT(PADDING): 16 bytes of the stack, nothing uses them */
 
     actor->id = chr;
     if (chr != 255) {
@@ -79,7 +108,11 @@ void penance_actor_set_motion(PenanceActor *actor, int motion)
 
 #include "oef_slot_start.inc.c"
 
+#define SHARED_FN particle_slot_update_active
+#define SHARED_S1 g_particle_heap_mgr
 #include "shared/func_01B00B28_09748.inc.c"
+#undef SHARED_FN
+#undef SHARED_S1
 
 int immolation_init(int eff_id)
 {
@@ -94,7 +127,7 @@ int immolation_init(int eff_id)
     penance_actor_init(&g_penance_actors[1], g_caster_id + 1);
     penance_actor_init(&g_penance_actors[2], g_caster_id + 2);
     g_effect_frame = 0;
-    immolation_cue_resources(&g_effect_oef2_data);
+    immolation_cue_resources(g_effect_oef2_data);
     _pppInitData(&g_particle_cfg_data, g_particle_prop_ops);
     pppInitEnv(&g_particle_heap_mgr, &g_particle_cfg_data, g_particle_heap_mem, 0x100000);
     Ch_ModelSetHide(g_penance_actors[0].handle, 0, 1);
@@ -145,7 +178,9 @@ int immolation_update(void)
         HOST_ONLY(return g_pppUpdatePaused;)
     }
     if (g_effect_frame == 0) {
+#ifndef FFX_EFFECT_EARLY_PENANCE
         op_oef2_se_on(g_sound_cue_0, 64, 256);
+#endif
         penance_actor_set_motion(&g_penance_actors[0], 176);
         penance_actor_set_motion(&g_penance_actors[1], 176);
         penance_actor_set_motion(&g_penance_actors[2], 176);
@@ -158,30 +193,43 @@ int immolation_update(void)
                 penance_actor_set_motion(actor, 177);
             }
             break;
-        case 177:
+        case 177: {
+            int currentFrame;
+
             if (i == 0 && actor->frame == 34) {
                 particle_slot_start_transform(&g_caster_part, 0, 0.0f, 0.0f, 0.0f, 0.0f,
                     (float)(-actor->yaw - 0x4000), 0.0f, 0.15f, 0.15f, 0.15f);
                 Ch_ElemGetPos(g_penance_actors[0].handle, 38, 0, &g_caster_part.runtime.pose.position);
                 vec3_from_yaw_len(offset, g_penance_actors[0].yaw, 10.0f);
+#ifdef FFX_EFFECT_EARLY_PENANCE
+                currentFrame = actor->frame;
+#endif
                 g_caster_part.effect.position[0] += offset[0];
                 g_caster_part.effect.position[1] -= 20.0f;
                 g_caster_part.effect.position[2] += offset[2];
                 g_caster_part.effect.position[3] = 1.0f;
+#ifndef FFX_EFFECT_EARLY_PENANCE
                 op_oef2_se_on(g_sound_cue_1, 64, 256);
+                currentFrame = actor->frame;
+#endif
+            } else {
+                currentFrame = actor->frame;
             }
-            if (actor->frame == 90) {
+            if (currentFrame == 90) {
                 penance_actor_set_motion(actor, 178);
             }
             break;
+        }
         case 178:
             break;
         }
     }
     if (g_caster_part.effect.enabled != 0) {
         if (g_caster_part.runtime.currentTime == 0x50000) {
+#ifndef FFX_EFFECT_EARLY_PENANCE
             op_oef2_se_on(g_sound_cue_2, 64, 256);
-            particle_slot_start_transform(&g_target_part, 1, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.3f, 0.3f, 0.3f);
+#endif
+            particle_slot_start_transform(&g_target_part, 1, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, TARGET_SCALE, TARGET_SCALE, TARGET_SCALE);
         }
     }
     if (g_target_part.effect.enabled != 0) {

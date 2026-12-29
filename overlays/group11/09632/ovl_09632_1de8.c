@@ -1,11 +1,7 @@
-/* 09632, Yojimbo is summoned: the picture of the scene, drawn on a grid that bends it. For 50 frames it gets dark, down
- * to black, while the bending grows to its full strength (a quarter turn of its sine). In the next 50 frames both go
- * back; then the callback is taken out of the frame. */
 #include "common.h"
 #include "ffx/op_timed.h"
 
 #include "scene.h"
-#include "p8_math.h"
 
 extern int g_warp_grid_hook_id;
 
@@ -27,9 +23,9 @@ void yojimbo_summon_warp_grid_cb(void *unused0, void *unused1)
         int duration = 50;
         float remaining;
 
-        intensity = fade_level(128, 0, framesLeft, duration);
+        intensity = (framesLeft * 128) / duration;
         remaining = (float)framesLeft / 50.0f;
-        angle = (1.0f - remaining) * HALF_PI + remaining * angle;
+        angle = (1.0f - remaining) * 1.5707963705062866f + remaining * angle;
         if (framesLeft == 0) {
             scene->warpGridFramesLeft = duration;
             scene->warpGridPhase = 1;
@@ -41,9 +37,9 @@ void yojimbo_summon_warp_grid_cb(void *unused0, void *unused1)
         int duration = 50;
         float remaining;
 
-        intensity = fade_level(0, 128, framesLeft, duration);
+        intensity = ((duration - framesLeft) * 128) / duration;
         remaining = (float)framesLeft / 50.0f;
-        angle = (1.0f - remaining) * angle + remaining * HALF_PI;
+        angle = (1.0f - remaining) * angle + remaining * 1.5707963705062866f;
         if (framesLeft == 0) {
             op_func_after_ot3d_free(g_warp_grid_hook_id);
             g_warp_grid_hook_id = -1;

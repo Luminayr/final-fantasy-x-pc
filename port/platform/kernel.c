@@ -510,3 +510,11 @@ int EIntr(void)
 {
     return 1;
 }
+
+int LoadExecPS2(const char *path, int argc, char **argv)
+{
+    (void)path;
+    (void)argc;
+    (void)argv;
+    return 0;
+}

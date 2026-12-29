@@ -1,13 +1,12 @@
 #ifndef FFX_R3_H
 #define FFX_R3_H
 
-/* The queues of the battle (BattleCueQueues), saved items, debug switches, and functions of battle. */
-
 #include "common.h"
 #include "ffx/types.h"
 #include "ffx/globals.h"
 #include "ffx/funcs.h"
 
+/* r3 area: globals/prototypes first needed by chunks c_1BB140..c_1ED130 */
 extern u8 g_SaveOutParty[];
 extern u16 g_SaveItemIds[]; /* 0x70 item type ids (MsSaveItemTypeBuffer) */
 extern u8 g_SaveItemCounts[];
@@ -77,7 +76,7 @@ extern u8 g_BtlPartySaved[7];
 void MsBtlChrFree(int id, int v);
 int MsGetChrInfo(int a, int b, int c, void *d);
 void Ch_NeckSetRot(Chr *chr, float a, float b);
-/* Both queues of GameState (ent8 and commandQueue). BtlChr.inputCueIndex is an index of inputs. */
+/* Both queues of GameState (ent8 and commandQueue). BtlChr.fAA4 is an index of inputs. */
 typedef struct BattleCueQueues {
     GsEnt8 inputs[62];
     BattleCommandQueue commands;

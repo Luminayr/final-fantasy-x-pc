@@ -1,6 +1,12 @@
 /* Effect 09542: two particle effects of an event scene, at two fixed places close to each other. The log strings call
  * them s1_hamon (ripple) and s1_nokezori (bending backwards). Both start at frame 60 of a timed list. The list runs
  * while effect flag 0 of the event script is set; flag 1 ends the effect. */
+/* EE Battle-Effect Overlay: group 0x11, file 09542
+ * Load base: 0x01B00000, .text: 0x01B008D0..0x01B016B4
+ *
+ * Particle scene shell ("tt_scene"): ppp part start/run/free, a small timed-callback ring
+ * (24-byte entries, 8-byte slots) and debug-print stubs.
+ */
 #include "ffx/oef2.h"
 #include "timed_effect.h"
 #include "looping_particle.h"
@@ -21,21 +27,23 @@ extern char g_msg_op_effect_init[];
 extern char g_msg_s0_time[];
 extern char g_msg_effect_terminate_time[];
 
-extern u8 *g_pppPacketPtr;
+extern void *g_pppPacketPtr;
 
 int effect_debug_log(char *fmt, ...);
 int effect_debug_screen_print(char *fmt, ...);
 void effect_debug_screen_locate(int x, int y);
+void timed_effect_ring_init(TtRing *r, TtEnt *tbl, int n);
 int timed_effect_ring_update(TtRing *r);
+int timed_effect_ring_end(TtRing *r);
 
 int bevelle_fayth_recoil_init(Slot80 *p)
 {
     effect_debug_log(g_msg_s1_nokezori_init, g_effect_frame);
-    StartParticlePart(p, &g_particle_heap_mgr, g_particle_cfg, 1);
+    g_PppCurrentHeapMgr = &g_particle_heap_mgr;
+    _pppStartPart(p, 0x1000, PARTICLE_PART(g_particle_cfg->parts, 1), 1);
     SetPartPosition(p, 0.0f, -7.999999f, -26.20008f);
     SetPartAngles(p, 0, 0, 0);
     SetPartScale(p, 0.011298f);
-    HOST_ONLY(return 0;)
 }
 
 int bevelle_fayth_recoil_update(Slot80 *p)
@@ -52,11 +60,11 @@ int bevelle_fayth_recoil_close(Slot80 *p)
 int bevelle_fayth_ripple_init(Slot80 *p)
 {
     effect_debug_log(g_msg_s1_hamon_init, g_effect_frame);
-    StartParticlePart(p, &g_particle_heap_mgr, g_particle_cfg, 0);
+    g_PppCurrentHeapMgr = &g_particle_heap_mgr;
+    _pppStartPart(p, 0x1000, PARTICLE_PART(g_particle_cfg->parts, 0), 1);
     SetPartPosition(p, 1.799998f, -7.79998f, -24.099463f);
     SetPartAngles(p, 0, 0, 0);
     SetPartScale(p, 0.091498f);
-    HOST_ONLY(return 0;)
 }
 
 int bevelle_fayth_ripple_update(Slot80 *p)
@@ -142,11 +150,11 @@ int effect_optional_callbacks_stub(void)
 
 #include "vector_helpers.inc.c"
 
-void effect_debug_unused_1(void)
+void func_01B013C0(void)
 {
 }
 
-void effect_debug_unused_2(void)
+void func_01B013C8(void)
 {
 }
 
@@ -154,7 +162,7 @@ void effect_debug_screen_locate(int x, int y)
 {
 }
 
-void effect_debug_unused_3(void)
+void func_01B013D8(void)
 {
 }
 

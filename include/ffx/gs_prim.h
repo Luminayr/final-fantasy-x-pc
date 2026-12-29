@@ -13,7 +13,6 @@
 #define GS_PRIM_TEXTURED 0x10
 #define GS_PRIM_FOG 0x20
 #define GS_PRIM_BLEND 0x40
-#define GS_PRIM_ANTIALIASED 0x80
 #define GS_PRIM_UV 0x100 /* texture coordinates in texels (UV), not ST */
 
 /* The second word of a GIF tag lists its registers, one hexadecimal digit each, the first register in the lowest:

@@ -3,33 +3,32 @@
 
 void razzia_slash_ring_task(EgoTaskCall *call)
 {
-    RazziaSlashRing *ring = call->context;
+    RazziaSlashRing *o = call->context;
     EgoFloat4 color; /* DEBT(PADDING): 16 bytes of the stack, nothing uses them */
 
 retry:
-    switch (ring->state) {
-    case RAZZIA_EFFECT_START:
-        ring->timer = 8;
-        ring->state++;
+    switch (o->state) {
+    case 0:
+        o->timer = 8;
+        o->state++;
         /* fallthrough */
-    case RAZZIA_EFFECT_WAITS:
-        if (ring->timer <= 0) {
-            ego_part_init(&ring->particle, &g_effect_root, &ring->transform, g_particle_cfg, &g_particle_heap_mgr,
-                          RAZZIA_PARTICLE_RING);
-            ring->state++;
+    case 1:
+        if (o->timer <= 0) {
+            ego_part_init(&o->particle, &g_effect_root, &o->transform, g_particle_cfg, &g_particle_heap_mgr, 5);
+            o->state++;
         }
         break;
-    case RAZZIA_EFFECT_RUNS:
-        if (ring->particle.flags & 4) {
-            ring->state = RAZZIA_EFFECT_END;
+    case 2:
+        if (o->particle.flags & 4) {
+            o->state = 10000;
             goto retry; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
         }
         break;
-    case RAZZIA_EFFECT_END:
+    case 10000:
         ego_task_unlink(call->task);
-        ring->state = RAZZIA_EFFECT_FINISHED;
+        o->state = 20000;
         break;
     }
 
-    ring->timer--;
+    o->timer--;
 }

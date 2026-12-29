@@ -1,8 +1,6 @@
 #ifndef FFX_MDC_MODEL_H
 #define FFX_MDC_MODEL_H
 
-/* Models of characters copied for the effects (MDC): entries, header, transfer queue. */
-
 #include "common.h"
 
 /* One entry per model exported by op_mdc_all_make_main or opus_mdc_make_mimic. */

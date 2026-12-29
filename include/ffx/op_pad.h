@@ -22,7 +22,6 @@ enum {
     OP_PAD_DIRECTIONS = 0xF000
 };
 
-/* Axes of the analog sticks, for TkGetControlerAnalogHist and TOMenuGetDummyAnalogControler */
 enum { PAD_AXIS_RIGHT_X = 0, PAD_AXIS_RIGHT_Y = 1, PAD_AXIS_LEFT_X = 2, PAD_AXIS_LEFT_Y = 3 };
 
 #endif

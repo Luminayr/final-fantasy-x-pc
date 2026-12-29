@@ -1,9 +1,10 @@
-/* Effect 09411 (event scene with Klikk): keeps a spray at attach point 2 of the actor, turned as that point is. */
+/* 09411 bone position copy helper (84 B, 09411 @ 0x01B00CC8). */
+
 #include "p8_types.h"
 #include "vu0.h"
-#include "p8_api.h"
 
 struct Chr;
+extern struct Chr *effect_target_get_handle(int);
 extern void Ch_OptposGetMatrix(struct Chr *a, s32 b, sptr c, void *d);
 
 void klikk_appear_attach_opt2_cb(P8PObj *spray)

@@ -55,7 +55,7 @@ start:
 
 A word is 32 bits, little endian. The first one holds the opcode in its low
 half and the argument in its high half. "Uses" counts the instructions in the
-233 scripts that `dis` finds, with every image counted separately. `check` prints the totals.
+233 scripts found, with every image counted separately.
 
 Targets are indices into the effect's target list, and -1 is the caster.
 Camera -1 is the active one. "Vector" selects what a track animates: 0 is `position`,
@@ -83,7 +83,7 @@ anything else `target`.
 | 17 | `PARTICLE_FREE` | 3 | - | `P8PppMgr *`, object. Unlink and free a particle object | 1 |
 | 18 | `PARTICLE_PAUSE` | 2 | on | Object. Pause it on 1, else continue | 2 |
 | 19 | `TARGET_VISIBLE` | 2 | target | Visible. `MsSetChrVisible` | 135 |
-| 20 | `TARGET_HIDE_MODEL` | 2 | target | Hidden. `Ch_SetHideEffect` on the model | 17 |
+| 20 | `TARGET_HIDE_MODEL` | 2 | target | Hidden. `func_00110718` on the model | 17 |
 | 21 | `TARGETS_VISIBLE` | 2 | - | Visible, for every effect target | 18 |
 | 22 | `OPPONENTS_VISIBLE` | 2 | - | Visible, for the side opposite the caster (battle list 11 or 9) | 25 |
 | 23 | `CAMERA_SELECT` | 1 | camera | Make it the active camera | 23 |
@@ -97,7 +97,7 @@ anything else `target`.
 | 31 | `CAMERA_DEPTH_KEYS` | 4 | camera | Keys, count, frames per key. Animate the screen depth | 17 |
 | 32 | `TARGET_SHADE` | 5 | target | Red, green, blue, frames of the fade | 7 |
 | 33 | `TARGET_ALPHA` | 3 | target | Alpha, frames of the fade | 0 |
-| 34 | `TARGET_EN_EFFECT` | 2 | target | On. `Ch_DrawEnEffect`; the draw flags of the attached effect are saved and restored | 26 |
+| 34 | `TARGET_EN_EFFECT` | 2 | target | On. `Ch_DrawEnEffect` and its attached effect | 26 |
 | 35 | `SE_ON` | 3 | sound | OEF2, pan:volume, 256 is full volume | 244 |
 | 36 | `SE_STREAM_CUE` | 3 | sound | OEF2, stream 0 or 1 | 11 |
 | 37 | `SE_POLL` | 1 | - | `op_oef2_sound_cue_check`, then `_trans` | 22 |
@@ -138,8 +138,7 @@ count above 1 does not speed the gated loop up.
 
 The gated images select their script through a
 [table](../overlays/group11/09490/ovl_09490_3a00.c) of four lists. The scene
-plays only the first script of the first list, and the images order the table
-differently.
+uses only the first list, and the images order the table differently.
 
 ## Example: 09209
 

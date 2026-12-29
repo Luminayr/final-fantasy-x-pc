@@ -11,13 +11,13 @@ void ego_multi_hit_strike_damage_task_025s(EgoTaskCall *call)
 
     burst->time += 1.0f / 30.0f;
     switch (burst->state) {
-    case STRIKE_BEFORE_DAMAGE:
+    case 0:
         if (burst->time >= 0.25f) {
             MsSetDamage(g_caster_id, burst->target->id, 32);
             burst->state++;
         }
         break;
-    case STRIKE_AFTER_DAMAGE:
+    case 1:
         if (burst->strike.flags & 4) {
             ego_vec_detach(&burst->strikePosition);
             ego_vec_free(&burst->strikePosition);
@@ -28,7 +28,7 @@ void ego_multi_hit_strike_damage_task_025s(EgoTaskCall *call)
             ego_se_detach(&burst->se);
             ego_se_free(&burst->se);
             ego_task_unlink(call->task);
-            burst->state = STRIKE_FREE;
+            burst->state = 255;
         }
         break;
     }

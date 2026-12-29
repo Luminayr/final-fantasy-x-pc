@@ -29,5 +29,5 @@ void ego_death_subpart_start(DeathSubpart *part, EgoChr *character, EgoStdMat *p
     part->source = character;
     part->originX = part->position.v.x;
     part->originZ = part->position.v.z;
-    part->state = DEATH_FALL_SET_DELAY;
+    part->state = 0;
 }

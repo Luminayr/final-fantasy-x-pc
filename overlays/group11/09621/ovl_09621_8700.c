@@ -6,6 +6,7 @@ extern EgoTaskTag g_task_tag;
 extern EgoFloat4 g_meteor_start_offset;            /* way of the meteor */
 
 extern void jecht_shot_meteor_task(EgoTaskCall *);
+extern struct Chr *Ch_Allocate(s32 id);
 
 /* The meteor starts high above `frame`; its model turns with the rotation of that matrix. */
 void jecht_shot_meteor_start(Meteor *w, EgoStdMat *hand, EgoStdMat *frame, ScreenShake *shake)
@@ -45,11 +46,11 @@ void jecht_shot_meteor_start(Meteor *w, EgoStdMat *hand, EgoStdMat *frame, Scree
     start.w = 1.0f;
     sceVu0ApplyMatrix(&w->start, frame->mA0, &start);
     sceVu0CopyVector(&w->tracking.position, &w->start);
-    sceVu0CopyVector(&g_meteor_pos, &w->start);
+    sceVu0CopyVector(&D_01B00CF0, &w->start);
     sceVu0SubVector(&g_meteor_start_offset, &start, &target);
     ego_chr_set_org_mtx(&w->model, &w->tracking.base);
     w->frame = frame;
-    w->state = JECHT_METEOR_WAIT;
+    w->state = 0;
     w->hand = hand;
     w->shake = shake;
 }

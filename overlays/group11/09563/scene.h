@@ -8,13 +8,7 @@
 
 struct Chr;
 
-/* EventParticle.mode */
-enum EventParticleMode {
-    EVENT_PARTICLE_AT_POINT = 0,            /* a fixed place, a bone or the middle between two bones */
-    EVENT_PARTICLE_WITH_BONE = 1,           /* moves and turns with the bone */
-    EVENT_PARTICLE_IN_VIEW = 2              /* fixed to the camera */
-};
-
+/* mode 0: at a bone (or between two bones), 1: turned with the bone, 2: fixed in view space */
 typedef struct {
     u8 mode;
     u8 pad01[3];
@@ -55,6 +49,6 @@ extern void event_particle_group_reset(EventParticleGroup *);
 extern void event_particle_group_bind_chr(EventParticleGroup *, int);
 extern void event_particle_group_update(EventParticleGroup *);
 extern int scene_camera_apply_keyframe(CameraKeyframe *);
-extern void scene_camera_start_script(CameraKeyframe *);
+extern void scene_camera_seq_start(CameraKeyframe *);
 
 #endif

@@ -1,12 +1,10 @@
-/* Effect 09621 (Ultimate Jecht Shot): the shake of the screen (EgoShake), its start and its constructor. The start
- * gives the sizes in x and y and the strength, each with a value at the end, and the number of frames. */
 #include "ego_screen_shake.h"
 #include "p6_attach.h"
 
 /* Arguments of EgoShake_start, see screen_shake_start. */
 typedef struct {
     ScreenShake *shake;
-    float x, xEnd, y, yEnd, strength, endStrength, frames;
+    float x, xEnd, y, yEnd, endStrength, strength, frames;
     int detach;
 } ScreenShakeStart;
 
@@ -28,8 +26,8 @@ void EgoShake_start(void *message)
     shake->yRange = arg->yEnd - arg->y;
     shake->frames = arg->frames;
     shake->timer = arg->frames;
-    shake->endStrength = arg->endStrength;
-    shake->strengthRange = arg->endStrength - arg->strength;
+    shake->strength = arg->strength;
+    shake->strengthRange = arg->strength - arg->endStrength;
     shake->flags |= 1;
     if (arg->detach) {
         shake->flags |= 2;
@@ -43,5 +41,5 @@ void EgoShake_init(void *message)
 
     EgoAttachNode(&shake->node, arg->parent, &g_ego_shake_class);
     shake->flags = 0;
-    shake->level = 0.0f;
+    *(float *)shake->pad34 = 0.0f;      /* the strength of the last frame, see EgoShake_visit */
 }

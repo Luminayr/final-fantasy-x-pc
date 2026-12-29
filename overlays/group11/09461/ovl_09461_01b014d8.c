@@ -1,125 +1,115 @@
-/* Overlay 09461: Stone Breath, moves and draws the particles of the breath. A particle that reaches the ground slides
- * on faster and takes twice as long to fade. */
 #include "impact_particle.h"
 #include "ffx/types.h"
 #include "vu0.h"
 
 #include "ovl_resident.h"
 #include "externs.h"
-#include "p8_api.h"
-extern ShapeDrawWork g_shape_draw_work;
-extern ScaledBreathParticle *g_scaled_breath_particle_pool;
+extern ShapeDrawParams g_shape_draw_work;
+extern ScaledImpactParticle *g_scaled_impact_particle_pool;
 
+void effect_copy_screen_camera_mtx(float *, float *);
 void *op_shape_draw(void *, ShapeDrawParams *);
 
 void stone_breath_particles_draw_task(P8Task *task) {
-    float scaleMatrix[16];
-    float screenMatrix[16];
-    float cameraMatrix[16];
-    float shapeMatrix[16];
-    float offsetMatrix[16];
-    ScaledBreathParticle *particle;
+    float mat00[16];
+    float mat40[16];
+    float mat80[16];
+    float matC0[16];
+    float mat100[16];
+    ScaledImpactParticle *e;
     ShapeDrawParams *draw;
     s32 i;
-    s32 activeCount = 0;
+    s32 active = 0;
 
-    particle = g_scaled_breath_particle_pool;
-    effect_copy_screen_camera_mtx(screenMatrix, cameraMatrix);
-    draw = &g_shape_draw_work.draw;
-    draw->matrix = shapeMatrix;
-    draw->secondMatrix = offsetMatrix;
-    sceVu0UnitMatrix(scaleMatrix);
+    e = g_scaled_impact_particle_pool;
+    effect_copy_screen_camera_mtx(mat40, mat80);
+    draw = &g_shape_draw_work;
+    draw->matrix = matC0;
+    draw->secondMatrix = mat100;
+    sceVu0UnitMatrix(mat00);
 
-    for (i = 0; i < g_scaled_breath_particle_pool_size; i++, particle++) {
-        float scale;
+    for (i = 0; i < g_scaled_impact_particle_pool_size; i++, e++) {
+        float s;
         float *position;
-        if (particle->active == 0) {
+        if (e->active == 0) {
             continue;
         }
-        if (particle->delay > 0) {
-            particle->delay--;
+        if (e->delay > 0) {
+            e->delay--;
             continue;
         }
 
         {
-            float *velocity = particle->motion.velocity;
-            VU0_ADD_XYZ_INPLACE(velocity, particle->motion.acceleration);
+            float *velocity = e->motion.velocity;
+            VU0_ADD_XYZ_INPLACE(velocity, e->motion.acceleration);
 
-            position = particle->motion.position;
+            position = e->motion.position;
             VU0_ADD_XYZ(position, position, velocity);
         }
 
-        /* startColor for colorHold frames, then on to endColor, then it ends */
-        if (particle->motion.colorHold > 0.0f) {
-            float framesLeft = particle->motion.colorHold - 1.0f;
-            draw->color = particle->motion.startColor.packed;
-            particle->motion.colorHold = framesLeft;
-        } else if (particle->colorDuration > 0) {
-            s32 frame = particle->colorFrame;
-            if (frame < 0) {
-                frame = -frame;
+        if (e->motion.colorHold > 0.0f) {
+            float f = e->motion.colorHold - 1.0f;
+            draw->color = e->motion.startColor.packed;
+            e->motion.colorHold = f;
+        } else if (e->colorDuration > 0) {
+            s32 t = e->colorFrame;
+            if (t < 0) {
+                t = -t;
             }
-            SHAPE_RGBA(*draw)[0] = ShapeChannel(&particle->motion.startColor, &particle->motion.endColor, 0, frame,
-                                                particle->colorDuration);
-            SHAPE_RGBA(*draw)[1] = ShapeChannel(&particle->motion.startColor, &particle->motion.endColor, 1, frame,
-                                                particle->colorDuration);
-            SHAPE_RGBA(*draw)[2] = ShapeChannel(&particle->motion.startColor, &particle->motion.endColor, 2, frame,
-                                                particle->colorDuration);
-            SHAPE_RGBA(*draw)[3] = ShapeChannel(&particle->motion.startColor, &particle->motion.endColor, 3, frame,
-                                                particle->colorDuration);
-            particle->colorFrame++;
-            if (particle->colorFrame > particle->colorDuration) {
-                particle->colorDuration = 0;
+            SHAPE_RGBA(*draw)[0] = ShapeChannel(&e->motion.startColor, &e->motion.endColor, 0, t, e->colorDuration);
+            SHAPE_RGBA(*draw)[1] = ShapeChannel(&e->motion.startColor, &e->motion.endColor, 1, t, e->colorDuration);
+            SHAPE_RGBA(*draw)[2] = ShapeChannel(&e->motion.startColor, &e->motion.endColor, 2, t, e->colorDuration);
+            SHAPE_RGBA(*draw)[3] = ShapeChannel(&e->motion.startColor, &e->motion.endColor, 3, t, e->colorDuration);
+            e->colorFrame++;
+            if (e->colorFrame > e->colorDuration) {
+                e->colorDuration = 0;
             }
         } else {
-            draw->color = particle->motion.endColor.packed;
-            particle->active = 0;
+            draw->color = e->motion.endColor.packed;
+            e->active = 0;
         }
 
-        /* on the ground: it slides on, up to half as fast again */
-        if (particle->motion.position[1] > particle->floorY) {
-            particle->motion.position[1] = particle->floorY;
-            particle->motion.velocity[1] = 0.0f;
-            particle->motion.acceleration[1] = 0.0f;
-            particle->colorDuration <<= 1;
-            particle->motion.velocity[0] *= op_random_p(0.5f) + 1.0f;
-            particle->motion.velocity[2] *= op_random_p(0.5f) + 1.0f;
+        if (e->motion.position[1] > e->floorY) {
+            e->motion.position[1] = e->floorY;
+            e->motion.velocity[1] = 0.0f;
+            e->motion.acceleration[1] = 0.0f;
+            e->colorDuration <<= 1;
+            e->motion.velocity[0] *= op_random_p(0.5f) + 1.0f;
+            e->motion.velocity[2] *= op_random_p(0.5f) + 1.0f;
         }
 
-        /* size: from startScale to endScale */
-        scale = particle->scale;
-        if (particle->scaleDuration > 0) {
-            float ratio = (float)particle->scaleFrame / (float)particle->scaleDuration;
-            scale *= (particle->startScale * (1.0f - ratio) + particle->endScale * ratio);
-            particle->scaleFrame++;
-            if (particle->scaleFrame > particle->scaleDuration) {
-                particle->scaleDuration = 0;
+        s = e->scale;
+        if (e->scaleDuration > 0) {
+            float ratio = (float)e->scaleFrame / (float)e->scaleDuration;
+            s *= (e->startScale * (1.0f - ratio) + e->endScale * ratio);
+            e->scaleFrame++;
+            if (e->scaleFrame > e->scaleDuration) {
+                e->scaleDuration = 0;
             }
         } else {
-            scale *= particle->endScale;
+            s *= e->endScale;
         }
 
-        scaleMatrix[10] = scale;
-        scaleMatrix[5] = scale;
-        scaleMatrix[0] = scale;
-        /* flat to the camera; velocity[3] is the angle. The second matrix has another depth. */
-        sceVu0RotMatrixZ(shapeMatrix, scaleMatrix, particle->motion.velocity[3]);
-        sceVu0ApplyMatrix(&shapeMatrix[12], cameraMatrix, position);
-        sceVu0CopyMatrix(offsetMatrix, shapeMatrix);
-        offsetMatrix[14] += particle->zOffset;
-        sceVu0MulMatrix(offsetMatrix, screenMatrix, offsetMatrix);
-        sceVu0MulMatrix(shapeMatrix, screenMatrix, shapeMatrix);
+        mat00[10] = s;
+        mat00[5] = s;
+        mat00[0] = s;
+        sceVu0RotMatrixZ(matC0, mat00, e->motion.velocity[3]);
+        sceVu0ApplyMatrix(&matC0[12], mat80, position);
+        sceVu0CopyMatrix(mat100, matC0);
+        mat100[14] += e->zOffset;
+        sceVu0MulMatrix(mat100, mat40, mat100);
+        sceVu0MulMatrix(matC0, mat40, matC0);
 
         {
-            ShapeAnimation *anim = particle->motion.animation.data;
-            ShapeFrame *shapeFrame = ShapePlayerTick(&particle->motion.animation);
-            if (particle->stopOnLastFrame == 1 && particle->motion.animation.playing == 0) {
-                particle->active = 0;
+            ShapeAnimation *anim = e->motion.animation.data;
+            ShapeFrame *fr = ShapePlayerTick(&e->motion.animation);
+            if (e->stopOnLastFrame == 1 && e->motion.animation.playing == 0) {
+                e->active = 0;
             }
-            draw->packet = op_shape_draw((u8 *)anim + shapeFrame->offset, draw);
+            draw->packet = op_shape_draw((u8 *)anim + fr->offset, draw);
         }
-        activeCount++;
+        active++;
     }
 
-    g_scaled_breath_particle_active_count = activeCount;
+    g_scaled_impact_particle_active_count = active;
 }

@@ -1,2 +1,4 @@
-/* Effect 09478 (Zanmato): draws the upper and the lower half of a target that was cut (ovl_09478_01b07cd8.c). */
+#define DRAW_LIT_MESH mesh_draw_lit
+#define PROJECTION_MATRICES effect_copy_screen_camera_mtx
+#define DEPTH_PARAMS effect_get_fog_params
 #include "../../draw_lit_mesh.inc.c"

@@ -2,8 +2,6 @@
 
 #define FFX_W10_H
 
-/* A shape of a model resource, reading a file of op, and interrupt functions of the kernel. No code uses W10AnimHdr. */
-
 #include "common.h"
 #include "ffx/types.h"
 #include "ffx/globals.h"
@@ -11,6 +9,7 @@
 
 #define GS_CSR (*(volatile s64 *)EE_ADDR(0x12001000)) /* volatile: GS CSR (HW MMIO) */
 
+/* ---- c_2D1D68: EE kernel thread/semaphore wrappers (SDK layouts) ---- */
 /* clamp a mode index into 0..2 */
 #define W10_CLAMP_IDX(a) ((a) < 0 ? 0 : ((a) < 3 ? (a) : 2))
 

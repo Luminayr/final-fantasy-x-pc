@@ -1,7 +1,4 @@
-/* Effect 09489 (Ultima Fury): the task of one blast. After 90 frames all targets take the damage; when the particle
- * has ended the blast is freed. */
 #include "ultima_fury_blast.h"
-#include "ultima_fury_steps.h"
 #include "ovl_resident.h"
 
 extern int g_caster_id;
@@ -12,7 +9,7 @@ void ultima_fury_blast_task(EgoTaskCall *call)
     int i;
 
     switch (blast->state) {
-    case FURY_BLAST_WAIT_DAMAGE:
+    case 0:
         if (blast->timer < 90) {
             break;
         }
@@ -21,7 +18,7 @@ void ultima_fury_blast_task(EgoTaskCall *call)
         }
         blast->state++;
         break;
-    case FURY_BLAST_WAIT_PARTICLE:
+    case 1:
         if (blast->part.flags & 4) {
             ego_vec_detach(&blast->position);
             ego_vec_free(&blast->position);
@@ -32,7 +29,7 @@ void ultima_fury_blast_task(EgoTaskCall *call)
             ego_se_detach_thunk(&blast->se);
             ego_se_free_thunk(&blast->se);
             ego_task_unlink(call->task);
-            blast->state = FURY_BLAST_FREE;
+            blast->state = 0xFF;
         }
         break;
     }

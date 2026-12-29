@@ -1,5 +1,3 @@
-/* Effect 09433 (event scene): takes the oldest points out of a ring buffer (EgoRing), whose used range can consist of
- * two parts. */
 #include "p6_attach.h"
 
 typedef struct {
@@ -13,12 +11,12 @@ void EgoRing_pop_segments(EgoRingPop *arg)
     EgoRing *ring = arg->ring;
     int count = arg->count;
 
-    if (count < ring->lengths[0]) {
+    if (count < (int)ring->lengths[0]) {
         ring->lengths[0] -= count;
         ring->segments[0] += count * ring->stride;
     } else {
         count -= ring->lengths[0];
-        if (count >= ring->lengths[1]) {
+        if (count >= (int)ring->lengths[1]) {
             ring->lengths[1] = 0;
             ring->lengths[0] = 0;
             return;

@@ -1,8 +1,11 @@
 #include "scene.h"
 #include "vu0.h"
-#include "vector_ops.h"
 
-#define COPY_VEC(dst, src) copy_vec4_a3((dst), (src))
+static inline void copy_vec(void *dst, void *src)
+{
+    MMI_COPY_VEC_A3(dst, src);
+}
+#define COPY_VEC(dst, src) copy_vec((dst), (src))
 
 extern void blitz_weapon_draw_mdc_underwater(float *rot, float *pos, s32 opacity);
 extern void reels_status_hit_start_with_se(TrailFlight *item, float *rot, s32 kind);

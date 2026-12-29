@@ -1,13 +1,14 @@
 #include "common.h"
-#include "p8_api.h"
-#include "scene.h"
+
+extern void effect_chr_load_start(int);
+extern int effect_chr_load_poll(int);
 
 void shiva_summon_short_load_cloak(void)
 {
-    effect_chr_load_start(SHIVA_MODEL_CLOAK);
+    effect_chr_load_start(0x3013);
 }
 
 int shiva_summon_short_poll_cloak(void)
 {
-    return effect_chr_load_poll(SHIVA_MODEL_CLOAK) == 1;
+    return effect_chr_load_poll(0x3013) == 1;
 }

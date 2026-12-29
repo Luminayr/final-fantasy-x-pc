@@ -3,19 +3,6 @@
 
 #include "../../ego_init.h"
 
-/* Steps of the light, in the order in which they run. */
-enum LightPulseStep {
-    LIGHT_PULSE_START = 0,
-    LIGHT_PULSE_RISES = 1,
-    LIGHT_PULSE_FALLS = 2,      /* then the next pulse */
-    LIGHT_PULSE_CHANGE = 50,
-    LIGHT_PULSE_CHANGES = 51,   /* to the new colors, light 2 also to its new direction */
-    LIGHT_PULSE_HOLD = 10,
-    LIGHT_PULSE_HOLDS = 11,
-    LIGHT_PULSE_RESTORES = 10000,
-    LIGHT_PULSE_FINISHED = 20000
-};
-
 /* Changes the lights of the battle and puts them back. A delta is the way from the color at the start to the new one. */
 typedef struct {
     float ambientColor[4];

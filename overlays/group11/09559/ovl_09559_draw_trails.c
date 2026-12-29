@@ -1,4 +1,3 @@
-/* Effect 09559 (Delta Attack): draws the pool of lines, each as a row of sprites that run from its start to its end. */
 #include "vu0.h"
 #include "sprite_animation.h"
 #include "transform_point.h"
@@ -28,19 +27,19 @@ void scene_line_trail_pool_draw(void)
     MMI_ZERO_MAT4(depth);
     for (; i != 0; trail++, i--) {
         if (trail->shape) {
-            int left;
+            int n;
             float step, t;
             float count;
-            float frame;
+            float at;
             float duration;
-            left = trail->count;
+            n = trail->count;
             draw.color = trail->color;
-            count = (float)left;
-            frame = (float)trail->frame;
+            count = (float)n;
+            at = (float)trail->frame;
             duration = (float)trail->duration;
             step = 1.0f / count;
-            t = frame / duration;
-            while (left--) {
+            t = at / duration;
+            while (n--) {
                 LERP_POINT(point, trail->start.pos, trail->end.pos, t);
                 point[3] = 1.0f;
                 model[0][0] = model[1][1] = model[2][2] = trail->scale;

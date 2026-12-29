@@ -1,6 +1,7 @@
 #include "ovl_resident.h"
 #include "scene.h"
-#include "p8_api.h"
+
+void effect_color_flash_start(void *flash, int duration);
 
 void dark_bahamut_summon_intro_flash_start(void)
 {

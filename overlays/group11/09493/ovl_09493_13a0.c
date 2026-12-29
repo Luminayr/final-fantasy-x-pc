@@ -1,35 +1,41 @@
-/* Effect 09493 (Energy Rain, underwater): one frame in which the caster swims backwards. He moves along a curve and
- * turns towards the targets; after 10 frames the ball of energy starts to gather. At the end the script goes on. */
 #include "effect_script.h"
 #include "common.h"
 #include "vector_ops.h"
 #include "scene.h"
-#include "p8_math.h"
 
 extern void energy_rain_charge_orb_start(void);
+extern void effect_target_make_scale_rot_mtx(int, void *, void *);
+extern float curve_blend_5pt(float, float, float, float, float, float);
+extern float angle_unwrap_signed(float, float);
 
 void energy_rain_uw_swim_back_step(EffectScript *script)
 {
-    EnergyRainWork *work = g_scene_work;
+    EnergyRainWork *w = g_scene_work;
     float t;
     int i;
+    float ang;
 
-    if (work->swimFrames > 0) {
-        work->swimFrames--;
+    if (w->swimFrames > 0) {
+        w->swimFrames--;
     }
-    t = (float)work->swimFrames / (float)work->swimDuration;
+    t = (float)w->swimFrames / (float)w->swimDuration;
     for (i = 0; i < 3; i++) {
-        float delta = work->swimPosition.f[i] - work->origin.f[i];
-        work->casterPosition.f[i] = work->origin.f[i] + curve_blend_5pt(delta, delta * 0.99f, delta * 1.1f, delta * 0.8f, 0.0f, t);
+        float d = w->swimPosition.f[i] - w->origin.f[i];
+        w->casterPosition.f[i] = w->origin.f[i] + curve_blend_5pt(d, d * 0.99f, d * 1.1f, d * 0.8f, 0.0f, t);
     }
-    work->casterRotation[1] = wrapped_angle(angle_unwrap_signed(work->casterRotation[1], work->returnRotation.f[1]) * (1.0f - t) +
-                                            work->casterRotation[1] * t);
-    effect_target_make_scale_rot_mtx(-1, &work->casterMatrix, work->casterRotation);
-    if (work->swimFrames == 50) {
+    ang = angle_unwrap_signed(w->casterRotation[1], w->swimRotation.f[1]) * (1.0f - t) + w->casterRotation[1] * t;
+    if (ang > 3.1415927f) {
+        ang -= 6.2831855f;
+    } else if (ang < -3.1415927f) {
+        ang += 6.2831855f;
+    }
+    w->casterRotation[1] = ang;
+    effect_target_make_scale_rot_mtx(-1, &w->casterMatrix, w->casterRotation);
+    if (w->swimFrames == 50) {
         energy_rain_charge_orb_start();
     }
-    if (work->swimFrames <= 0) {
-        copy_vec(&work->casterPosition, &work->swimPosition);
+    if (w->swimFrames <= 0) {
+        copy_vec(&w->casterPosition, &w->swimPosition);
         script->state = EFFECT_SCRIPT_RUNNING;
     }
 }

@@ -1,21 +1,23 @@
-#include "ffx/types.h"
 #include "p8_particle_setup.h"
 #include "scene.h"
 #include "ovl_resident.h"
 #include "externs.h"
 
-extern PppPropOps g_particle_prop_ops[];
+extern u8 g_particle_prop_ops;
 extern void reels_overdrive_script_task(P8Task *);
 extern void reels_overdrive_particles_task(P8Task *);
 extern void *g_particle_heap_buf;
 extern void *g_weapon_mdc;
-extern u8 *g_framebuffer_save_buf;
-extern struct Oef2Hdr g_effect_oef2_data;
-extern struct Oef2Hdr g_tex_se_oef2_data;
+extern void *g_framebuffer_save_buf;
+extern u8 g_effect_oef2_data;
+extern u8 g_tex_se_oef2_data;
 extern u8 g_work_mem[];
 
 extern void blitz_weapon_build_mdc(void);
 extern void reels_overdrive_state_reset(void);
+extern void effect_set_map_color_mod(s32);
+extern void particle_mgr_init(P8PppMgr *, void *, void *, s32);
+extern void *animated_particle_pool_init(void *, s32);
 
 void reels_overdrive_cue_extra_tex(void) {
     op_oef2_set2(&g_tex_se_oef2_data);

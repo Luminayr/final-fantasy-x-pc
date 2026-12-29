@@ -2,26 +2,24 @@
  * drive it. Flag 2 runs the main timeline: "genko" parts start at four fixed points, four of the monsters fade out,
  * and two "seymour" parts follow at frames 150 and 750. Flag 3 adds the part "tame" and a darkening that is drawn
  * behind the characters; 180 frames later the map is hidden. Flag 1 ends the effect. */
-#include "timed_effect.h"
 #include "particle_scene_setup.h"
 #include "ffx/op_timed.h"
-#include "p8_api.h"
 
-extern u8 *g_pppPacketPtr;
+extern void *g_pppPacketPtr;
 
 extern int g_before_ot_cb_registered;
-extern TtEnt g_dark_effect_timeline[];
-extern TtEnt g_charge_effect_timeline[];
-extern TtEnt g_swarm_fadeout_seymour_effect_timeline[];
+extern u8 g_dark_effect_timeline[];
+extern u8 g_charge_effect_timeline[];
+extern u8 g_swarm_fadeout_seymour_effect_timeline[];
 extern int g_cue_done;
 extern int g_ready_sent;
 extern int g_motion_ready;
 extern int g_before_ot_hook_id;
 extern int g_effect_frame;
 extern void *g_scene_chrs[9];
-extern TtRing g_dark_tt_scene;
-extern TtRing g_charge_tt_scene;
-extern TtRing g_swarm_fadeout_seymour_tt_scene;
+extern u8 g_dark_tt_scene[];
+extern u8 g_charge_tt_scene[];
+extern u8 g_swarm_fadeout_seymour_tt_scene[];
 extern char g_msg_op_effect_init[];
 extern char g_msg_pc_kimahri[];
 extern char g_msg_monster3[];
@@ -35,15 +33,20 @@ extern char g_msg_monster2[];
 extern char g_msg_effect_terminate_time[];
 
 void seymour_pyrefly_before_ot_cb(void *arg0, void *arg1);
+int effect_debug_log(char *, ...);
+void effect_debug_error(char *, ...);
+void timed_effect_ring_init(void *, void *, int);
+int timed_effect_ring_update(void *);
+int timed_effect_ring_end(void *);
 struct Chr;
 struct Chr *AtelGetCharHandleFromBindPC2(int id);
 int seymour_pyrefly_effect_init(int effectId)
 {
     effect_debug_log(g_msg_op_effect_init);
     SetupSceneParticles(effectId);
-    timed_effect_ring_init(&g_dark_tt_scene, g_dark_effect_timeline, 2);
-    timed_effect_ring_init(&g_charge_tt_scene, g_charge_effect_timeline, 1);
-    timed_effect_ring_init(&g_swarm_fadeout_seymour_tt_scene, g_swarm_fadeout_seymour_effect_timeline, 10);
+    timed_effect_ring_init(g_dark_tt_scene, g_dark_effect_timeline, 2);
+    timed_effect_ring_init(g_charge_tt_scene, g_charge_effect_timeline, 1);
+    timed_effect_ring_init(g_swarm_fadeout_seymour_tt_scene, g_swarm_fadeout_seymour_effect_timeline, 10);
     g_scene_chrs[0] = AtelGetCharHandleFromBindPC2(3);
     if (g_scene_chrs[0] == 0) effect_debug_error(g_msg_pc_kimahri);
     g_scene_chrs[1] = AtelGetCharHandleFromBindPC2(0x16);
@@ -104,16 +107,16 @@ int seymour_pyrefly_effect_update(void)
         }
     }
     if (AtelGetEffectFlag(3) != 0) {
-        timed_effect_ring_update(&g_charge_tt_scene);
+        timed_effect_ring_update(g_charge_tt_scene);
     }
     if (AtelGetEffectFlag(2) != 0) {
-        timed_effect_ring_update(&g_swarm_fadeout_seymour_tt_scene);
+        timed_effect_ring_update(g_swarm_fadeout_seymour_tt_scene);
     }
     if (AtelGetEffectFlag(1) != 0) {
         op_func_before_ot_free(g_before_ot_hook_id);
-        timed_effect_ring_end(&g_dark_tt_scene);
-        timed_effect_ring_end(&g_charge_tt_scene);
-        timed_effect_ring_end(&g_swarm_fadeout_seymour_tt_scene);
+        timed_effect_ring_end(g_dark_tt_scene);
+        timed_effect_ring_end(g_charge_tt_scene);
+        timed_effect_ring_end(g_swarm_fadeout_seymour_tt_scene);
         effect_debug_log(g_msg_effect_terminate_time, g_effect_frame);
         MsEffectTerminate(g_effect_id);
         return 1;

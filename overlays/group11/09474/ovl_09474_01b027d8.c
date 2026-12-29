@@ -1,7 +1,5 @@
-/* 09474, Yojimbo is summoned: the portal opens, 130 frames later the picture gets half dark in 20
- * frames, and the petals light their surroundings. */
+/* 09474, Yojimbo is summoned: the portal opens with a flash and the petals light their surroundings. */
 #include "common.h"
-#include "p8_math.h"
 #include "ffx/types.h"
 #include "ffx/op_timed.h"
 
@@ -21,6 +19,7 @@ extern int g_warp_grid_hook_id;
 
 extern void sceVu0CopyVectorXYZ(void *, void *);
 extern void yojimbo_summon_warp_grid_cb(void *arg0, void *arg1);
+extern void effect_color_flash_start(void *, int);
 
 void yojimbo_summon_warp_grid_start(void) {
     YojimboWork *s = g_scene;
@@ -37,9 +36,9 @@ void yojimbo_summon_portal_open_start(void) {
 
     /* Plain float arrays: the members of the P8Vec union would change the order of the stores. */
     portal = (ParticlePoseView *)&s->particles[8];
-    particle_mgr_start(&g_particle_mgr, (P8PObj *)portal, YOJIMBO_PARTICLE_PORTAL, 0.01f, 0, 0, 0);
+    particle_mgr_start(&g_particle_mgr, portal, 8, 0.01f, 0, 0, 0);
     copy_vec(portal->translation, s->origin.f);
-    portal->rotation[0] = -HALF_PI;
+    portal->rotation[0] = -1.5707964f;
     portal->rotation[1] = s->yaw;
     portal->translation[1] -= 30.0f;
 

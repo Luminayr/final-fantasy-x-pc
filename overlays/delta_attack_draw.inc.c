@@ -4,7 +4,6 @@
  * Include it behind update_formation_scene.inc.c, in the same file: gcc keeps the widest mode in which a register was
  * set for the rest of the file, so this function saves $16 with sq because the scene had a 128-bit value in it. */
 #include "particle_runtime.h"
-#include "delta_attack_steps.h"
 
 #ifdef DELTA_ATTACK_SHORT
 #define BURST_DELAY 30
@@ -12,9 +11,7 @@
 #define BURST_DELAY 0
 #endif
 
-extern int g_particles_ready;
-extern u32 g_motion_ready;
-extern int g_scene_state, g_pppUpdatePaused;
+extern u32 g_motion_ready, g_particles_ready, g_scene_state, g_pppUpdatePaused;
 extern Slot80 g_opening_part;
 extern Slot80 g_opening_ground_part;
 extern Slot80 g_map_hidden_part;
@@ -38,14 +35,13 @@ extern s16 g_burst_frame;
 extern s16 g_sparks_frame;
 extern void *g_saved_ppp_packet_ptr;
 extern u8 g_ppp_packet_mem[], *g_pppPacketPtr;
-extern float g_pppCameraMatrix[4][4];
-extern float g_pppScreenMatrix[4][4];
+extern u8 g_pppScreenMatrix[], g_pppCameraMatrix[];
 
 void MsCopyScreenMatrix(void *);
 void MsCopyCameraMatrix(void *);
 void op_zbuf_fill(int);
 void scene_draw_formation_ground_model(void);
-void scene_ppp_step_part(Slot80 *);
+void scene_ppp_step_part(void *);
 void Ch_DrawMainSituation(int);
 void scene_screen_fade_in_draw(int, int, int, u8, u8, u8);
 void scene_screen_flash_draw(int, int, int, int, u8, u8, u8, int);
@@ -89,28 +85,27 @@ int DELTA_ATTACK_DRAW(void)
     }
     switch (g_draw_scene_state) {
 #ifdef DELTA_ATTACK_SHORT
-    case DELTA_STEP_OPENING:
+    case 0:
         if (g_opening_frame <= 20) {
             scene_screen_fade_in_draw(g_opening_frame, 0, 20, 0, 0, 0);
         }
         break;
 #endif
-    case DELTA_STEP_OPENING_WAIT:
+    case 1:
         if ((g_opening_ground_part.currentTime >> 12) >= (g_opening_ground_part.duration >> 12) - 65) {
-            scene_screen_fade_in_draw(g_opening_ground_part.currentTime >> 12,
-                                      (g_opening_ground_part.duration >> 12) - 65, 20, 0, 0, 0);
+            scene_screen_fade_in_draw(g_opening_ground_part.currentTime >> 12, (g_opening_ground_part.duration >> 12) - 65, 20, 0, 0, 0);
         }
         break;
-    case DELTA_STEP_GATHER:
+    case 3:
         if (g_gather_frame < 40) {
             scene_screen_fade_in_draw(40 - g_gather_frame, 0, 40, 0, 0, 0);
         }
         break;
-    case DELTA_STEP_BEAM_TRIANGLE:
+    case 16:
         scene_screen_flash_draw(g_beam_triangle_frame, 20, 4, 15, 64, 64, 64, 72);
         scene_screen_flash_draw(g_beam_triangle_frame, 274, 4, 15, 64, 64, 64, 72);
         break;
-    case DELTA_STEP_BURST:
+    case 21:
 #ifdef DELTA_ATTACK_SHORT
         if (g_burst_frame < 40) {
             scene_screen_fade_in_draw(40 - g_burst_frame, 0, 40, 0, 0, 0);
@@ -124,7 +119,7 @@ int DELTA_ATTACK_DRAW(void)
             }
         }
         break;
-    case DELTA_STEP_SPARKS:
+    case 23:
         if (g_sparks_frame < 30) {
             scene_screen_fade_in_draw(30 - g_sparks_frame, 0, 30, 255, 255, 255);
         }

@@ -91,6 +91,7 @@ static inline u32 gsEnvLowWord(const GsEnvEntry *entry)
 /* GIF tag of a textured, blended sprite with ST coordinates. The user brings ffx/gs_prim.h and ffx/gs_values.h. */
 #define OP_SPRITE_PRIM (GS_PRIM_SPRITE | GS_PRIM_TEXTURED | GS_PRIM_BLEND)
 #define OP_SPRITE_REGS (GIF_REGS4(GIF_REG_ST, GIF_REG_RGBAQ, GIF_REG_XYZF2, GIF_REG_ST) | (GIF_REG_XYZF2 << 16))
+#define GIF_REGS_AD(n) (0xEEEEEEEEEEEEEEEEULL >> (64 - 4 * (n)))
 
 extern GsEnvPacket g_AbmapGsEnvPacket; /* Sphere Grid copy */
 extern GsEnvPacket g_GsEnvInitPacket;

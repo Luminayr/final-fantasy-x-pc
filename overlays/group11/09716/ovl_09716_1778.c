@@ -1,16 +1,15 @@
-/* Effect 09716 (a boss dies): the end puts the original colors back into the textures of the boss. The second
- * function copies the triangles of its model for drawing, with textures at a place of their own. */
 #include "ffx/model_work.h"
 #include "common.h"
 
 #include "ovl_resident.h"
-#include "p8_api.h"
-extern u8 *g_caster_mdc;
+extern void *g_caster_mdc;
 
+extern void *effect_target_get_handle(int);
 struct Chr;
 extern u16 Ch_TextureGetNbClut(struct Chr *chr);
 extern u8 *Ch_ClutGetPtr(void *, int);
 extern void *Ch_TextureGetClutPtr(struct Chr *chr, int i, s32 *out);
+extern int effect_target_set_calc_norm(int, int);
 
 void boss_hsv_death_cleanup(void)
 {

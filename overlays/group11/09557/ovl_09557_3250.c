@@ -1,20 +1,18 @@
-/* Effect 09557 (Camisade): the task of the burst at the landing, which ends with its particle. */
 #include "camisade.h"
-#include "camisade_steps.h"
 
 static inline void camisade_landing_burst_step(EgoTaskCall *call, Burst *burst)
 {
     switch (burst->state) {
-    case CAMISADE_BURST_RUNS:
+    case 0:
         if (burst->part.flags & 4) {
-            burst->state = CAMISADE_BURST_END;
+            burst->state = 10000;
             camisade_landing_burst_step(call, burst);
             return;
         }
         break;
-    case CAMISADE_BURST_END:
+    case 10000:
         ego_task_unlink(call->task);
-        burst->state = CAMISADE_BURST_DONE;
+        burst->state = 20000;
         break;
     }
     burst->timer--;

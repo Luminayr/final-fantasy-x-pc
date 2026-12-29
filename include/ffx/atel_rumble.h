@@ -1,15 +1,14 @@
 #ifndef FFX_Q2_H
 #define FFX_Q2_H
 
-/* Rumble channels and shape slots of atel, the state of events and of the end of a battle, and functions of chr,
- * battle, atel and main. */
-
 #include "common.h"
 #include "ffx/chr_shade.h"
 #include "ffx/types.h"
 #include "ffx/globals.h"
 #include "ffx/funcs.h"
 #include "ffx/menu_tk_ui_ext.h"
+
+/* ---- chunks c_146180 .. c_156900 ---- */
 
 /* Requested and active battle end status. */
 extern AtelBattleEndStatus g_AtelBattleEndStatus;
@@ -100,8 +99,8 @@ void Sg_PLightAllocate(int);
 void Ch_DisposeMGRP(int);
 void Ch_AllSetCalcNorm(int);
 void Ch_ReadEventMgrpAsync(int);
-void MsScreenMoveReset(u32, int);
-void MsScreenResetShake(u32);
+void MsScreenMoveReset(int, int);
+void MsScreenResetShake(int);
 
 typedef struct AtelShapeSlot {
     u8 active;
@@ -202,13 +201,13 @@ void MsCameraBlurIfCurrent(int, int);
 void MsCameraSetFocusEnable(int, int);
 void MsCameraSetFocus(int, int, int);
 int MsCameraReset(int, int);
-void Cam_SetScreenCameraOn(u32, int);
+void Cam_SetScreenCameraOn(int, int);
 void MsSetScreenData(u32 idx, int a1, int a2, int a3, int a4, int a5, int unused);
-void Cam_SetScreenCameraNo(u32, int);
-void MsSetDrawData(u32, int, int, int, int);
-void MsScreenMove(u32, int, int, int);
-void MsScreenMoveAcc(u32, int, int, int, int);
-void MsScreenShake(u32 a, int b, int c, float f, int d, int e, int g);
+void Cam_SetScreenCameraNo(int, int);
+void MsSetDrawData(int, int, int, int, int);
+void MsScreenMove(int, int, int, int);
+void MsScreenMoveAcc(int, int, int, int, int);
+void MsScreenShake(int a, int b, int c, float f, int d, int e, int g);
 void MsCameraResetShake(int, int);
 void MsSplineSet(int, int);
 void MsSplineRegist(int, int);
@@ -216,7 +215,7 @@ ScriptSpline *MsAtelGetSpline(Actor *a, int i);
 void MsCameraSetSplineFilter(int a, int b, ScriptSpline *obj, float f, int type);
 void MsCameraSetSpline2(int h, int which, ScriptSpline *var, int n);
 
-/* prototypes of functions in atel/ */
+/* prototypes of functions defined in chunks c_146180..c_156900 */
 void AtelRegistBattleEndMusicStep(void);
 void AtelRegistBattleEndSepStep(void);
 void AtelRegistBattleEndChrReg(void);

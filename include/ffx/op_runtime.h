@@ -9,8 +9,13 @@
  * debugMode has a symbol of its own, g_OpDebugMode. Nothing in the program sets debugMode, standalone or initTestPrint
  * to anything but 0; perhaps the development code at 0x02000000 did, which is not on the disc. */
 typedef struct OpRuntimeState {
-    s8 paused;                  /* switched by a button, */
-    s8 pauseHeld;               /* 0 while the button for single frames is pressed; the pause needs both */
+    union {
+        u8 pauseMasks[2];
+        struct {
+            s8 paused;                  /* switched by a button, */
+            s8 pauseHeld;               /* 0 while the button for single frames is pressed; the pause needs both */
+        };
+    };
     u8 pad02[4];
     s16 slotRow;                /* slot chosen in the list of opu_debug_check */
     u16 slotList;               /* 0 or 1, index of slots.lists */
@@ -19,10 +24,16 @@ typedef struct OpRuntimeState {
     s8 userNameMatch;           /* seven-byte prefix checked against g_OpUserNameYonishi */
     s8 debugCamera;
     u8 pad0F[1];
-    s8 debugMode;               /* cleared without FFXIsDebug; tests with files of the host */
+    union {
+        s8 debugMode;           /* cleared without FFXIsDebug; tests with files of the host */
+        s8 mirror;
+    };
     s8 b11;                     /* reset by overlay initialization */
     u8 pad12[2];
-    s8 standalone;              /* set from outside, kept only on a PC: no battle effects and no debug mode */
+    union {
+        s8 standalone;          /* set from outside, kept only on a PC: no battle effects and no debug mode */
+        s8 primary;
+    };
     s8 fileReadEnabled;         /* op_file_read does nothing without it */
     u8 pad16[2];
     int cameraHandle;

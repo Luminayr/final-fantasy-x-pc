@@ -1,7 +1,4 @@
-/* The beam of Energy Ray (09194, 09647): a strip of four quads with colours at the corners, from `tip`, where the ray
- * starts, to the last point of its trail. It has two rows of five points, in the space of the camera: the middle, on
- * each side a point at `width` and one at 5 * width * width. The width changes at random from frame to frame, 0.1 to
- * 0.4. The callback takes itself away when stripOpacity is 0. */
+/* Build a ten-vertex strip across the trail using three colour bands. */
 #include "p6_overlay.h"
 #include "vu0.h"
 #include "trail_effect.h"
@@ -14,7 +11,7 @@ typedef struct {
     void *context; /* the work buffer of the model drawing */
     u16 material, unusedA;
     u32 zeroC;
-    u64 offset;
+    unsigned long long offset;
     u32 rgba, zero1C;
     void *matrix[4], *light, *packet, *vertices, *data;
     u32 zero40;
@@ -32,11 +29,11 @@ typedef struct {
 } Strip;
 
 /* Both overlays reserve zero-filled storage before the next resource. */
-extern u8 g_lzr_trail_model[] __attribute__((aligned(16)));
-extern u8 *g_ego_packet_ptr;
+extern u8 STRIP_HEADER[] __attribute__((aligned(16)));
+extern void *g_ego_packet_ptr;
 extern Matrix g_ego_camera_mtx, g_ego_world_screen_mtx, g_ego_screen_mtx, g_root_world_mtx;
 extern void *g_SgPacketPtr;
-extern void EgoRing_get_spans(TrailQuery *);
+extern void QUERY_TRAIL(TrailQuery *);
 extern float frnd(void);
 extern void sceVu0AddVector(void *, void *, void *), sceVu0SubVector(void *, void *, void *),
     sceVu0Normalize(void *, void *);
@@ -114,12 +111,9 @@ static inline void build_strip(Strip *s) {
     primitive->ptype = OMD_G4;
     primitive->pc = 4;
     primitive->tex0 = 0;
-    c0 = (channels[0][0] & 255) | ((channels[0][1] & 255) << 8) | ((channels[0][2] & 255) << 16) |
-        ((channels[0][3] & 255) << 24);
-    c1 = (channels[1][0] & 255) | ((channels[1][1] & 255) << 8) | ((channels[1][2] & 255) << 16) |
-        ((channels[1][3] & 255) << 24);
-    c2 = (channels[2][0] & 255) | ((channels[2][1] & 255) << 8) | ((channels[2][2] & 255) << 16) |
-        ((channels[2][3] & 255) << 24);
+    c0 = (channels[0][0] & 255) | ((channels[0][1] & 255) << 8) | ((channels[0][2] & 255) << 16) | ((channels[0][3] & 255) << 24);
+    c1 = (channels[1][0] & 255) | ((channels[1][1] & 255) << 8) | ((channels[1][2] & 255) << 16) | ((channels[1][3] & 255) << 24);
+    c2 = (channels[2][0] & 255) | ((channels[2][1] & 255) << 8) | ((channels[2][2] & 255) << 16) | ((channels[2][3] & 255) << 24);
     rowA[0] = c0;
     rowA[1] = c1;
     rowA[2] = c2;
@@ -218,7 +212,7 @@ static inline void build_strip(Strip *s) {
     s->backing = (u8 *)(((uptr)(p + sizeof(TrailPrim)) + 15) & ~(uptr)15);
 }
 
-void EgoLzr_draw_graded_strip(void *node, void *unused) {
+void DRAW_GRADED_STRIP(void *node, void *unused) {
     TrailEffect *e = node;
     EgoFloat4 colors[3], last, tip;
     Matrix world;
@@ -234,7 +228,7 @@ void EgoLzr_draw_graded_strip(void *node, void *unused) {
         return;
     }
     q.ring = &e->trail->ring;
-    EgoRing_get_spans(&q);
+    QUERY_TRAIL(&q);
     sceVu0CopyVector(&last, (EgoFloat4 *)q.points[1] + q.count[1] - 1);
     last.w = 1.0f;
     sceVu0CopyVector(&tip, e->tip->world[3]);
@@ -252,7 +246,7 @@ void EgoLzr_draw_graded_strip(void *node, void *unused) {
     colors[0].w = opacity;
     colors[2].z = 0.5f;
     colors[2].w = opacity * 0.0f;
-    strip.backing = g_lzr_trail_model;
+    strip.backing = STRIP_HEADER;
     strip.colors[1] = &colors[1];
     colors[2].x = 0;
     strip.colors[2] = &colors[2];
@@ -267,7 +261,7 @@ void EgoLzr_draw_graded_strip(void *node, void *unused) {
     strip.last[2] = last.z;
 
     build_strip(&strip);
-    header = (TrailHeader *)g_lzr_trail_model;
+    header = (TrailHeader *)STRIP_HEADER;
     draw.flags = 0x2404;
     draw.material = header->blend.material;
     draw.zero1C = 0;

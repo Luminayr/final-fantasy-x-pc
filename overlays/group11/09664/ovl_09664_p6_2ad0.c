@@ -1,4 +1,3 @@
-/* Effect 09664 (not used by a command): starts one hit with its particle, sound and damage. */
 #define OVL_9539_FUNC ovl_09664_p6_2ad0
 #define OVL_9539_SCALE 0.9f
 #define OVL_9539_M5 0

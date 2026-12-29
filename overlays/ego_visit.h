@@ -10,17 +10,17 @@ extern void EgoCtrl_visit(void *);
 
 static __inline__ void ego_task_tag_run_tasks(EgoTaskTag *tag)
 {
-    EgoTaskTag *arg = tag;
-    EgoTaskTag_run_tasks(&arg);
+    EgoTaskTag *m = tag;
+    EgoTaskTag_run_tasks(&m);
 }
 
 /* `mark` is the number of the pass; nodes that carry it were visited already. */
 static __inline__ void ego_ctrl_visit(EgoNode *node, u8 mark)
 {
-    struct { EgoNode *node; u8 done, mark; } args;
-    args.node = node;
-    args.mark = mark;
-    EgoCtrl_visit(&args);
+    struct { EgoNode *node; u8 done, mark; } m;
+    m.node = node;
+    m.mark = mark;
+    EgoCtrl_visit(&m);
 }
 
 #endif

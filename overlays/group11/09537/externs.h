@@ -5,7 +5,7 @@
 extern void EgoVec_init(void *);
 extern void EgoListItm_unlink(void *);
 extern int g_caster_id;
-extern EgoStdMat g_root_mat;
-extern EgoNode g_scene_root;
+extern unsigned char g_root_mat[];
+extern unsigned char g_scene_root[];
 
 #endif /* OVL_09537_EXTERNS_H */

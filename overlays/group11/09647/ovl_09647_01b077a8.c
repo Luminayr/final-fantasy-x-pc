@@ -1,4 +1,3 @@
-/* Effect 09647 (Energy Ray, short, also used underwater): sets up a table of the Ego runtime. */
 #include "p6_overlay.h"
 #include "p6_attach.h"
 

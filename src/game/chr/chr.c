@@ -122,7 +122,7 @@ void SG_InitBones(Chr *chr)
         p->data = res = Ch_ModelGetData(i, hdr->models, hdr->version);
         p->alpha = 1.0f;
         flag = FLAGS_BIT(chr, 21);
-        if (res->h18 != 0) {
+        if (res->groupCount != 0) {
             flag |= 1;
         }
         FLAGS_SET(chr, 21, flag);

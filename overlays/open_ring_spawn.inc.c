@@ -1,7 +1,7 @@
 /* A ring of water that flies from the mouth of the caster, for 09428, 09465 and 09579. The includer defines
  *   AQUA_BREATH_MOUTH_BONE, AQUA_BREATH_MOUTH_X   the bone and the offset of the mouth on it
- *   AQUA_BREATH_MOUTH_MIST, AQUA_BREATH_SWEEP_NEXT   where the sweep function is wanted too: the task of the
- *                                                    mist at the mouth and the function after the sweep */
+ *   AQUA_BREATH_MOUTH_MIST, AQUA_BREATH_SWEEP_NEXT   where the sweep function is wanted too: the task of the mist at the
+ *                                                    mouth and the function after the sweep */
 #include "aqua_breath.h"
 #include "rcef_pose.h"
 #include "vu0_overlay.h"

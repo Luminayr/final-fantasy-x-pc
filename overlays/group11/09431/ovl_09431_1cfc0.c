@@ -24,11 +24,10 @@ void total_annihilation_arc_start(LaserArc *arc, EgoLinePos *hit, EgoBoneMat *ta
     arc->scale.v.z = 1.0f;
     arc->scale.v.w = 0.4f;
     ego_std_mat_init(&arc->mat, &g_scene_root, &g_root_mat, &arc->origin.node, &arc->rotation, &arc->scale);
-    ego_part_init(&arc->part, &g_effect_root, &arc->mat, g_particle_cfg, &g_particle_heap_mgr,
-                  ANNIHILATION_PARTICLE_LASER_HIT);
+    ego_part_init(&arc->part, &g_effect_root, &arc->mat, g_particle_cfg, &g_particle_heap_mgr, 1);
     KeThResHd_Init(&arc->pool, 2, 128);
     ego_th_cst_init(&arc->path, &g_effect_root, &arc->end, &arc->origin.node, &arc->pool, &g_arc_path_params, target);
     arc->path.pathState.flag |= 0x18;
     arc->path.flag54 |= 1;
-    arc->state = ANNIHILATION_ARC_START;
+    arc->state = 0;
 }

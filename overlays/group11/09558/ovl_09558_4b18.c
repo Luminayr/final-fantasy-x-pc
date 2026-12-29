@@ -1,64 +1,70 @@
 #include "scene.h"
-#include "passado_steps.h"
 
 /* A step that goes on at once calls the function again; the compiler makes a jump of it. */
-static inline void passado_volley_step(EgoTaskCall *call, EffectBatch *volley)
+static inline void passado_volley_step(EgoTaskCall *call, EffectBatch *s)
 {
     s32 i, n;
 
-    switch (volley->state) {
-    case PASSADO_VOLLEY_START:
-        volley->timer = 40;
-        volley->state++;
+    switch (s->state) {
+    case 0:
+        s->timer = 40;
+        s->state++;
         /* fallthrough */
-    case PASSADO_VOLLEY_START_WAITS:
-        if (volley->timer > 0) {
+    case 1:
+        if (s->timer > 0) {
             break;
         }
-        volley->count = 16;
-        volley->timer = 0;
-        volley->state++;
-        passado_volley_step(call, volley);
+        s->count = 16;
+        s->timer = 0;
+        s->state++;
+        passado_volley_step(call, s);
         return;
-    case PASSADO_VOLLEY_SHOTS:
-        if (volley->timer > 0) {
+    case 2:
+        if (s->timer > 0) {
             break;
         }
-        n = volley->count % 5;
-        if (volley->meshes[n].state == PASSADO_DONE && volley->secondary[n].state == PASSADO_DONE) {
-            passado_needle_mesh_start(&volley->meshes[n], volley->source, &volley->origin);
-            if (--volley->count != 0) {
-                passado_needle_hit_start(&volley->secondary[n], volley->target, volley->targetChr, volley->rotation, 0);
-                volley->timer = 6;
+        n = s->count % 5;
+        if (s->meshes[n].state == 20000 && s->secondary[n].state == 20000) {
+            passado_needle_mesh_start(&s->meshes[n], s->source, &s->origin);
+#ifdef FFX_EFFECT_JP
+            passado_needle_hit_start(&s->secondary[n], s->target, s->targetChr, s->rotation);
+#endif
+            if (--s->count != 0) {
+#ifndef FFX_EFFECT_JP
+                passado_needle_hit_start(&s->secondary[n], s->target, s->targetChr, s->rotation, 0);
+#endif
+                s->timer = 6;
             } else {
-                passado_needle_hit_start(&volley->secondary[n], volley->target, volley->targetChr, volley->rotation, 1);
-                volley->state = PASSADO_VOLLEY_END;
-                passado_volley_step(call, volley);
+#ifndef FFX_EFFECT_JP
+                passado_needle_hit_start(&s->secondary[n], s->target, s->targetChr, s->rotation, 1);
+#endif
+                s->state = 10000;
+                passado_volley_step(call, s);
                 return;
             }
         }
         break;
-    case PASSADO_VOLLEY_END:
-        n = volley->part.flags & 4;
+    case 10000:
+        n = s->part.flags & 4;
         if (n != 0) {
-            n = PASSADO_DONE;
+            n = 20000;
             for (i = 0; i < 5; i++) {
-                n &= volley->meshes[i].state & PASSADO_DONE;
+                n &= s->meshes[i].state & 20000;
             }
             if (n != 0) {
-                ego_std_mat_detach(&volley->transform);
-                ego_std_mat_free(&volley->transform);
-                ego_vec_detach(&volley->origin);
-                ego_vec_free(&volley->origin);
-                ego_vec_detach(&volley->scale);
-                ego_vec_free(&volley->scale);
+                ego_std_mat_detach(&s->transform);
+                ego_std_mat_free(&s->transform);
+                ego_vec_detach(&s->origin);
+                ego_vec_free(&s->origin);
+                ego_vec_detach(&s->scale);
+                ego_vec_free(&s->scale);
                 ego_task_unlink(call->task);
-                volley->state = PASSADO_DONE;
+                s->state = 20000;
             }
         }
         break;
     }
-    volley->timer--;
+    s->timer--;
 }
 
 void passado_volley_task(EgoTaskCall *call)

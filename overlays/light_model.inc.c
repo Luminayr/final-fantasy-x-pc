@@ -1,7 +1,8 @@
-/* Prepares the model of a target that is cut (Zanmato, 09478 and 09654). For every part it moves the points into the
- * world and finds their bounds, makes the point numbers of the triangles count through all parts (in the model
- * itself), and gives each corner of a triangle a colour: its normal goes through the matrices of the part,
- * light_world and the light directions, then through the light colours. Returns the number of points. */
+/* Mesh lighting pass shared by overlays 09478 (0x01B033D0) and 09654 (0x01B02F90).
+ * For every model part: transform its vertices by world * part matrix (tracking the bounding box), rebase the
+ * triangle position indices by the running vertex total, and light each triangle corner normal through
+ * light_basis * light_world * part matrix and the colour matrix into one RGBA colour. Returns the vertex total.
+ */
 #include "vu0.h"
 #include "vu0_overlay.h"
 #include "textured_mesh_geometry.h"
@@ -11,11 +12,11 @@ typedef Vec Matrix[4];
 typedef struct { u8 r, g, b, a; } Color;
 typedef struct { u8 low_byte, upper_bytes[3]; } VuChannel;
 
-extern void effect_get_light_color_mtx(Matrix *);
-extern void effect_get_light_dir_mtx(Matrix *);
+extern void COLOR_MATRIX(Matrix *);
+extern void LIGHT_MATRIX(Matrix *);
 
-int mesh_light_project_bounds(MdcHdr *model, Matrix *world, Vec *out, float *minimum,
-                              float *maximum, Matrix *light_world, Color *colors)
+int LIGHT_MODEL(MdcHdr *model, Matrix *world, Vec *out, float *minimum,
+                float *maximum, Matrix *light_world, Color *colors)
 {
     Matrix transform;
     Matrix color_matrix;
@@ -26,8 +27,8 @@ int mesh_light_project_bounds(MdcHdr *model, Matrix *world, Vec *out, float *min
     int part_index;
     MdcModelEntry *part;
 
-    effect_get_light_color_mtx(&color_matrix);
-    effect_get_light_dir_mtx(&light_matrix);
+    COLOR_MATRIX(&color_matrix);
+    LIGHT_MATRIX(&light_matrix);
     total = 0;
     part = model->entries;
     minimum[0] = 20000.0f;

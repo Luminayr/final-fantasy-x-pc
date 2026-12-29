@@ -1,5 +1,3 @@
-/* Effect 09431 (Total Annihilation): moves and turns the emitter of a beam, in four steps a frame. Each step adds a
- * point to its ring, at the height of the ground under the caster and with the opacity in w. */
 #include "total_annihilation.h"
 #include "p6_visit.h"
 #include "ovl_resident.h"
@@ -11,10 +9,8 @@ extern void EgoRing_reserve_full_wrap(PointReservation *);
 
 static __inline__ void update_ring_samples(EgoIter *visit)
 {
-    EgoFloat4 matrix[4];
-    EgoFloat4 matrix1[4], matrix2[4]; /* DEBT(PADDING): never used; without them 45 instructions off */
-    EgoFloat4 point, step;
-    EgoFloat4 scratch0, scratch1; /* DEBT(PADDING): never used; without them 33 instructions off */
+    EgoFloat4 matrix[4], matrix1[4], matrix2[4];
+    EgoFloat4 point, step, scratch0, scratch1;
     EgoInt4 delta;
     EgoIter sourceVisit;
     PointReservation request;

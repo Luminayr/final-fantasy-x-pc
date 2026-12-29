@@ -1,4 +1,6 @@
-/* Debug aid: the second pad moves, turns and scales a transform, and the values are printed. */
+/* Shared debug pad transform controller (Sub-family A: 9541, 9685, 9710, 9713).
+ * .text in 9541: 0x01B01448..0x01B01958 (1 function, .rodata at 0x01B02408).
+ */
 #include "common.h"
 
 #include "ovl_resident.h"

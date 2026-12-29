@@ -1,14 +1,14 @@
 #include "ovl_resident.h"
-/* The same in 2 overlays (units.json lists them), here for 09575 (Blaster, Hyper Blaster): the caster plays motion
- * 178 or 186, by the one it is in now, and the scene waits for its end. */
+/* Twin functions 0x01B00C00..0x01B00CC4 in 09575 (0x01B00C60..0x01B00D24 in 09574). */
 extern int g_caster_id;
+extern int MsGetMotionNum(int);
 
 int blaster_caster_motion_start(void)
 {
-    int motionNum = MsGetMotionNum(g_caster_id);
-    if (motionNum >= 177 && motionNum < 179) {
+    int r = MsGetMotionNum(g_caster_id);
+    if ((unsigned int)(r - 177) < 2) {
         MsEffectSetMotion(g_caster_id, 178);
-    } else if (motionNum >= 185 && motionNum < 187) {
+    } else if ((unsigned int)(r - 185) < 2) {
         MsEffectSetMotion(g_caster_id, 186);
     }
     return 1;

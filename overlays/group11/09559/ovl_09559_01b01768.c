@@ -1,15 +1,12 @@
-/* The same in 5 overlays (units.json lists them), here for 09559 (Delta Attack): debug aids. An error stops the game
- * and shows its name with file and line until square is held and triangle pressed. Square also pauses the effect;
- * then triangle goes on by one frame. */
+/* Overlay 09559: rank 141 debug error display and pause loop (0x01B01768..0x01B019A8). */
 #include "common.h"
-#include "ffx/int64.h"
 
 #include "ovl_resident.h"
 typedef struct DBuff {
     u8 pad0[0x100];
-    u64 clear0;
+    unsigned long long clear0;
     u8 pad108[0xE8];
-    u64 clear1;
+    unsigned long long clear1;
     u8 pad1F8[0x38];
 } DBuff;
 
@@ -24,6 +21,7 @@ extern char g_msg_exit_shikaku_sankaku[];
 void sceGsSetDefDBuff(DBuff *, short, short, short, short, short, short);
 void func_002B42E0(int);
 void op_num_xy_set(int, int);
+void op_num(const char *, ...);
 int sprintf(char *, const char *, ...);
 void func_002B4340(void);
 int TkSyncV(int);
@@ -34,7 +32,7 @@ u16 scene_pad_get_trigger(int);
 u16 TkGetControlerTrigHist(int, int, int);
 u16 TkGetControlerReptHist(int, int, int);
 
-void effect_debug_error_screen(int error, const char *file, int line) {
+void effect_debug_error_screen(int error, int file, int line) {
     DBuff db;
     char str[256];
     int frame = 0;

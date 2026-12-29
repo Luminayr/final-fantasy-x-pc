@@ -1,41 +1,39 @@
 #include "total_annihilation.h"
 
-void total_annihilation_bolt_volley_start(BoltVolley *volley, EgoChr *caster, EgoTgts *targets, EgoVec *position)
+void total_annihilation_bolt_volley_start(BoltVolley *w, EgoChr *caster, EgoTgts *targets, EgoVec *position)
 {
     int i;
 
-    ego_task_init(&volley->task, total_annihilation_bolt_volley_task, volley);
-    ego_task_push_back(&g_task_tag, &volley->task);
+    ego_task_init(&w->task, total_annihilation_bolt_volley_task, w);
+    ego_task_push_back(&g_task_tag, &w->task);
 
-    ego_ivec_init(&volley->rotation, &g_scene_root);
-    ego_chr_get_yaw16(caster, &volley->rotation.v);
-    ego_std_mat_init(&volley->mat, &g_scene_root, &g_root_mat, position, &volley->rotation, &g_ego_unit_scale);
+    ego_ivec_init(&w->rotation, &g_scene_root);
+    ego_chr_get_yaw16(caster, &w->rotation.v);
+    ego_std_mat_init(&w->mat, &g_scene_root, &g_root_mat, position, &w->rotation, &g_ego_unit_scale);
     for (i = 0; i < 2; i++) {
-        ego_vec_init(&volley->sidePos[i], &g_scene_root);
-        volley->sidePos[i].v.x = g_bolt_side_offset_x[i];
-        volley->sidePos[i].v.y = -33.0f;
-        volley->sidePos[i].v.z = 0.0f;
-        volley->sidePos[i].v.w = 1.0f;
-        ego_ivec_init(&volley->sideRot[i], &g_scene_root);
-        volley->sideRot[i].v.x = -0x700;
-        volley->sideRot[i].v.y = 0;
-        volley->sideRot[i].v.z = g_bolt_side_roll[i];
-        ego_vec_init(&volley->sideScale[i], &g_scene_root);
-        volley->sideScale[i].v.x = 1.0f;
-        volley->sideScale[i].v.y = 1.0f;
-        volley->sideScale[i].v.z = 1.0f;
-        volley->sideScale[i].v.w = 0.22f;
-        ego_std_mat_init(&volley->sideMat[i], &g_scene_root, &volley->mat, &volley->sidePos[i], &volley->sideRot[i],
-                         &volley->sideScale[i]);
-        ego_part_init(&volley->sidePart[i], &g_effect_root, &volley->sideMat[i], g_particle_cfg, &g_particle_heap_mgr,
-                      ANNIHILATION_PARTICLE_BOLT_START);
+        ego_vec_init(&w->sidePos[i], &g_scene_root);
+        w->sidePos[i].v.x = g_bolt_side_offset_x[i];
+        w->sidePos[i].v.y = -33.0f;
+        w->sidePos[i].v.z = 0.0f;
+        w->sidePos[i].v.w = 1.0f;
+        ego_ivec_init(&w->sideRot[i], &g_scene_root);
+        w->sideRot[i].v.x = -0x700;
+        w->sideRot[i].v.y = 0;
+        w->sideRot[i].v.z = g_bolt_side_roll[i];
+        ego_vec_init(&w->sideScale[i], &g_scene_root);
+        w->sideScale[i].v.x = 1.0f;
+        w->sideScale[i].v.y = 1.0f;
+        w->sideScale[i].v.z = 1.0f;
+        w->sideScale[i].v.w = 0.22f;
+        ego_std_mat_init(&w->sideMat[i], &g_scene_root, &w->mat, &w->sidePos[i], &w->sideRot[i], &w->sideScale[i]);
+        ego_part_init(&w->sidePart[i], &g_effect_root, &w->sideMat[i], g_particle_cfg, &g_particle_heap_mgr, 4);
     }
     for (i = 0; i < 8; i++) {
-        volley->bolts[i].state = ANNIHILATION_EFFECT_FINISHED;
+        w->bolts[i].state = 0x2000;
     }
-    volley->targets = targets;
-    volley->caster = caster;
-    volley->wait = 20;
-    volley->sequence = 0;
-    volley->state = ANNIHILATION_SALVO_WAIT;
+    w->targets = targets;
+    w->caster = caster;
+    w->wait = 20;
+    w->sequence = 0;
+    w->state = 0;
 }

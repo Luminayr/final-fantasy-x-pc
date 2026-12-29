@@ -1,11 +1,10 @@
-/* Reads the targets of each script and stores them as indices of the scene. The includer declares FlightSlot, ReelsScene and
- * what else is used here. */
+/* Reads the targets of each script and stores them as indices of the scene. */
 void reels_overdrive_build_target_slots(void)
 {
     s32 target_count;
     s32 script_index;
     ReelsScene *scene = g_scene;
-    s32 sceneTargets = g_targets.count;
+    s32 sceneTargets = g_target_count;
     FlightSlot *slot = scene->slots;
     s32 count = 0;
     s32 i;

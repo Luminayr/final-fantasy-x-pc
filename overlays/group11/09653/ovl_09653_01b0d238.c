@@ -1,5 +1,3 @@
-/* Effect 09653 (Thor's Hammer, short, also used underwater): a node that tracks a particle, and the start of a node
- * that follows a group of targets. */
 #define SAMPLE_PARTICLE_POSITION fn_01b0ed30
 #include "tracker_update.h"
 #include "p6_attach.h"

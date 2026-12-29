@@ -10,6 +10,12 @@
 #include "ffx/menu_popup.h"
 #include "ffx/menu_track.h"
 
+#if defined(FFX_MSG_LEGACY) || defined(FFX_TARGET_JP_INTL)
+enum { BTL_COMMAND_MESSAGE_ID = 0 };
+#else
+enum { BTL_COMMAND_MESSAGE_ID = -1 };
+#endif
+
 /* Kinds of battle windows: the list that TOGetSaveWindow gives, the functions of TOBtlSetCallback and the place of
  * TOBtlSetWindowLayout. A command that opens a submenu holds its kind. 1 to 4 and 14 are lists of commands. Two kinds
  * with the same functions have the same name here, what makes them different is not known. */

@@ -22,8 +22,8 @@ typedef struct {
 extern FadeQuadPacket g_fb_fade_packet;
 extern SgDBuffDc *Sg_GetDBuffDC(s32 *index);
 
-/* The corners in 1/16 pixel. The screen of 512 x 416 pixels has its center at 2048, 2048; the quad is two pixels
- * larger at the left and at the top and one pixel at the right and at the bottom. */
+/* The corners in 1/16 pixel. The screen of 512 x 416 pixels has its center at 2048, 2048; the quad is two pixels larger at the left
+ * and at the top and one pixel at the right and at the bottom. */
 #define FADE_QUAD_LEFT ((2048 - 256 - 2) * 16)
 #define FADE_QUAD_RIGHT ((2048 + 256 + 1) * 16)
 #define FADE_QUAD_TOP ((2048 - 208 - 2) * 16)
@@ -48,8 +48,7 @@ static __inline__ void fade_quad_fill(int alpha)
     SgDrawEnv *other;           /* draw environment of the page that is shown */
     u64 frame;
 
-    g_fb_fade_packet.giftag[0] =
-        SCE_GIF_SET_TAG(1, 1, 1, SCE_GS_SET_PRIM(GS_PRIM_TRIANGLE_STRIP, 0, 1, 0, 1, 0, 0, 0, 0), 0, 14);
+    g_fb_fade_packet.giftag[0] = SCE_GIF_SET_TAG(1, 1, 1, SCE_GS_SET_PRIM(GS_PRIM_TRIANGLE_STRIP, 0, 1, 0, 1, 0, 0, 0, 0), 0, 14);
     g_fb_fade_packet.giftag[1] = GIF_REGS4(GIF_REG_AD, GIF_REG_AD, GIF_REG_AD, GIF_REG_AD) |
                                  (GIF_REGS4(GIF_REG_TEX0_1, GIF_REG_RGBAQ, GIF_REG_ST, GIF_REG_XYZ2) << 16) |
                                  (GIF_REGS4(GIF_REG_ST, GIF_REG_XYZ2, GIF_REG_ST, GIF_REG_XYZ2) << 32) |

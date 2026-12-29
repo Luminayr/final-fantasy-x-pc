@@ -8,15 +8,15 @@
 #include "ovl_resident.h"
 #include "externs.h"
 #include "ffx/oef2.h"
-#include "ego_targets_init.h"
 
-extern void *g_packet_buf_start;                /* start of the packet buffer */
-extern PppPropOps g_particle_prop_ops;
+extern void *g_packet_buf_start;                /* end of the memory of the overlay */
+extern T6_PrOps g_particle_prop_ops;
 extern u8 g_work_mem[];                 /* particle memory */
 extern u8 g_packet_buf[];
 
 extern int MsSetChrRot(s32, float);
 extern float ego_vec_angle_xz(EgoFloat4 *);
+extern void ego_targets_init_battle(int id);
 extern void ronso_seed_cannon_init_stub_1(void);
 /* PAL 0x1b025c0 shares the empty EgoTgts_free implementation on the host. */
 extern void ronso_seed_cannon_init_stub_2(void *);
@@ -33,7 +33,7 @@ int ronso_seed_cannon_init(int id)
     ego_ctrl_init(&g_effect_root, 0);
 
     ego_chr_init(&g_ego_chrs[0], &g_scene_root, g_caster_id, 0);
-    ego_chr_init(&g_ego_chrs[1], &g_scene_root, g_target_ids[0], 0);
+    ego_chr_init(&g_ego_chrs[1], &g_scene_root, g_target_ids, 0);
 
     ego_chr_pos_init(&g_caster_pos, &g_scene_root);
     ego_chr_ang_init(&g_caster_ang, &g_scene_root);
@@ -48,16 +48,16 @@ int ronso_seed_cannon_init(int id)
     g_target_pos.v.w = 1.0f;
     ego_chr_ang_init(&g_target_ang, &g_scene_root);
     ego_chr_scl_init(&g_target_scale, &g_scene_root);
-    g_target_ang.chrId = g_target_ids[0];
-    g_target_scale.chrId = g_target_ids[0];
+    g_target_ang.chrId = g_target_ids;
+    g_target_scale.chrId = g_target_ids;
     ego_std_mat_init(&g_target_mat, &g_scene_root, &g_root_mat, &g_target_pos, &g_target_ang.base, &g_target_scale.base);
 
     {
         /* Turn the caster to the target. */
         EgoFloat4 pos, targetPos;
 
-        MsGetChrPos(g_caster_id, &pos.x);
-        MsGetChrPos(g_target_ids[0], &targetPos.x);
+        MsGetChrPos(g_caster_id, &pos);
+        MsGetChrPos(g_target_ids, &targetPos);
         sceVu0SubVector(&pos, &targetPos, &pos);
         MsSetChrRot(g_caster_id, ego_vec_angle_xz(&pos));
 
@@ -72,9 +72,9 @@ int ronso_seed_cannon_init(int id)
     g_particle_cfg = (EgoPartRes *)P8ParticleConfig(g_effect_oef2, 0);
     _pppInitData(&g_particle_cfg->config, &g_particle_prop_ops);
     pppInitEnv(&g_particle_heap_mgr, &g_particle_cfg->config, g_work_mem, 0x100000);
-    op_oef2_tex_clut_cue_multi(g_effect_oef2, 0, 1000, OEF2_USER_EGO);
-    op_oef2_sound_cue_multi(g_effect_oef2, 0, 1000, OEF2_USER_EGO);
-    op_oef2_stream_cue(op_oef2_a_get(g_effect_oef2, OEF2_TABLE_SOUNDS, 2), 0, OEF2_USER_EGO);
+    op_oef2_tex_clut_cue_multi(g_effect_oef2, 0, 1000, 2);
+    op_oef2_sound_cue_multi(g_effect_oef2, 0, 1000, 2);
+    op_oef2_stream_cue(op_oef2_a_get(g_effect_oef2, OEF2_TABLE_SOUNDS, 2), 0, 2);
     ronso_seed_cannon_init_stub_1();
     ronso_seed_cannon_init_stub_2(0);
     ego_effect_start_task_clear_frame();

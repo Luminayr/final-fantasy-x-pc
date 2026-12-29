@@ -3,11 +3,11 @@
 
 extern void razzia_sandy_anim_task(EgoTaskCall *);
 
-void razzia_sandy_anim_start(RazziaMotion *motion, EgoChr *sandy)
+void razzia_sandy_anim_start(RazziaMotion *o, EgoChr *sandy)
 {
-    ego_task_init(&motion->task, razzia_sandy_anim_task, motion);
-    ego_task_push_back(&g_task_tag, &motion->task);
+    ego_task_init(&o->task, razzia_sandy_anim_task, o);
+    ego_task_push_back(&g_task_tag, &o->task);
 
-    motion->character = sandy;
-    motion->state = RAZZIA_MOTION_PLAY_B8;
+    o->character = sandy;
+    o->state = 0;
 }

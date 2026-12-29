@@ -8,48 +8,6 @@
 
 /* Razzia, the overdrive of the aeon Sandy: the objects of its scene. */
 
-/* Steps of the scene. */
-enum RazziaSceneStep {
-    RAZZIA_SCENE_SETUP = 0,
-    RAZZIA_SCENE_START_AURAS = 10,
-    RAZZIA_SCENE_WAIT_SLASH = 11,
-    RAZZIA_SCENE_SLASH = 30,                /* trails, ring, arcs, hit and the last motion */
-    RAZZIA_SCENE_WAIT_HIT = 31,
-    RAZZIA_SCENE_WAIT_BRIGHTEN = 60,
-    RAZZIA_SCENE_BRIGHTEN = 61,
-    RAZZIA_SCENE_END = 10000
-};
-
-/* Steps of RazziaMotion, named after the motion that they play or wait for. The scene sets the first one of each
- * group. */
-enum RazziaMotionStep {
-    RAZZIA_MOTION_PLAY_B8 = 0,
-    RAZZIA_MOTION_PLAY_B9 = 1,
-    RAZZIA_MOTION_HOLDS_B9 = 2,
-    RAZZIA_MOTION_PLAY_BA = 10000,
-    RAZZIA_MOTION_PLAY_SOUND = 10001,
-    RAZZIA_MOTION_WAIT_BA = 10002,
-    RAZZIA_MOTION_FINISHED = 20000
-};
-
-/* Steps of the small effects: lance aura, slash ring, slash arc and target hit. */
-enum RazziaEffectStep {
-    RAZZIA_EFFECT_START = 0,
-    RAZZIA_EFFECT_WAITS = 1,
-    RAZZIA_EFFECT_RUNS = 2,
-    RAZZIA_EFFECT_FADES = 3,                /* only the aura fades; the arc passes on at once */
-    RAZZIA_EFFECT_END = 10000,
-    RAZZIA_EFFECT_FINISHED = 20000
-};
-
-/* Steps of RazziaLanceTrail. */
-enum RazziaTrailStep {
-    RAZZIA_TRAIL_WAITS = 0,
-    RAZZIA_TRAIL_RUNS = 1,                  /* fades after 19 frames */
-    RAZZIA_TRAIL_END = 0x1000,
-    RAZZIA_TRAIL_FINISHED = 0x2000
-};
-
 /* Matrix that spans two moving points, see EgoMovMat_init. */
 typedef struct RazziaSpan {
     EgoStdMat base;             /* 0x000 */
@@ -163,7 +121,7 @@ typedef struct {
     EgoTask task;
     u32 state;                  /* 0x0018 */
     u8 pad1C[4];
-    EgoFloat4 toTarget;         /* 0x0020 from Sandy to a point in front of the target; nothing reads it */
+    EgoFloat4 toTarget;         /* 0x0020 from Sandy to the front of the target */
     u8 pad30[0x10];
     EgoFloat4 startPosition;    /* 0x0040 */
     int frame;                  /* 0x0050 */
@@ -195,28 +153,5 @@ extern void razzia_slash_ring_start(RazziaSlashRing *, EgoStdMat *parent);
 extern void razzia_slash_arc_start(RazziaSlashArc *, EgoStdMat *from, EgoVec *end, int side, int targetFlying);
 extern void razzia_target_hit_start(RazziaTargetHit *, EgoChr *target, EgoChr *sandy, int targetFlying);
 
-
-/* The particles of the effect, named after the functions that start them. */
-enum RazziaParticle {
-    RAZZIA_PARTICLE_LANCE_AURA = 0,  /* at both ends of the lance */
-    RAZZIA_PARTICLE_HIT = 1,         /* the target stands on the ground */
-    RAZZIA_PARTICLE_HIT_FLYING = 2,
-    RAZZIA_PARTICLE_ARC = 3,         /* the target stands on the ground */
-    RAZZIA_PARTICLE_ARC_FLYING = 4,
-    RAZZIA_PARTICLE_RING = 5,
-    RAZZIA_PARTICLE_GROUND_ARC = 6,  /* below ARC_FLYING */
-    RAZZIA_PARTICLE_GROUND_HIT = 7   /* below HIT_FLYING */
-};
-
-enum {
-    RAZZIA_SE_START = 0,
-    RAZZIA_SE_HIT = 1,
-    RAZZIA_SE_MOTION = 2   /* at the caster, 64 frames after the last motion has begun */
-};
-
-/* Sprites in OEF2_TABLE_DATA. */
-enum {
-    RAZZIA_SPRITE_LANCE_TRAIL = 0
-};
 
 #endif /* OVL_09556_RAZZIA_H */

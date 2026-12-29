@@ -9,7 +9,7 @@
 #include "screen_projection.h"
 
 typedef struct {
-    float upperMatrix[4][4], lowerMatrix[4][4]; /* where the upper and the lower half stand */
+    float m0[4][4], m1[4][4];       /* of the upper and of the lower half */
     float rot[3], deceleration;
     float drot[3], speed;
     void *upperMesh, *lowerMesh;    /* 0xA0: the two halves, see zanmato_slice_target_mesh */
@@ -17,7 +17,7 @@ typedef struct {
     float planeY, height;
     int alpha, delay, fadeDelay, fadeFrames, mode;
     u32 padC8[2];
-} SlicedTarget;
+} ReflectionItem;
 
 typedef struct {
     union {
@@ -32,7 +32,7 @@ typedef struct {
     u8 padCC0[0x10];
     /* The projection records overlap the item array. */
     union {
-        SlicedTarget items[17];
+        ReflectionItem items[17];
         struct {
             u8 padCD0[0x680];
             DelayedRibbon bladeRibbon __attribute__((aligned(16)));   /* 0x1350 */
@@ -42,10 +42,10 @@ typedef struct {
             ScreenProjection projections[2];
         } screen;
     } effects;
-    P8Task *bladeTask, *slicedTargetsTask; /* 0x1B00 */
+    P8Task *poseTask, *reflectionTask; /* 0x1B00 */
     float heading;
     float offsetY, offsetZ, angle;
-    int reflectionDelay, reflectionFrames;
+    int spinDelay, spinFrames;
 } PairedScene;
 
 typedef struct {

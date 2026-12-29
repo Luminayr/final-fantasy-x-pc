@@ -2,26 +2,22 @@
 /* Input side of the message windows, and numbers as message text. Three pad handlers, installed by to_209460.c, turn
  * the page, move the choice cursor and confirm it, or edit a number digit by digit; the last two write into the input
  * record of the window. Two converters turn a number into message characters, padded with blanks or zeros. Small
- * queries report the entered value and the decided choice of window 7; nothing in the sources asks for the latter. */
+ * queries report the entered value and the decided choice of window 7. */
 #include "common.h"
 #include "ffx/menu_queue.h"
 #include "ffx/menu_to_ext.h"
 #include "ffx/menu_caption.h"
 #include "ffx/menu_popup.h"
 #include "ffx/op_pad.h"
-#include "ffx/menu_panel.h"
-#include "ffx/language.h"
 
 extern char g_TOValueWidthFmtFmt[];
 extern char g_TOValueToMesFmt[];
-extern s32 g_TOPowersOfTen[];
-extern MessageInput g_TOMsgSelectBufA[8];
 
 void TOValueToMesFontL(int value, void *out, int width)
 {
     char fmt[16];
     char buf[32];
-    u8 *dst = out;
+    u8 *dst = (u8 *)out;
     int i;
 
     if (width > 0) {
@@ -34,12 +30,17 @@ void TOValueToMesFontL(int value, void *out, int width)
         if (buf[i] >= '0' && buf[i] <= '9') {
             *dst++ = buf[i];
         } else if (buf[i] == ' ') {
-            if (TOGetFFXLang() == TO_LANG_JP) {
+#ifdef FFX_MSG_EARLY
+            if (TO_USE_JAPANESE_FONT()) {
+                *dst = 0x5E;
+#else
+            if (TOGetFFXLang() == 0) {
                 if (MsGetSaveConfigEnglish() == 0) {
                     *dst = 0x5E;
                 } else {
                     *dst = 0xFE;
                 }
+#endif
             } else {
                 *dst = 0xFE;
             }
@@ -48,6 +49,8 @@ void TOValueToMesFontL(int value, void *out, int width)
     }
     *dst = 0;
 }
+
+extern s32 g_TOPowersOfTen[];
 
 int TOIntToMes(int value, u8 *dst, int width, int mode)
 {
@@ -68,15 +71,13 @@ int TOIntToMes(int value, u8 *dst, int width, int mode)
             len = strlen(buf);
         }
         for (; len < width; len++) {
-            if (TOGetFFXLang() == TO_LANG_JP && MsGetSaveConfigEnglish() == 0) {
+            if (TO_USE_JAPANESE_FONT()) {
                 *dst = 0x5D;
             } else {
                 *dst = 0xFE;
             }
             dst++;
         }
-        /* Bug of the original: len is width here, so a shorter number is copied with its end byte and the unset bytes behind it.
-           The text is right because it ends at that byte. */
         for (i = len - width; i < len; i++) {
             *dst++ = buf[i];
         }
@@ -101,7 +102,7 @@ void TOSetMessageChoice(int id, int count, int x, int y, int width)
 {
     int i;
     g_TOMsgWindows[id]->inputMode = MESSAGE_INPUT_NUMBER;
-    g_TOMsgSelects[id]->state = MESSAGE_CHOICE_NONE;
+    g_TOMsgSelects[id]->state = 0;
     g_TOMsgSelects[id]->first = 0;
     g_TOMsgSelects[id]->limit = count;
     g_TOMsgSelects[id]->cursor = g_TOMsgSelects[id]->cursor > count - 1 ? count - 1 : g_TOMsgSelects[id]->cursor < 0 ? 0 : g_TOMsgSelects[id]->cursor;
@@ -134,24 +135,26 @@ void TOFuncPadMessageSelect(int id)
     if (toPad.trigger & OP_PAD_CROSS) {
         if (g_TOMsgSelects[id]->cursor != g_TOMsgSelects[id]->cancelCursor) {
             g_TOMsgSelects[id]->cursor = g_TOMsgSelects[id]->cancelCursor;
-            SndPlayClick(BTL_SE_CANCEL);
+            SndPlayClick(4);
         }
         return;
     }
     if (toPad.trigger & OP_PAD_CIRCLE) {
         g_TOMsgSelects[id]->choices[g_TOMsgSelects[id]->choiceCount++] = g_TOMsgSelects[id]->cursor;
         if (g_TOMsgSelects[id]->choiceCount == g_TOMsgSelects[id]->requiredChoices)
-            g_TOMsgSelects[id]->state = MESSAGE_CHOICE_DONE;
-        SndPlayClick(BTL_SE_CURSOR);
+            g_TOMsgSelects[id]->state = 2;
+        SndPlayClick(1);
         return;
     }
-    if (toPad.repeat & (OP_PAD_RIGHT | OP_PAD_DOWN)) g_TOMsgSelects[id]->cursor++;
-    if (toPad.repeat & (OP_PAD_UP | OP_PAD_LEFT)) g_TOMsgSelects[id]->cursor--;
-    if (g_TOMsgSelects[id]->cursor >= g_TOMsgSelects[id]->limit)
-        g_TOMsgSelects[id]->cursor = g_TOMsgSelects[id]->first;
-    if (g_TOMsgSelects[id]->cursor < g_TOMsgSelects[id]->first)
-        g_TOMsgSelects[id]->cursor = g_TOMsgSelects[id]->limit - 1;
-    if (g_TOMsgSelects[id]->cursor != previous) SndPlayClick(BTL_SE_CURSOR);
+    {
+        if (toPad.repeat & (OP_PAD_RIGHT | OP_PAD_DOWN)) g_TOMsgSelects[id]->cursor++;
+        if (toPad.repeat & (OP_PAD_UP | OP_PAD_LEFT)) g_TOMsgSelects[id]->cursor--;
+        if (g_TOMsgSelects[id]->cursor >= g_TOMsgSelects[id]->limit)
+            g_TOMsgSelects[id]->cursor = g_TOMsgSelects[id]->first;
+        if (g_TOMsgSelects[id]->cursor < g_TOMsgSelects[id]->first)
+            g_TOMsgSelects[id]->cursor = g_TOMsgSelects[id]->limit - 1;
+        if (g_TOMsgSelects[id]->cursor != previous) SndPlayClick(1);
+    }
 }
 
 void TOFuncPadMessageInputValue(int id)
@@ -168,11 +171,11 @@ void TOFuncPadMessageInputValue(int id)
     }
     if (toPad.repeat & OP_PAD_RIGHT) {
         g_TOMsgSelects[id]->cursor++;
-        SndPlayClick(BTL_SE_CURSOR);
+        SndPlayClick(1);
     }
     if (toPad.repeat & OP_PAD_LEFT) {
         g_TOMsgSelects[id]->cursor--;
-        SndPlayClick(BTL_SE_CURSOR);
+        SndPlayClick(1);
     }
     if (toPad.repeat & OP_PAD_UP) {
         int pos = g_TOMsgSelects[id]->cursor + 1;
@@ -183,7 +186,7 @@ void TOFuncPadMessageInputValue(int id)
         } else {
             g_TOMsgSelects[id]->value += g_TOPowersOfTen[idx];
         }
-        SndPlayClick(BTL_SE_CURSOR);
+        SndPlayClick(1);
     }
     if (toPad.repeat & OP_PAD_DOWN) {
         int pos = g_TOMsgSelects[id]->cursor + 1;
@@ -194,9 +197,8 @@ void TOFuncPadMessageInputValue(int id)
         } else {
             g_TOMsgSelects[id]->value -= g_TOPowersOfTen[idx];
         }
-        SndPlayClick(BTL_SE_CURSOR);
+        SndPlayClick(1);
     }
-
     g_TOMsgSelects[id]->cursor = g_TOMsgSelects[id]->cursor > g_TOMsgSelects[id]->limit - 1
         ? (s8)(g_TOMsgSelects[id]->cursor - (g_TOMsgSelects[id]->limit - g_TOMsgSelects[id]->first))
         : (g_TOMsgSelects[id]->cursor < g_TOMsgSelects[id]->first
@@ -205,17 +207,17 @@ void TOFuncPadMessageInputValue(int id)
     if (toPad.trigger & OP_PAD_CROSS) {
         g_TOMsgSelects[id]->cursor = g_TOMsgSelects[id]->cancelCursor;
         g_TOMsgSelects[id]->value = g_TOMsgSelects[id]->initialValue;
-        SndPlayClick(BTL_SE_CANCEL);
+        SndPlayClick(4);
     }
     if (toPad.trigger & OP_PAD_CIRCLE) {
-        g_TOMsgSelects[id]->state = MESSAGE_CHOICE_DONE;
-        SndPlayClick(BTL_SE_CURSOR);
+        g_TOMsgSelects[id]->state = 2;
+        SndPlayClick(1);
     }
 }
 
 int TOIsMessageStatus3Pressed(int id)
 {
-    if (TOGetMessageStatus(id) == MESSAGE_STATUS_LAST_PAGE) {
+    if (TOGetMessageStatus(id) == 3) {
         if (g_TOMenuPadTrigger & OP_PAD_CIRCLE) {
             return 1;
         }
@@ -225,8 +227,8 @@ int TOIsMessageStatus3Pressed(int id)
 
 int TOGetMessage7DecidedCursor(void)
 {
-    if (TOGetTableKind(7) == MESSAGE_CHOICE_DONE) {
-        return g_TOMsgSelectBufA[7].cursor;
+    if (TOGetTableKind(7) == 2) {
+        return g_TOMsgSelectBufA7Cursor;
     }
     return -1;
 }

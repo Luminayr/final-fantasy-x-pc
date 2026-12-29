@@ -55,5 +55,5 @@ void heat_blaster_burst_start(MultiHitBurst *burst, EgoChr *target, float size)
     burst->size = size;
     burst->w588 = 0;
     burst->target = target;
-    burst->state = STRIKE_BEFORE_DAMAGE;
+    burst->state = 0;
 }

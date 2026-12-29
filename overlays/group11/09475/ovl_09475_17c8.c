@@ -2,8 +2,9 @@
 #include "triangle_scene.h"
 
 #include "ovl_resident.h"
-#include "p8_api.h"
+extern void *effect_target_get_handle(s32);
 struct Chr;
+extern int effect_target_set_calc_norm(s32, s32);
 
 void kozuka_capture_props_mdc(void) {
     struct Chr *chr;

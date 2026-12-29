@@ -7,7 +7,6 @@
 #include "ego_objects.h"
 #include "ego_screen_shake.h"
 #include "ego_tgts.h"
-#include "jecht_shot_steps.h"
 #include "vu0.h"
 
 /* The meteor of Jecht Shot: it falls, is kicked at the targets and breaks into pieces. */
@@ -88,10 +87,10 @@ typedef struct {
     EgoSe sound;                /* 0xD50 */
     ScreenShake *shake;         /* 0xD88 */
     u8 padD8C[4];
-    DebrisPiece pieces[JECHT_DEBRIS_COUNT];     /* 0xD90 */
+    DebrisPiece pieces[20];     /* 0xD90 */
 } Meteor;
 
-/* The energy that gathers at a fixed place, 30 units above the position of the caster, and bursts. */
+/* The energy that gathers at the hand of the caster and bursts. */
 typedef struct {
     EgoTask task;
     int timer;                  /* 0x018 */
@@ -139,12 +138,12 @@ typedef struct {
     u8 pad574[0xC];
     EgoVec position;            /* 0x0580 of the effect */
     EgoVec scale;               /* 0x05B0 */
-    EgoVec eyeScale;            /* 0x05E0 */
+    EgoVec handScale;           /* 0x05E0 */
     EgoVec bodyPosition;        /* 0x0610 */
     EgoVec bodyScale;           /* 0x0640 */
     EgoIVec bodyRotation;       /* 0x0670 */
-    EgoBoneMat headBone;        /* 0x06A0 */
-    EgoBoneMat handBone;        /* 0x0800 */
+    EgoBoneMat handBone;        /* 0x06A0 */
+    EgoBoneMat footBone;        /* 0x0800 */
     SceneTranslation left;      /* 0x0960 */
     SceneTranslation right;     /* 0x09B0 */
     EgoNdPart leftGlow;         /* 0x0A00 */
@@ -167,22 +166,23 @@ typedef struct {
 } JechtShot;
 
 
-extern struct Oef2Hdr *g_effect_oef2;
+extern struct Oef2Hdr *D_01B00708;
 extern struct Oef2Hdr *g_tex_se_oef2;
-extern int g_caster_id;
-extern int g_target_count;
-extern u8 g_target_ids[];
+extern int D_01B007BC;
+extern int D_01B007C0;
+extern u8 D_01B007C8[];
+extern EgoFloat4 D_01B00900;
 extern EgoVec g_root_pos;
-extern EgoVec g_ego_unit_scale;
-extern EgoIVec g_root_rot;
+extern EgoVec D_01B00910;
+extern EgoIVec D_01B00940;
 extern EgoStdMat g_root_mat;
 extern EgoNode g_scene_root;
 extern EgoNode g_precam_scene_root;
 extern EgoNode g_effect_root;
 extern BlurNode g_screen_blur;
 extern u8 g_ego_visit_mark;                   /* visit mark of this frame */
-extern EgoFloat4 g_meteor_pos;
-extern EgoFloat4 g_camera_focus;             /* the point that the camera looks at */
+extern EgoFloat4 D_01B00CF0;
+extern EgoFloat4 D_01B00D10;             /* position of the camera */
 extern struct HeapMgr g_particle_heap_mgr;
 extern EgoPartRes *g_particle_cfg;
 
@@ -197,17 +197,17 @@ extern void EgoTaskTag_run_tasks(void *);
 /* Runs the tasks of a list. */
 static __inline__ void ego_task_tag_run_tasks(EgoTaskTag *tag)
 {
-    EgoTaskTag *object = tag;
-    EgoTaskTag_run_tasks(&object);
+    EgoTaskTag *m = tag;
+    EgoTaskTag_run_tasks(&m);
 }
 
 /* Visits all objects below `node`; objects that carry `mark` were visited already. */
 static __inline__ void ego_ctrl_visit(EgoNode *node, u8 mark)
 {
-    struct { EgoNode *node; u8 done, mark; } visit;
-    visit.node = node;
-    visit.mark = mark;
-    EgoCtrl_visit(&visit);
+    struct { EgoNode *node; u8 done, mark; } m;
+    m.node = node;
+    m.mark = mark;
+    EgoCtrl_visit(&m);
 }
 
 /* Vector helpers; each returns the vector that was written. */

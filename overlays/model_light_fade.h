@@ -3,18 +3,16 @@
 
 #include "common.h"
 
-/* Light of the battle map (EgoBgVal): scales of the map colors and of the fog color. The larger version EgoBgValL has
- * the members of the fog under their right names. */
 typedef struct {
     u8 pad00[0x20];
-    float currentColor[4];   /* Scale of the map colors and of the back color. */
-    float color[4];          /* Its target. */
+    float currentColor[4];
+    float color[4];          /* Target color. */
     float colorDelta[4];
-    float currentAmbient[4]; /* Scale of the fog color. */
-    float factors[4];        /* Its target. */
+    float currentAmbient[4];
+    float factors[4];        /* Target ambient factors. */
     float ambientDelta[4];
-    float originalAmbient[4]; /* Fog color of the map. */
-    int originalColor[4];    /* Back color of the map. */
+    float originalAmbient[4];
+    int originalColor[4];
     float rate;
     float progress;
     float endThreshold;

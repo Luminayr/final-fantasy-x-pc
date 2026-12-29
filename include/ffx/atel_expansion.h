@@ -1,13 +1,13 @@
 #ifndef FFX_Q1_H
 #define FFX_Q1_H
 
-/* The expansion data of an event script, sizes of the script records, and functions of atel, tk and yi. */
-
 #include "common.h"
 #include "ffx/types.h"
 #include "ffx/globals.h"
 #include "ffx/funcs.h"
 #include "ffx/actor_resources.h"
+
+/* ======== 0x130AD8-0x145148: script-VM opcode handlers (continued) ======== */
 
 void TkBackupEventJump(SaveData *r);
 void AtelSetEffectFlag(int v);
@@ -35,11 +35,11 @@ void SndMusicPitchTranslate(int a, int b, int c);
 int yiAttachAnimDObj(int a, int b, int c);
 void yiDisposeAnimDObj(int a, int b);
 void yiAttachChrDObj(int a, sptr b, int c);
-void yiSetMIMeParamDObj(u32 a, Vec4 *v);
+void yiSetMIMeParamDObj(int a, Vec4 *v);
 
 int Atel_CtrlRunning(int v);
 
-void yiTexSwapSetFrame(u32 a, u32 b);
+void yiTexSwapSetFrame(int a, int b);
 void Atel_SetMovieTexture(int a, int b);
 void AtelReleaseMovie(void);
 int AtelMovieStartPlay(void);
@@ -57,7 +57,9 @@ extern s8 g_HddMode;
 
 int TkTakeFirstCallFlag(void);
 void AtelBindEff2OffSome(Actor *a, int v);
+#ifndef FFX_TARGET_JP
 char *Msg_TextAlt(int v);
+#endif
 void SndSetReverbPlaySwitch(int v);
 void Ch_Vu1SetClipmode(Chr *chr, int v);
 
@@ -69,8 +71,8 @@ int yiScreff_disable(void);
 int yiScreff_setWave(float phaseSpeed, float frequency, float amplitude, int alpha);
 void yiScreff_initParam(void);
 int yiScreff_setColor(int r, int g, int b);
-void Atel_GetVoiceStreamParams(u32 a, s32 *b, s32 *c);
-u32 SndStreamDVDPos(u32 a);
+void Atel_GetVoiceStreamParams(int a, s32 *b, s32 *c);
+int SndStreamDVDPos(int a);
 s32 Atel_StreamSeek(s32 *sector, s32 *count, s32 *mode, s32 id, u32 pos);
 
 void Atel_NameToLang1(u8 *src, u8 *dst);
@@ -313,7 +315,11 @@ extern int g_AtelErrorCount;
 #define ATEL_NAMESPACE_BYTES ((int)offsetof(Actor, h30))
 
 extern Actor *g_AtelBasicWorkCacheActor;
+#ifdef FFX_TARGET_JP
+char *Msg_Get(int idx, int mode);
+#else
 char *Msg_Get(int a, int b, int c);
+#endif
 
 extern AtelMessageWindow g_AtelMesWinWorks[][8];
 extern char g_AtelEmptyMessage[];

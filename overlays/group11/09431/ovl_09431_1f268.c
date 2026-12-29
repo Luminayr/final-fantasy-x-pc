@@ -1,4 +1,3 @@
-/* Effect 09431 (Total Annihilation): sets up the moving emitter of a beam. */
 #include "total_annihilation.h"
 #include "p6_attach.h"
 

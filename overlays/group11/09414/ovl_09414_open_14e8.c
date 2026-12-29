@@ -1,11 +1,11 @@
 #include "looping_particle.h"
-#include "p8_api.h"
-#include "externs.h"
 
 extern int g_effect_frame;
 extern Slot80 g_pole_part;
 extern float g_pole_pos[4];
 extern char g_msg_pole_init[];
+
+extern int effect_debug_log(char *, ...);
 
 int sahagin_eaten_pole_init(void)
 {
@@ -13,8 +13,8 @@ int sahagin_eaten_pole_init(void)
 
     effect_debug_log(g_msg_pole_init, g_effect_frame);
     g_PppCurrentHeapMgr = &g_particle_heap_mgr;
-    _pppStartPart(&g_pole_part, 0x1000, PARTICLE_PART(g_particle_cfg->parts, SAHAGIN_EATEN_PARTICLE_POLE), 1);
-
+    _pppStartPart(&g_pole_part, 0x1000, PARTICLE_PART(g_particle_cfg->parts, 0), 1);
+    /* The scheduler keeps the order of these stores where it can, so it is not free. */
     x = 16.666672f;
     y = -40.256863f;
     z = -154.37198f;

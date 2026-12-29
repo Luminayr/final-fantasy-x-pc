@@ -1,6 +1,3 @@
-/* Puts a line of shapes into the next place of the pool, which is used as a ring: behind the last place it goes on at
- * g_line_trail_wrap_index and overwrites what is there. The places before that index are kept: from the beam triangle
- * on it is 3, and its three lines stay. */
 #include "scene_objects.h"
 
 extern LineTrail g_line_trail_pool[512];
@@ -21,11 +18,11 @@ LineTrail *scene_line_trail_pool_add(u_long128 *end, u_long128 *start, int durat
                                      int count, float scale)
 {
     LineTrail *trail = alloc_line_trail();
-    void *image = (u8 *)shape + shape->frames[0].offset;
+    void *packet = (u8 *)shape + shape->frames[0].offset;
 
     trail->end.quad = *end;
     trail->count = count;
-    trail->shape = image;
+    trail->shape = packet;
     trail->start.quad = *start;
     trail->duration = duration;
     trail->scale = scale;

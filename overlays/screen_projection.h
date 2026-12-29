@@ -3,16 +3,6 @@
 
 #include "common.h"
 
-/* ScreenProjection.mode: the point that is projected. */
-enum ScreenProjectionMode {
-    PROJECTION_OFF = 0,
-    PROJECTION_TARGET = 1,          /* `target`: kind of position of the actor */
-    PROJECTION_BONE = 2,            /* `target`: bone of the actor */
-    PROJECTION_BONE_OFFSET = 3,     /* the same with `offset` */
-    PROJECTION_CAMERA_TARGET = 4,   /* the point a camera looks at; `target`: its index */
-    PROJECTION_CALLBACK = 5         /* `project` does it */
-};
-
 typedef struct ScreenProjection ScreenProjection;
 struct ScreenProjection {
     u8 pad00[0xE0];

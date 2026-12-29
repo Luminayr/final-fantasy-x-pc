@@ -1,4 +1,4 @@
-/* The same in front of everything. The includer defines DEBUG_LINE_FN and includes debug_line_packet.h. */
+/* The same in front of everything. One function of 09541 and 09734; the includer defines DEBUG_LINE_FN and includes debug_line_packet.h. */
 void DEBUG_LINE_FN(u32 x0, u32 y0, u32 x1, u32 y1, u64 rgba)
 {
     DebugLinePacket *packet;

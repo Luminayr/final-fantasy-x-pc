@@ -2,7 +2,10 @@
 #include "ovl_resident.h"
 #include "vu0.h"
 #include "scene.h"
-#include "vector_ops.h"
+
+static inline void copy_vec(void *dst, void *src) {
+    MMI_COPY_VEC_A3(dst, src);
+}
 
 extern s32 g_caster_motion_seq_done;
 
@@ -12,7 +15,7 @@ extern void effect_target_set_org_mtx(s32, void *);
 extern void effect_target_make_scale_rot_mtx(s32, void *, void *);
 extern void effect_target_set_effect_level(s32, s32);
 extern int effect_targets_get_focus_pos(void *);
-extern float effect_target_get_ground_y(int);
+extern float effect_target_get_ground_y(void *);
 extern void effect_set_other_allies_visible(s32);
 extern void diamond_dust_ice_shards_init(void);
 
@@ -20,7 +23,8 @@ void diamond_dust_short_init_state(void) {
     float caster_pos[4];
     float rot[4];
     DiamondDustWork *work = g_scene_work;
-    int target;
+    void *p;
+    float y;
 
     effect_target_get_pos(-1, caster_pos, 0);
     copy_vec(&work->origin, caster_pos);
@@ -35,11 +39,14 @@ void diamond_dust_short_init_state(void) {
     effect_target_make_scale_rot_mtx(-1, &work->casterMatrix, rot);
     effect_target_set_effect_level(-1, 0);
 
-    target = effect_targets_get_focus_pos(&work->focus);
+    p = effect_targets_get_focus_pos(&work->focus);
+#ifndef FFX_EFFECT_EARLY
     if (MsGetBattleScene() == 0x18B0046) {
         work->focus.v.y = work->origin.v.y;
-    } else {
-        work->focus.v.y = effect_target_get_ground_y(target);
+    } else
+#endif
+    {
+        work->focus.v.y = effect_target_get_ground_y(p);
     }
     work->yaw = rot[1];
     effect_set_other_allies_visible(0);

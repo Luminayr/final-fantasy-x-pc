@@ -1,10 +1,12 @@
-/* Effect 09661: the wait for the resources, one frame of the effect and three callbacks without work. */
+/* EE battle-effect overlay 09661: byte-exact C.
+ * .text 0x01B00BC0..0x01B00D80.
+ * Shared vector/matrix, particle scene, and timed callback helpers.
+ */
 #include "timed_effect.h"
 #include "particle_runtime.h"
 
 #include "ovl_resident.h"
 #include "ovl_globals.h"
-#include "p8_api.h"
 extern int g_cue_done;
 extern int g_ready_sent;
 extern int g_motion_ready;
@@ -16,7 +18,13 @@ extern TtRing g_tt_scene;
 extern char g_msg_s0_time[];
 extern char g_msg_effect_terminate_time[];
 
-extern u8 *g_pppPacketPtr;
+extern void *g_pppPacketPtr;
+
+int effect_debug_log(char *fmt, ...);
+int effect_debug_screen_print(char *fmt, ...);
+void effect_debug_screen_locate(int a, int b);
+int timed_effect_ring_update(TtRing *r);
+int timed_effect_ring_end(TtRing *r);
 
 int effect_callback08_stub(void)
 {

@@ -12,14 +12,14 @@ extern void EgoSe_free(void *);
 
 static __inline__ void ego_se_detach(EgoSe *se)
 {
-    EgoSe *arg = se;
-    EgoSe_detach(&arg);
+    EgoSe *m = se;
+    EgoSe_detach(&m);
 }
 
 static __inline__ void ego_se_free(EgoSe *se)
 {
-    EgoSe *arg = se;
-    EgoSe_free(&arg);
+    EgoSe *m = se;
+    EgoSe_free(&m);
 }
 
 void fire_fury_burst_task(EgoTaskCall *call)
@@ -30,13 +30,12 @@ void fire_fury_burst_task(EgoTaskCall *call)
 
     burst->time += 1.0f / 30.0f;
     switch (burst->state) {
-    case FIRE_FURY_BURST_EXPLODES:
+    case 0:
         if (burst->time >= g_burst_times_sec[burst->index]) {
             if (burst->index == 2) {
                 MsSetDamage(g_caster_id, burst->target->id, 32);
             }
             ego_vec_init(&burst->positions[burst->index], &g_scene_root);
-            /* by chance within 4 units to the sides, from 4.5 units above the center to 2.5 below, times the size */
             burst->positions[burst->index].v.x = (frnd() - 1.0f) * 8.0f - 4.0f;
             burst->positions[burst->index].v.y = 2.5f - (frnd() - 1.0f) * 7.0f;
             burst->positions[burst->index].v.z = (frnd() - 1.0f) * 8.0f - 4.0f;
@@ -59,10 +58,9 @@ void fire_fury_burst_task(EgoTaskCall *call)
             }
         }
         break;
-    case FIRE_FURY_BURST_WAIT_END:
+    case 1:
         done = 4;
         for (i = 0; i < 4; i++) {
-            /* flag 4: the particle is over */
             done &= burst->parts[i].flags;
         }
         if (done) {
@@ -79,7 +77,7 @@ void fire_fury_burst_task(EgoTaskCall *call)
             ego_se_detach(&burst->se);
             ego_se_free(&burst->se);
             ego_task_unlink(call->task);
-            burst->state = STRIKE_FREE;
+            burst->state = 255;
         }
         break;
     }

@@ -4,7 +4,7 @@
 #include "common.h"
 #include "ffx/script_slot.h"
 
-/* Effect task node (0x1C bytes; 0x100 of them in a pool, see effect_task_pool_init). */
+/* Effect task node (0x1C bytes; 0x100 of them in a pool, see the F3 init at 0x01B03C78). */
 typedef struct P8Task P8Task;
 typedef void (*P8TaskFn)(P8Task *t);
 struct P8Task {
@@ -21,15 +21,15 @@ struct P8Task {
     u8 group;          /* 0x18 */
 };
 
-/* Per-target damage record (g_target_damage is g_targets.dmg). */
+/* Per-target damage record (file09053: D_01B005A0.dmg = D_01B006A4). */
 typedef struct P8Dmg {
-    int a;              /* 0x00 MsGetDamageInfo outputs, sums over the hits: HP damage */
-    int b;              /* 0x04 the second of its values */
-    int c;              /* 0x08 the third */
-    int amount;         /* 0x0C MsGetDamageInfo result: the number of hits */
-    int e;              /* 0x10 MsGetDamageStatus result: 1 if the target dies */
-    int f;              /* 0x14 statuses that the hits set, bits of statusFlags */
-    int g;              /* 0x18 the same, bits of statusFlags2 */
+    int a;              /* 0x00 MsGetDamageInfo outputs */
+    int b;              /* 0x04 */
+    int c;              /* 0x08 */
+    int amount;         /* 0x0C MsGetDamageInfo result */
+    int e;              /* 0x10 MsGetDamageStatus result */
+    int f;              /* 0x14 */
+    int g;              /* 0x18 */
 } P8Dmg;
 
 /* Same layout as P7Targets. */
@@ -40,13 +40,13 @@ typedef struct P8Targets {
     int mode;           /* 0x00C */
     struct Chr *handle; /* 0x010 owner handle */
     u8 ids[48];         /* 0x014 */
-    sptr handles[48];   /* 0x044 indexed by chr id: Chr * (the loop over `count` loads it again after each store) */
+    sptr handles[48];   /* 0x044 indexed by chr id: handles, Chr * (the loop over `count` loads it again after each store) */
     P8Dmg dmg[8];       /* 0x104 */
-    int total;          /* 0x1E4 number of all hits, sum of dmg[].amount */
+    int total;          /* 0x1E4 sum of dmg[].amount */
     int arg;            /* 0x1E8 */
 } P8Targets;
 
-/* Pool-backed doubly linked list (the effect_list_... functions, ovl_09053_pool.c). */
+/* Pool-backed doubly linked list (ovl_09053_pool.c PoolNode/PoolList). */
 typedef struct P8Node {
     struct P8Node *prev;
     struct P8Node *next;
@@ -81,7 +81,7 @@ typedef struct P8Mtx {
 
 typedef struct HeapCfg P8PppCfg;
 
-/* ppp particle manager: a HeapMgr, the config and the list of the live objects. */
+/* ppp particle manager: OefHeapMgr header + config + live object list. */
 typedef struct P8PppMgr {
     u8 main[0x10];     /* 0x00 */
     u8 sub[0x10];      /* 0x10 */
@@ -95,7 +95,7 @@ typedef struct P8PppMgr {
 typedef struct P8PObj P8PObj;
 typedef void (*P8PObjFn)(P8PObj *o);
 
-/* ppp part object driven by the particle_mgr_... functions. */
+/* ppp part object driven by the F5 manager (0x01B03DA8.. in file09053). */
 struct P8PObj {
     u8 pad00[0x1E];
     u16 enabled;       /* 0x1E */
@@ -122,7 +122,7 @@ struct P8PObj {
     int frame;         /* 0x118 */
     int trigger;       /* 0x11C */
     union {
-        int chr;       /* 0x120: battle number of the target; 09392 and 09429 keep a bone here */
+        int chr;       /* 0x120: target character */
         int countdown; /* 09440 uses this word for the fade callback */
         int index;     /* 09475: hit triangle that the particle follows */
     } param;

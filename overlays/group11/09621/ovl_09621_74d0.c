@@ -17,27 +17,27 @@ void jecht_shot_debris_piece_task(EgoTaskCall *call)
     DebrisPiece *piece = call->context;
 
     switch (piece->state) {
-    case JECHT_DEBRIS_SET_DELAY:
+    case 0:
         piece->timer = MsRnd() % 20 + 40;
         piece->state++;
         /* fallthrough */
-    case JECHT_DEBRIS_WAITS:
+    case 1:
         if (piece->timer <= 0) {
             piece->alpha = 1.0f;
             piece->state++;
         }
         break;
-    case JECHT_DEBRIS_FADES:
+    case 2:
         piece->alpha -= 0.05f;
         if (piece->alpha <= 0.0f) {
             piece->alpha = 0.0f;
-            piece->state = JECHT_DEBRIS_END;
+            piece->state = 10000;
         }
-        Ch_ModelSetAlpha((Chr *)piece->model->chr, g_debris_model_part_ids[piece->index], piece->alpha);
+        Ch_ModelSetAlpha(piece->model->chr, g_debris_model_part_ids[piece->index], piece->alpha);
         break;
-    case JECHT_DEBRIS_END:
+    case 10000:
         ego_task_unlink(call->task);
-        piece->state = JECHT_TASK_FINISHED;
+        piece->state = 20000;
         break;
     }
 
@@ -53,6 +53,6 @@ void jecht_shot_debris_piece_task(EgoTaskCall *call)
     g_ego_std_mat_rot_zyx_fn(matrix, &piece->rotation);
     sceVu0MulMatrix(matrix, piece->matrix, matrix);
     sceVu0MulMatrix(piece->replacement, piece->toMeteor, matrix);
-    Ch_ElemSetReplaceMatrix((Chr *)piece->model->chr, g_debris_bone_ids[piece->index], piece->replacement);
+    Ch_ElemSetReplaceMatrix(piece->model->chr, g_debris_bone_ids[piece->index], piece->replacement);
     piece->timer--;
 }

@@ -5,24 +5,24 @@
 static inline void total_annihilation_damage_seq_step(EgoTaskCall *call, DamageSequence *w)
 {
     switch (w->state) {
-    case ANNIHILATION_DAMAGE_SET_DELAY:
+    case 0:
         w->timer = 90;
-        w->state = ANNIHILATION_DAMAGE_WAITS;
+        w->state = 1;
         /* fallthrough */
-    case ANNIHILATION_DAMAGE_WAITS:
+    case 1:
         if (w->timer <= 0) {
-            w->state = ANNIHILATION_DAMAGE_BEGIN;
+            w->state = 10;
             total_annihilation_damage_seq_step(call, w);
             return;
         }
         break;
 
-    case ANNIHILATION_DAMAGE_BEGIN:
+    case 10:
         w->interval = 112 / w->pending;
-        w->state = ANNIHILATION_DAMAGE_DEALS;
+        w->state = 11;
         w->timer = 0;
         /* fallthrough */
-    case ANNIHILATION_DAMAGE_DEALS:
+    case 11:
         if (w->timer <= 0) {
             int target;
             int i;
@@ -35,7 +35,7 @@ static inline void total_annihilation_damage_seq_step(EgoTaskCall *call, DamageS
             }
             MsSetDamage(g_caster_id, w->targets->chrs[target].id, 6);
             if (--w->pending <= 0) {
-                w->state = ANNIHILATION_DAMAGE_END;
+                w->state = 10000;
                 total_annihilation_damage_seq_step(call, w);
                 return;
             }
@@ -47,10 +47,10 @@ static inline void total_annihilation_damage_seq_step(EgoTaskCall *call, DamageS
         }
         break;
 
-    case ANNIHILATION_DAMAGE_END:
+    case 10000:
         ego_task_unlink(call->task);
         ego_task_free(call->task);
-        w->state = ANNIHILATION_TASK_FINISHED;
+        w->state = 20000;
         break;
     }
     w->timer--;

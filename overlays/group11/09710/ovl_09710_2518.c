@@ -1,7 +1,5 @@
-/* Effect 09710 (event, Macalania Spring): the ripples round Yuna (slot 0) and Tidus (slot 1), second set. */
 #include "looping_particle.h"
 #include "ovl_resident.h"
-#include "macalania_spring_particles.h"
 extern float g_yuna_ripple_y;
 extern float g_tidus_ripple_y;
 extern Slot80 g_s2_ripple_parts[];

@@ -1,6 +1,5 @@
 #include "ego_camera.h"
 #include "controller.h"
-#include "thors_hammer_steps.h"
 #include "ego_objects.h"
 #include "hide_bystander.h"
 #include "ovl_resident.h"
@@ -13,31 +12,30 @@ extern ParticleTracker g_arc_trackers[2];   /* 0: lightning, 1: camera */
 extern EgoCam g_ego_cam;
 extern EgoBoneMat g_caster_bone_mat;
 extern SceneTranslation g_arc_waypoint_pos;     /* point at a bone of the caster */
-extern SceneTranslation g_camera_offset_positions[2];  /* 0: where the camera stands, 1: what it looks at */
-extern EgoVec g_scene_vecs[10];           /* positions and scales; 4: caster, 9: point that the camera turns round */
-extern EgoIVec g_scene_rots[2];           /* 0: of the caster, 1: of the camera round its point */
-extern EgoStdMat g_scene_mats[8];         /* 6: caster, 7: frame in which the camera stands */
+extern SceneTranslation g_camera_offset_positions[2];  /* target and eye of the camera */
+extern EgoVec g_scene_vecs[10];           /* positions and scales; 4: caster, 9: camera */
+extern EgoIVec g_scene_rots[2];           /* rotation of the caster and of the camera */
+extern EgoStdMat g_scene_mats[8];         /* 6: caster, 7: camera */
 extern float g_neg_zero;
 
 extern void EgoTgts_init_special_center(void *);
 
-static __inline__ void ego_tgts_init(TargetGroup *group, EgoNode *parent, int sourceId, int context, u8 flags)
+static __inline__ void ego_tgts_init(TargetGroup *group, EgoNode *parent, int sourceId, int unk0C, u8 flags)
 {
-    TargetGroupInit args;
-    args.group = group;
-    args.parent = parent;
-    args.sourceId = sourceId;
-    args.w0C = context;
-    args.flags = flags;
-    EgoTgts_init_special_center(&args);
+    TargetGroupInit m;
+    m.group = group;
+    m.parent = parent;
+    m.sourceId = sourceId;
+    m.w0C = unk0C;
+    m.flags = flags;
+    EgoTgts_init_special_center(&m);
 }
 
 void thors_hammer_uw_camera_task(EgoTaskCall *call)
 {
     EgoFloat4 inverse[4];
     EgoFloat4 vector;
-    EgoFloat4 rate; /* DEBT(PADDING): nothing uses these 32 bytes; dark_ixion_summon_camera_task (09614) has the same two here */
-    EgoInt4 turn;
+    EgoFloat4 unused[2]; /* DEBT(PADDING): 32 bytes of the stack, nothing uses them */
     SceneTranslation *target = &g_camera_offset_positions[0];
     EgoChr *caster = &g_caster_ego_chr;
     EgoVec *position = &g_scene_vecs[9];
@@ -60,16 +58,12 @@ void thors_hammer_uw_camera_task(EgoTaskCall *call)
     int i;
 
     switch (obj->state) {
-    /* The scene task (ovl_09657_01b0b4a0.c) sets the state for each path. The camera starts with the opening, follows
-     * the lightning from frame 67 of the charge on, shows the targets when the strike has ended, and ends 50 frames
-     * after that. */
-    case THOR_CAMERA_START:
-        obj->state = THOR_CAMERA_START_HOLDS;
+    case 0:
+        obj->state = 1;
         break;
-    case THOR_CAMERA_START_HOLDS:
+    case 1:
         break;
-    case THOR_CAMERA_OPENING:
-        /* caster, light, targets and a point at a bone of the caster, all before the camera itself */
+    case 410:
         ego_chr_init(caster, &g_precam_scene_root, g_caster_id, 0);
         thors_hammer_uw_caster_start(&g_caster_task, caster);
 
@@ -93,7 +87,6 @@ void thors_hammer_uw_camera_task(EgoTaskCall *call)
         bonePoint->translation[2] = -0.1f;
 
         ego_vec_init(position, &g_precam_scene_root);
-        /* these first places are never seen, the ones below take their place in the same frame */
         position->v.x = -10.0f;
         position->v.y = -18.0f;
         position->v.z = g_neg_zero;
@@ -118,8 +111,6 @@ void thors_hammer_uw_camera_task(EgoTaskCall *call)
         ego_cam_set_eye_src(camera, &eye->node);
         ego_cam_set_target_src(camera, &target->node);
 
-        /* the opening: the camera looks at a point 35 units above the caster and stands on a steep line, 40 units
-         * from a point 14 units above him */
         transform->order = 0;
         scene_translation_set_source(eye, casterMat);
         eye->translation[0] = -2.0453100204467773f;
@@ -135,7 +126,7 @@ void thors_hammer_uw_camera_task(EgoTaskCall *call)
         target->translation[1] = 0.0f;
         target->translation[2] = -40.0f;
 
-        id = MsGetBattleList(BATTLE_LIST_ALL, &count);
+        id = MsGetBattleList(16, &count);
         for (i = 0; i < count; id++, i++) {
             if (*id == g_caster_id) {
                 continue;
@@ -148,24 +139,22 @@ void thors_hammer_uw_camera_task(EgoTaskCall *call)
         obj->stateFrames = 0;
         obj->state++;
         /* fallthrough */
-    case THOR_CAMERA_OPENING_MOVES:
-        /* for 41 frames the camera goes away by 1 unit a frame, then it stands */
+    case 412:
         target->translation[2] -= 1.0f;
         if (obj->stateFrames >= 40) {
             obj->state++;
         }
         break;
-    case THOR_CAMERA_OPENING_HOLDS:
+    case 413:
         break;
 
-    case THOR_CAMERA_FOLLOW_LIGHTNING: {
+    case 400: {
         int scene;
 
         rotation->v.x = -0x3000;
         rotation->v.y = 0x1000;
         rotation->v.z = 0;
         scene = MsGetBattleScene();
-        /* two scenes have half the distance and a wider view */
         if (scene == 0x024B0005 || scene == 0x024F000A) {
             position->v.x = 0.0f;
             position->v.y = -14.0f;
@@ -188,19 +177,16 @@ void thors_hammer_uw_camera_task(EgoTaskCall *call)
         vector.z = 0.0f;
         ego_cam_set_screen_offset(camera, &vector);
         ego_cam_set_roll(camera, 0);
-        /* the camera looks at the second tracker of the lightning from here on; from the next frame on that point
-         * follows by a tenth of the distance a frame */
         ego_cam_set_eye_src(camera, (EgoVec *)head);
         obj->state++;
         break;
     }
-    case THOR_CAMERA_FOLLOW_SETS_DAMPING:
+    case 401:
         ego_cam_set_eye_damp(camera, 0.9f);
         obj->state++;
         /* fallthrough */
-    case THOR_CAMERA_FOLLOWS_LIGHTNING:
+    case 402:
         head->sampleTime += 7.0f;
-        /* the lightning has arrived: its last place stays the goal of the point the camera looks at */
         if (head->flags & 1) {
             scene_translation_set_source(eye, &g_root_mat);
             sceVu0CopyVector(eye->translation, head->position);
@@ -208,12 +194,10 @@ void thors_hammer_uw_camera_task(EgoTaskCall *call)
             obj->state++;
         }
         break;
-    case THOR_CAMERA_FOLLOW_HOLDS:
+    case 403:
         break;
 
-    case THOR_CAMERA_TARGETS:
-        /* the targets: a cut; the camera stands behind the caster and looks at a point 400 units in front of him; its
-         * place and the roll depend on the battle scene */
+    case 700:
         ego_cam_set_eye_damp(camera, 0.0f);
         sceVu0CopyVector(eye->translation, &groupPos->v);
         ego_chr_get_ground_pos(caster, &vector);
@@ -258,10 +242,10 @@ void thors_hammer_uw_camera_task(EgoTaskCall *call)
         }
         obj->state++;
         break;
-    case THOR_CAMERA_TARGETS_HOLDS:
+    case 701:
         break;
 
-    case THOR_CAMERA_END:
+    case 10000:
         ego_node_detach(&camera->node);
         ego_node_free(&camera->node);
         ego_task_unlink(call->task);

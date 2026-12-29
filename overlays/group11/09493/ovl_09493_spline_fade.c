@@ -1,7 +1,6 @@
 #include "common.h"
 #include "vector_ops.h"
 
-#include "p8_math.h"
 #include "ovl_resident.h"
 #include "scene.h"
 
@@ -9,13 +8,17 @@
 #define ENDPOINT_DELTA(end, delta)                                                                 \
     OVL_SUB_XYZ_SRC_FIRST(delta, end, delta)
 
-/* Moves the fading beam on by its last step. */
+extern void mtx_scale_xyz(void *, float);
+extern float bezier_eval_cubic(float, float, float, float, float);
+extern void animated_trail_draw(AnimatedTrail *, void *, void *);
+
+/* Advance the fading particle by its displacement vector. */
 static inline void advance_xyz(float *pos, float *velocity)
 {
     VU0_ADD_XYZ_INPLACE(pos, velocity);
 }
 
-void energy_rain_uw_beams_task(P8Task *task)
+void energy_rain_uw_beams_task(void)
 {
     float mat[16];
     float vec[4];
@@ -34,30 +37,30 @@ void energy_rain_uw_beams_task(P8Task *task)
             beam->remaining--;
             t = (float)beam->remaining / (float)beam->duration;
             for (j = 0; j < 3; j++) {
-                vec[j] = bezier_eval_cubic(beam->points[3][j], beam->points[2][j], beam->points[1][j], beam->points[0][j], t);
+                vec[j] = bezier_eval_cubic(beam->points[3].f[j], beam->points[2].f[j], beam->points[1].f[j], beam->points[0].f[j], t);
             }
             animated_trail_draw(&beam->trail, mat, vec);
             if (beam->remaining == 0) {
                 P8PObj *burst = &beam->burst;
 
-                particle_mgr_start(&g_particle_mgr, burst, ENERGY_RAIN_PARTICLE_BEAM_HIT,
-                                   (op_random(0.5f) + 1.0f) * 0.3f, 0, 0, 0);
-                burst->rot.f[1] = w->returnRotation.f[1];
-                copy_vec(&burst->trans, beam->points[3]);
-                copy_vec(&beam->position, beam->points[3]);
+                particle_mgr_start(&g_particle_mgr, burst, 2, (op_random(0.5f) + 1.0f) * 0.3f, 0, 0, 0);
+                burst->rot.f[1] = w->swimRotation.f[1];
+                copy_vec(&burst->trans, &beam->points[3]);
+                copy_vec(&beam->position, &beam->points[3]);
                 t = 1.0f / (float)beam->duration;
                 for (j = 0; j < 3; j++) {
-                    beam->velocity.f[j] = bezier_eval_cubic(beam->points[3][j], beam->points[2][j], beam->points[1][j], beam->points[0][j], t);
+                    beam->velocity.f[j] = bezier_eval_cubic(beam->points[3].f[j], beam->points[2].f[j], beam->points[1].f[j], beam->points[0].f[j], t);
                 }
-                ENDPOINT_DELTA(beam->points[3], beam->velocity.f);
+                ENDPOINT_DELTA(beam->points[3].f, beam->velocity.f);
                 beam->fade = frames;
             }
         } else if (beam->fade > 0) {
+            float *pos = beam->position.f;
 
             beam->fade--;
-            beam->trail.startColor.rgba[3] = fade_level(128, 0, beam->fade, frames);
-            advance_xyz(beam->position.f, beam->velocity.f);
-            animated_trail_draw(&beam->trail, mat, beam->position.f);
+            beam->trail.startColor.rgba[3] = beam->fade * 128 / frames;
+            advance_xyz(pos, beam->velocity.f);
+            animated_trail_draw(&beam->trail, mat, pos);
         }
     }
 }

@@ -1,4 +1,3 @@
-/* Effect 09609 (the reels of Wakka): starts the reels for the command in use and hangs their drawing into the frame. */
 #include "common.h"
 #include "ffx/op_timed.h"
 #include "externs.h"
@@ -22,7 +21,7 @@ void reels_slot_start(void) {
     slot->count = 1;
     slot->reel_sets[0] = g_reel_set_by_kind[kind];
     slot->cur_idx = 0;
-    slot->state = REELS_SLOT_PREPARE_GROUP;
+    slot->state = 0;
     group = slot->groups;
     for (i = 0; i < slot->count; i++, group++) {
         group->visible = 0;

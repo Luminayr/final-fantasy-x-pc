@@ -2,16 +2,17 @@
 #include "common.h"
 
 extern float g_curse_part_scale;
-extern struct Chr *g_target_chr;
+extern void *g_target_chr;
 
 
 s32 doom_target_curse_part1_init(Slot80 *slot) {
-    float scale;
+    float f;
 
-    StartParticlePart(slot, &g_particle_heap_mgr, g_particle_cfg, 1);
+    g_PppCurrentHeapMgr = &g_particle_heap_mgr;
+    _pppStartPart(slot, 0x1000, PARTICLE_PART(g_particle_cfg->parts, 1), 1);
     Ch_OptposGet(g_target_chr, 0x10, &slot->pose.position);
-    scale = g_curse_part_scale;
+    f = g_curse_part_scale;
     SetPartAngles(slot, 0, 0, 0);
-    SetPartScale(slot, scale);
+    SetPartScale(slot, f);
     return 1;
 }

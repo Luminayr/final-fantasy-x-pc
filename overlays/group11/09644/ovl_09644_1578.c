@@ -1,6 +1,8 @@
-/* 09644, Yojimbo is summoned (short version): a white flash that fades out in 20 frames over the darkened scene. */
 #include "yojimbo_scene.h"
 #include "ovl_resident.h"
+
+extern void effect_color_flash_start(void *, int);
+extern void effect_screen_fade_gray_start(void *, float, float, int, int);
 
 void yojimbo_summon_short_fade_flash_in(void)
 {
@@ -22,5 +24,5 @@ void yojimbo_summon_short_fade_flash_in(void)
     flash->delay = 0;
     flash->blend = 0x44;
     flash->fix = 0;
-    effect_color_flash_start(flash, 20);
+    effect_color_flash_start(flash, 0x14);
 }

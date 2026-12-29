@@ -1,4 +1,3 @@
-/* Overlay 09563: an event scene (its name is not known), moves and draws the 12 particles that belong to a character. */
 #include "particle_step.h"
 #include "particle_runtime.h"
 
@@ -18,8 +17,8 @@ extern void particle_slot_update_active(Slot80 *);
 extern void particle_slot_update_view_space(Slot80 *);
 
 void event_particle_group_update(EventParticleGroup *group) {
-    Vec4 second;
-    float boneMatrix[4][4];
+    Vec4 pos;
+    float mat[4][4];
     float unused[4]; /* DEBT(PADDING): 16 bytes of the stack, nothing uses them */
     int i;
 
@@ -32,14 +31,14 @@ void event_particle_group_update(EventParticleGroup *group) {
         }
 
         switch (particle->mode) {
-            case EVENT_PARTICLE_AT_POINT:
+            case 0:
                 if (particle->bone != -1) {
                     Ch_ElemGetPos(group->character, particle->bone, 0, &slot->pose.position);
                     if (particle->secondBone != -1) {
-                        Ch_ElemGetPos(group->character, particle->secondBone, 0, &second);
-                        slot->pose.position.x = (slot->pose.position.x + second.x) * 0.5f;
-                        slot->pose.position.y = (slot->pose.position.y + second.y) * 0.5f;
-                        slot->pose.position.z = (slot->pose.position.z + second.z) * 0.5f;
+                        Ch_ElemGetPos(group->character, particle->secondBone, 0, &pos);
+                        slot->pose.position.x = (slot->pose.position.x + pos.x) * 0.5f;
+                        slot->pose.position.y = (slot->pose.position.y + pos.y) * 0.5f;
+                        slot->pose.position.z = (slot->pose.position.z + pos.z) * 0.5f;
                     }
                     slot->pose.position.x += particle->offset[0];
                     slot->pose.position.y += particle->offset[1];
@@ -53,15 +52,15 @@ void event_particle_group_update(EventParticleGroup *group) {
                 particle_slot_update_active(slot);
                 break;
 
-            case EVENT_PARTICLE_WITH_BONE:
-                Ch_ElemGetMatrix(group->character, particle->bone, boneMatrix);
+            case 1:
+                Ch_ElemGetMatrix(group->character, particle->bone, mat);
                 {
                     float scale = slot->pose.scale[0] * 1000.0f;
-                    sceVu0ScaleVector(g_pppWorldMatrix[0], boneMatrix[0], scale);
-                    sceVu0ScaleVector(g_pppWorldMatrix[1], boneMatrix[1], scale);
-                    sceVu0ScaleVector(g_pppWorldMatrix[2], boneMatrix[2], scale);
+                    sceVu0ScaleVector(g_pppWorldMatrix[0], mat[0], scale);
+                    sceVu0ScaleVector(g_pppWorldMatrix[1], mat[1], scale);
+                    sceVu0ScaleVector(g_pppWorldMatrix[2], mat[2], scale);
                 }
-                *(u_long128 *)g_pppWorldMatrix[3] = *(u_long128 *)boneMatrix[3];
+                *(u_long128 *)g_pppWorldMatrix[3] = *(u_long128 *)mat[3];
                 sceVu0ApplyMatrix(g_pppWorldMatrix[3], g_pppWorldMatrix, particle->offset);
                 g_pppWorldMatrix[3][3] = 1.0f;
                 sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
@@ -72,7 +71,7 @@ void event_particle_group_update(EventParticleGroup *group) {
                 }
                 break;
 
-            case EVENT_PARTICLE_IN_VIEW:
+            case 2:
                 slot->pose.position.x = particle->offset[0];
                 slot->pose.position.y = particle->offset[1];
                 slot->pose.position.z = particle->offset[2];

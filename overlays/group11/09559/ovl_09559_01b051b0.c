@@ -1,4 +1,4 @@
-/* Effect 09559 (Delta Attack): sets the draw situation of all targets. */
+/* Overlay 09559: rank 580 actor loop caller (0x01B051B0..0x01B05230). */
 #include "scene_objects.h"
 
 extern int g_target_count;

@@ -18,10 +18,10 @@ void yiSendGifDma(sptr a, s32 b) {
     sceGsSyncPath(0, 0);
     temp_2 = sceDmaGetChan(2);
     sceDmaSync(temp_2, 0, 0x100);
-    temp_2->chcr.bits.direction = 1;
-    temp_2->chcr.bits.tagTransfer = 1;
-    temp_2->chcr.bits.tagInterrupt = 0;
-    temp_2->chcr.bits.mode = 0; /* normal */
+    temp_2->chcr.bytes[0] |= 1;
+    temp_2->chcr.bytes[0] |= 0x40;
+    temp_2->chcr.bytes[0] &= 0x7F;
+    DMA_SET_NORMAL_MODE(temp_2);
     FlushCache(0);
     sceDmaSendN(temp_2, (void *)a, b);
     sceGsSyncPath(0, 0);

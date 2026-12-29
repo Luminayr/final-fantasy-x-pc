@@ -1,23 +1,21 @@
-/* Effect 09476 (Wakizashi): starts the slash, a tilted particle 22 units above the place of the caster that appears
- * after 4 frames, and the task that draws the ribbon of the blade. */
 #include "vector_ops.h"
 #include "p8_math.h"
 #include "wakizashi.h"
 
 extern void wakizashi_blade_ribbon_task(P8Task *);
-extern struct P8PppMgr g_particle_mgr;
+extern u8 g_particle_mgr[];
 
 extern void wakizashi_ribbon_init(void *);
 extern P8Task *effect_task_alloc(P8TaskFn);
 extern void effect_task_enqueue(P8Task *);
-extern void *particle_mgr_start(void *, void *, int, float, int, int, void *);
+extern void *particle_mgr_start(void *, void *, int, float, int, int, int);
 
 void wakizashi_slash_start(void)
 {
     WakizashiScene *scene = g_scene;
     P8PObj *slash = &scene->slash;
 
-    particle_mgr_start(&g_particle_mgr, slash, WAKIZASHI_PARTICLE_SLASH, 0.025f, 4, 0, 0);
+    particle_mgr_start(g_particle_mgr, slash, 3, 0.025f, 4, 0, 0);
     copy_vec(&slash->trans, &scene->casterPosition);
     slash->rot.v.x = -0.174532935f;
     slash->rot.v.y = wrapped_angle(scene->casterYaw + 3.45575213f);

@@ -1,14 +1,13 @@
-/* Body of the start function of Hellfire; the parameter `a0` is the id of the effect. */
     g_effect_id = a0;
-    effect_targets_init_battle(HOST_ONLY(a0));
+    effect_targets_init_battle();
     effect_save_screen_color();
     effect_task_pool_init();
     effect_list_pool_init();
     op_vram_clear(0x3400, 0x800);
     hellfire_face_map_center();
-    op_oef2_set2(&D_01B13FE0);
-    effect_tex_clut_cue_range(&D_01B13FE0, 0, 1000);
-    effect_sound_cue_range(&D_01B13FE0, 0, 1000);
+    op_oef2_set2(D_01B13FE0);
+    effect_tex_clut_cue_range(D_01B13FE0, 0, 1000);
+    effect_sound_cue_range(D_01B13FE0, 0, 1000);
     op_oef2_set2(g_se_oef2_data);
     effect_sound_cue_range(g_se_oef2_data, 0, 1000);
     g_ready_sent = 0;

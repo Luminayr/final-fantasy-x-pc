@@ -180,7 +180,7 @@ void EgdBlur2_visit(BlurVisit *arg0) {
             v50 = &s2->fade.colorRate;
             OVL_STEP(s2->fade.currentColor, v40, v50);
             if (t >= 1.0f) {
-                goto set_v30; /* goto: shared tail: jumps back to the copy in the other branch; with two copies gcc drops the second test of t */
+                goto set_v30; /* DEBT(GOTO): preserve ee-gcc CFG */
             }
         }
         if (s2->fade.scalarPhase >= 1.0f) {
@@ -190,7 +190,7 @@ void EgdBlur2_visit(BlurVisit *arg0) {
             s2->fade.scalarPhase += s2->fade.scalarRate;
             s2->fade.currentScalar += s2->fade.scalarDelta * s2->fade.scalarRate;
             if (t >= 1.0f) {
-                goto set_f64; /* goto: shared tail: jumps back to the copy in the other branch; with two copies gcc drops the second test of t */
+                goto set_f64; /* DEBT(GOTO): preserve ee-gcc CFG */
             }
         }
     }

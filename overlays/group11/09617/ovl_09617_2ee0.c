@@ -1,73 +1,70 @@
-/* Effect 09617 (Triumphant Grasp): the five motions of the caster. From frame 40 on he rises until he stands on the
- * ground. */
 #include "triumphant_grasp.h"
-#include "triumphant_grasp_steps.h"
 #include "ovl_resident.h"
 #include "externs.h"
 
 extern s32 g_caster_motion_ids[][5];
 
-static inline void triumphant_grasp_caster_motion_step(EgoTaskCall *call, GraspCasterMotion *motion) {
-    switch (motion->state) {
-        case GRASP_CASTER_MOTION_0:
-            MsEffectSetMotion(motion->caster->id, g_caster_motion_ids[motion->motionSet][0]);
-            motion->state++;
+static inline void triumphant_grasp_caster_motion_step(EgoTaskCall *call, GraspCasterMotion *o) {
+    switch (o->state) {
+        case 0:
+            MsEffectSetMotion(o->caster->id, g_caster_motion_ids[o->motionSet][0]);
+            o->state++;
             break;
-        case GRASP_CASTER_MOTION_1:
-            if (MsEffectCheckMotion(motion->caster->id) != 0) {
-                MsEffectSetMotion(motion->caster->id, g_caster_motion_ids[motion->motionSet][1]);
-                motion->timer = 69;
-                motion->state++;
+        case 1:
+            if (MsEffectCheckMotion(o->caster->id) != 0) {
+                MsEffectSetMotion(o->caster->id, g_caster_motion_ids[o->motionSet][1]);
+                o->timer = 69;
+                o->state++;
             }
             break;
-        case GRASP_CASTER_MOTION_1_WAITS:
-            if (motion->timer <= 0) {
-                motion->state = GRASP_CASTER_MOTION_2;
-                triumphant_grasp_caster_motion_step(call, motion);
+        case 2:
+            if (o->timer <= 0) {
+                o->state = 10;
+                triumphant_grasp_caster_motion_step(call, o);
                 return;
             }
             break;
-        case GRASP_CASTER_MOTION_2:
-            MsEffectSetMotion(motion->caster->id, g_caster_motion_ids[motion->motionSet][2]);
-            motion->state++;
+        case 10:
+            MsEffectSetMotion(o->caster->id, g_caster_motion_ids[o->motionSet][2]);
+            o->state++;
             break;
-        case GRASP_CASTER_MOTION_3:
-            if (MsEffectCheckMotion(motion->caster->id) != 0) {
-                MsEffectSetMotion(motion->caster->id, g_caster_motion_ids[motion->motionSet][3]);
-                motion->timer = 30;
-                motion->state++;
+        case 11:
+            if (MsEffectCheckMotion(o->caster->id) != 0) {
+                MsEffectSetMotion(o->caster->id, g_caster_motion_ids[o->motionSet][3]);
+                o->timer = 30;
+                o->state++;
             }
             break;
-        case GRASP_CASTER_MOTION_3_WAITS:
-            if (motion->timer <= 0) {
-                motion->state = GRASP_CASTER_MOTION_4;
-                triumphant_grasp_caster_motion_step(call, motion);
+        case 12:
+            if (o->timer <= 0) {
+                o->state = 10000;
+                triumphant_grasp_caster_motion_step(call, o);
                 return;
             }
             break;
-        case GRASP_CASTER_MOTION_4:
-            MsEffectSetMotion(motion->caster->id, g_caster_motion_ids[motion->motionSet][4]);
-            motion->state++;
+        case 10000:
+            MsEffectSetMotion(o->caster->id, g_caster_motion_ids[o->motionSet][4]);
+            o->state++;
             break;
-        case GRASP_CASTER_MOTION_4_ENDS:
-            if (MsEffectCheckMotion(motion->caster->id) != 0) {
-                ego_chr_clear_org_mtx(motion->caster);
-                MsEffectEndMotion(motion->caster->id, 0);
+        case 10001:
+            if (MsEffectCheckMotion(o->caster->id) != 0) {
+                ego_chr_clear_org_mtx(o->caster);
+                MsEffectEndMotion(o->caster->id, 0);
                 ego_task_unlink(call->task);
-                motion->state = GRASP_CASTER_DONE;
+                o->state = 20000;
             }
             break;
     }
 
-    if (motion->frame++ >= 40) {
-        if (motion->position.v.y > motion->ground) {
-            motion->position.v.y -= 0.15f;
-            if (motion->position.v.y <= motion->ground) {
-                motion->position.v.y = motion->ground;
+    if (o->frame++ >= 40) {
+        if (o->position.v.y > o->ground) {
+            o->position.v.y -= 0.15f;
+            if (o->position.v.y <= o->ground) {
+                o->position.v.y = o->ground;
             }
         }
     }
-    motion->timer--;
+    o->timer--;
 }
 
 void triumphant_grasp_caster_motion_task(EgoTaskCall *call) {

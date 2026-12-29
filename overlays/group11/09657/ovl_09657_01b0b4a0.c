@@ -1,14 +1,12 @@
-/* Effect 09657 (Thor's Hammer, underwater version of 09208): scene task that steers the tasks for the caster motions, the
+/* Effect 09657 (Thor's Hammer, second version of 09208): scene task that steers the tasks for the caster motions, the
  * camera and the lightning arcs. A charge builds up at bone 114 of the caster, then arcs run from there to the middle
  * of the targets, and a strike, a blur and a white flash follow. After the flash all targets take the damage at once.
- * In one battle scene the first target is moved by 80 units along z, until the strike is over. */
+ * In one battle scene a character is moved 80 units away during the attack. */
 #include "ffx/oef2.h"
 #include "controller.h"
-#include "thors_hammer_steps.h"
 #include "ego_objects.h"
 #include "ovl_resident.h"
 #include "externs.h"
-#include "thors_hammer_particles.h"
 
 typedef struct {
     EgoTask task;
@@ -67,8 +65,7 @@ extern void thors_hammer_short_arcs_start(ShortArcs *, ParticleNode *, ParticleN
 
 void thors_hammer_uw_scene_task(EgoTaskCall *call)
 {
-    EgoFloat4 matrix[4]; /* DEBT(PADDING): nothing uses these 80 bytes; dark_ixion_summon_scene_task (09614) has the same two here */
-    EgoFloat4 position;
+    EgoFloat4 unused[5]; /* DEBT(PADDING): 80 bytes of the stack, nothing uses them */
     EgoStdMat *impactMat = &g_scene_mats[5];
     EgoVec *chargeScale = &g_scene_vecs[0];
     BlurNode *blur = &g_screen_blur;
@@ -77,7 +74,7 @@ void thors_hammer_uw_scene_task(EgoTaskCall *call)
     EgoVec *leftPos = &g_scene_vecs[5];
     EgoNdPart *impactPart = &g_scene_parts[5];
     EgoVec *handScale = &g_scene_vecs[7];
-    ThorsHammerScene *scene = call->context;
+    ThorsHammerScene *w = call->context;
     EgoVec *burstScale = &g_scene_vecs[3];
     EgoVec *rightPos = &g_scene_vecs[6];
     EgoIVec *casterRot = &g_scene_rots[0];
@@ -112,13 +109,14 @@ void thors_hammer_uw_scene_task(EgoTaskCall *call)
     ParticlePathTiming *thinTiming = &g_extra_arc_path_params;
 
 retry:
-    switch (scene->state) {
-    case THOR_SCENE_START:
+    switch (w->state) {
+    case 0:
         if (MsGetSummonerNum(g_caster_id) == 0xFF) {
             ego_chr_init(summoner, &g_scene_root, 1, 0);
         } else {
             ego_chr_init(summoner, &g_scene_root, MsGetSummonerNum(g_caster_id), 0);
         }
+#ifndef FFX_EFFECT_EARLY
         {
             EgoFloat4 pos;
             EgoFloat4 offset;
@@ -127,21 +125,22 @@ retry:
             offset.y = 0.0f;
             offset.z = 0.0f;
             offset.w = 0.0f;
-            MsGetChrPos(g_target_ids, &scene->chrPos.x);
-            sceVu0CopyVector(&scene->groupCenter, &targets->center.v);
+            MsGetChrPos(g_target_ids, &w->chrPos);
+            sceVu0CopyVector(&w->groupCenter, &targets->center.v);
             if (MsGetBattleScene() == 0x01590000) {
                 offset.z += 80.0f;
-                sceVu0AddVector(&pos, &scene->chrPos, &offset);
+                sceVu0AddVector(&pos, &w->chrPos, &offset);
                 MsSetChrPos(g_target_ids, &pos);
                 sceVu0AddVector(&targets->center.v, &targets->center.v, &offset);
             }
         }
-        scene->state = THOR_SCENE_SETUP_ARCS;
+#endif
+        w->state = 10;
         /* fallthrough */
-    case THOR_SCENE_SETUP_ARCS:
+    case 10:
         ego_bone_mat_init(bone, &g_precam_scene_root, &g_root_pos, casterRot, &g_ego_unit_scale);
         bone->chr = caster->chr;
-        bone->bone = THOR_HAMMER_BONE;
+        bone->bone = 114;
         ego_rt_pos2_init(hammerPos, &g_precam_scene_root, &bone->base);
         hammerPos->translation[0] = -0.25f;
         hammerPos->translation[1] = 4.0f;
@@ -155,19 +154,19 @@ retry:
         ego_th_line_init(head, &g_effect_root, arc);
         ego_th_line_init(cameraHead, &g_effect_root, arc);
         thors_hammer_short_arcs_start(&g_arcs_task, arc, thinArcs, firstTarget, lastTarget, head);
-        scene->stateFrames = 0;
-        scene->state++;
+        w->stateFrames = 0;
+        w->state++;
         /* fallthrough */
-    case THOR_SCENE_SETUP_CHARGE:
+    case 11:
         ego_vec_init(chargeScale, &g_scene_root);
         chargeScale->v.x = 1.0f;
         chargeScale->v.y = 1.0f;
         chargeScale->v.z = 1.0f;
         chargeScale->v.w = 0.080000006f;
         ego_std_mat_init(chargeMat, &g_scene_root, &g_root_mat, &hammerPos->node, casterRot, chargeScale);
-        scene->state++;
+        w->state++;
         /* fallthrough */
-    case THOR_SCENE_SETUP_RIGHT_HAND:
+    case 12:
         ego_vec_init(handScale, &g_scene_root);
         handScale->v.x = 1.0f;
         handScale->v.y = 1.0f;
@@ -177,49 +176,49 @@ retry:
         ego_chr_get_bone_pos(caster, g_caster_part_bones[1], &rightPos->v);
         rightPos->v.w = 1.0f;
         ego_std_mat_init(rightMat, &g_scene_root, &g_root_mat, rightPos, casterRot, handScale);
-        scene->state++;
+        w->state++;
         /* fallthrough */
-    case THOR_SCENE_SETUP_LEFT_HAND:
+    case 13:
         ego_vec_init(leftPos, &g_scene_root);
         ego_chr_get_bone_pos(caster, g_caster_part_bones[0], &leftPos->v);
         leftPos->v.w = 1.0f;
         ego_std_mat_init(leftMat, &g_scene_root, &g_root_mat, leftPos, casterRot, handScale);
-        scene->state = THOR_SCENE_GLOW;
+        w->state = 20;
         goto retry; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
 
-    case THOR_SCENE_GLOW:
-        scene->stateFrames = 0;
-        scene->state = 21;
+    case 20:
+        w->stateFrames = 0;
+        w->state = 21;
         /* fallthrough */
     case 21:
-        scene->state++;
+        w->state++;
         /* fallthrough */
-    case THOR_SCENE_SETUP_GLOW:
+    case 22:
         ego_vec_init(glowScale, &g_scene_root);
         glowScale->v.x = 1.0f;
         glowScale->v.y = 1.0f;
         glowScale->v.z = 1.0f;
         glowScale->v.w = 0.03f;
         ego_std_mat_init(glowMat, &g_scene_root, &g_root_mat, &hammerPos->node, casterRot, glowScale);
-        scene->stateFrames = 0;
-        scene->state++;
+        w->stateFrames = 0;
+        w->state++;
         /* fallthrough */
     case 23:
-        scene->state++;
+        w->state++;
         /* fallthrough */
     case 24:
-        scene->state = THOR_SCENE_BURST;
+        w->state = 30;
         goto retry; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
 
-    case THOR_SCENE_BURST:
-        scene->stateFrames = 0;
-        scene->state = 31;
+    case 30:
+        w->stateFrames = 0;
+        w->state = 31;
         /* fallthrough */
     case 31:
-        scene->stateFrames = 0;
-        scene->state++;
+        w->stateFrames = 0;
+        w->state++;
         /* fallthrough */
-    case THOR_SCENE_START_BURST:
+    case 32:
         ego_flash_init(flash, &g_effect_root);
         flash->current.r = flash->current.g = flash->current.b = 255.0f;
         flash->current.a = 128.0f;
@@ -233,22 +232,21 @@ retry:
         burstScale->v.z = 1.0f;
         burstScale->v.w = 0.048f;
         ego_std_mat_init(burstMat, &g_scene_root, &g_root_mat, &hammerPos->node, casterRot, burstScale);
-        ego_part_init(burstPart, &g_effect_root, burstMat, g_particle_cfg, &g_particle_heap_mgr,
-                      THOR_PARTICLE_CHARGE_BURST);
+        ego_part_init(burstPart, &g_effect_root, burstMat, g_particle_cfg, &g_particle_heap_mgr, 10);
         g_arcs_task.state = 10;
         handScale->v.x = 1.0f;
         handScale->v.y = 1.0f;
         handScale->v.z = 1.0f;
         handScale->v.w = 0.4f;
         leftMat->n0 = &hammerPos->node;
-        scene->stateFrames = 0;
-        scene->state++;
+        w->stateFrames = 0;
+        w->state++;
         /* fallthrough */
     case 33:
-        scene->state = THOR_SCENE_BALL;
+        w->state = 40;
         goto retry; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
 
-    case THOR_SCENE_BALL:
+    case 40:
         ego_vec_init(impactScale, &g_scene_root);
         impactScale->v.x = 1.0f;
         impactScale->v.y = 1.0f;
@@ -256,78 +254,75 @@ retry:
         impactScale->v.w = 0.12f;
         ego_std_mat_init(impactMat, &g_scene_root, &g_root_mat, groupPos, casterRot, impactScale);
         ego_std_mat_visit(impactMat, 0xFF);
-        ego_part_init(impactPart, &g_effect_root, impactMat, g_particle_cfg, &g_particle_heap_mgr,
-                      THOR_PARTICLE_BALL);
-        g_caster_task.state = THOR_CASTER_KEEP_MOTION;
-        scene->stateFrames = 0;
-        scene->state++;
+        ego_part_init(impactPart, &g_effect_root, impactMat, g_particle_cfg, &g_particle_heap_mgr, 3);
+        g_caster_task.state = 50;
+        w->stateFrames = 0;
+        w->state++;
         /* fallthrough */
     case 41:
-        scene->state++;
+        w->state++;
         /* fallthrough */
     case 42:
-        scene->state++;
+        w->state++;
         /* fallthrough */
-    case THOR_SCENE_TURN_TARGETS:
-        scene->stateFrames = 0;
-        scene->state++;
+    case 43:
+        w->stateFrames = 0;
+        w->state++;
         /* fallthrough */
     case 44:
-        scene->state = THOR_SCENE_CHARGE;
+        w->state = 50;
         goto retry; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
 
-    case THOR_SCENE_CHARGE:
-        scene->state = THOR_SCENE_START_CHARGE;
+    case 50:
+        w->state = 51;
         /* fallthrough */
-    case THOR_SCENE_START_CHARGE:
+    case 51:
         TkSetVibrateStream(7, 1, op_oef2_a_get(g_effect_oef2, OEF2_TABLE_VIBRATIONS, 0));
         chargeScale->v.x = 1.0f;
         chargeScale->v.y = 1.0f;
         chargeScale->v.z = 1.0f;
         chargeScale->v.w = 0.0385f;
-        ego_part_init(chargePart, &g_effect_root, chargeMat, g_particle_cfg, &g_particle_heap_mgr,
-                      THOR_PARTICLE_CHARGE);
-        ego_se_init(&g_scene_ses[0], &g_scene_root, &g_root_mat, &hammerPos->node, g_effect_oef2, THOR_SE_CHARGE);
+        ego_part_init(chargePart, &g_effect_root, chargeMat, g_particle_cfg, &g_particle_heap_mgr, 4);
+        ego_se_init(&g_scene_ses[0], &g_scene_root, &g_root_mat, &hammerPos->node, g_effect_oef2, 2);
         ego_se_start(&g_scene_ses[0], 0);
-        scene->stateFrames = 0;
-        scene->state++;
+        w->stateFrames = 0;
+        w->state++;
         break;
-    case THOR_SCENE_CHARGE_WAITS:
+    case 52:
         if (burstScale->v.w > 0.03f) {
             burstScale->v.w -= 0.001f;
         }
-        if (scene->stateFrames >= 67) {
-            g_caster_task.state = THOR_CASTER_PLAY_BD;
-            g_arcs_task.state = THOR_ARCS_RELEASE;
-            g_camera_task.state = THOR_CAMERA_FOLLOW_LIGHTNING;
+        if (w->stateFrames >= 67) {
+            g_caster_task.state = 60;
+            g_arcs_task.state = 30;
+            g_camera_task.state = 400;
             handScale->v.x = 1.0f;
             handScale->v.y = 1.0f;
             handScale->v.z = 1.0f;
             handScale->v.w = 0.044999998f;
             rightMat->n0 = (EgoVec *)head;
             ego_part_stop(rightPart);
-            ego_part_init(rightPart, &g_effect_root, rightMat, g_particle_cfg, &g_particle_heap_mgr,
-                          THOR_PARTICLE_LIGHTNING_HEAD);
-            ego_se_init(&g_scene_ses[2], &g_scene_root, &g_root_mat, (EgoVec *)head, g_effect_oef2, THOR_SE_LIGHTNING);
+            ego_part_init(rightPart, &g_effect_root, rightMat, g_particle_cfg, &g_particle_heap_mgr, 6);
+            ego_se_init(&g_scene_ses[2], &g_scene_root, &g_root_mat, (EgoVec *)head, g_effect_oef2, 5);
             ego_se_start(&g_scene_ses[2], 0);
-            scene->state++;
+            w->state++;
         }
         break;
-    case THOR_SCENE_LIGHTNING_RUNS:
+    case 53:
         if (head->flags & 1) {
             ego_part_free(rightPart);
             ego_part_stop(rightPart);
             ego_std_mat_detach(rightMat);
             ego_std_mat_free(rightMat);
-            scene->state = THOR_SCENE_STRIKE;
+            w->state = 60;
             goto retry; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
         }
         break;
 
-    case THOR_SCENE_STRIKE:
-        scene->state = THOR_SCENE_START_STRIKE;
+    case 60:
+        w->state = 61;
         /* fallthrough */
-    case THOR_SCENE_START_STRIKE:
+    case 61:
         handScale->v.x = 1.0f;
         handScale->v.y = 1.0f;
         handScale->v.z = 1.0f;
@@ -335,50 +330,52 @@ retry:
         sceVu0CopyVector(&leftPos->v, head->position);
         leftMat->n0 = leftPos;
         ego_part_stop(leftPart);
-        ego_part_init(leftPart, &g_effect_root, leftMat, g_particle_cfg, &g_particle_heap_mgr, THOR_PARTICLE_STRIKE);
-        ego_se_init(&g_scene_ses[1], &g_scene_root, leftMat, &g_root_pos, g_effect_oef2, THOR_SE_STRIKE);
+        ego_part_init(leftPart, &g_effect_root, leftMat, g_particle_cfg, &g_particle_heap_mgr, 0);
+        ego_se_init(&g_scene_ses[1], &g_scene_root, leftMat, &g_root_pos, g_effect_oef2, 3);
         ego_se_start(&g_scene_ses[1], 0);
-        scene->stateFrames = 0;
-        scene->state++;
+        w->stateFrames = 0;
+        w->state++;
         break;
-    case THOR_SCENE_STRIKE_BLUR:
-        if (scene->stateFrames >= 8) {
+    case 62:
+        if (w->stateFrames >= 8) {
             ego_blur_init(blur, &g_effect_root, leftPos, &g_root_mat);
             initBlurFade(blur);
             ego_blur_start_fade(blur, 0, 1.0f / 29.0f, 1.0f / 29.0f);
-            scene->stateFrames = 0;
-            scene->state++;
+            w->stateFrames = 0;
+            w->state++;
         }
         /* fallthrough */
-    case THOR_SCENE_STRIKE_FLASH:
-        if (scene->stateFrames >= 30) {
+    case 63:
+        if (w->stateFrames >= 30) {
             flash->current.r = flash->current.g = flash->current.b = 255.0f;
             flash->current.a = 0.0f;
             flash->target.r = flash->target.g = flash->target.b = 255.0f;
             flash->target.a = 128.0f;
             ego_flash_start_fade_and_detach(flash, 1.0f / 30.0f, 1);
-            scene->state++;
+            w->state++;
         }
         break;
-    case THOR_SCENE_STRIKE_ENDS:
-        if (scene->stateFrames >= 58) {
-            MsSetChrPos(g_target_ids, &scene->chrPos);
-            sceVu0CopyVector(&targets->center.v, &scene->groupCenter);
+    case 64:
+        if (w->stateFrames >= 58) {
+#ifndef FFX_EFFECT_EARLY
+            MsSetChrPos(g_target_ids, &w->chrPos);
+            sceVu0CopyVector(&targets->center.v, &w->groupCenter);
+#endif
             ego_part_free(burstPart);
             ego_part_stop(burstPart);
-            scene->state = THOR_SCENE_SHOW_TARGETS;
+            w->state = 70;
             goto retry; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
         }
         break;
 
-    case THOR_SCENE_SHOW_TARGETS:
+    case 70:
         MsEffectEndMotion(caster->id, 0);
-        g_camera_task.state = THOR_CAMERA_TARGETS;
-        scene->stateFrames = 0;
-        scene->state++;
+        g_camera_task.state = 700;
+        w->stateFrames = 0;
+        w->state++;
         break;
-    case THOR_SCENE_FREE_ARCS:
-        if (scene->stateFrames > 0) {
+    case 71:
+        if (w->stateFrames > 0) {
             ego_node_detach(&blur->node);
             ego_node_free(&blur->node);
             ego_part_free(impactPart);
@@ -397,11 +394,11 @@ retry:
             ego_th_tgt_free(firstTarget);
             ego_th_tgt_detach(lastTarget);
             ego_th_tgt_free(lastTarget);
-            scene->state++;
+            w->state++;
         }
         break;
-    case THOR_SCENE_FLASH_FADES:
-        if (scene->stateFrames >= 2) {
+    case 72:
+        if (w->stateFrames >= 2) {
             flash->current.r = flash->current.g = flash->current.b = 255.0f;
             flash->current.a = 128.0f;
             flash->target.r = flash->target.g = flash->target.b = 255.0f;
@@ -411,26 +408,26 @@ retry:
             light->factors[0] = light->factors[1] = light->factors[2] = light->factors[3] = 1.0f;
             light->color[0] = light->color[1] = light->color[2] = 1.0f;
             ego_bg_val_start_fade_with_threshold(light, 0, 0.02f, 1.0f);
-            scene->state++;
+            w->state++;
         }
         break;
-    case THOR_SCENE_UW_WAIT_END:
-        if (scene->stateFrames >= 50) {
-            scene->state = THOR_SCENE_END;
+    case 73:
+        if (w->stateFrames >= 50) {
+            w->state = 10000;
             goto retry; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
         }
         break;
 
-    case THOR_SCENE_END:
-        g_caster_task.state = THOR_CASTER_END;
-        g_arcs_task.state = THOR_ARCS_END;
-        g_camera_task.state = THOR_CAMERA_END;
+    case 10000:
+        g_caster_task.state = 10000;
+        g_arcs_task.state = 10000;
+        g_camera_task.state = 10000;
         ego_chr_detach(summoner);
         ego_chr_restore(summoner);
         ego_task_unlink(call->task);
         break;
     }
 
-    scene->stateFrames++;
-    scene->totalFrames++;
+    w->stateFrames++;
+    w->totalFrames++;
 }

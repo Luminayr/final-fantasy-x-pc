@@ -1,19 +1,17 @@
-/* The particles that go off when Ixion is summoned: in the first half second 16 to 47 of them start in each frame;
- * they fly apart, slow down and fade. */
 #include "p6_visit.h"
 #include "directional_sprite_emitter.h"
 #include "vu0.h"
 #include "vu0_overlay.h"
 
-extern u8 *g_ego_packet_ptr;
+extern void *g_ego_packet_ptr;
 extern float g_ego_camera_mtx[16];
 extern float g_ego_screen_mtx[16];
 extern float eff_sin_t[4096];
 
 extern int MsRnd(void);
 extern float frnd(void);
-extern void EgoRing_reserve(EgoReservation *arg);
-extern void EgoNode_detach(EgoAncBldDirectional **arg);
+extern void SPAWN_BATCH(EgoReservation *arg);
+extern void RELEASE_PARTICLES(EgoAncBldDirectional **arg);
 extern void sceVu0ApplyMatrix(void *dst, void *m, void *v);
 extern void sceVu0MulMatrix(void *dst, void *a, void *b);
 extern void sceVu0CopyVector(void *dst, void *src);
@@ -29,7 +27,7 @@ static inline void project_and_grow(SpriteParticle *p, float out[4][4], float m[
     }
 }
 
-void ixion_summon_spawn_particles_step(EgoIter *arg)
+void UPDATE_PARTICLES(EgoIter *arg)
 {
     float mat[4][4];
     float mtx[4][4];
@@ -52,7 +50,7 @@ void ixion_summon_spawn_particles_step(EgoIter *arg)
     if (st->age < 0.5f) {
         spawn.count = (MsRnd() & 31) + 16;
         spawn.ring = &st->ring;
-        EgoRing_reserve(&spawn);
+        SPAWN_BATCH(&spawn);
 
         for (k = 0; k < 2; k++) {
             SpriteParticle *p = SpriteSegment(spawn.segments[k]);
@@ -87,7 +85,7 @@ void ixion_summon_spawn_particles_step(EgoIter *arg)
         }
     } else if (st->live == 0) {
         kill_arg = st;
-        EgoNode_detach(&kill_arg);
+        RELEASE_PARTICLES(&kill_arg);
         return;
     }
 

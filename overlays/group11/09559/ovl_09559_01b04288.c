@@ -1,31 +1,29 @@
-/* The same in 5 overlays (units.json lists them), here for 09559 (Delta Attack): one step of the screen depth of a
- * camera, by a fixed amount or along a table; and the shake, which moves the eye and the point looked at by random
- * amounts. */
-#include "camera_track_modes.h"
+/* Overlay 09559: rank 88 ramp/curve update helpers (0x01B04288..0x01B045B0). */
 #include "scene_camera.h"
 
 #include "ovl_resident.h"
-#include "p8_api.h"
 extern char g_kacam_file_name[];
 extern char g_msg_illegal_proj_camera_sts[];
 
 void effect_debug_error_screen(int, const char *, int);
+float curve_blend_5pt(float, float, float, float, float, float);
+float float_table_sample_smooth(float, float *, int, int);
 
 void effect_camera_depth_step_table(CameraDepth *depth, float *out);
 void effect_camera_depth_step_table_eased(CameraDepth *depth, float *out);
 
 void effect_camera_depth_step_checked(CameraDepth *depth, float *out) {
     switch (depth->mode) {
-        case CAMERA_DEPTH_STILL:
+        case 0:
             break;
-        case CAMERA_DEPTH_STEP:
+        case 1:
             *out = depth->phase;
             depth->phase += depth->step;
             break;
-        case CAMERA_DEPTH_TABLE:
+        case 2:
             effect_camera_depth_step_table(depth, out);
             break;
-        case CAMERA_DEPTH_TABLE_EASED:
+        case 3:
             effect_camera_depth_step_table_eased(depth, out);
             break;
         default:
@@ -41,7 +39,7 @@ void effect_camera_depth_step_table(CameraDepth *depth, float *out) {
         depth->phase += depth->step;
         *out = float_table_sample_smooth(depth->phase, values, depth->count, 1);
     } else {
-        depth->mode = CAMERA_DEPTH_STILL;
+        depth->mode = 0;
         values += depth->count - 1;
         *out = *values;
     }
@@ -60,7 +58,7 @@ void effect_camera_depth_step_table_eased(CameraDepth *depth, float *out) {
         }
         *out = float_table_sample_smooth(position, values, depth->count, 1);
     } else {
-        depth->mode = CAMERA_DEPTH_STILL;
+        depth->mode = 0;
         values += depth->count - 1;
         *out = *values;
     }

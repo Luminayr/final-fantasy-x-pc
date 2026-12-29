@@ -18,129 +18,130 @@ extern ModelLight g_bg_light;           /* brightness of the background */
 struct AtelRumbleBank;
 extern void EgoTgts_init(void *m);
 extern s32 ego_chr_is_flying(s32 a0);
+extern float MsGetChrWidth(s32 a0);
 
 static __inline__ void ego_tgts_init(EgoTgts *group, EgoNode *parent, int sourceId, int context, u8 flags)
 {
-    EgoTgtsInit args;
-    args.group = group;
-    args.parent = parent;
-    args.sourceId = sourceId;
-    args.context = context;
-    args.flags = flags;
-    EgoTgts_init(&args);
+    EgoTgtsInit m;
+    m.group = group;
+    m.parent = parent;
+    m.sourceId = sourceId;
+    m.context = context;
+    m.flags = flags;
+    EgoTgts_init(&m);
 }
 
 void razzia_scene_task(EgoTaskCall *call)
 {
-    RazziaScene *scene = call->context;
+    RazziaScene *o = call->context;
     EgoFloat4 direction;
     int flag;
 
 retry:
-    switch (scene->state) {
-    case RAZZIA_SCENE_SETUP:
-        TkSetVibrateStream(7, 0, op_oef2_a_get(g_effect_oef2, OEF2_TABLE_VIBRATIONS, 0));
+    switch (o->state) {
+    case 0:
+        TkSetVibrateStream(7, 0, (struct AtelRumbleBank *)op_oef2_a_get(g_effect_oef2, OEF2_TABLE_VIBRATIONS, 0));
 
-        ego_chr_init(&scene->sandy, &g_scene_root, g_caster_id, 0);
-        ego_tgts_init(&scene->targets, &g_scene_root, g_caster_id, 0, 0);
+        ego_chr_init(&o->sandy, &g_scene_root, g_caster_id, 0);
+        ego_tgts_init(&o->targets, &g_scene_root, g_caster_id, 0, 0);
 
-        ego_vec_init(&scene->sandyPosition, &g_scene_root);
-        ego_chr_get_pos(&scene->sandy, &scene->sandyPosition.v);
-        scene->sandyPosition.v.w = 1.0f;
-        sceVu0CopyVector(&scene->startPosition, &scene->sandyPosition.v);
-        ego_vec_init(&scene->sandyScale, &g_scene_root);
-        ego_chr_get_scale(&scene->sandy, &scene->sandyScale.v);
-        ego_ivec_init(&scene->rotation, &g_scene_root);
-        ego_chr_get_yaw16(&scene->sandy, &scene->rotation.v);
-        ego_std_mat_init(&scene->sandyTransform, &g_scene_root, &g_root_mat, &scene->sandyPosition, &scene->rotation, &scene->sandyScale);
+        ego_vec_init(&o->sandyPosition, &g_scene_root);
+        ego_chr_get_pos(&o->sandy, &o->sandyPosition.v);
+        o->sandyPosition.v.w = 1.0f;
+        sceVu0CopyVector(&o->startPosition, &o->sandyPosition.v);
+        ego_vec_init(&o->sandyScale, &g_scene_root);
+        ego_chr_get_scale(&o->sandy, &o->sandyScale.v);
+        ego_ivec_init(&o->rotation, &g_scene_root);
+        ego_chr_get_yaw16(&o->sandy, &o->rotation.v);
+        ego_std_mat_init(&o->sandyTransform, &g_scene_root, &g_root_mat, &o->sandyPosition, &o->rotation, &o->sandyScale);
 
-        ego_bone_mat_init(&scene->lanceEnds[0], &g_scene_root, &g_root_pos, &g_root_rot, &g_ego_unit_scale);
-        scene->lanceEnds[0].chr = scene->sandy.chr;
-        scene->lanceEnds[0].bone = 0x58;
-        ego_bone_mat_init(&scene->lanceEnds[1], &g_scene_root, &g_root_pos, &g_root_rot, &g_ego_unit_scale);
-        scene->lanceEnds[1].chr = scene->sandy.chr;
-        scene->lanceEnds[1].bone = 0x8C;
+        ego_bone_mat_init(&o->lanceEnds[0], &g_scene_root, &g_root_pos, &g_root_rot, &g_ego_unit_scale);
+        o->lanceEnds[0].chr = o->sandy.chr;
+        o->lanceEnds[0].bone = 0x58;
+        ego_bone_mat_init(&o->lanceEnds[1], &g_scene_root, &g_root_pos, &g_root_rot, &g_ego_unit_scale);
+        o->lanceEnds[1].chr = o->sandy.chr;
+        o->lanceEnds[1].bone = 0x8C;
 
-        ego_vec_init(&scene->targetPosition, &g_scene_root);
-        ego_chr_get_optpos17_grounded(&scene->targets.slots[0].character, &scene->targetPosition.v,
-                           ego_chr_is_flying(scene->targets.slots[0].character.id) == 0);
-        scene->targetPosition.v.w = 1.0f;
-        ego_vec_init(&scene->targetScale, &g_scene_root);
-        ego_chr_get_scale(&scene->targets.slots[0].character, &scene->targetScale.v);
-        ego_std_mat_init(&scene->targetTransform, &g_scene_root, &g_root_mat, &scene->targetPosition, &scene->rotation, &scene->targetScale);
+        ego_vec_init(&o->targetPosition, &g_scene_root);
+        ego_chr_get_optpos17_grounded(&o->targets.slots[0].character, &o->targetPosition.v,
+                           ego_chr_is_flying(o->targets.slots[0].character.id) == 0);
+        o->targetPosition.v.w = 1.0f;
+        ego_vec_init(&o->targetScale, &g_scene_root);
+        ego_chr_get_scale(&o->targets.slots[0].character, &o->targetScale.v);
+        ego_std_mat_init(&o->targetTransform, &g_scene_root, &g_root_mat, &o->targetPosition, &o->rotation, &o->targetScale);
 
-        sceVu0SubVector(&scene->toTarget, &scene->targetPosition.v, &scene->sandyPosition.v);
-        sceVu0Normalize(&direction, &scene->toTarget);
-        sceVu0ScaleVector(&direction, &direction, MsGetChrWidth(scene->sandy.id) * 3.0f);
-        sceVu0SubVector(&scene->toTarget, &scene->toTarget, &direction);
+        sceVu0SubVector(&o->toTarget, &o->targetPosition.v, &o->sandyPosition.v);
+        sceVu0Normalize(&direction, &o->toTarget);
+        sceVu0ScaleVector(&direction, &direction, MsGetChrWidth(o->sandy.id) * 3.0f);
+        sceVu0SubVector(&o->toTarget, &o->toTarget, &direction);
 
         ego_bg_val_init(&g_bg_light, &g_effect_root);
         g_bg_light.factors[0] = g_bg_light.factors[1] = g_bg_light.factors[2] = g_bg_light.factors[3] = 0.5f;
         g_bg_light.color[0] = g_bg_light.color[1] = g_bg_light.color[2] = 0.5f;
         ego_bg_val_start_fade(&g_bg_light, 0, 0.03f);
 
-        ego_se_init(&scene->sound, &g_scene_root, &g_root_mat, &scene->sandyPosition, g_effect_oef2, RAZZIA_SE_START);
-        ego_se_start(&scene->sound, 0);
-        razzia_sandy_anim_start(&scene->motion, &scene->sandy);
-        scene->state = RAZZIA_SCENE_START_AURAS;
+        ego_se_init(&o->sound, &g_scene_root, &g_root_mat, &o->sandyPosition, g_effect_oef2, 0);
+        ego_se_start(&o->sound, 0);
+        razzia_sandy_anim_start(&o->motion, &o->sandy);
+        o->state = 10;
         goto retry; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
 
-    case RAZZIA_SCENE_START_AURAS:
-        razzia_lance_aura_start(&scene->auras[0], &scene->lanceEnds[0].base, 0);
-        razzia_lance_aura_start(&scene->auras[1], &scene->lanceEnds[1].base, 1);
-        scene->timer = 45;
-        scene->motion.state = RAZZIA_MOTION_PLAY_B8;
-        scene->state++;
+    case 10:
+        razzia_lance_aura_start(&o->auras[0], &o->lanceEnds[0].base, 0);
+        razzia_lance_aura_start(&o->auras[1], &o->lanceEnds[1].base, 1);
+        o->timer = 45;
+        o->motion.state = 0;
+        o->state++;
         /* fallthrough */
-    case RAZZIA_SCENE_WAIT_SLASH:
-        if (scene->timer <= 0) {
-            scene->state = RAZZIA_SCENE_SLASH;
+    case 11:
+        if (o->timer <= 0) {
+            o->state = 30;
             goto retry; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
         }
         break;
 
-    case RAZZIA_SCENE_SLASH:
+    case 30:
         /* does the target fly? */
-        flag = ego_chr_is_flying(scene->targets.slots[0].character.id);
-        razzia_lance_trail_start(&scene->trails[0], &scene->lanceEnds[0].base, 0);
-        razzia_lance_trail_start(&scene->trails[1], &scene->lanceEnds[1].base, 1);
-        razzia_slash_ring_start(&scene->ring, &scene->sandyTransform);
-        razzia_slash_arc_start(&scene->arcs[0], &scene->sandyTransform, &scene->targetPosition, 0, flag);
-        razzia_slash_arc_start(&scene->arcs[1], &scene->sandyTransform, &scene->targetPosition, 1, flag);
-        razzia_target_hit_start(&scene->hit, &scene->targets.slots[0].character, &scene->sandy, flag);
-        scene->motion.state = RAZZIA_MOTION_PLAY_BA;
-        scene->timer = 60;
-        scene->state++;
+        flag = ego_chr_is_flying(o->targets.slots[0].character.id);
+        razzia_lance_trail_start(&o->trails[0], &o->lanceEnds[0].base, 0);
+        razzia_lance_trail_start(&o->trails[1], &o->lanceEnds[1].base, 1);
+        razzia_slash_ring_start(&o->ring, &o->sandyTransform);
+        razzia_slash_arc_start(&o->arcs[0], &o->sandyTransform, &o->targetPosition, 0, flag);
+        razzia_slash_arc_start(&o->arcs[1], &o->sandyTransform, &o->targetPosition, 1, flag);
+        razzia_target_hit_start(&o->hit, &o->targets.slots[0].character, &o->sandy, flag);
+        o->motion.state = 10000;
+        o->timer = 60;
+        o->state++;
         /* fallthrough */
-    case RAZZIA_SCENE_WAIT_HIT:
-        if (scene->timer <= 0) {
-            scene->state = RAZZIA_SCENE_WAIT_BRIGHTEN;
+    case 31:
+        if (o->timer <= 0) {
+            o->state = 60;
             goto retry; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
         }
         break;
 
-    case RAZZIA_SCENE_WAIT_BRIGHTEN:
-        scene->timer = 0;
-        scene->state = RAZZIA_SCENE_BRIGHTEN;
+    case 60:
+        o->timer = 0;
+        o->state = 61;
         /* fallthrough */
-    case RAZZIA_SCENE_BRIGHTEN:
-        if (scene->timer <= 0) {
+    case 61:
+        if (o->timer <= 0) {
             g_bg_light.factors[0] = g_bg_light.factors[1] = g_bg_light.factors[2] = g_bg_light.factors[3] = 1.0f;
             g_bg_light.color[0] = g_bg_light.color[1] = g_bg_light.color[2] = 1.0f;
             ego_bg_val_start_fade_with_threshold(&g_bg_light, 0, 0.02f, 1.0f);
-            scene->state = RAZZIA_SCENE_END;
+            o->state = 10000;
             goto retry; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
         }
         break;
 
-    case RAZZIA_SCENE_END:
-        flag = scene->motion.state & RAZZIA_MOTION_FINISHED;
+    case 10000:
+        flag = o->motion.state & 20000;
         if (flag) {
             ego_task_unlink(call->task);
         }
         break;
     }
 
-    scene->timer--;
-    scene->frame++;
+    o->timer--;
+    o->frame++;
 }

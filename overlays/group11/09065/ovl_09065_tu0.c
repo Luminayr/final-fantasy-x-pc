@@ -5,6 +5,7 @@
 #include "ffx/particle_step.h"
 #include "particle_bindings.h"
 #include "v6_runtime.h"
+#include "ffx/op_debug.h"
 
 extern u8 g_overlay_header[];
 extern T6_PrOps *g_particle_prop_ops_tbl[];
@@ -41,7 +42,7 @@ void opus_ovl_shutdown(void)
 
     g_OpusPools[1] = 0;
     d->b11 = 0;
-    if (d->debugMode != 0) {
+    if (d->mirror != 0) {
         opd_heap_display_set(1);
         opd_heap_display_set(2);
         opd_heap_display_set(0x8003);
@@ -53,7 +54,7 @@ void effect_callback08_stub(void)
 }
 
 #define SHARED_FN opus_ovl_run_before
-#define SHARED_S1 DebugPrintf
+#define SHARED_S1 OpDebugPrintf
 #define SHARED_S2 D_01B0A578
 #include "shared/func_01B005A8_09044.inc.c"
 #undef SHARED_FN
@@ -72,7 +73,7 @@ void opus_ovl_run_post(void)
 {
     OvlR6Obj *o = g_OpusPools[1];
 
-    (void)*(volatile u32 *)EE_ADDR(0x10000000); /* volatile: EE T0_COUNT (HW MMIO) */
+    (void)*(volatile u32 *)0x10000000; /* volatile: EE T0_COUNT (HW MMIO) */
     if (o != 0) {
         if (o->w58 == 0) {
             o->w54 = g_OpEffectPacketCursor;
@@ -87,7 +88,7 @@ void opus_ovl_run_post(void)
 #define SHARED_FN opus_ovl_part_start
 #define SHARED_S1 g_particle_heap_mgr
 #define SHARED_S2 g_particle_slot_keys
-#define SHARED_S3 DebugPrintf
+#define SHARED_S3 OpDebugPrintf
 #define SHARED_S4 D_01B0A5A8
 #define SHARED_S5 g_particle_slots
 #include "shared/func_01B007C0_09044.inc.c"

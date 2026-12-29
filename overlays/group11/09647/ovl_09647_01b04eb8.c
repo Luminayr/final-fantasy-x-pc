@@ -2,7 +2,7 @@
 
 #include "ovl_resident.h"
 extern s32 g_update_paused;
-extern struct Oef2Hdr *g_effect_oef2;
+extern void *g_effect_oef2;
 extern int g_caster_id;
 extern u8 g_root_rot[];
 extern u8 g_root_mat[];
@@ -14,6 +14,11 @@ extern u8 g_hit_ses[];
 extern u8 g_particle_heap_mgr[];
 extern void *g_particle_cfg;
 
-#define BEAM_TYPE EnergyRayShortBeam
+extern void EgoStdMat_init(void *);
+extern void EgoSe_start_thunk(void *);
+
+#define SHARED_BEAM EnergyRayShortBeam
+#define SHARED_FN energy_ray_beam_damage_task
 #include "shared/ovl_09194_01b05008_09194.inc.c"
-#undef BEAM_TYPE
+#undef SHARED_FN
+#undef SHARED_BEAM

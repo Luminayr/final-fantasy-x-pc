@@ -1,8 +1,5 @@
-/* Overlay 09609: Wakka's Reels, the game with the three reels. Starts and turns them, stops one for each press of the
- * circle button (or when the time is up), finds three equal symbols and hands the symbols to the battle code. */
 #include "common.h"
 #include "ffx/op_timed.h"
-#include "ffx/op_pad.h"
 
 #include "externs.h"
 #include "reels_slot.h"
@@ -11,9 +8,13 @@
 extern s32 g_reel_stop_bounce_offsets[];
 extern s32 g_effect_id;
 extern ReelsSlot g_reels_slot;
-extern struct Oef2Hdr g_tex_se_oef2_data;
+extern u8 g_tex_se_oef2_data[];
 
+#ifdef FFX_EFFECT_EARLY_REELS
+extern void MsSetReelResult(s32, u8 *);
+#else
 extern void MsSetReelResult(s32, u8 *, float, float);
+#endif
 extern void TOBtlInitLimitTimer(void);
 extern void TOBtlSetLimitTimerPos(short, short);
 extern void TOBtlSetLimitTimerDuration(float);
@@ -25,194 +26,189 @@ extern float TOBtlGetLimitTimerNowTime(void);
 extern void TOBtlStartWakkaSuccessAnm(void);
 extern s32 TOBtlGetWakkaSuccessAnmStatus(void);
 extern void reels_slot_group_init(ReelsSlot *);
+extern void effect_se_play(void *, s32, s32, s32);
 extern u16 effect_controller_get_trig_hist(s32);
+extern float curve_blend_5pt(float, float, float, float, float, float);
 
 void reels_slot_commit_result(void);
 
-void reels_slot_group_spin_start(ReelGroup *group) {
-    Reel *reel = group->reels;
+void reels_slot_group_spin_start(ReelGroup *grp) {
+    Reel *r = grp->reels;
     s32 i;
-    for (i = 0; i < 3; i++, reel++) {
-        reel->speed = 0;
-        reel->timer = 20;
-        reel->state = REEL_STARTS;
+    for (i = 0; i < 3; i++, r++) {
+        r->speed = 0;
+        r->timer = 20;
+        r->state = 1;
     }
 }
 
-/* From 0, with `frames` left, to `full` at the end. */
-static inline s32 speed_up(s32 full, s32 left, s32 frames)
-{
-    return (full * (frames - left)) / frames;
-}
-
-s32 reels_slot_group_spin_step(ReelGroup *group) {
-    Reel *reel = group->reels;
+s32 reels_slot_group_spin_step(ReelGroup *grp) {
+    Reel *r = grp->reels;
     s32 i;
     s32 done = 0;
     s32 stopped = 0;
 
-    for (i = 0; i < 3; i++, reel++) {
-        switch (reel->state) {
-        case REEL_STOPPED:
+    for (i = 0; i < 3; i++, r++) {
+        switch (r->state) {
+        case 0:
             done++;
             break;
-        case REEL_STARTS:
-            reel->timer--;
-            if (reel->timer <= 0) {
-                reel->speed = group->spin_speed;
-                reel->state = REEL_TURNS;
+        case 1:
+            r->timer--;
+            if (r->timer <= 0) {
+                r->speed = grp->spin_speed;
+                r->state = 2;
             } else {
-                reel->speed = speed_up(group->spin_speed, reel->timer, 20);
+                s32 d = 20;
+                r->speed = (grp->spin_speed * (d - r->timer)) / d;
             }
-            reel->pos -= reel->speed;
+            r->pos -= r->speed;
             break;
-        case REEL_TURNS:
+        case 2:
             {
-                s32 stop = 0;
-                if (group->cur_reel == i) {
-                    s32 pressed = effect_controller_get_trig_hist(0);
-                    float timeLeft = TOBtlGetLimitTimerNowTime();
-                    if ((pressed & OP_PAD_CIRCLE) || timeLeft == 0.0f) {
-                        effect_se_play(&g_tex_se_oef2_data, 0, 0x40, 0x100);
-                        stop = 1;
-                        reel->state = REEL_STOPS;
+                s32 trig = 0;
+                if (grp->cur_reel == i) {
+                    s32 pad = effect_controller_get_trig_hist(0);
+                    float rem = TOBtlGetLimitTimerNowTime();
+                    if ((pad & 0x20) || rem == 0.0f) {
+                        effect_se_play(g_tex_se_oef2_data, 0, 0x40, 0x100);
+                        trig = 1;
+                        r->state = 3;
                     }
                 }
-                if (stop == 0) {
-                    reel->pos -= reel->speed;
+                if (trig == 0) {
+                    r->pos -= r->speed;
                     break;
                 }
             }
             /* fallthrough */
-        case REEL_STOPS:
+        case 3:
             {
-                /* it stops on a whole symbol, 0x10000 is one; then it bounces for 7 frames and stands in the 8th */
-                s32 fraction = reel->pos & 0xFFFF;
-                s32 symbolStart;
-                if (reel->speed < fraction) {
-                    reel->pos -= reel->speed;
+                s32 frac = r->pos & 0xFFFF;
+                s32 base;
+                if (r->speed < frac) {
+                    r->pos -= r->speed;
                     break;
                 }
-                symbolStart = reel->pos - fraction;
-                reel->pos = symbolStart;
-                reel->target = symbolStart;
-                reel->timer = 8;
-                reel->state = REEL_BOUNCES;
+                base = r->pos - frac;
+                r->pos = base;
+                r->target = base;
+                r->timer = 8;
+                r->state = 4;
                 stopped = 1;
             }
             /* fallthrough */
-        case REEL_BOUNCES:
-            reel->timer--;
-            if (reel->timer <= 0) {
-                reel->speed = 0;
-                reel->pos = reel->target;
-                reel->state = REEL_STOPPED;
+        case 4:
+            r->timer--;
+            if (r->timer <= 0) {
+                r->speed = 0;
+                r->pos = r->target;
+                r->state = 0;
             } else {
-                reel->pos = reel->target + g_reel_stop_bounce_offsets[reel->timer];
+                r->pos = r->target + g_reel_stop_bounce_offsets[r->timer];
             }
             break;
         }
-        if (reel->pos < 0) {
-            reel->pos += reel->strip->count << 16;
+        if (r->pos < 0) {
+            r->pos += r->strip->count << 16;
         }
     }
 
     if (stopped == 1) {
-        group->cur_reel++;
+        grp->cur_reel++;
     }
     return done >= 3;
 }
 
-/* The symbol in the middle of the window; `pos` is the one at the top. */
-s32 reels_slot_get_symbol(Reel *reel) {
-    s32 index = (reel->pos >> 16) + 1;
-    if (index >= reel->strip->count) {
-        index = 0;
+s32 reels_slot_get_symbol(Reel *r) {
+    s32 idx = (r->pos >> 16) + 1;
+    if (idx >= r->strip->count) {
+        idx = 0;
     }
-    return reel->strip->symbols[index];
+    return r->strip->symbols[idx];
 }
 
-s32 reels_slot_group_check_match(ReelGroup *group) {
-    Reel *reel = group->reels;
+s32 reels_slot_group_check_match(ReelGroup *grp) {
+    Reel *r = grp->reels;
     s32 i;
-    s32 first;
+    s32 sym;
     s32 match = 1;
 
-    first = reels_slot_get_symbol(reel);
+    sym = reels_slot_get_symbol(r);
     for (i = 1; i < 3; i++) {
-        reel++;
-        if (first != reels_slot_get_symbol(reel)) {
+        r++;
+        if (sym != reels_slot_get_symbol(r)) {
             match = 0;
             break;
         }
     }
-    group->is_match = match;
+    grp->is_match = match;
     return match;
 }
 
 s32 reels_slot_group_step(ReelsSlot *slot) {
-    ReelGroup *group = &slot->groups[slot->cur_idx];
+    ReelGroup *grp = &slot->groups[slot->cur_idx];
     s32 finished = 0;
 
-    switch (group->state) {
-    case REEL_GROUP_MOVES_IN:
-        group->timer--;
-        if (group->timer <= 0) {
+    switch (grp->state) {
+    case 0:
+        grp->timer--;
+        if (grp->timer <= 0) {
             TOBtlInitLimitTimer();
             TOBtlSetLimitTimerDuration(20.0f);
             TOBtlSetLimitTimerPos(0x138, 0x81);
             TOBtlStandbyLimitTimer();
             TOBtlStartLimitTimer();
-            group->reels_x = 0xA6;
-            reels_slot_group_spin_start(group);
-            group->state = REEL_GROUP_TURNS;
+            grp->reels_x = 0xA6;
+            reels_slot_group_spin_start(grp);
+            grp->state = 1;
         } else {
-            /* in from the right in 15 frames */
-            float blend = curve_blend_5pt(0.0f, -0.05f, -0.1f, 0.2f, 1.0f, (float)group->timer / 15.0f);
-            group->reels_x = (s32)((1.0f - blend) * 166.0f + blend * 512.0f);
+            float t = curve_blend_5pt(0.0f, -0.05f, -0.1f, 0.2f, 1.0f, (float)grp->timer / 15.0f);
+            grp->reels_x = (s32)((1.0f - t) * 166.0f + t * 512.0f);
         }
         break;
-    case REEL_GROUP_TURNS:
-        if (reels_slot_group_spin_step(group) == 1) {
+    case 1:
+        if (reels_slot_group_spin_step(grp) == 1) {
             TOBtlStopLimitTimer();
-            group->time_left = TOBtlGetLimitTimerNowTime();
-            if (reels_slot_group_check_match(group) == 1) {
-                effect_se_play(&g_tex_se_oef2_data, 1, 0x40, 0x100);
+#ifndef FFX_EFFECT_EARLY_REELS
+            grp->time_left = TOBtlGetLimitTimerNowTime();
+#endif
+            if (reels_slot_group_check_match(grp) == 1) {
+                effect_se_play(g_tex_se_oef2_data, 1, 0x40, 0x100);
                 TOBtlStartWakkaSuccessAnm();
-                group->timer = 1;
+                grp->timer = 1;
             } else {
-                group->timer = 5;
+                grp->timer = 5;
             }
-            group->state = REEL_GROUP_SHOWS_RESULT;
+            grp->state = 2;
         }
         break;
-    case REEL_GROUP_SHOWS_RESULT:
-        if (group->is_match == 1) {
+    case 2:
+        if (grp->is_match == 1) {
             if (TOBtlGetWakkaSuccessAnmStatus() == 0) {
                 break;
             }
         }
-        group->timer--;
-        if (group->timer <= 0) {
+        grp->timer--;
+        if (grp->timer <= 0) {
             TOBtlClearLimitTimer();
-            group->timer = 10;
-            group->state = REEL_GROUP_MOVES_OUT;
+            grp->timer = 10;
+            grp->state = 3;
         }
         break;
-    case REEL_GROUP_MOVES_OUT:
-        group->timer--;
-        if (group->timer <= 0) {
-            group->visible = 0;
-            group->strip_fade_timer = 8;
-            group->reels_x = 0xB5;
-            group->state = REEL_GROUP_FINISHED;
+    case 3:
+        grp->timer--;
+        if (grp->timer <= 0) {
+            grp->visible = 0;
+            grp->strip_fade_timer = 8;
+            grp->reels_x = 0xB5;
+            grp->state = 4;
         } else {
-            /* out to the left in 10 frames */
-            float blend = curve_blend_5pt(0.0f, 0.6f, 0.9f, 0.999f, 1.0f, (float)group->timer / 10.0f);
-            group->reels_x = (s32)((1.0f - blend) * -231.0f + blend * 166.0f);
+            float t = curve_blend_5pt(0.0f, 0.6f, 0.9f, 0.999f, 1.0f, (float)grp->timer / 10.0f);
+            grp->reels_x = (s32)((1.0f - t) * -231.0f + t * 166.0f);
         }
         break;
-    case REEL_GROUP_FINISHED:
+    case 4:
         finished = 1;
         break;
     }
@@ -224,21 +220,21 @@ s32 reels_slot_update(void) {
     ReelsSlot *slot = &g_reels_slot;
 
     switch (slot->state) {
-    case REELS_SLOT_PREPARE_GROUP:
+    case 0:
         reels_slot_group_init(slot);
-        slot->state = REELS_SLOT_RUN_GROUP;
+        slot->state = 1;
         break;
-    case REELS_SLOT_RUN_GROUP:
+    case 1:
         if (reels_slot_group_step(slot) == 1) {
             slot->cur_idx++;
             if (slot->cur_idx < slot->count) {
-                slot->state = REELS_SLOT_PREPARE_GROUP;
+                slot->state = 0;
             } else {
-                slot->state = REELS_SLOT_FINISHED;
+                slot->state = 2;
             }
         }
         break;
-    case REELS_SLOT_FINISHED:
+    case 2:
         reels_slot_commit_result();
         if (g_reels_draw_hook_id != -1) {
             op_func_after_ot3d_free(g_reels_draw_hook_id);
@@ -250,47 +246,52 @@ s32 reels_slot_update(void) {
 }
 
 void reels_slot_commit_result(void) {
-    u8 symbols[12];
+    u8 res[12];
     ReelsSlot *slot = &g_reels_slot;
-    ReelGroup *group;
+    ReelGroup *g;
+    u8 *p;
     s32 i, j;
 
     for (i = 0; i < 12; i++) {
-        symbols[i] = 0xFF;
+        res[i] = 0xFF;
     }
 
-    group = slot->groups;
-    for (i = 0; i < slot->count; i++, group++) {
-        Reel *reel = group->reels;
-        s32 place = slot->reel_sets[i] * 3;
-        for (j = 0; j < 3; j++, reel++, place++) {
-            symbols[place] = reels_slot_get_symbol(reel);
+    g = slot->groups;
+    for (i = 0; i < slot->count; i++, g++) {
+        Reel *r = g->reels;
+        s32 idx = slot->reel_sets[i] * 3;
+        for (j = 0; j < 3; j++, r++, idx++) {
+            res[idx] = reels_slot_get_symbol(r);
         }
     }
 
-    MsSetReelResult(g_effect_id, symbols, slot->groups[0].time_left, 20.0f);
+#ifdef FFX_EFFECT_EARLY_REELS
+    MsSetReelResult(g_effect_id, res);
+#else
+    MsSetReelResult(g_effect_id, res, slot->groups[0].time_left, 20.0f);
+#endif
 }
 
 void effect_gs_set_test_always(void) {
     DmaChannel *ch;
-    Qword *packet;
+    Qword *p;
 
     sceGsSyncPath(0, 0);
     ch = sceDmaGetChan(2);
 
-    GS_PACKET_BEGIN(packet, 1);
-    GS_PACKET_ADD(packet, SCE_GS_SET_TEST(1, 6, 0, 0, 0, 0, 1, 1), GS_REG_TEST_1);
+    GS_PACKET_BEGIN(p, 1);
+    GS_PACKET_ADD(p, SCE_GS_SET_TEST(1, 6, 0, 0, 0, 0, 1, 1), GS_REG_TEST_1);
     GS_PACKET_SEND(ch);
 }
 
 void effect_gs_restore_test(void) {
     DmaChannel *ch;
-    Qword *packet;
+    Qword *p;
 
     sceGsSyncPath(0, 0);
     ch = sceDmaGetChan(2);
 
-    GS_PACKET_BEGIN(packet, 1);
-    GS_PACKET_ADD(packet, g_GsEnvInitPacket[GS_ENV_TEST], GS_REG_TEST_1);
+    GS_PACKET_BEGIN(p, 1);
+    GS_PACKET_ADD(p, g_GsEnvInitPacket[12], GS_REG_TEST_1);
     GS_PACKET_SEND(ch);
 }

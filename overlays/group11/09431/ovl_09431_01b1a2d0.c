@@ -1,19 +1,22 @@
-#include "total_annihilation.h"
+#include "common.h"
 
-void total_annihilation_caster_motion_task(EgoTaskCall *call);
+extern u8 g_task_tag[];
+void total_annihilation_caster_motion_task(void *);
+void EgoTask_init(void *m);
+void EgoTaskTag_push_back(void *m);
 
-void total_annihilation_caster_motion_start(CasterMotion *motion, EgoChr *caster)
+void total_annihilation_caster_motion_start(u8 *a0, int a1)
 {
-    void *message[4];
+    void *m[4];
 
-    message[0] = motion;
-    message[1] = total_annihilation_caster_motion_task;
-    message[2] = motion;
-    EgoTask_init(message);
-    message[0] = &g_task_tag;
-    message[1] = motion;
-    EgoTaskTag_push_back(message);
-    motion->caster = caster;
-    motion->unused30 = 0;
-    motion->state = 0;
+    m[0] = a0;
+    m[1] = total_annihilation_caster_motion_task;
+    m[2] = a0;
+    EgoTask_init(m);
+    m[0] = g_task_tag;
+    m[1] = a0;
+    EgoTaskTag_push_back(m);
+    *(int *)(a0 + 0x3C) = a1;
+    *(int *)(a0 + 0x30) = 0;
+    *(int *)(a0 + 0x18) = 0;
 }

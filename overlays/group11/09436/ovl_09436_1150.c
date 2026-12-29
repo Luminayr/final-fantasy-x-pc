@@ -1,5 +1,6 @@
 #include "common.h"
-#include "p8_api.h"
+
+extern void effect_target_set_org_mtx(int, void *);
 
 void energy_rain_clear_caster_mtx(void)
 {

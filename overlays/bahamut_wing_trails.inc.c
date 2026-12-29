@@ -1,5 +1,4 @@
-/* Draws the four trails of Bahamut's wings (09631, 09643). The includer defines BahamutScene and declares ModelTrail,
- * P8Task and what else is used here. */
+/* Draws the four trails of Bahamut's wings (09631, 09643). The includer defines BahamutScene. */
 void bahamut_summon_wing_trails_task(P8Task *task)
 {
     float basis[4][4];

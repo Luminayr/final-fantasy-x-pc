@@ -3,35 +3,7 @@
 
 #include "ego_objects.h"
 
-/* A task that has unlinked itself, and a spark whose slot is free. */
-enum { EGO_SPARK_FINISHED = 20000 };
-
-/* Bone of the character around which the sparks appear. */
-enum { EGO_SPARK_BONE = 0x70 };
-
-/* Steps of EgoSparkShower. The first three also flash the screen. */
-enum EgoSparkShowerStep {
-    EGO_SPARK_SHOWER_FIRST = 0,             /* four sparks at once */
-    EGO_SPARK_SHOWER_SECOND = 1,
-    EGO_SPARK_SHOWER_THIRD = 2,
-    EGO_SPARK_SHOWER_RUNS = 10,             /* one spark after the other, without flashes */
-    EGO_SPARK_SHOWER_END = 10000            /* set by the scene */
-};
-
-/* Steps of EgoRiseAndDrift, in the order in which they run. */
-enum EgoDriftStep {
-    EGO_DRIFT_START = 0,
-    EGO_DRIFT_SINK = 20,
-    EGO_DRIFT_SINKS = 21,
-    EGO_DRIFT_RISE = 10,
-    EGO_DRIFT_SPEEDS_UP = 11,
-    EGO_DRIFT_MOVES = 12,
-    EGO_DRIFT_TURN_SLOWS = 13,
-    EGO_DRIFT_MOVES_STRAIGHT = 14,          /* until the scene ends it */
-    EGO_DRIFT_END = 10000                   /* set by the scene */
-};
-
-/* One spark: a particle under its own matrix. */
+/* One spark: a particle under its own matrix. `state` 20000 means that the slot is free. */
 typedef struct EgoSpark {
     EgoTask task;
     u32 state;                  /* 0x018 */
@@ -64,13 +36,13 @@ typedef struct EgoActorMotion {
     EgoChr *chr;                /* 0x20 */
 } EgoActorMotion;
 
-/* Task that moves a transform down, then up and sideways; see ego_rise_and_drift_task. The field names are guessed from their use. */
+/* Task that moves a transform up, then sideways; see ego_rise_and_drift_task. The field names are guessed from their use. */
 typedef struct EgoRiseAndDrift {
     EgoTask task;
     u32 state;                  /* 0x18 */
     int timer;                  /* 0x1C */
     int spinSpeed;              /* 0x20 added to the angle every frame */
-    float speed;                /* 0x24 down at first, then to the side */
+    float speed;                /* 0x24 up at first, then to the side */
     float riseSpeed;            /* 0x28 while it moves to the side */
     EgoStdMat *transform;       /* 0x2C */
 } EgoRiseAndDrift;
@@ -87,17 +59,5 @@ extern EgoPartRes *g_particle_cfg;
 
 void ego_spark_spawn(EgoSpark *spark, EgoFloat4 *position, float size);
 void ego_rise_and_drift_start(EgoRiseAndDrift *drift, EgoStdMat *transform);
-
-/* The particles of the effect, named after the members and states of the scene task. */
-enum SparkDeathParticle {
-    SPARK_DEATH_PARTICLE_SPARK = 0,
-    SPARK_DEATH_PARTICLE_SMOKE = 1,
-    SPARK_DEATH_PARTICLE_GLOW = 2,
-    SPARK_DEATH_PARTICLE_BLAST = 3   /* with a flash */
-};
-
-enum {
-    SPARK_DEATH_SE_SPARKS = 0
-};
 
 #endif

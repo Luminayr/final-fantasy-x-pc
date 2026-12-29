@@ -3,7 +3,7 @@
 
 #include "p8_effects.h"
 
-/* The sound of one hit, in 0x40 bytes of the heap of the overlay or of its scene. */
+/* Each scripted hit reserves 0x40 bytes in the overlay heap for its sound. */
 typedef struct {
     P8SoundSequence sound;
     u8 pad34[0xC];

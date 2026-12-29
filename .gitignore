@@ -1,5 +1,7 @@
 /build*/
 /data/
+/dist/
+/showcase/
 .DS_Store
 __pycache__/
 *.elf

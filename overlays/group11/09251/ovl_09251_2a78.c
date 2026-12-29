@@ -140,7 +140,7 @@ retry:
         firstOffset->v.w = 1.0f;
         ego_bone_mat_init(firstJoint, &g_scene_root, firstOffset, rotation, scale);
         firstJoint->base.order = 1;
-        firstJoint->chr = (sptr)MsGetChrHandle(g_caster_id);
+        firstJoint->chr = MsGetChrHandle(g_caster_id);
         firstJoint->bone = 22;
 
         ego_vec_init(secondOffset, &g_scene_root);
@@ -150,7 +150,7 @@ retry:
         secondOffset->v.w = 1.0f;
         ego_bone_mat_init(secondJoint, &g_scene_root, secondOffset, rotation, scale);
         secondJoint->base.order = 1;
-        secondJoint->chr = (sptr)MsGetChrHandle(g_caster_id);
+        secondJoint->chr = MsGetChrHandle(g_caster_id);
         secondJoint->bone = 54;
 
         MsEffectSetMotion(g_caster_id, 0xB3);

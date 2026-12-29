@@ -1,9 +1,7 @@
 #ifndef FFX_FUNCS_MISC_H
 #define FFX_FUNCS_MISC_H
 
-/* Part of funcs.h: functions of rc, yi, atel, movie, src/game itself, menu, tk and chr. */
-
-/* ---- functions from all over the program ---- */
+/* ---- functions of the unprefixed (no area header) chunks, 0x11C340-0x2D0F50 ---- */
 void func_0011C340(void);
 void AtelDebugPrintLightColor(const char *s, float *v);
 void AtelDebugPrintLightDir(const char *s, float *v);
@@ -33,9 +31,6 @@ void func_002D0F50(void);
 int hdd_ReadModuleFiles(void);
 void hdd_ModeToString(int v);
 void hdd_rmode_set(int i, int v);
-void hdd_DrawProgress(void);
-void hdd_kabe_disp(void);
-void hdd_ins_size_check(void);
 void rcbgDebugFiniStub_Inner(void);
 void rcbgInit(void);
 
@@ -60,7 +55,7 @@ void yiPalette_ApplyMulAddAll(struct YiRenderWork *sys, const float *mul, const 
 
 void movie_err(void *a, void *b, int line);
 
-void SaCallOnStack(void *a, int b, void (*fn)(), void *arg); /* calls fn(arg) on the stack at a with b bytes; assembly on the EE */
+void SaCallOnStack(void *a, int b, void (*fn)(), void *arg); /* Assembly trampoline passes arg in a0. */
 
 s32 sceClose(s32 fd);
 
@@ -96,7 +91,7 @@ void yiRender_term(void *p);
 
 sptr Sg_MemReallocTmp(sptr a, s32 b);
 
-/* memory and files of the Tk code */
+/* allocator taking (size, kind, source-file string, line) */
 void *TkMalloc(s32 size);
 void TkFree(void *buffer);
 void *Math_RoundUp(void *buffer, u32 alignment);
@@ -222,7 +217,7 @@ void yiAnimDetach(void *p, int a, int b);
 
 int sceIoctl(int fd, int cmd, void *arg);
 
-/* drawing of a text item (to_1EF910.c, to_1F1EB8.c), see TextItem and TOGlyphInfo */
+/* text item drawing (c_1F1408), see TextItem / TOGlyphInfo */
 struct TOGlyphInfo;
 void TOAdpGlyphFill(TextItem *it, struct TOGlyphInfo *ci);
 void TOAdpGlyphEdge(TextItem *it, struct TOGlyphInfo *ci);
@@ -234,6 +229,7 @@ void TOMakePktFontLItalicEdge(TextItem *it, struct TOGlyphInfo *ci);
 void TOMakePktFontLItalicFont(TextItem *it, struct TOGlyphInfo *ci);
 void TOMakePktFont1612Shadow(TextItem *it, struct TOGlyphInfo *ci);
 
+/* Shared by actor opcode wrappers and q1 handlers. */
 void AtelSetSnd3dVolumeDiffRatio(float v);
 
 void Sg_PLightSetColor(s32 index, s32 r, s32 g, s32 b);

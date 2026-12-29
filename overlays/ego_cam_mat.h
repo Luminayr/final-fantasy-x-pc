@@ -3,10 +3,9 @@
 
 #include "ego_init.h"
 
-/* Matrix that also moves the battle camera (EgoCamMat): the camera stands at `eyeOffset` in the space of `eye` and
- * looks at `targetOffset` in the space of `target`. Member names are inferred from EgoCamMat_visit: it hands the
- * point of `eye` to MsCameraSetRect as point 1 (the position in MsCameraMatrix) and the point of `target` as point
- * 0. */
+/* Matrix that also moves the battle camera (EgoCamMat): the camera stands at `eyeOffset` in the space of `eye` and looks at
+ * `targetOffset` in the space of `target`. Member names are inferred from EgoCamMat_visit: it hands the point of `eye`
+ * to MsCameraSetRect as point 1 (the position in MsCameraMatrix) and the point of `target` as point 0. */
 typedef struct EgoCamMat {
     EgoStdMat base;             /* 0x000 */
     EgoFloat4 point;            /* 0x150 the damped point the camera looks at */
@@ -51,24 +50,24 @@ static __inline__ void ego_cam_mat_init(EgoCamMat *cam, EgoNode *parent, EgoStdM
                                         EgoIVec *rotation, EgoVec *scale, EgoVec *targetOffset, EgoStdMat *target,
                                         EgoVec *eyeOffset, EgoStdMat *eye)
 {
-    EgoCamMatInit args;
-    args.cam = cam;
-    args.parent = parent;
-    args.parentMat = parentMat;
-    args.position = position;
-    args.rotation = rotation;
-    args.scale = scale;
-    args.targetOffset = targetOffset;
-    args.target = target;
-    args.eyeOffset = eyeOffset;
-    args.eye = eye;
-    EGO_CAM_MAT_INIT(&args);
+    EgoCamMatInit m;
+    m.cam = cam;
+    m.parent = parent;
+    m.parentMat = parentMat;
+    m.position = position;
+    m.rotation = rotation;
+    m.scale = scale;
+    m.targetOffset = targetOffset;
+    m.target = target;
+    m.eyeOffset = eyeOffset;
+    m.eye = eye;
+    EGO_CAM_MAT_INIT(&m);
 }
 
 static __inline__ void ego_cam_mat_free(EgoCamMat *cam)
 {
-    EgoCamMat *arg = cam;
-    EgoCamMat_free(&arg);
+    EgoCamMat *m = cam;
+    EgoCamMat_free(&m);
 }
 
 #endif

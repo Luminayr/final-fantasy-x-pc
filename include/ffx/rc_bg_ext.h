@@ -2,8 +2,6 @@
 
 #define FFX_W3_H
 
-/* The background of rc: the current scene. */
-
 #include "common.h"
 #include "ffx/types.h"
 #include "ffx/globals.h"

@@ -1,7 +1,8 @@
-/* Debug aid of 09574 and 09575 (Blaster): a line on the screen, given in pixels. */
+/* Twin 2D line wrapper for 09575 (0x01B026A0..0x01B02720) and 09574 (0x01B02700..0x01B02780). */
 #include "common.h"
 #include "externs.h"
 
+typedef unsigned long long u64;
 
 extern void effect_debug_emit_line_xy(u32 x0, u32 y0, u32 x1, u32 y1, u64 rgba);
 

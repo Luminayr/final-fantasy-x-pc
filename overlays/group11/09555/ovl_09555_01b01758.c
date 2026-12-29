@@ -1,8 +1,7 @@
 /* Effect 09555: summoning scene of the three Magus Sisters. The effect belongs to one of them, the next two character
  * ids are the others; all start hidden. One script runs the characters and effects, a second one the camera and
- * sounds. Three models grow at three places, then a glow and a trail follow the tip of the summoner's staff. Then the
+ * sounds. Three models grow at three places, then a glow and a trail follow the weapon of the first target. Then the
  * sisters replace the models one by one, each with a flash and blur. Effect 09646 uses the same models. */
-#include "ffx/types.h"
 #include "p8_particle_setup.h"
 #include "p8_motion.h"
 #include "effect_script.h"
@@ -13,12 +12,12 @@
 #include "scene.h"
 #include "scene_scripts.h"
 
-extern PppPropOps g_particle_prop_ops[];
+extern u8 g_particle_prop_ops[];
 extern EffectScriptWord g_scene_script_code[];
 extern EffectScriptWord g_camera_script_code[];
 extern s32 g_effect_id;
-extern u8 *g_particle_heap_buf;
-extern u8 *g_ppp_packet_buf;
+extern s32 g_particle_heap_buf;
+extern void *g_ppp_packet_buf;
 extern P8Motion g_summoner_motion_seq;
 extern s32 g_summoner_motion_seq_done;
 extern P8Motion g_left_sister_motion_seq;
@@ -27,27 +26,37 @@ extern P8Motion g_center_sister_motion_seq;
 extern s32 g_center_sister_motion_seq_done;
 extern P8Motion g_right_sister_motion_seq;
 extern s32 g_right_sister_motion_seq_done;
-extern struct Oef2Hdr g_effect_oef2_data;
-extern u8 g_sound_oef2_data[];
+extern u8 g_effect_oef2_data[];
+extern u8 g_se_oef2_data[];
 extern u8 g_work_mem[];
 
-void *memcpy(void *, const void *, LIBC_SIZE(u32));
+void *memcpy(void *, const void *, u32);
 
 void magus_summon_cleanup(void);
+s32 effect_target_get_chr_id(s32);
+float effect_target_get_yaw(s32);
+void effect_target_get_pos(s32, void *, s32);
+void effect_target_set_visible(s32, s32);
+void effect_target_set_visible_appear(s32, s32);
+void effect_target_set_org_mtx(s32, void *);
+void effect_target_make_scale_rot_mtx(s32, void *, void *);
+extern int effect_motion_seq_update(P8Motion *);
+void effect_set_map_color_mod(s32);
+P8Task *effect_task_alloc(P8TaskFn);
+void effect_task_free(void *);
+void effect_task_enqueue(P8Task *);
+void particle_mgr_init(void *, void *, void *, s32);
+s32 particle_mgr_update(void *, void *);
+void effect_camera_init(s32);
+void effect_camera_update_all(void);
+EffectCamera *effect_camera_get_slot(s32);
+void effect_script_start(EffectScript *, EffectScriptWord *);
+void *animated_particle_pool_init(void *, s32);
 
 void magus_summon_script_task(P8Task *task);
 void magus_summon_particles_task(P8Task *);
 void magus_summon_work_init(void);
 void magus_summon_camera_init(void);
-
-/* Places in the work memory; the particle heap is at its start. */
-enum {
-    WORK_HEAP_SIZE = 0x40000,
-    WORK_PPP_PACKETS = WORK_HEAP_SIZE,
-    WORK_SHAPE_PACKETS = 0x140000,
-    WORK_ANIMATED_PARTICLES = 0x180000,
-    WORK_SCENE = 0x1A0000
-};
 
 s32 magus_summon_scene_init(void)
 {
@@ -57,12 +66,12 @@ s32 magus_summon_scene_init(void)
     s32 idx;
     P8Task *t;
 
-    op_oef2_set2(g_sound_oef2_data);
+    op_oef2_set2(g_se_oef2_data);
     base = g_work_mem;
     g_particle_heap_buf = 0;
-    g_ppp_packet_buf = base + WORK_PPP_PACKETS;
-    g_shape_packet_buf = base + WORK_SHAPE_PACKETS;
-    g_scene_work = (MagusSummonWork *)(base + WORK_SCENE);
+    g_ppp_packet_buf = base + 0x40000;
+    g_shape_packet_buf = base + 0x140000;
+    g_scene_work = (MagusSummonWork *)(base + 0x1A0000);
 
     targets = &g_targets;
     idx = effect_target_get_chr_id(-1);
@@ -73,8 +82,8 @@ s32 magus_summon_scene_init(void)
     targets->count = 3;
 
     mgr = &g_particle_mgr;
-    mgr->cfg = P8ParticleConfig(&g_effect_oef2_data, 0);
-    particle_mgr_init(mgr, g_particle_prop_ops, base, WORK_HEAP_SIZE);
+    mgr->cfg = P8ParticleConfig(g_effect_oef2_data, 0);
+    particle_mgr_init(mgr, g_particle_prop_ops, base, 0x40000);
     magus_summon_work_init();
     magus_summon_camera_init();
     effect_script_start(&g_scene_script, g_scene_script_code);
@@ -83,7 +92,7 @@ s32 magus_summon_scene_init(void)
     t = effect_task_alloc(magus_summon_script_task);
     t->group = 1;
     effect_task_enqueue(t);
-    animated_particle_pool_init(base + WORK_ANIMATED_PARTICLES, 0x400);
+    animated_particle_pool_init(base + 0x180000, 0x400);
     t = effect_task_alloc(magus_summon_particles_task);
     t->group = 2;
     effect_task_enqueue(t);

@@ -19,6 +19,6 @@ void ego_spark_cleanup_task(EgoTaskCall *call)
         ego_std_mat_free(&spark->transform);
         ego_task_unlink(call->task);
         ego_task_free(call->task);
-        spark->state = EGO_SPARK_FINISHED;
+        spark->state = 20000;
     }
 }

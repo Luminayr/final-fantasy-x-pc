@@ -1,7 +1,4 @@
-/* Effect 09470 (Vitality, Stamina Tablet and Tonic): makes the copy of the character's model that is drawn over it,
- * and chooses the texture for it. */
 #include "chr_ovr.h"
-#include "chr_ovr_tex_modes.h"
 #include "ovl_resident.h"
 #include "ffx/model_work.h"
 
@@ -15,7 +12,7 @@ typedef struct {
 void EgoChrOvr_build_mdc(EgoChrOvrBuild *arg)
 {
     EgoChrOvr *ovr = arg->ovr;
-    Chr *chr = (Chr *)ovr->source->chr;
+    Chr *chr = ((EgoChr *)ovr->source)->chr;
     s32 size = op_mdc_size_get(chr, arg->mode, arg->deleteHidden);
 
     if (arg->size < size) {
@@ -38,12 +35,12 @@ void EgoChrOvr_set_tex_mode(EgoChrOvrTexMode *arg)
 
     ovr->flags &= ~CHR_OVR_LOAD_TEXTURE;
     switch (arg->mode) {
-    case CHR_OVR_TEX_CHARACTER:
+    case 0:
         ovr->flags |= CHR_OVR_LOAD_TEXTURE;
         break;
-    case CHR_OVR_TEX_BOTH:
+    case 2:
         ovr->flags |= CHR_OVR_LOAD_TEXTURE;
-    case CHR_OVR_TEX_GIVEN:
+    case 1:
         ovr->tex0[0] = arg->tex0[0];
         ovr->tex0[1] = arg->tex0[1];
         break;

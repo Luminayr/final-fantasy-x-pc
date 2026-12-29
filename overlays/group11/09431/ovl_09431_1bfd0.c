@@ -14,7 +14,7 @@ void total_annihilation_missile_start(Missile *missile, float size, EgoFloat4 *p
     sceVu0CopyVector(&missile->position.v, position);
     ego_add_vec_init(&missile->velocity, &missile->position);
     x = frnd() * 4.0f;
-    velocity.x = x * 2.0f + -12.0f;
+    velocity.x = (x + x) + -12.0f;
     velocity.y = (frnd() - 0.99f) * 1.3f + 0.7f;
     velocity.z = (frnd() - 0.99f) * 5.0f + -2.0f;
     velocity.w = 0.0f;
@@ -40,10 +40,9 @@ void total_annihilation_missile_start(Missile *missile, float size, EgoFloat4 *p
     missile->scale.v.w = 0.00034f;
     ego_std_mat_init(&missile->mat, &g_scene_root, &missile->movMat.base, &g_root_pos, &missile->rotation,
                      &missile->scale);
-    ego_omd_init(&missile->mesh, &g_effect_root, &missile->mat,
-                 op_oef2_a_get(g_effect_oef2, 4, ANNIHILATION_MODEL_MISSILE));
+    ego_omd_init(&missile->mesh, &g_effect_root, &missile->mat, op_oef2_a_get(g_effect_oef2, 4, 0));
     missile->shake = shake;
     missile->target = target;
     missile->side = side;
-    missile->state = ANNIHILATION_MISSILE_START;
+    missile->state = 0;
 }

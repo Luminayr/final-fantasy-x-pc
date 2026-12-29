@@ -109,18 +109,4 @@ extern void triumphant_grasp_caster_motion_start(GraspCasterMotion *, EgoChr *ca
 extern void triumphant_grasp_grab_start(GraspGrab *, EgoChr *target, EgoChr *caster, EgoBoneMat *hand);
 extern void triumphant_grasp_scale_start(GraspScale *, EgoStdMat *parent, EgoVec *position);
 
-/* The particles of the effect, named after the functions that start them. */
-enum GraspParticle {
-    GRASP_PARTICLE_GROW = 0,   /* in the hand, grows */
-    GRASP_PARTICLE_EYE = 1,
-    GRASP_PARTICLE_HIT = 2,
-    GRASP_PARTICLE_PALM = 3,
-    GRASP_PARTICLE_BLAST = 4   /* in the hand */
-};
-
-enum {
-    GRASP_SE_START = 0,
-    GRASP_SE_HIT = 1
-};
-
 #endif /* OVL_09617_TRIUMPHANT_GRASP_H */

@@ -1,5 +1,6 @@
-/* Debug aid: lines on the screen, given in pixels or in the space of the scene, and the cross of axes at the debug
- * cursor. Each line is a small packet in the scratchpad that goes to the GIF at once. */
+/* Shared debug GIF/DMA line & box drawing helpers (Sub-family A: 9541, 9685, 9710, 9713, 9734, 9525, 9418).
+ * .text in 9541: 0x01B01958..0x01B01F98 (9 functions).
+ */
 #include "common.h"
 #include "ffx/dma_channel.h"
 
@@ -8,10 +9,12 @@
 #include "debug_line_packet.h"
 #include "vu0_overlay.h"
 
-extern float g_pppCameraMatrix[4][4];
-extern float g_pppScreenMatrix[4][4];
-extern float g_debug_cursor_pos[4];
+extern u8 g_pppCameraMatrix[];
+extern u8 g_pppScreenMatrix[];
+extern float g_debug_cursor_pos[3];
 
+extern void *op_spr_alloc(int);
+extern void op_spr_free(int);
 extern void sceVu0DivVectorXYZ(void *dst, const void *src, float divisor);
 
 void effect_gif_dma_send_scratchpad(void *p)
@@ -56,4 +59,10 @@ void vu0_ftoi4_xy(s32 *dst, float *src)
 #define DEBUG_LINE_EMIT effect_debug_draw_line_3d_gs
 #include "../../effect_debug_draw_line_3d.inc.c"
 
+#define SHARED_FN effect_debug_draw_axis_cross
+#define SHARED_S1 g_debug_cursor_pos
+#define SHARED_S2 effect_debug_draw_line_3d
 #include "shared/func_01B04028_09142.inc.c"
+#undef SHARED_FN
+#undef SHARED_S1
+#undef SHARED_S2

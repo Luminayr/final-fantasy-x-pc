@@ -1,24 +1,23 @@
-/* Summoning Bahamut: the model with its fading light, and the start of the trail behind it. The includer defines
- * SCENE_TYPE, the type of the scene. */
 #include "ffx/model_work.h"
 #include "mdc_draw.h"
 #include "model_trail.h"
 
-extern SCENE_TYPE *g_scene_work;
-extern MdcHdr *g_bahamut_mdc;
+extern SCENE_TYPE *SCENE;
+extern MdcHdr *MODEL;
 
 void yiSetBackColor(void *a0);
-struct Chr *effect_target_get_handle(int a0);
-void effect_target_set_texture_base(int a0, int a1, int a2);
+struct Chr *GET_CHARACTER(int a0);
+void SET_RANGE(int a0, int a1, int a2);
+void *Sg_PacketGetPtr(void);
 void Ch_TextureLoadImage(struct Chr *a0, int a1);
 void Ch_TextureLoadClut(void *a0, int a1);
-void effect_copy_screen_camera_mtx(void *a0, void *a1);
+void GET_MATRICES(void *a0, void *a1);
 void sceVu0MulMatrix(void *a0, void *a1, void *a2);
 int sceGsSyncPath(int a0, int a1);
 void op_oef2_tex_clut_ovl_trans(u32 a0);
-void shape_player_init(ModelTrail *, TrailRes *);
+void INIT_RESOURCE(ModelTrail *, TrailRes *);
 
-void bahamut_summon_back_color_lerp_step(ModelColorFade *fade)
+void UPDATE_COLOR(ModelColorFade *fade)
 {
     s32 remaining, duration, elapsed;
 
@@ -35,77 +34,77 @@ void bahamut_summon_back_color_lerp_step(ModelColorFade *fade)
     yiSetBackColor(fade->current);
 }
 
-void bahamut_summon_build_mdc_model(void)
+void BUILD_MODEL(void)
 {
-    struct Chr *character = effect_target_get_handle(-1);
+    struct Chr *character = GET_CHARACTER(-1);
 
-    effect_target_set_texture_base(-1, 0x3C00, 0x2EE0);
-    op_mdc_all_make_delhide(g_bahamut_mdc, character, 2, Sg_PacketGetPtr());
-    effect_target_set_texture_base(-1, -1, -1);
+    SET_RANGE(-1, 0x3C00, 0x2EE0);
+    op_mdc_all_make_delhide(MODEL, character, 2, Sg_PacketGetPtr());
+    SET_RANGE(-1, -1, -1);
 }
 
-void bahamut_summon_draw_fading_model(void)
+void DRAW_MODEL(void)
 {
     OverlayDraw draw;
     float transform[4][4];
     float camera[4][4];
     float local[4][4];
-    SCENE_TYPE *scene = g_scene_work;
+    SCENE_TYPE *scene = SCENE;
     void *model = scene->model;
     struct Chr *character;
 
-    effect_target_set_texture_base(-1, 0x3C00, 0x2EE0);
-    character = effect_target_get_handle(-1);
+    SET_RANGE(-1, 0x3C00, 0x2EE0);
+    character = GET_CHARACTER(-1);
     Ch_TextureLoadImage(character, -1);
     Ch_TextureLoadClut(character, -1);
     draw.flags = 0x5C;
-    draw.workBuffer = Sg_PacketGetPtr();
-    draw.blend.alpha = 0x44;
-    draw.blend.fix = 0x80;
+    draw.packetStart = Sg_PacketGetPtr();
+    draw.drawIdLo = 0x44;
+    draw.drawIdHi = 0x80;
     draw.x0A = 0;
-    draw.textureOffsets.texture = 0;
-    draw.textureOffsets.palette = 0;
+    draw.x0C = 0;
+    draw.x0E = 0;
     draw.u = 0;
     draw.v = 0;
     draw.red = 0x80;
     draw.green = 0x80;
     draw.blue = 0x80;
     draw.alpha = 0x80;
-    draw.specular[0] = 0;
-    draw.specular[1] = 0;
-    draw.specular[2] = 0;
-    draw.specular[3] = 0;
-    draw.packet = 0;
-    draw.points = 0;
-    draw.normals = 0;
-    draw.x40[0] = 0;
-    draw.x40[1] = 0;
-    draw.secondMatrix = 0;
-    draw.x48 = 0;
+    draw.x1C = 0;
+    draw.x1D = 0;
+    draw.x1E = 0;
+    draw.x1F = 0;
+    draw.clearPacket = 0.0f;
+    draw.clearPoints = 0.0f;
+    draw.clear3C = 0.0f;
+    draw.x40 = 0;
+    draw.x42 = 0;
+    draw.clear44 = 0.0f;
+    draw.clear48 = 0.0f;
     {
         int d = 100;
         draw.baseLevel = ((d - scene->set.fadeFrames) * 64) / d;
         draw.lightLevel = (scene->set.fadeFrames * 128 + (100 - scene->set.fadeFrames) * 64) / 100;
     }
-    effect_copy_screen_camera_mtx(camera, local);
+    GET_MATRICES(camera, local);
     sceVu0MulMatrix(transform, local, model);
     sceVu0MulMatrix(transform, camera, transform);
     draw.matrix = transform;
     draw.lightColors = scene->lightColors;
     draw.lightPositions = scene->lightPositions;
     draw.localMatrix = model;
-    op1_mdc_draw(g_bahamut_mdc, mdcRequest(&draw), model, local, camera);
+    op1_mdc_draw(MODEL, mdcRequest(&draw), model, local, camera);
     sceGsSyncPath(0, 0);
-    effect_target_set_texture_base(-1, -1, -1);
+    SET_RANGE(-1, -1, -1);
     op_oef2_tex_clut_ovl_trans(0xFFFFFFFFU);
 }
 
-void model_trail_init(ModelTrail *trail, TrailRes *resource)
+void INIT_TRAIL(ModelTrail *trail, TrailRes *resource)
 {
     u8 *valid;
     int i;
 
-    shape_player_init(trail, resource);
+    INIT_RESOURCE(trail, resource);
     trail->endColor.word = 0;
     trail->startColor.word = 0x80808080U;
     trail->head = 0;

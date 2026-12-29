@@ -5,8 +5,8 @@ extern EgoIVec g_root_rot;      /* default rotation */
 extern EgoStdMat g_root_mat;    /* world */
 extern EgoNode g_scene_root;      /* parent of the transforms */
 extern EgoNode g_effect_root;      /* parent of the drawn objects */
-extern struct HeapMgr g_particle_heap_mgr;
-extern EgoPartRes *g_particle_cfg;
+extern struct HeapMgr g_ovl_mgr;
+extern EgoPartRes *g_ovl_res;
 extern int g_caster_id;
 
 void rolling_thunder_uw_burst_task(EgoTaskCall *call)
@@ -15,7 +15,7 @@ void rolling_thunder_uw_burst_task(EgoTaskCall *call)
 
     burst->time += 1.0f / 30.0f;
     switch (burst->state) {
-    case STRIKE_BEFORE_DAMAGE:
+    case 0:
         if (burst->time >= 1.0f) {
             ego_vec_init(&burst->burstPosition, &g_scene_root);
             sceVu0CopyVector(&burst->burstPosition.v, &burst->strikePosition.v);
@@ -26,13 +26,13 @@ void rolling_thunder_uw_burst_task(EgoTaskCall *call)
             burst->burstScale.v.w = (burst->size * 0.3f) * 0.8f;
             ego_std_mat_init(&burst->burstTransform, &g_scene_root, &g_root_mat, &burst->burstPosition,
                              &g_root_rot, &burst->burstScale);
-            ego_part_init(&burst->burst, &g_effect_root, &burst->burstTransform, g_particle_cfg, &g_particle_heap_mgr, 0);
+            ego_part_init(&burst->burst, &g_effect_root, &burst->burstTransform, g_ovl_res, &g_ovl_mgr, 0);
 
             MsSetDamage(g_caster_id, burst->target->id, 32);
             burst->state++;
         }
         break;
-    case STRIKE_AFTER_DAMAGE:
+    case 1:
         if ((burst->strike.flags & 4) && (burst->burst.flags & 4)) {
             multi_hit_burst_end(call, burst);
         }

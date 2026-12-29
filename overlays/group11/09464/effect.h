@@ -4,13 +4,6 @@
 #include "ego_init.h"
 #include "ego_trw_gd_hit.h"
 
-/* What the seed does (Work09464.phase). After three seconds it fades without a hit. */
-enum SeedPhase {
-    SEED_FLIES = 0,
-    SEED_HITS = 1,
-    SEED_FADES = 2              /* from the first bounce on */
-};
-
 typedef struct {
     EgoNdPart trail;
     EgoVec position, scale;             /* 0x100 */

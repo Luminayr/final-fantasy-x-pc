@@ -2,12 +2,9 @@
 #define OVL_09492_SCENE_H
 
 #include "p8_motion.h"
-#include "slice_dice_phase.h"
 #include "effect_script.h"
 #include "vu0.h"
-#include "vector_ops.h"
 #include "externs.h"
-#include "vector_ops.h"
 
 typedef struct {
     P8PObj parts[6];
@@ -18,8 +15,7 @@ typedef struct {
     u8 attachments[6][0x40];
     int side, next, count; /* 0x950 */
     int remaining, duration, turnFrames, phase;
-    int preset, alternate, limitRadius, alternateSide;
-    int unk97C;                 /* only cleared */
+    int preset, alternate, limitRadius, alternateSide, unk97C;
     u8 targets[16];
 } TargetMotion_09492;
 
@@ -33,9 +29,8 @@ typedef struct {
     int afterimage, done;       /* 0xD34 */
 } TargetScene;
 
-/* The start of P8Targets. */
 typedef struct {
-    int casterId, count;
+    int unk0, count;
 } TargetList;
 
 extern P8Motion g_motion_seq;
@@ -44,5 +39,10 @@ extern P8PppMgr g_particle_mgr;
 extern TargetScene *g_scene;
 
 extern void slice_dice_compute_dash_path(TargetMotion_09492 *);
+
+static __inline__ void copy_vec4_a3(void *dst, void *src)
+{
+    MMI_COPY_VEC_A3(dst, src);
+}
 
 #endif

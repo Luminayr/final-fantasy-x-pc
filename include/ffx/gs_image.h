@@ -1,20 +1,18 @@
 #ifndef FFX_GS_IMAGE_H
 #define FFX_GS_IMAGE_H
 
-/* Packets that load a picture into the GS memory or read it back. */
-
 #include "ffx/types.h"
 
 typedef struct GsLoadImage {
     SgGifTag giftag1;
-    u64 bitbltbuf;
-    u64 bitbltbufaddr;
-    u64 trxpos;
-    u64 trxposaddr;
-    u64 trxreg;
-    u64 trxregaddr;
-    u64 trxdir;
-    u64 trxdiraddr;
+    unsigned long long bitbltbuf;
+    unsigned long long bitbltbufaddr;
+    unsigned long long trxpos;
+    unsigned long long trxposaddr;
+    unsigned long long trxreg;
+    unsigned long long trxregaddr;
+    unsigned long long trxdir;
+    unsigned long long trxdiraddr;
     SgGifTag giftag2;
 } GsLoadImage;
 
@@ -22,21 +20,21 @@ typedef struct GsLoadImage {
 typedef struct GsReadbackGif {
     SgGifTag giftag;
     union {
-        u64 value;
+        unsigned long long value;
         struct { u64 base : 14; u64 : 2; u64 width : 6; u64 : 2; u64 format : 6; } source;
     } bitbltbuf;
-    u64 bitbltbufaddr;
-    u64 trxpos;
-    u64 trxposaddr;
+    unsigned long long bitbltbufaddr;
+    unsigned long long trxpos;
+    unsigned long long trxposaddr;
     union {
-        u64 value;
+        unsigned long long value;
         struct { u64 width : 12; u64 : 20; u64 height : 12; } size;
     } trxreg;
-    u64 trxregaddr;
-    u64 finish;
-    u64 finishaddr;
-    u64 trxdir;
-    u64 trxdiraddr;
+    unsigned long long trxregaddr;
+    unsigned long long finish;
+    unsigned long long finishaddr;
+    unsigned long long trxdir;
+    unsigned long long trxdiraddr;
 } GsReadbackGif;
 
 typedef struct GsStoreImage {

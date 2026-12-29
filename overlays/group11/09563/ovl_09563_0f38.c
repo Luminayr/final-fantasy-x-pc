@@ -1,3 +1,11 @@
-/* Overlay 09563: a new start for the count of screen lines (sync H), which measures time. TkRestartSyncH is empty in
- * the retail game. */
-#include "shared/scene_sync_h_restart.inc.c"
+#include "common.h"
+
+int effect_sync_h_flush_get(void);
+int TkRestartSyncH(int);
+
+int scene_sync_h_restart(void)
+{
+    int result = effect_sync_h_flush_get();
+    TkRestartSyncH(2);
+    return result;
+}

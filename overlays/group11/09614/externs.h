@@ -4,7 +4,7 @@
 /* Shared extern declarations for overlay container 09614. */
 extern unsigned char g_target_ids;
 extern unsigned char g_ego_visit_mark;
-extern EgoNode g_effect_root;
+extern unsigned char g_effect_root[];
 extern void EgoFlash_init(void *);
 extern void EgoChr_get_scale_thunk(void *);
 extern void EgoChr_set_org_mtx_thunk(void *);

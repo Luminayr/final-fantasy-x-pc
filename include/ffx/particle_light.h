@@ -371,7 +371,7 @@ typedef struct ParticleLensMessage {
     u8 directional;
 } ParticleLensMessage;
 
-extern float g_pppScreenMatrix[4][4];
+extern u8 g_pppScreenMatrix[];
 void pppKeLnsLpDraw(ScriptWork *base, ParticleLensMessage *msg, T6_PrEnt *ctx);
 
 /* ---- KeLnsAttach_Step ---- */

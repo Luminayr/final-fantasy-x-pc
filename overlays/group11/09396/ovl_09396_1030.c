@@ -8,6 +8,7 @@
 
 extern MindBlastWork *g_scene_work;
 extern u8 *g_screen_capture_buf;
+extern u64 g_GsEnvInitPacket[];
 
 int sceGsSetDefLoadImage(void *loadImg, short dbp, short dbw, short dpsm, short x, short y, short w, short h);
 int sceGsExecLoadImage(void *loadImg, void *src);

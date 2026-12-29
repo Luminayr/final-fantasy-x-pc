@@ -30,7 +30,7 @@ extern u8 g_effect_oef2_data[];
 extern u8 g_stream_oef2_data[];
 extern u8 g_work_mem[];
 
-void *memcpy(void *, const void *, LIBC_SIZE(u32));
+void *memcpy(void *, const void *, u32);
 void op_et_notice3_origin_on(void);
 
 void bahamut_summon_back_color_lerp_step(void *);

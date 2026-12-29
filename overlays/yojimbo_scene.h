@@ -5,8 +5,6 @@
 #include "color_track.h"
 #include "p8_effects.h"
 #include "p8_types.h"
-#include "p8_api.h"
-#include "yojimbo_particles.h"
 
 /* Work area of the Yojimbo summon, long (09474) and short (09644). The field names are guessed from their use. */
 typedef struct {
@@ -22,11 +20,11 @@ typedef struct {
     P8Vec yunaRotation;         /* 0xC50 */
     P8Vec yunaPosition;         /* 0xC60 */
     P8Vec casterRotation;       /* 0xC70 */
-    float casterPosition[4];    /* 0xC80 */
+    P8Vec casterPosition;       /* 0xC80 */
     P8Vec daigoroRotation;      /* 0xC90 */
     P8Vec daigoroPosition;      /* 0xCA0 */
     P8Vec gateRotation;         /* 0xCB0 */
-    float gatePosition[4];      /* 0xCC0 */
+    P8Vec gatePosition;         /* 0xCC0 */
     P8Vec origin;               /* 0xCD0: where Yuna stands before the scene */
     ColorTrack flash;           /* 0xCE0 */
     ColorTrack gateFlash;       /* 0xD80: this and the blur are used in emitter_init.inc.c */
@@ -47,5 +45,7 @@ typedef struct {
 
 extern YojimboWork *g_scene;
 extern P8PppMgr g_particle_mgr;
+
+extern P8PObj *particle_mgr_start(P8PppMgr *, P8PObj *, int, float, int, int, P8PObjFn);
 
 #endif

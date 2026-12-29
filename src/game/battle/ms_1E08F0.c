@@ -632,7 +632,9 @@ W5OffTbl *MsSetMotBinAddress(BtlChr *c, int idx)
     return (W5OffTbl *)t;
 }
 
-void func_001E1C68(void) {
+void func_001E1C68(BtlChr *chr, int id) {
+    (void)chr;
+    (void)id;
 }
 
 /* Motion table of a character: sorted entries, each with the offset of a list of offsets to records. */

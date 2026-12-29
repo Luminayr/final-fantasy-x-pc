@@ -55,7 +55,6 @@ int landing_part0_start(void)
     g_PppCurrentHeapMgr = &g_particle_heap_mgr;
     _pppStartPart(p, 0x1000, PARTICLE_PART(g_particle_cfg->parts, 0), 1);
     particle_pose_set(p, 393.8070068359375f, -300.0f, 3130.027099609375f, 0.26499900221824646f);
-    HOST_ONLY(return 0;)
 }
 
 int landing_part0_update(void)

@@ -19,7 +19,7 @@ void opus_ovl_shutdown_restore_chr_dir(void)
     g_OpusOverlayPool = 0;
     p = &g_OpRuntimeState;
     p->b11 = 0;
-    if (p->debugMode != 0) {
+    if (p->mirror != 0) {
         func_0206C3B8(1);
         func_0206C3B8(2);
         func_0206C3B8(0x8003);

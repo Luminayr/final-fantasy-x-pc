@@ -1,14 +1,13 @@
-/* Effect 09685: the nine windows. A window appears when its flag is set. When the flag goes out, it fades out within
- * 8 frames, and unless all close together, a closing particle plays for 23 frames. The places of the windows are
- * given in the space of the camera, so they stay still on the screen. */
 #include "particle_step.h"
+/* EE Battle-Effect Overlay: group 0x11, file 09685
+ * .text: 0x01B01778..0x01B02080 (11 functions).
+ */
 #include "particle_slot_pose.h"
 #include "particle_runtime.h"
 
 #include "ovl_resident.h"
 #include "ovl_globals.h"
 #include "externs.h"
-#include "p8_api.h"
 extern float g_window_view_depth;
 extern float g_winclose_scale;
 extern float g_window_view_pos[WINDOW_COUNT][4];
@@ -29,18 +28,20 @@ extern char g_msg_drawend_winclose[];
 extern char g_msg_s1_winclose_close[];
 extern char g_msg_s1_window_close[];
 
+extern void mtx_make_scale_uniform(float *, float);
+extern int effect_debug_log(const char *, ...);
 /* Empty in the retail game; it stands behind effect_debug_draw_axis_cross and takes a matrix and a length. */
 extern void effect_debug_draw_matrix_axes(void *, float);
 
-static inline float clamp_val(float value, float lo, float hi)
+static inline float clamp_val(float v, float lo, float hi)
 {
-    if (value < lo) {
+    if (v < lo) {
         return lo;
     }
-    if (value > hi) {
+    if (v > hi) {
         return hi;
     }
-    return value;
+    return v;
 }
 
 static inline void clamp_f(float *value, float lo, float hi)
@@ -86,7 +87,8 @@ void jecht_shot_windows_state_update(int showClosing)
 
 void jecht_shot_winclose_part_start(Slot80 *slot)
 {
-    StartParticlePart(slot, &g_particle_heap_mgr, g_particle_cfg, 0);
+    g_PppCurrentHeapMgr = &g_particle_heap_mgr;
+    _pppStartPart(slot, 0x1000, PARTICLE_PART(g_particle_cfg->parts, 0), 1);
     particle_pose_set(slot, 0.0f, 0.0f, 0.0f, 1.0f);
 }
 
@@ -98,7 +100,10 @@ void jecht_shot_winclose_part_draw(int index, Slot80 *slot)
     float world[4][4];
     float offset[4];
 
-    SetPartScale(slot, g_winclose_scale);
+    slot->pose.scale[0] = g_winclose_scale;
+    slot->pose.scale[1] = g_winclose_scale;
+    slot->pose.scale[2] = g_winclose_scale;
+    slot->pose.scale[3] = 1.0f;
     MsCopyCameraMatrix(camera);
     sceVu0InversMatrix(cameraInverse, camera);
     sceVu0CopyMatrix(world, cameraInverse);
@@ -153,7 +158,8 @@ int jecht_shot_winclose_close(Slot80 *slots)
 
 void jecht_shot_window_part_start(Slot80 *slot)
 {
-    StartParticlePart(slot, &g_particle_heap_mgr, g_particle_cfg, 1);
+    g_PppCurrentHeapMgr = &g_particle_heap_mgr;
+    _pppStartPart(slot, 0x1000, PARTICLE_PART(g_particle_cfg->parts, 1), 1);
     particle_pose_set(slot, 0.0f, 0.0f, 0.0f, 1.0f);
 }
 

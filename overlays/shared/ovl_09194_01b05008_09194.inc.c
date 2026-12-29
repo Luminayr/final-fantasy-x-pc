@@ -1,16 +1,15 @@
-/* Used by 09194 and 09647; for the short beam the includer defines BEAM_TYPE. */
+/* One function shared by containers 09194, 09647: the includer defines SHARED_FN and declares the globals. */
 #include "energy_ray_beam.h"
 
 /* The type of the beam; 09647 names the short one. */
-#ifndef BEAM_TYPE
-#define BEAM_TYPE EnergyRayLongBeam
+#ifndef SHARED_BEAM
+#define SHARED_BEAM EnergyRayLongBeam
 #endif
 
-/* From nextHitTime on one hit every 0.1 s: particles where the ray touched something, and from the sixth hit on the
- * damage. */
-void energy_ray_beam_damage_task(EgoTaskCall *call)
+/* Every 0.1 s one hit: particles where the ray touched something, and the damage number after the fifth. */
+void SHARED_FN(EgoTaskCall *call)
 {
-    BEAM_TYPE *beam = call->context;
+    SHARED_BEAM *beam = call->context;
 
     if (g_update_paused != 0) {
         return;
@@ -59,8 +58,8 @@ void energy_ray_beam_damage_task(EgoTaskCall *call)
             ego_se_init((EgoSe *)g_hit_ses, (EgoNode *)g_scene_root, (EgoStdMat *)g_root_mat, (EgoVec *)g_target_center,
                         g_effect_oef2, 3);
             ego_se_start((EgoSe *)g_hit_ses, 0);
-            ego_se_init((EgoSe *)g_hit_ses + 1, (EgoNode *)g_scene_root, (EgoStdMat *)g_root_mat,
-                        (EgoVec *)g_target_center, g_effect_oef2, 4);
+            ego_se_init((EgoSe *)g_hit_ses + 1, (EgoNode *)g_scene_root, (EgoStdMat *)g_root_mat, (EgoVec *)g_target_center,
+                        g_effect_oef2, 4);
             ego_se_start((EgoSe *)g_hit_ses + 1, 0);
         }
 

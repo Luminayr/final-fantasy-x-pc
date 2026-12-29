@@ -3,6 +3,7 @@
 #include "externs.h"
 
 extern u8 *op1_mdc_draw(MdcHdr *, OpMdDrawReq *, void *, void *, void *);
+extern void Ch_TextureLoadClut(struct Chr *, s32);
 
 /* OpMdDrawReq as plain words. */
 typedef struct {
@@ -52,8 +53,8 @@ void EgoChrOvr_visit(EgoIter *visit)
                 lightVisit.mark = visit->mark;
                 EgoVisitNode(&lightVisit);
 
-                Ch_TextureLoadImage((Chr *)draw->source->chr, -1);
-                Ch_TextureLoadClut((Chr *)draw->source->chr, -1);
+                Ch_TextureLoadImage(((EgoChr *)draw->source)->chr, -1);
+                Ch_TextureLoadClut(((EgoChr *)draw->source)->chr, -1);
 
                 /* One point light. */
                 colors[0].x = 255.0f;

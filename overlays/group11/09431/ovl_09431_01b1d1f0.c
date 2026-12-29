@@ -8,34 +8,33 @@ void total_annihilation_laser_task(EgoTaskCall *call)
 
 retry:
     switch (laser->state) {
-    case ANNIHILATION_LASER_WAIT_ARC:
-        if (laser->arc.state >= ANNIHILATION_ARC_ARRIVED) {
-            ego_part_init(&laser->part, &g_effect_root, &laser->mat, g_particle_cfg, &g_particle_heap_mgr,
-                          ANNIHILATION_PARTICLE_LASER_HIT);
-            laser->state = ANNIHILATION_LASER_WAIT;
+    case 0:
+        if (laser->arc.state >= 0x50) {
+            ego_part_init(&laser->part, &g_effect_root, &laser->mat, g_particle_cfg, &g_particle_heap_mgr, 1);
+            laser->state = 0x10;
             goto retry; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
         }
         break;
 
-    case ANNIHILATION_LASER_WAIT:
+    case 0x10:
         laser->timer = 8;
-        laser->state = ANNIHILATION_LASER_START_EMITTER;
+        laser->state = 0x11;
         /* fallthrough */
-    case ANNIHILATION_LASER_START_EMITTER:
+    case 0x11:
         if (laser->timer <= 0) {
             laser->emitter.active = 1;
-            laser->state = ANNIHILATION_LASER_SWEEP;
+            laser->state = 0x40;
             goto retry; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
         }
         break;
 
-    case ANNIHILATION_LASER_SWEEP:
-        laser->state = ANNIHILATION_LASER_FADE_PARTICLE;
+    case 0x40:
+        laser->state = 0x41;
         laser->fadeTimer = 4;
         laser->timer = 0;
         /* fallthrough */
-    case ANNIHILATION_LASER_FADE_PARTICLE:
-        if (laser->arc.state >= ANNIHILATION_ARC_FADE) {
+    case 0x41:
+        if (laser->arc.state >= 0x80) {
             color.x = 1.0f;
             color.y = 1.0f;
             color.z = 1.0f;
@@ -44,13 +43,13 @@ retry:
             laser->state++;
         }
         /* fallthrough */
-    case ANNIHILATION_LASER_STOP_EMITTER:
-        if (laser->state >= ANNIHILATION_LASER_STOP_EMITTER && laser->part.remaining <= 0) {
+    case 0x42:
+        if (laser->state >= 0x42 && laser->part.remaining <= 0) {
             laser->emitter.active = 0;
             laser->state++;
         }
         /* fallthrough */
-    case ANNIHILATION_LASER_ADD_SPRITES:
+    case 0x43:
         fadeTimer = laser->fadeTimer;
         if (fadeTimer <= 0) {
             if (laser->timer <= 0) {
@@ -64,15 +63,15 @@ retry:
         }
         break;
 
-    case ANNIHILATION_LASER_WAIT_END:
+    case 0x44:
         if (laser->timer <= 0) {
-            laser->state = ANNIHILATION_LASER_END;
+            laser->state = 0x1000;
             goto retry; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
         }
         break;
 
-    case ANNIHILATION_LASER_END:
-        if ((laser->arc.state & ANNIHILATION_EFFECT_FINISHED) && (laser->part.flags & 4)) {
+    case 0x1000:
+        if ((laser->arc.state & 0x2000) && (laser->part.flags & 4)) {
             ego_std_mat_detach(&laser->mat);
             ego_std_mat_free(&laser->mat);
             ego_vec_detach(&laser->scale);
@@ -85,8 +84,8 @@ retry:
             ego_lzr_mv_free(&laser->emitter);
             ego_task_unlink(call->task);
             ego_task_free(call->task);
-            laser->state = ANNIHILATION_EFFECT_FINISHED;
-            fadeTimer = laser->fadeTimer; /* DEBT(FAKE): the value is not used; without the read 28 off */
+            laser->state = 0x2000;
+            fadeTimer = laser->fadeTimer; /* DEBT(FAKE): the value is not used; without the read 32 off */
         }
         break;
     }

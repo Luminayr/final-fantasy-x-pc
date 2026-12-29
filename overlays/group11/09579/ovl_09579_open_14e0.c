@@ -1,44 +1,48 @@
-/* Effect 09579 (Aqua Breath): the wave, which comes up in the first quarter of its way and fades in the rest, and
- * one drop of the spray. */
 #include "rcef_overlay.h"
 #include "rcef_pose.h"
 #include "externs.h"
 #include "vu0_overlay.h"
-#include "aqua_breath.h"
 
-extern void rcef_kick_par_fade_out_task(RcefObj *obj);
 
-void rcef_kick_par_fade_in_task(RcefObj *obj)
+extern void aqua_breath_task_end_seq(W3Task *);
+extern void rcef_kick_par_fade_out_task(W3Task *);
+extern void rcefMainKickPar(RcefMainCtx *, RcefObj *, int, int);
+
+void rcef_kick_par_fade_in_task(W3Task *task)
 {
+    RcefObj *obj = (RcefObj *)task;
+
     obj->rgba[2] = 1.0f;
     rcef_obj_set_scale(obj, 1.0f);
     obj->rgba[0] = 1.0f;
     obj->rgba[1] = 1.0f;
     obj->rgba[3] = 0.0f;
     obj->rgba_vel[3] = 1.0f / (float)(g_breath_travel_frames / 4);
-    rcefMainKickPar(&g_RcefMainCtx, obj, 0, AQUA_BREATH_PARTICLE_WAVE);
-    rcefTaskSetSeq(&obj->task, rcef_kick_par_fade_out_task);
-    rcefTaskWait(&obj->task, g_breath_travel_frames / 4);
+    rcefMainKickPar(&g_RcefMainCtx, obj, 0, 3);
+    rcefTaskSetSeq(task, rcef_kick_par_fade_out_task);
+    rcefTaskWait(task, g_breath_travel_frames / 4);
 }
 
-void rcef_kick_par_fade_out_task(RcefObj *obj)
+void rcef_kick_par_fade_out_task(W3Task *task)
 {
-    int frames = g_breath_travel_frames - (g_breath_travel_frames / 4);
+    RcefObj *obj = (RcefObj *)task;
+    int dur = g_breath_travel_frames - (g_breath_travel_frames / 4);
 
-    obj->rgba_vel[3] = -1.0f / (float)frames;
-    rcefTaskSetSeq(&obj->task, aqua_breath_task_end_seq);
-    rcefTaskWait(&obj->task, frames);
+    obj->rgba_vel[3] = -1.0f / (float)dur;
+    rcefTaskSetSeq(task, aqua_breath_task_end_seq);
+    rcefTaskWait(task, dur);
 }
 
-void rcef_spark_child_spawn_task(RcefObj *obj)
+void rcef_spark_child_spawn_task(W3Task *task)
 {
+    RcefObj *obj = (RcefObj *)task;
     float pos[4];
     float vel[4];
     float roll;
     float scale;
     RcefObj *parent;
 
-    parent = (RcefObj *)obj->task.frame[obj->task.sp].count;
+    parent = (RcefObj *)task->frame[task->sp].count;
     OVL_COPY_VEC_NR(pos, parent->pos);
     vel[0] = RCEF_RANDOM() - 0.5f;
     vel[1] = RCEF_RANDOM() - 0.5f;
@@ -59,6 +63,6 @@ void rcef_spark_child_spawn_task(RcefObj *obj)
     obj->rgba_vel[2] = 0.0f;
     obj->rgba_vel[3] = -0.05f;
     rcefObjAnimeStart(&g_RcefMainCtx, obj, 1);
-    rcefTaskSetSeq(&obj->task, aqua_breath_task_end_seq);
-    rcefTaskWait(&obj->task, 20);
+    rcefTaskSetSeq(task, aqua_breath_task_end_seq);
+    rcefTaskWait(task, 20);
 }

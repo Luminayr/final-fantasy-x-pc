@@ -2,8 +2,6 @@
 
 #define FFX_W0_H
 
-/* Access to one bit of the flag words of a character. */
-
 #include "common.h"
 #include "ffx/types.h"
 #include "ffx/globals.h"

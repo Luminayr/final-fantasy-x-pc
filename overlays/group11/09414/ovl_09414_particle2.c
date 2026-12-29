@@ -1,7 +1,7 @@
 #include "particle_runtime.h"
-#include "p8_api.h"
 extern HeapMgr g_particle_heap_mgr;
 extern int g_effect_frame;
+int effect_debug_log(char *,...);
 extern char g_msg_pole_close[];
 extern Slot80 g_pole_part;
 

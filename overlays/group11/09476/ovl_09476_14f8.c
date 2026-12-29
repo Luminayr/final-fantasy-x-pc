@@ -1,9 +1,10 @@
 #include "wakizashi.h"
-#include "p8_api.h"
 
 extern void ribbon_trail_draw(Ribbon *, RibbonVector *, RibbonVector *);
+extern void effect_target_get_opt_pos(int, int, void *);
+extern void effect_task_free(void *);
 
-void wakizashi_blade_ribbon_task(P8Task *task)
+void wakizashi_blade_ribbon_task(void *task)
 {
     RibbonVector right;
     RibbonVector left;

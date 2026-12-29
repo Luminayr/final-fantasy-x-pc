@@ -1,5 +1,3 @@
-/* Effect 09622 (Power Wave): constructor of a particle that flies along a path (EgoThCst). It notes the origin, the
- * target and the timing; the path itself is still empty and the scale is 1. */
 #include "ego_objects.h"
 #include "p6_attach.h"
 

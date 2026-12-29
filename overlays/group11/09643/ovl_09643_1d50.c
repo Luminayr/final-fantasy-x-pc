@@ -1,19 +1,18 @@
-/* Effect 09643 (short summon scene): functions for the effect script. The scene begins with a white flash and four
- * trails on the wings of the caster. Then the caster is put high above its place with two particles, for the descent,
- * and a copy of its model is drawn whose light changes over 100 frames. The trails fade at the end. The rest pauses
- * the effects of the characters and changes the colour of the background. */
 #include "vu0.h"
 #include "effect_script.h"
 #include "p8_types.h"
+/* EE Battle-Effect Overlay: group 0x11, file 09643 (0x01B01D50..0x01B02324)
+ * .text: 7 functions (1,492 bytes)
+ */
 #include "model_trail.h"
 
 #include "ovl_resident.h"
 
 extern FadeScene *g_scene_work;
-extern P8PppMgr g_particle_mgr;
+extern u8 g_particle_mgr[];
 extern int g_wing_trail_bone_ids[];
 
-void effect_target_get_bone_pos(int idx, int bone, void *offset, void *out);
+void effect_target_get_bone_pos(int idx, int bone, int offset, void *out);
 void model_trail_draw(void *trail, void *basis, void *curPos);
 void op_et_tex_load_triger(int on);
 int MsPauseChrEffectAll(int on);
@@ -63,7 +62,7 @@ void bahamut_summon_short_intro_trails_start(void)
     flash->delay = 0;
     flash->fix = 0;
     effect_color_flash_start(flash, 0x14);
-    shape = *particle_mgr_get_shape_anim(&g_particle_mgr, 8);
+    shape = *particle_mgr_get_shape_anim(g_particle_mgr, 8);
     trail = scene->set.trails;
     for (i = 0; i < 4; i++) {
         model_trail_init(trail, shape);
@@ -109,7 +108,7 @@ void bahamut_summon_fading_model_task(P8Task *task)
 #define SHARED_FN bahamut_summon_start_lit_descent
 #define SHARED_S1 g_scene_work
 #define SHARED_S2 particle_mgr_get_shape_anim
-#define SHARED_S3 &g_particle_mgr
+#define SHARED_S3 g_particle_mgr
 #define SHARED_S4 model_trail_init
 #define SHARED_S5 particle_mgr_free
 #define SHARED_S6 particle_mgr_start

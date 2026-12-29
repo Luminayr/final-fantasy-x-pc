@@ -2,13 +2,6 @@
 #define OVL_09537_FIRE_FURY_H
 
 #include "ego_init.h"
-#include "multi_hit_steps.h"
-
-/* Steps of FireFuryBurst; STRIKE_FREE when its slot is free. */
-enum FireFuryBurstStep {
-    FIRE_FURY_BURST_EXPLODES = 0,   /* starts the explosions */
-    FIRE_FURY_BURST_WAIT_END = 1
-};
 
 /* Fire Fury: four explosions around the target, one after the other. */
 typedef struct FireFuryBurst {
@@ -22,7 +15,7 @@ typedef struct FireFuryBurst {
     float time;                 /* 0xB10 seconds */
     float size;                 /* 0xB14 */
     int index;                  /* 0xB18 next explosion */
-    int state;                  /* 0xB1C */
+    int state;                  /* 0xB1C 255: free */
     EgoChr *target;             /* 0xB20 */
     EgoSe se;                   /* 0xB24 */
 } FireFuryBurst;

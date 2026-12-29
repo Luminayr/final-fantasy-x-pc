@@ -12,11 +12,11 @@ void total_annihilation_bolt_task(EgoTaskCall *call)
 
 retry:
     switch (bolt->state) {
-    case ANNIHILATION_BOLT_START:
-        bolt->state = ANNIHILATION_BOLT_FLIES;
+    case 0:
+        bolt->state = 0x10;
         goto retry; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
 
-    case ANNIHILATION_BOLT_FLIES:
+    case 0x10:
         query.path = &bolt->path;
         EgoThCst_get_flag_800(&query);
         if (query.arrived) {
@@ -29,8 +29,7 @@ retry:
             sceVu0CopyVector(&bolt->hitScale.v, &bolt->scale.v);
             bolt->hitScale.v.w *= 0.65f;
             ego_std_mat_init(&bolt->hitMat, &g_scene_root, &g_root_mat, &bolt->hitPos, &g_root_rot, &bolt->hitScale);
-            ego_part_init(&bolt->hitPart, &g_effect_root, &bolt->hitMat, g_particle_cfg, &g_particle_heap_mgr,
-                          ANNIHILATION_PARTICLE_BOLT_HIT);
+            ego_part_init(&bolt->hitPart, &g_effect_root, &bolt->hitMat, g_particle_cfg, &g_particle_heap_mgr, 3);
 
             if (bolt->hitAll) {
                 for (i = 0; i < bolt->targets->count; i++) {
@@ -40,11 +39,11 @@ retry:
             } else {
                 MsDamageSetMotion(bolt->target->id, g_damage_motion_kinds[MsRnd() & 1], 1);
             }
-            bolt->state = ANNIHILATION_BOLT_HITS;
+            bolt->state = 0x1000;
         }
         break;
 
-    case ANNIHILATION_BOLT_HITS:
+    case 0x1000:
         i = 4;
         i &= bolt->part.flags;
         i &= bolt->hitPart.flags;
@@ -67,7 +66,7 @@ retry:
             ego_std_mat_free(&bolt->mat);
             ego_task_unlink(call->task);
             ego_task_free(call->task);
-            bolt->state = ANNIHILATION_EFFECT_FINISHED;
+            bolt->state = 0x2000;
         }
         break;
     }

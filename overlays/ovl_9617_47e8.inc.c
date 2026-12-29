@@ -1,24 +1,15 @@
-/* EgoMovMat::visit. Where the character has to be calculated at the end, the includer defines CALC_CHARACTER, the
- * function that does it. */
 #include "ego_mov_mat.h"
 #include "p6_visit.h"
 #include "vu0_overlay.h"
 
-extern void (*g_ego_rot_mtx_funcs[])(void *, void *);
+extern void (*OVL_9617_ROT_TBL[])(void *, void *);
 
 extern void sceVu0Normalize(void *, void *);
 extern void sceVu0InversMatrix(void *, void *);
-#ifdef CALC_CHARACTER
-extern void CALC_CHARACTER(void **);
+extern void sceVu0MulVector(void *, void *, void *);
+#ifdef OVL_9617_TAIL_FN
+extern void OVL_9617_TAIL_FN(void **);
 #endif
-
-/* Visits a node with an iterator of its own that carries the mark of `visit`. */
-static inline void visit_node(EgoIter *it, EgoIter *visit, EgoNode *node)
-{
-    it->mark = visit->mark;
-    it->cur = node;
-    node->klass->methods[EGO_NODE_VISIT].visit(it);
-}
 
 /* dst = a * b; returns dst. */
 static inline EgoFloat4 *mul_matrix(EgoFloat4 *dst, EgoFloat4 *a, EgoFloat4 *b)
@@ -27,14 +18,14 @@ static inline EgoFloat4 *mul_matrix(EgoFloat4 *dst, EgoFloat4 *a, EgoFloat4 *b)
     return dst;
 }
 
-void EgoMovMat_visit(EgoIter *visit)
+void OVL_9617_FUNC(EgoIter *visit)
 {
     EgoFloat4 mat0[4];
     EgoFloat4 mat1[4];
     EgoFloat4 scale;
-    EgoIter scaleVisit;
-    EgoIter rotationVisit;
-    EgoIter parentVisit;
+    EgoIter m1;
+    EgoIter m2;
+    EgoIter m3;
     void *tailArg;
     EgoMovMat *mat = (EgoMovMat *)visit->cur;
     EgoStdMat *parent = mat->base.parent;
@@ -44,14 +35,27 @@ void EgoMovMat_visit(EgoIter *visit)
         return;
     }
 
-    visit_node(&scaleVisit, visit, &mat->base.n2->node);
-    visit_node(&rotationVisit, visit, &mat->base.n1->node);
-
-    if (parent != 0) {
-        visit_node(&parentVisit, visit, &parent->node);
+    {
+        EgoNode *n = &mat->base.n2->node;
+        m1.mark = visit->mark;
+        m1.cur = n;
+        n->klass->methods[EGO_NODE_VISIT].visit(&m1);
     }
 
-    g_ego_rot_mtx_funcs[mat->base.order](mat0, &mat->base.n1->v);
+    {
+        EgoNode *n = &mat->base.n1->node;
+        m2.mark = visit->mark;
+        m2.cur = n;
+        n->klass->methods[EGO_NODE_VISIT].visit(&m2);
+    }
+
+    if (parent != 0) {
+        m3.cur = &parent->node;
+        m3.mark = visit->mark;
+        parent->node.klass->methods[EGO_NODE_VISIT].visit(&m3);
+    }
+
+    OVL_9617_ROT_TBL[mat->base.order](mat0, &mat->base.n1->v);
     sceVu0MulMatrix(mat->base.m60, mat->turn, mat0);
     sceVu0ScaleVector(&scale, &mat->base.n2->v, mat->base.n2->v.w * mat->scaleFactor);
     sceVu0ScaleVector(&mat->base.m20[0], &mat->base.m60[0], scale.x);
@@ -67,9 +71,9 @@ void EgoMovMat_visit(EgoIter *visit)
 
     if (EGO_MOV_MAT_MOVING(mat) != 0) {
         mat->scaleFactor = mat->newScaleFactor;
-        parentVisit.cur = &mat->newParent->node;
-        parentVisit.mark = visit->mark;
-        parentVisit.cur->klass->methods[EGO_NODE_VISIT].visit(&parentVisit);
+        m3.cur = &mat->newParent->node;
+        m3.mark = visit->mark;
+        m3.cur->klass->methods[EGO_NODE_VISIT].visit(&m3);
 
         sceVu0InversMatrix(mat0, mat->newParent->mA0);
         mul_matrix(mat1, parent->mE0, mat->turn);
@@ -84,8 +88,8 @@ void EgoMovMat_visit(EgoIter *visit)
         EGO_MOV_MAT_MOVING(mat) = 0;
     }
 
-#ifdef CALC_CHARACTER
+#ifdef OVL_9617_TAIL_FN
     tailArg = mat->character;
-    CALC_CHARACTER(&tailArg);
+    OVL_9617_TAIL_FN(&tailArg);
 #endif
 }

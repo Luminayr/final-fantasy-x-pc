@@ -15,7 +15,7 @@ void magus_summon_reveal_sister_center(void)
     particle_mgr_free(mgr, &work->particles[6]);
 
     particle = &work->particles[1];
-    particle_mgr_start(mgr, particle, MAGUS_PARTICLE_REVEAL_CENTER, 0.01f, 6, 0, 0);
+    particle_mgr_start(mgr, particle, 1, 0.01f, 6, 0, 0);
     copy_vec(particle->trans, work->poses[MAGUS_SISTERS + 1].position.f);
     particle->rot[1] = work->yaw;
     particle->trans[1] -= 12.0f;
@@ -47,7 +47,7 @@ void magus_summon_reveal_sister_center(void)
     blur->params[2] = 0;
     effect_zoom_blur_start(blur, 50);
 
-    effect_screen_fade_gray_start(&work->fades[1], 0.34f, 1.0f, 20, 10);
+    effect_screen_fade_gray_start(&work->fades[1], 20, 10, 0.34f, 1.0f);
 }
 
 void magus_summon_reveal_sister_left(void)
@@ -57,7 +57,7 @@ void magus_summon_reveal_sister_left(void)
     ColorTrack *flash;
     ScreenProjection *blur;
 
-    particle_mgr_start(&g_particle_mgr, particle, MAGUS_PARTICLE_REVEAL_LEFT, 0.012f, 6, 0, 0);
+    particle_mgr_start(&g_particle_mgr, particle, 2, 0.012f, 6, 0, 0);
     copy_vec(particle->trans, work->poses[MAGUS_SISTERS].position.f);
     particle->rot[1] = work->yaw;
     particle->trans[1] -= 10.0f;
@@ -89,8 +89,8 @@ void magus_summon_reveal_sister_left(void)
     blur->params[2] = 0;
     effect_zoom_blur_start(blur, 50);
 
-    effect_screen_fade_gray_start(&work->fades[0], 1.0f, 0.34f, 1, 0);
-    effect_screen_fade_gray_start(&work->fades[1], 0.34f, 1.0f, 20, 10);
+    effect_screen_fade_gray_start(&work->fades[0], 1, 0, 1.0f, 0.34f);
+    effect_screen_fade_gray_start(&work->fades[1], 20, 10, 0.34f, 1.0f);
 }
 
 void magus_summon_reveal_sister_right(void)
@@ -100,7 +100,7 @@ void magus_summon_reveal_sister_right(void)
     ColorTrack *flash;
     ScreenProjection *blur;
 
-    particle_mgr_start(&g_particle_mgr, particle, MAGUS_PARTICLE_REVEAL_RIGHT, 0.008f, 6, 0, 0);
+    particle_mgr_start(&g_particle_mgr, particle, 3, 0.008f, 6, 0, 0);
     copy_vec(particle->trans, work->poses[MAGUS_SISTERS + 2].position.f);
     particle->rot[1] = work->yaw;
     particle->trans[1] -= 6.0f;
@@ -132,8 +132,8 @@ void magus_summon_reveal_sister_right(void)
     blur->params[2] = 0;
     effect_zoom_blur_start(blur, 50);
 
-    effect_screen_fade_gray_start(&work->fades[0], 1.0f, 0.34f, 1, 0);
-    effect_screen_fade_gray_start(&work->fades[1], 0.34f, 1.0f, 20, 10);
+    effect_screen_fade_gray_start(&work->fades[0], 1, 0, 1.0f, 0.34f);
+    effect_screen_fade_gray_start(&work->fades[1], 20, 10, 0.34f, 1.0f);
 }
 
 void magus_summon_start_trio_formation(void)
@@ -144,7 +144,7 @@ void magus_summon_start_trio_formation(void)
     MagusParticle *particle = &work->particles[0];
     ColorTrack *flash;
 
-    particle_mgr_start(&g_particle_mgr, particle, MAGUS_PARTICLE_FORMATION, 0.01f, 0, 0, 0);
+    particle_mgr_start(&g_particle_mgr, particle, 0, 0.01f, 0, 0, 0);
     copy_vec(particle->trans, work->origin.f);
     particle->rot[1] = work->yaw;
     particle->trans[1] -= 0.5f;
@@ -225,14 +225,14 @@ void magus_summon_start_glide_in(void)
     work->glideFrames[2] = 0x23;
 
     particle = &work->particles[17];
-    particle_mgr_start(&g_particle_mgr, particle, MAGUS_PARTICLE_GLIDE_END, 0.015f, 0x13, 0, 0);
+    particle_mgr_start(&g_particle_mgr, particle, 0xD, 0.015f, 0x13, 0, 0);
     dst = particle->trans;
     copy_vec(dst, work->glideEnd[0].f);
     particle->rot[1] = work->yaw;
     particle->trans[1] -= 0.5f;
 
     particle = &work->particles[18];
-    particle_mgr_start(&g_particle_mgr, particle, MAGUS_PARTICLE_GLIDE_END, 0.015f, 0x1B, 0, 0);
+    particle_mgr_start(&g_particle_mgr, particle, 0xD, 0.015f, 0x1B, 0, 0);
     dst = particle->trans;
     copy_vec(dst, work->glideEnd[1].f);
     particle->rot[1] = work->yaw;

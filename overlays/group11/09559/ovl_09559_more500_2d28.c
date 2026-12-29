@@ -1,11 +1,11 @@
 #include "scene_camera.h"
 
-void effect_camera_shake_start(SceneCamera *camera, int eyeSamples, int refSamples, float eyeAmplitude, float refAmplitude)
+void effect_camera_shake_start(SceneCamera *p, int a, int b, float x, float y)
 {
-    CameraShake *shake = &camera->shake;
-    shake->eyeAmplitude = eyeAmplitude;
-    shake->refAmplitude = refAmplitude;
-    shake->eyeSamples = eyeSamples;
-    shake->refSamples = refSamples;
-    camera->mode = 1;
+    CameraShake *r = &p->shake;
+    r->eyeAmplitude = x;
+    r->refAmplitude = y;
+    r->eyeSamples = a;
+    r->refSamples = b;
+    p->mode = 1;
 }

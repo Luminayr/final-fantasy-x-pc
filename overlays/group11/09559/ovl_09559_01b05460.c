@@ -1,4 +1,4 @@
-/* Effect 09559 (Delta Attack): places the characters evenly on a circle. A single one stands in the center. */
+/* Overlay 09559: rank 387 actor circle placement (0x01B05460..0x01B05550). */
 #include "scene_objects.h"
 #include "ovl_globals.h"
 

@@ -1,5 +1,6 @@
 #include "scene.h"
-#include "p8_api.h"
+
+extern void effect_target_set_visible(int, int);
 
 void slice_dice_set_targets_visible(int visible)
 {

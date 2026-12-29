@@ -2,7 +2,6 @@
 #define OVL_09726_MULTI_HIT_BURST_H
 
 #include "ego_init.h"
-#include "multi_hit_steps.h"
 
 /* One hit of an overdrive that strikes several times (Rolling Thunder, Heat Blaster): the strike at the target and, a moment
  * later, a second particle. State 255 means that the slot is free. */
@@ -19,7 +18,7 @@ typedef struct MultiHitBurst {
     EgoStdMat burstTransform;   /* 0x430 */
     float time;                 /* 0x580 seconds */
     float size;                 /* 0x584 */
-    int w588;                   /* only cleared */
+    int w588;
     int state;                  /* 0x58C */
     EgoChr *target;             /* 0x590 */
     EgoSe se;                   /* 0x594 */
@@ -32,14 +31,14 @@ extern void EgoSe_free(void *);
 
 static __inline__ void ego_se_detach(EgoSe *se)
 {
-    EgoSe *object = se;
-    EgoSe_detach(&object);
+    EgoSe *m = se;
+    EgoSe_detach(&m);
 }
 
 static __inline__ void ego_se_free(EgoSe *se)
 {
-    EgoSe *object = se;
-    EgoSe_free(&object);
+    EgoSe *m = se;
+    EgoSe_free(&m);
 }
 
 /* Frees both particles with their transforms and the sound, ends the task and gives the slot back. */
@@ -60,7 +59,7 @@ static __inline__ void multi_hit_burst_end(EgoTaskCall *call, MultiHitBurst *bur
     ego_se_detach(&burst->se);
     ego_se_free(&burst->se);
     ego_task_unlink(call->task);
-    burst->state = STRIKE_FREE;
+    burst->state = 255;
 }
 
 #endif

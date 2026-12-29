@@ -2,34 +2,34 @@
 
 extern EgoClass g_ego_look_ang_class; /* EgoLookAng */
 
-void EgoLookAng_init(EgoLookAngInit *args)
+void EgoLookAng_init(EgoLookAngInit *a)
 {
-    EgoLookAng *look = args->obj;
-    EgoNode *parent = args->parent;
+    EgoLookAng *o = a->obj;
+    EgoNode *p = a->parent;
 
-    look->base.node.mark = 0xFF;
-    look->base.node.last = &look->base.node;
-    look->base.node.first = &look->base.node;
-    look->base.node.parent = parent;
-    look->base.node.b1B = 0;
-    if (parent != 0) {
-        look->base.node.next = parent;
-        look->base.node.prev = parent->last;
-        if (parent->last == parent) {
-            parent->first = &look->base.node;
+    o->base.node.mark = 0xFF;
+    o->base.node.last = &o->base.node;
+    o->base.node.first = &o->base.node;
+    o->base.node.parent = p;
+    o->base.node.b1B = 0;
+    if (p != 0) {
+        o->base.node.next = p;
+        o->base.node.prev = p->last;
+        if (p->last == p) {
+            p->first = &o->base.node;
         } else {
-            parent->last->next = &look->base.node;
+            p->last->next = &o->base.node;
         }
-        parent->last = &look->base.node;
-        parent->count++;
+        p->last = &o->base.node;
+        p->count++;
     }
-    look->targetPos = args->target;
-    look->angleOffset[1] = 0;
-    look->angleOffset[2] = 0;
-    look->originPos = args->origin;
-    look->flag52 = 0;
-    look->flag50 = 0;
-    look->flag51 = 0;
-    look->angleOffset[0] = 0;
-    args->obj->base.node.klass = &g_ego_look_ang_class;
+    o->targetPos = a->target;
+    o->angleOffset[1] = 0;
+    o->angleOffset[2] = 0;
+    o->originPos = a->origin;
+    o->flag52 = 0;
+    o->flag50 = 0;
+    o->flag51 = 0;
+    o->angleOffset[0] = 0;
+    a->obj->base.node.klass = &g_ego_look_ang_class;
 }

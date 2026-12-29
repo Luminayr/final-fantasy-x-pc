@@ -1,4 +1,3 @@
-/* Effect 09431 (Total Annihilation): a point beside the emitter, turned with it and set on the height of the ground. */
 #include "total_annihilation.h"
 #include "ovl_resident.h"
 

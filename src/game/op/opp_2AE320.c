@@ -14,7 +14,7 @@
 
 #include "op_vector_c.h"
 
-/* The vector that bits 8-10 of the flags select. The table of the original, D_00373710, has entries for 0 to 2. */
+/* The vector that bits 8-10 of the flags select. The scripts use 0 to 2 (table D_00373710 in the original). */
 static inline float *oppAnmVector(const ScriptThread *th, AnimWork *work)
 {
     switch (th->flags >> 8 & 7) {

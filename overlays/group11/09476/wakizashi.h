@@ -24,13 +24,4 @@ typedef struct WakizashiScene {
 
 extern WakizashiScene *g_scene;
 
-/* The particles of the effect, named after the functions that start them. */
-enum WakizashiParticle {
-    WAKIZASHI_PARTICLE_SWORD_GLINT = 0,
-    WAKIZASHI_PARTICLE_HIT_FLYING = 1,
-    WAKIZASHI_PARTICLE_HIT = 2,          /* the target stands on the ground */
-    WAKIZASHI_PARTICLE_SLASH = 3,
-    WAKIZASHI_PARTICLE_WAVE_TRAIL = 4
-};
-
 #endif

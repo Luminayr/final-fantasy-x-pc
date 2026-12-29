@@ -3,8 +3,7 @@
 
 #include "ego_init.h"
 
-/* Jecht Bomber, the hit: an older description of HitEffect in scene.h, no unit includes it. The target is moved up and
- * down, not pressed flat: `stretch` is `lowered` there. */
+/* Jecht Bomber: the hit presses the target flat, it springs back a little and recovers. */
 typedef struct JechtBomberHit {
     EgoTask task;
     u32 state;                  /* 0x018 */

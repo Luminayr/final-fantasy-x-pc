@@ -1,5 +1,4 @@
-/* Throws one status ball at every target of the current script. The including file defines REELS_STATUS_FLIGHT_TASK,
- * the task of a ball, and declares P8Task, ReelsScene, TrailFlight, TrailVolley and what else is used here. */
+/* Throws one status ball at every target of the current script. The including file defines REELS_STATUS_FLIGHT_TASK, the task of a ball. */
 void reels_status_throw_selected_targets(void) {
     float startPos[4];
     ReelsScene *scene = g_scene;

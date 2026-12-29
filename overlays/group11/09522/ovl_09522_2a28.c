@@ -1,9 +1,6 @@
-/* The same in 11 overlays (units.json lists them), here for 09522 (Jecht Bomber): one frame of the Ego runtime, first
- * the tasks, then the nodes of the scene, then what is drawn. The effect ends when no task and nothing to draw is
- * left. */
+/* Shared 09522-family frame tick (256 B, 11 containers). */
 #include "ego_objects.h"
 #include "ovl_resident.h"
-#include "effect_start_states.h"
 
 extern int g_start_state;
 extern u8 *g_ego_packet_ptr;
@@ -23,21 +20,21 @@ extern void EgoCtrl_visit(void *);
 
 static __inline__ void ego_task_tag_run_tasks(EgoTaskTag *tag)
 {
-    EgoTaskTag *arg = tag;
-    EgoTaskTag_run_tasks(&arg);
+    EgoTaskTag *m = tag;
+    EgoTaskTag_run_tasks(&m);
 }
 
 static __inline__ void ego_ctrl_visit(EgoNode *node, u8 mark)
 {
-    struct { EgoNode *node; u8 done, mark; } args;
-    args.node = node;
-    args.mark = mark;
-    EgoCtrl_visit(&args);
+    struct { EgoNode *node; u8 done, mark; } m;
+    m.node = node;
+    m.mark = mark;
+    EgoCtrl_visit(&m);
 }
 
 int ego_effect_tick_hooked(void)
 {
-    if (g_start_state < EFFECT_START_READY) {
+    if (g_start_state < 4) {
         return 0;
     }
     func_002B37A0();

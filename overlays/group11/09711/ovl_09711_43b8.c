@@ -2,10 +2,11 @@
 #include "particle_slot_pose.h"
 #include "ffx/particle_step.h"
 #include "oef_overlay.h"
-#include "ovl_resident.h"
 
 extern HeapMgr g_particle_heap_mgr;
 extern PppPdt **g_particle_part_tbl;
+
+void op_packet_add_ot_after_ppp(void *pkt, int qwc, int prio, int unused);
 
 void scene_ppp_start_part(Slot80 *part, int id,
     float x, float y, float z, float rx, float ry, float rz,
@@ -29,6 +30,10 @@ void scene_ppp_step_part(Slot80 *part)
     }
 }
 
-#include "shared/scene_screen_fade_in_draw.inc.c"
+#define SHARED_FN scene_screen_fade_in_draw
+#include "shared/func_01B047B8_09559.inc.c"
+#undef SHARED_FN
 
+#define SHARED_FN scene_screen_flash_draw
 #include "shared/func_01B048A8_09559.inc.c"
+#undef SHARED_FN

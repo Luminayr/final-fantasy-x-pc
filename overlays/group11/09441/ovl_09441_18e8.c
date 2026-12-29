@@ -1,9 +1,10 @@
 #include "scene.h"
 
 #include "ovl_resident.h"
-#include "p8_api.h"
-extern int g_effect_id;
+extern u32 g_effect_id;
 extern void *g_ppp_packet_buf;
+
+int particle_mgr_update(void *mgr, void *packet);
 
 void tornado_particle_task(P8Task *task)
 {

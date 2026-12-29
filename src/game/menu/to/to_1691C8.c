@@ -1322,6 +1322,7 @@ void menu_list_draw(void)
                         record->h = h;
                         record->step = PICTURE_DRAW;
                     case PICTURE_DRAW:
+extern void GsPkt_TexturedSprite(u8 *pkt, s32 tbp, s32 cbp, int x, int y, int w, int h);
                         GsPkt_TexturedSprite(pkt, _to_g_HddMenuEnterFunc.textureHandle + CLUT_BLOCKS, _to_g_HddMenuEnterFunc.textureHandle, x, y, record->w, record->h);
                         FlushCache(0);
                         sceDmaSend(ch, pkt);

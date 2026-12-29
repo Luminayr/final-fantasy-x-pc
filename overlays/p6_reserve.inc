@@ -1,7 +1,7 @@
 #include "p6_ring.h"
 
 /* Hand out the next `count` entries of the ring as one or two segments, then
- * describe the live entries in the same way. The includer may define P6_FULL_WRAP, see below. */
+ * describe the live entries in the same way. */
 static inline void ReserveRing(EgoReservation *a)
 {
     EgoRing *o = a->ring;

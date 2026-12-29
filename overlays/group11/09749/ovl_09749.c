@@ -2,19 +2,15 @@
  * particles appear one by one on a bone of its model. Then two particle parts start in front of the caster. 80 frames
  * after the second one come a white flash, a sound and 16 particles at random points on the ground around the middle
  * of all targets, and 30 frames later the damage. The effect ends when these 16 are gone. */
+/* The earlier scene uses a shallower muzzle pitch and leaves motion 0xC4 running. */
 #include "particle_runtime.h"
 #include "ffx/particle_step.h"
+/* EE Battle-Effect Overlay: group 0x11, file 09749
+ * Load base: 0x01B00000, .text: 0x01B00618..0x01B019A8 (20 functions)
+ */
 #include "oef_particle_slot.h"
 #include "fade_quad_packet.h"
 #include "ffx/gs_env.h"
-
-/* The particles of the effect, named after what the scene does with them. */
-enum ObliterationParticle {
-    OBLITERATION_PARTICLE_IMPACT = 0,
-    OBLITERATION_PARTICLE_MUZZLE_2 = 1,  /* follows MUZZLE_1 */
-    OBLITERATION_PARTICLE_MUZZLE_1 = 2,  /* in front of the caster */
-    OBLITERATION_PARTICLE_CHARGE = 3     /* twelve at one bone while the map darkens */
-};
 
 typedef struct ObliterationActor {
     int id;             /* 0x00 */
@@ -27,15 +23,15 @@ typedef struct ObliterationActor {
     float pos[4];       /* 0x20 */
 } ObliterationActor;
 
-extern PppPropOps g_particle_prop_ops[];
+extern T6_PrOps g_particle_prop_ops[];
 extern int g_cue_done;
 extern int g_ready_sent;
 extern int g_motion_ready;
 extern float g_attached_part_offsets[][4];
 extern GsEnvPacket g_gs_env_restore_packet;
 extern int g_effect_id;
-extern Oef2SoundCue *g_sound_cue_0;
-extern Oef2SoundCue *g_sound_cue_1;
+extern void *g_sound_cue_0;
+extern void *g_sound_cue_1;
 extern int g_attached_part_count;
 extern int g_impact_part_count;
 extern int g_muzzle_second_part_frame;
@@ -56,9 +52,9 @@ extern ObliterationActor g_caster_actor;
 extern ObliterationActor g_target_actors[];
 extern int g_target_count;
 extern HeapCfg g_particle_cfg_data;
-extern struct Oef2Hdr g_effect_oef2_data;
+extern u8 g_effect_oef2_data[];
 
-void pppGetRotMatrixY(void *mtx, u32 angle);
+void pppGetRotMatrixY(void *mtx, int angle);
 void sceVu0ApplyMatrix(void *out, void *matrix, void *in);
 void sceVu0AddVector(float *dst, float *lhs, float *rhs);
 void op_packet_add_ot_after_ppp(void *pkt, int qwc, int prio, int unused);
@@ -72,7 +68,8 @@ int op_oef2_se_on(void *se, int pan, int volumeScale);
 int op_et_cue_busy_check(int id);
 void op_oef2_set2(void *res);
 int Sg_GetCurExecFrames(void);
-s8 Ch_ModelSetHide(void *chr, int index, int hide);
+void Ch_ModelSetHide(void *chr, int index, int hide);
+int MsGetChrPos(int chr, float *pos);
 void yiSetColorScale(float *scale);
 void yiRenderEnable(int flags);
 void yiRenderDisable(int flags);
@@ -91,10 +88,10 @@ void vec3_rotate_neg_yaw(float *out, int angle, float *in)
     sceVu0ApplyMatrix(out, matrix, in);
 }
 
-void obliteration_cue_resources(struct Oef2Hdr *res)
+void obliteration_cue_resources(void *res)
 {
-    Oef2SoundCue **cue0 = &g_sound_cue_0;
-    Oef2SoundCue **cue1 = &g_sound_cue_1;
+    void **cue0 = &g_sound_cue_0;
+    void **cue1 = &g_sound_cue_1;
 
     op_oef2_set2(res);
     op_oef2_tex_clut_cue_multi(res, 0, 1000, 0x100);
@@ -105,7 +102,7 @@ void obliteration_cue_resources(struct Oef2Hdr *res)
 
 void obliteration_actor_init(ObliterationActor *actor, int chr)
 {
-    float chrScale[4]; /* DEBT(PADDING): nothing uses these 16 bytes; scene_actor_init_from_chr (09711) has the scale of the character here */
+    int pad[4]; /* DEBT(PADDING): 16 bytes of the stack, nothing uses them */
 
     actor->id = chr;
     if (chr != 255) {
@@ -158,7 +155,9 @@ void obliteration_color_scale_step(int cur, int start, int fadeIn, int holdEnd, 
     yiSetColorScale(scale);
 }
 
+#define SHARED_FN scene_screen_flash_draw
 #include "shared/func_01B048A8_09559.inc.c"
+#undef SHARED_FN
 
 void effect_ot_restore_gs_env(void)
 {
@@ -181,7 +180,11 @@ void obliteration_fb_fade_quad_step(int cur, int start, int fadeIn, int holdEnd,
 
 #include "oef_slot_start.inc.c"
 
+#define SHARED_FN particle_slot_update_active
+#define SHARED_S1 g_particle_heap_mgr
 #include "shared/func_01B00B28_09748.inc.c"
+#undef SHARED_FN
+#undef SHARED_S1
 
 int obliteration_init(int eff_id)
 {
@@ -215,7 +218,7 @@ int obliteration_init(int eff_id)
     g_effect_frame = 0;
     g_impact_part_count = 0;
     g_attached_part_count = 0;
-    obliteration_cue_resources(&g_effect_oef2_data);
+    obliteration_cue_resources(g_effect_oef2_data);
     _pppInitData(&g_particle_cfg_data, g_particle_prop_ops);
     pppInitEnv(&g_particle_heap_mgr, &g_particle_cfg_data, g_particle_heap_mem, 0x100000);
     yiRenderEnable(4);
@@ -245,6 +248,12 @@ void obliteration_get_muzzle_pos(float *out, float len)
     out[2] += (bone0[2] + bone1[2]) * 0.5f;
     out[3] = 1.0f;
 }
+
+#ifdef FFX_EFFECT_EARLY_PENANCE
+#define MUZZLE_PITCH (-2730.0f)
+#else
+#define MUZZLE_PITCH (-3640.0f)
+#endif
 
 int obliteration_update(void)
 {
@@ -283,13 +292,13 @@ int obliteration_update(void)
         return 0;
     }
     if (g_effect_frame == 0) {
+#ifndef FFX_EFFECT_EARLY_PENANCE
         op_oef2_se_on(g_sound_cue_0, 64, 256);
+#endif
         penance_actor_set_motion(&g_caster_actor, 0xC0);
     }
     actor = &g_caster_actor;
     for (i = 0; i < 1; i++, actor++) {
-        /* The motions follow each other: 0xC0; 0xC1 up to its frame 88, when the first particle starts at the muzzle;
-         * 0xC2; 0xC3 up to its frame 44; 0xC4. */
         switch (actor->motion) {
         case 0xC0:
             if (actor->frame == actor->endFrame) {
@@ -298,8 +307,8 @@ int obliteration_update(void)
             break;
         case 0xC1:
             if (actor->frame == 0x58) {
-                particle_slot_start_transform(&g_muzzle_first_part, OBLITERATION_PARTICLE_MUZZLE_1, 0.0f, 0.0f, 0.0f,
-                    0.0f, (float)(-actor->battleYaw - 0x4000), 0.0f, 0.3f, 0.3f, 0.3f);
+                particle_slot_start_transform(&g_muzzle_first_part, 2, 0.0f, 0.0f, 0.0f, 0.0f,
+                    (float)(-actor->battleYaw - 0x4000), 0.0f, 0.3f, 0.3f, 0.3f);
                 penance_actor_set_motion(actor, 0xC2);
             }
             break;
@@ -313,18 +322,19 @@ int obliteration_update(void)
                 penance_actor_set_motion(actor, 0xC4);
             }
             break;
+#ifndef FFX_EFFECT_EARLY_PENANCE
         case 0xC4:
             if (actor->frame == actor->endFrame) {
                 MsEffectEndMotion(actor->id, 0);
             }
+#endif
         }
     }
-    /* the charge: from frame 15 on one more particle every 7 frames, 12 in all */
     frame = g_effect_frame - 15;
     if ((unsigned)frame < 0x58 && (unsigned)frame % 7 == 0) {
         if (g_attached_part_count < 12) {
             offset = g_attached_part_offsets[g_attached_part_count];
-            particle_slot_start_transform(&g_attached_parts[g_attached_part_count], OBLITERATION_PARTICLE_CHARGE,
+            particle_slot_start_transform(&g_attached_parts[g_attached_part_count], 3,
                 offset[0], offset[1], offset[2],
                 0.0f, (float)(-g_caster_actor.battleYaw - 0x4000), 0.0f, 0.4f, 0.4f, 0.4f);
             g_attached_part_count++;
@@ -332,10 +342,9 @@ int obliteration_update(void)
     }
     if (g_muzzle_first_part.effect.enabled != 0) {
         obliteration_get_muzzle_pos(g_muzzle_first_part.effect.position, 20.0f);
-        /* the second particle at the muzzle starts at frame 60 of the first one */
         if (g_muzzle_first_part.runtime.currentTime == 0x3C000) {
-            particle_slot_start_transform(&g_muzzle_second_part, OBLITERATION_PARTICLE_MUZZLE_2, 0.0f, 0.0f, 0.0f,
-                -3640.0f, (float)(-g_caster_actor.battleYaw - 0x4000), 0.0f, 0.3f, 0.3f, 0.3f);
+            particle_slot_start_transform(&g_muzzle_second_part, 1, 0.0f, 0.0f, 0.0f, MUZZLE_PITCH,
+                (float)(-g_caster_actor.battleYaw - 0x4000), 0.0f, 0.3f, 0.3f, 0.3f);
             g_muzzle_second_part_frame = 0;
         }
     }
@@ -343,12 +352,12 @@ int obliteration_update(void)
         obliteration_get_muzzle_pos(g_muzzle_second_part.effect.position, 15.0f);
     }
     if (g_muzzle_second_part_frame >= 0 && g_impact_part_count < 16) {
-        /* 80 frames later the hits: 16 impacts at random places round the targets, every second frame; the last one
-         * brings the damage. `frame` counts from the first impact now. */
         frame = g_muzzle_second_part_frame - 0x50;
+#ifndef FFX_EFFECT_EARLY_PENANCE
         if (frame == 0) {
             op_oef2_se_on(g_sound_cue_1, 64, 256);
         }
+#endif
         if ((unsigned)frame < 0x20 && (frame & 1) == 0) {
             pos[0] = (float)(((double)(frnd() - 1.0f) - 0.5) * 50.0);
             pos[2] = (float)(((double)(frnd() - 1.0f) - 0.5) * 100.0);
@@ -359,8 +368,8 @@ int obliteration_update(void)
             yaw = (frnd() - 1.0f) * 65536.0f;
             scale = frnd() - 1.0f;
             scale = scale * 0.1f + 0.25f;
-            particle_slot_start_transform(&g_impact_parts[g_impact_part_count], OBLITERATION_PARTICLE_IMPACT, pos[0],
-                pos[1] - 1.0f, pos[2], 0.0f, yaw, 0.0f, scale, scale, scale);
+            particle_slot_start_transform(&g_impact_parts[g_impact_part_count], 0, pos[0], pos[1] - 1.0f, pos[2], 0.0f,
+                yaw, 0.0f, scale, scale, scale);
             g_impact_part_count++;
         }
         if (frame == 0x1E) {
@@ -383,7 +392,7 @@ int obliteration_draw(void)
 {
     float boneMatrix[16];
     union { float f[4]; u_long128 q; } position;
-    OefParticleSlot *part;
+    OefParticleSlot *p;
     ObliterationActor *actor;
     int i;
     int left;
@@ -404,22 +413,22 @@ int obliteration_draw(void)
     scene_screen_flash_draw(g_muzzle_second_part_frame, 0x50, 1, 0x1E, 0xFF, 0xFF, 0xFF, 0x44);
     particle_slot_update_active(&g_muzzle_first_part);
     particle_slot_update_active(&g_muzzle_second_part);
-    part = g_impact_parts;
-    for (i = 0; i < 16; i++, part++) {
-        particle_slot_update_active(part);
-        if (part->effect.enabled != 0) {
+    p = g_impact_parts;
+    for (i = 0; i < 16; i++, p++) {
+        particle_slot_update_active(p);
+        if (p->effect.enabled != 0) {
             alive = 0;
         }
     }
-    part = g_attached_parts;
+    p = g_attached_parts;
     i = 12;
     Ch_ElemGetMatrix(g_caster_actor.handle, 6, boneMatrix);
-    for (; i != 0; i--, part++) {
-        if (part->effect.enabled != 0) {
-            position.q = part->savedPose.position;
-            sceVu0ApplyMatrix(&part->runtime.pose.position, boneMatrix, &position);
-            particle_slot_update_active(part);
-            part->savedPose.position = position.q;
+    for (; i != 0; i--, p++) {
+        if (p->effect.enabled != 0) {
+            position.q = p->savedPose.position;
+            sceVu0ApplyMatrix(&p->runtime.pose.position, boneMatrix, &position);
+            particle_slot_update_active(p);
+            p->savedPose.position = position.q;
         }
     }
     if (g_impact_part_count != 0 && alive != 0) {

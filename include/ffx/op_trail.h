@@ -1,9 +1,6 @@
 #ifndef FFX_Q7_H
 #define FFX_Q7_H
 
-/* Trails of weapons, splines, scratchpad stack and texture queue of op, pad slots, and functions of op, the SDK
- * libraries, platform and tk. */
-
 #include "common.h"
 #include "ffx/oef2.h"
 #include "ffx/types.h"
@@ -16,7 +13,7 @@ extern int g_SceTtyInitFlag;
 extern SifCmdState g_SifCmdState;
 extern int g_SifCmdSregs[];
 
-/* ---- animation bytecode interpreter ---- */
+/* ---- animation bytecode interpreter (0x2AE200) ---- */
 extern s16 g_OppAnimChannelOffsetTable[];
 
 /* Each sample records the two bone positions at the edges of the trail.
@@ -41,8 +38,7 @@ typedef struct OpWeaponTrail {
 u8 *weaponShadowDraw(OpWeaponTrail *trail, s32 progress, u8 *packet, u32 startColor, u32 endColor, s16 alphaMode);
 
 /* Scratchpad allocations grow from both ends of 0x70000000..0x70004000.
- * Entry zero holds the initial cursor. Each allocation pushes one address, but the
- * upper end pushes the old one and so reserves nothing (op_spr_rev_alloc). */
+ * Entry zero holds the initial cursor. Each allocation pushes one address. */
 enum { OP_SCRATCH_DEPTH = 32 };
 typedef union OpScratchStack {
     u32 address[OP_SCRATCH_DEPTH];
@@ -84,10 +80,22 @@ typedef struct PadOutput {
     int command;
     int length;
     u8 data[6];
+#ifdef FFX_TARGET_JP
+    u8 pad12[2];
+#else
     u8 pad12[14];
+#endif
 } PadOutput;
 
 typedef struct PadSlot {
+#ifdef FFX_TARGET_JP
+    int open;
+    int w14;
+    int w18;
+    PadBuffer *input;
+    PadOutput *iopBuffer;
+    u_long128 output[4]; /* Inline DMA buffer. The packet occupies the first 20 bytes. */
+#else
     PadBuffer *input;
     PadOutput *output;
     PadOutput *iopBuffer;
@@ -95,6 +103,7 @@ typedef struct PadSlot {
     int open;
     int w14;
     int w18;
+#endif
 } PadSlot;
 
 extern PadSlot g_PadSlots[2][4];
@@ -188,8 +197,8 @@ typedef struct Oef2UploadQueue {
 } Oef2UploadQueue;
 extern Oef2UploadQueue g_OpOef2CueRing;
 
-/* Textures and palettes that stay (os_texcuev in the texts of the original): op_oef2_tex_clut_ovl_trans sends them again each
- * time. A new entry removes those that share GS memory with it. Clearing a mask may leave holes below the last live slot. */
+/* os_texcuev retains resources for reloading after a VRAM overlap.
+ * Clearing a mask may leave holes below the last live slot. */
 typedef struct Oef2ResidentSet {
     u16 limit;
     u8 pad02[0xE];
@@ -226,5 +235,7 @@ int op_mfifo_reset_data(OpPointFifo *fifo, const float *point, u16 parameter);
 extern char *g_ScePadStateStrTable[8];
 extern char *g_ScePadReqStrTable[4];
 extern char g_ScePadEmptyStr;
+
+/* GS environment packet constructed by op_gs_store. */
 
 #endif

@@ -1,11 +1,9 @@
-/* Effect 09584: a model of the scene fades out within 20 frames; the map is hidden and shown again; the darkening is
- * drawn before the nine models of the scene, so that they stay visible; the start of the two "seymour" parts. */
 #include "looping_particle.h"
+/* Battle-effect overlay 09584: 0x01B010D8..0x01B01554 */
 #include "ffx/chr_shade.h"
 
 #include "ovl_resident.h"
 #include "externs.h"
-#include "p8_api.h"
 
 extern Slot80 g_seymour_parts[];
 extern char g_msg_s1_chrfadeout_init[];
@@ -13,6 +11,9 @@ extern char g_msg_s1_dark_init[];
 extern char g_msg_s1_bghide_close[];
 extern char g_msg_s1_dark_close[];
 extern char g_msg_s1_seymour_init[];
+
+int effect_debug_log(char *, ...);
+int timed_effect_ring_update(void *);
 
 void seymour_pyrefly_chr_fadeout_init(struct Chr **p)
 {
@@ -42,7 +43,7 @@ int seymour_pyrefly_bghide_close(void)
 void seymour_pyrefly_before_ot_cb(void *arg0, void *arg1)
 {
     g_pppPacketPtr = g_ppp_packet_buf;
-    timed_effect_ring_update(&g_dark_tt_scene);
+    timed_effect_ring_update(g_dark_tt_scene);
 }
 
 int seymour_pyrefly_dark_init(Slot80 *p)
@@ -50,7 +51,8 @@ int seymour_pyrefly_dark_init(Slot80 *p)
     int i;
 
     effect_debug_log(g_msg_s1_dark_init, g_effect_frame);
-    StartParticlePart(p, &g_particle_heap_mgr, g_particle_cfg, PYREFLY_PARTICLE_DARK);
+    g_PppCurrentHeapMgr = &g_particle_heap_mgr;
+    _pppStartPart(p, 0x1000, PARTICLE_PART(g_particle_cfg->parts, 6), 1);
     SetPartPosition(p, 0.200000003f, -30.3999977f, 139.0f);
     SetPartAngles(p, 0, 0, 0);
     SetPartScale(p, 0.175595999f);
@@ -91,12 +93,14 @@ int seymour_pyrefly_seymour_init(Slot80 *p)
 {
     effect_debug_log(g_msg_s1_seymour_init, g_effect_frame);
     if (p - g_seymour_parts == 0) {
-        StartParticlePart(p, &g_particle_heap_mgr, g_particle_cfg, PYREFLY_PARTICLE_SEYMOUR_0);
+        g_PppCurrentHeapMgr = &g_particle_heap_mgr;
+        _pppStartPart(p, 0x1000, PARTICLE_PART(g_particle_cfg->parts, 3), 1);
         SetPartPosition(p, -0.799998999f, -1.99999702f, 135.0f);
         SetPartAngles(p, 0, 0, 0);
         SetPartScale(p, 0.0985959992f);
     } else {
-        StartParticlePart(p, &g_particle_heap_mgr, g_particle_cfg, PYREFLY_PARTICLE_SEYMOUR_1);
+        g_PppCurrentHeapMgr = &g_particle_heap_mgr;
+        _pppStartPart(p, 0x1000, PARTICLE_PART(g_particle_cfg->parts, 4), 1);
         SetPartPosition(p, -0.799998999f, -35.3996506f, 135.0f);
         SetPartAngles(p, 0, 0, 0);
         SetPartScale(p, 0.0795959979f);

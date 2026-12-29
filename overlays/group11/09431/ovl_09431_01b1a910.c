@@ -13,14 +13,14 @@ void total_annihilation_bolt_volley_task(EgoTaskCall *call)
 
 again:
     switch (w->state) {
-    case ANNIHILATION_SALVO_WAIT:
+    case 0:
         if (w->wait > 0) {
             break;
         }
-        w->state = ANNIHILATION_SALVO_BEGIN;
+        w->state = 10;
         goto again; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
 
-    case ANNIHILATION_SALVO_BEGIN:
+    case 10:
         for (i = 0; i < w->targets->count; i++) {
             ego_vec_init(&w->targetPos[i], &g_scene_root);
             ego_chr_get_optpos17(&w->targets->chrs[i], &w->targetPos[i].v);
@@ -35,12 +35,12 @@ again:
         w->state++;
         w->wait = 0;
         /* fallthrough */
-    case ANNIHILATION_SALVO_FIRES:
+    case 11:
         if (w->wait > 0) {
             break;
         }
         i = w->sequence % 8;
-        if (w->bolts[i].state != ANNIHILATION_EFFECT_FINISHED) {
+        if (w->bolts[i].state != 0x2000) {
             break;
         }
         side = i & 1;
@@ -64,13 +64,13 @@ again:
         }
         w->sequence++;
         if (w->remaining <= 0) {
-            w->state = ANNIHILATION_SALVO_END;
+            w->state = 10000;
             goto again; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
         }
         w->wait = MsRnd() % 6 + 2;
         break;
 
-    case ANNIHILATION_SALVO_END:
+    case 10000:
         side = 4;
         for (i = 0; i < 2; i++) {
             int free = side & 4;
@@ -78,9 +78,9 @@ again:
             side = free & w->sidePart[i].flags;
         }
         if (side) {
-            side = ANNIHILATION_EFFECT_FINISHED;
+            side = 0x2000;
             for (i = 0; i < 8; i++) {
-                int free = side & ANNIHILATION_EFFECT_FINISHED;
+                int free = side & 0x2000;
 
                 side = free & w->bolts[i].state;
             }
@@ -107,7 +107,7 @@ again:
                 ego_std_mat_free(&w->mat);
                 ego_task_unlink(call->task);
                 ego_task_free(call->task);
-                w->state = ANNIHILATION_TASK_FINISHED;
+                w->state = 20000;
             }
         }
         break;

@@ -1,35 +1,35 @@
-/* Effect 09494 (Blitz Ace, underwater): one frame of the shot, with sparks along the way. When the ball arrives its
- * trail ends, the hit starts and does the damage, the screen flashes white for 20 frames and the ball disappears. */
 #include "common.h"
 
 #include "p8_math.h"
 #include "scene.h"
 
 extern void blitz_ace_ball_shot_sparks_emit(void);
+extern void effect_color_flash_start(ColorTrack *, int);
+extern void effect_target_set_visible(int, int);
 
 void blitz_ace_ball_shot_update(void)
 {
-    BlitzAceWork *work = g_scene_work;
+    BlitzAceWork *w = g_scene_work;
     float t;
 
-    if (work->pathFrames > 0) {
+    if (w->pathFrames > 0) {
         blitz_ace_ball_shot_sparks_emit();
-        work->pathFrames--;
-        t = (float)work->pathFrames / 12.0f;
+        w->pathFrames--;
+        t = (float)w->pathFrames / 12.0f;
     } else {
         t = 1.0f;
     }
-    lerp_vec(&work->ballPosition, work->pathStart.f, work->pathEnd.f, t);
+    lerp_vec(&w->ballPosition, w->pathStart.f, w->pathEnd.f, t);
 
-    if (work->pathFrames == 0) {
-        P8PObj *hit = &work->particles[3];
+    if (w->pathFrames == 0) {
+        P8PObj *hit = &w->particles[3];
         ColorTrack *flash;
 
-        particle_mgr_free(&g_particle_mgr, &work->particles[1]);
-        particle_mgr_start(&g_particle_mgr, hit, BLITZ_ACE_PARTICLE_HIT, 0.02f, 0, 0, effect_apply_damage_all);
-        copy_vec(&hit->trans, &work->pathEnd);
-        hit->rot.f[1] = work->yaw;
-        flash = &work->flash;
+        particle_mgr_free(&g_particle_mgr, &w->particles[1]);
+        particle_mgr_start(&g_particle_mgr, hit, 3, 0.02f, 0, 0, effect_apply_damage_all);
+        copy_vec(&hit->trans, &w->pathEnd);
+        hit->rot.f[1] = w->yaw;
+        flash = &w->flash;
         flash->start[2] = 0xFF;
         flash->start[1] = 0xFF;
         flash->start[0] = 0xFF;
@@ -43,6 +43,6 @@ void blitz_ace_ball_shot_update(void)
         flash->fix = 0;
         effect_color_flash_start(flash, 20);
         effect_target_set_visible(1, 0);
-        work->pathFrames--;
+        w->pathFrames--;
     }
 }

@@ -1,7 +1,7 @@
 #include "common.h"
 #include "ovl_resident.h"
 
-extern struct Chr *g_caster_chr;
+extern void *g_caster_chr;
 
 int energy_ray_cleanup(void)
 {

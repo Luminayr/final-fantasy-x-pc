@@ -264,6 +264,7 @@ typedef struct MenuScene {
 
 typedef struct MenuParameter {
     u32 nameAndCount; /* Low 24 bits locate the name, high byte counts the values, u32 each, that follow the record. */
+    u32 values[0];
 } MenuParameter;
 
 #define MENU_SCENE(base, off) ((MenuScene *)((u8 *)(base) + (off)))
@@ -349,6 +350,12 @@ typedef union MenuWindowData {
     struct { struct Task *source; } child; /* window that opened this one */
     struct {
         s32 mode;
+        s32 color;
+        struct Task *background;
+        struct Task *panel;
+    } status;
+    struct {
+        s32 mode;
         s32 chr;
         struct Task *background; /* face of the character */
         struct Task *panel;      /* side column with the pages */
@@ -364,7 +371,10 @@ typedef union MenuWindowData {
         s32 sub;
         s32 page;
         s32 mode;
-        s32 heading; /* cell of TkMn2DrawSheetCellPlateShade */
+        union {
+            s32 heading; /* cell of TkMn2DrawSheetCellPlateShade */
+            s32 width;
+        };
     } page;
     struct {
         s32 kind;   /* TK_TARGET_PLAYER or summons */
@@ -419,8 +429,22 @@ typedef struct Task {
     /* 0x10 */ MenuWindowCallback draw;
     /* 0x14 */ MenuWindowCloseCheck canClose;
     /* 0x18 */ MenuWindowCallback close;
-    /* 0x1C */ MenuSelectionCheck check; /* selection filter for a list window */
-    /* 0x20 */ s32 x20;
+    /* 0x1C */ union {
+        MenuSelectionCheck check; /* selection filter for a list window */
+        union {
+            struct {
+#if defined(__LP64__) || defined(_WIN64)
+                u32 _v5proc_flags; /* aligns step with V5Proc.state (+0x34 on 64-bit) */
+#endif
+                s32 step;
+            };
+            MenuSelectionCheck check;
+        } control;
+    };
+    /* 0x20 */ union {
+        s32 x20;
+        s32 startArg;
+    };
     /* 0x24 */ u8 *message;
     /* 0x28 */ s32 state;
     /* 0x2C */ s16 results[2];
@@ -495,11 +519,17 @@ typedef struct MenuPos {
 /* One row of the list that TkMn2BuildItemList and the menus fill at 0x1D57300, g_TkMn2ListMax rows are in use. */
 typedef struct MenuListRow {
     u16 id;   /* item, command, equipment or ability */
-    u8 state; /* TK_ROW_... */
     union {
-        u8 choosable;    /* 1 if the row can be chosen */
-        u8 upgradeIndex; /* in TK_LIST_SUMMON_GROW and TK_LIST_KAIZOU: row of the upgrade table, 0xFF for none */
-    } u;
+        u8 state; /* TK_ROW_... */
+        u8 b2;
+    };
+    union {
+        u8 b3;
+        union {
+            u8 choosable;    /* 1 if the row can be chosen */
+            u8 upgradeIndex; /* in TK_LIST_SUMMON_GROW and TK_LIST_KAIZOU: row of the upgrade table, 0xFF for none */
+        } u;
+    };
 } MenuListRow;
 
 /* The same table as TkMenuItemRefresh fills it: the items at hand. */

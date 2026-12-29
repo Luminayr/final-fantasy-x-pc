@@ -1,9 +1,6 @@
 #ifndef FFX_Q5_H
 #define FFX_Q5_H
 
-/* Macros of the texts, the Al Bhed table, slots of the menu sequences, Libra and timer states, and functions of
- * menu. */
-
 #include "common.h"
 #include "ffx/types.h"
 #include "ffx/globals.h"
@@ -37,8 +34,8 @@ typedef struct PadBlock {
     /* 0x1C */ u16 repeat2;
     /* 0x1E */ u8 leftX; /* left stick, 0x80 is the centre */
     /* 0x1F */ u8 leftY;
-    /* 0x20 */ u8 rightX; /* right stick (guessed): reset to 0x80 like the left one, never read */
-    /* 0x21 */ u8 rightY;
+    /* 0x20 */ union { u8 b20; u8 rightX; }; /* reset to 0x80 like the stick, never read */
+    /* 0x21 */ union { u8 b21; u8 rightY; };
     /* 0x22 */ u16 stickHold; /* buttons, with the left stick as direction keys */
     /* 0x24 */ u16 stickTrigger;
     /* 0x26 */ u16 stickRepeat;
@@ -74,7 +71,11 @@ typedef struct AlbhedTbl {
     u8 f3;
 } AlbhedTbl;
 
+#ifdef FFX_MSG_EARLY
+extern AlbhedTbl *g_TOFFXToAlbhedTable;
+#else
 extern AlbhedTbl g_TOFFXToAlbhedTable[];
+#endif
 
 
 extern u8 g_TOMesTextBuildDateString[];
@@ -110,6 +111,14 @@ extern u8 g_TOSeqSysData[];
 extern u8 g_TOSeqMenuData[];
 
 extern u8 g_TOSeqBattleData[];
+
+enum {
+    SEQ_SLOT_FREE = 0,
+    SEQ_SLOT_START = 1,
+    SEQ_SLOT_RUN = 2,
+    SEQ_SLOT_LOOP = 3,
+    SEQ_SLOT_STOP = 4
+};
 
 extern s32 g_TOSwapEnvExecFlag;
 
@@ -158,6 +167,7 @@ extern s32 g_TOMenuHelpExtMode;
 
 extern s32 g_TOMenuHelpExtArg;
 
+extern s32 g_BtlGetDataGil;
 
 extern GsAdPacket *g_TkMn2DrawEndMax;
 
@@ -301,7 +311,7 @@ void TkMenuDrawThreePartBarH14(int x, int y, int w);
 
 extern s8 g_TOBtlInfoWinOpen;
 
-extern u16 g_TOBtlInfoWinLastTarget;
+extern s16 g_TOBtlInfoWinLastTarget;
 
 extern s32 g_TOPktSide;
 
@@ -420,21 +430,15 @@ extern s32 g_TkMenuSummonGrowState;
 
 void TOSetNewPageMessage(int id);
 
-/* TOSeqSlot.state */
-enum { SEQ_SLOT_FREE = 0, SEQ_SLOT_START = 1, SEQ_SLOT_RUN = 2, SEQ_SLOT_LOOP = 3, SEQ_SLOT_STOP = 4 };
-/* The data banks of the scenes and named values: first argument of the TOSeq... functions */
-enum { SEQ_BANK_SYSTEM = 0, SEQ_BANK_MENU = 1, SEQ_BANK_BATTLE = 2, SEQ_BANK_COUNT = 3 };
-enum { SEQ_SLOT_COUNT = 8 }; /* for each bank */
-
-typedef struct TOSeqSlot {
-    s16 state;     /* SEQ_SLOT_FREE ..., names guessed from TOSeqDraw and TOSeqStartScene */
+typedef struct Ent32 {
+    s16 state;     /* names guessed from TOSeqDraw and TOSeqStartScene. 0: free, 1: start, 2: runs, 3: loops, 4: stop */
     s16 keep;      /* 1: stays when all scenes are stopped */
     s16 loop;
     u8 pad6[2];
     char name[0x14];
     s32 scene;     /* handle, see TkMenuGetSceneHandle */
-} TOSeqSlot;
-extern TOSeqSlot g_TOSeqSlots[][SEQ_SLOT_COUNT];
+} Ent32;
+extern Ent32 g_TOSeqSlots[][8];
 
 typedef struct LimitTimerState {
     s32 state;
@@ -458,7 +462,8 @@ extern s16 g_TOBtlLimitWinTextY;
 extern s32 g_TkMenuSummonCmdCount;
 
 
-extern MessageWindowSet *g_TOMessageWindows[];
+enum { SEQ_BANK_SYSTEM = 0, SEQ_BANK_MENU = 1, SEQ_BANK_BATTLE = 2, SEQ_BANK_COUNT = 3 };
+extern R4Ptrs *g_TOMessageWindows[];
 
 void TOOpenWindow(int id);
 
@@ -479,16 +484,16 @@ int TOSeqStartSceneNoErase(int bank, const char *name);
 extern s32 g_BtlMessageLast;
 
 
-extern BtlEndListEntry g_BtlEndListEntries[];
+extern Rec0E g_BtlEndListEntries[];
 
-typedef struct NumberQueueEntry {
-    s16 active; /* TONumberQueuePush sets it to 1, nobody reads it */
+typedef struct Rec12 {
+    s16 active; /* names guessed from TODrawNumberQueue */
     s16 h2;
     s16 x;
     s16 y;
     s32 value;
-} NumberQueueEntry;
-extern NumberQueueEntry g_TONumberQueue[];
+} Rec12;
+extern Rec12 g_TONumberQueue[];
 
 extern s32 g_TONumberQueueCount;
 

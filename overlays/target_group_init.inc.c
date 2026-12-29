@@ -1,6 +1,3 @@
-/* EgoTgts::init and what it needs. The includer may define TARGET_GROUP_SPECIAL_CENTER, if one model has a middle of
- * its own, TARGET_GROUP_HEIGHT_OFFSET, and other names for g_ego_tgts_class, EgoTgts_init and
- * ego_chr_get_group_point. */
 #include "target_group.h"
 #include "character_node_init.h"
 #include "vector_ops.h"
@@ -37,7 +34,7 @@ extern void EgoChr_set_org_mtx_thunk(TargetDrawableCommand *);
 extern void sceVu0CopyVector(void *, void *);
 #endif
 extern void sceVu0ApplyMatrix(void *, void *, void *);
-extern void sceVu0InversMatrix(void *, const void *);
+extern void sceVu0InversMatrix(void *, void *);
 extern int MsGetChrScale(int, float *);
 extern float Ch_GetDataScale(struct Chr *);
 
@@ -108,8 +105,7 @@ static __inline__ void get_rotation(EgoChr *character, EgoInt4 *out)
     EgoChr_get_yaw16_thunk(&m);
 }
 
-static __inline__ void link_transform(void *object, EgoNode *parent, void *data, void *position, void *rotation,
-                                      void *scale)
+static __inline__ void link_transform(void *object, EgoNode *parent, void *data, void *position, void *rotation, void *scale)
 {
     ComponentTransformInit m;
     m.object = object;
@@ -175,7 +171,7 @@ void EgoTgts_init(TargetGroupInit *args)
         parent->count++;
     }
     group = args->group;
-    group->context = args->w0C;
+    group->w171C = args->w0C;
     group->sourceId = args->sourceId;
     group->flags = args->flags;
     group->flags |= 2;
@@ -251,8 +247,7 @@ center_ready:
         target->scale.v.w = Ch_GetDataScale((struct Chr *)target->character.chr) * 0.001f;
         attach_rotation(&target->rotation.node, args->parent);
         get_rotation(&target->character, &target->rotation.v);
-        link_transform(&target->drawable.components, args->parent, &group->drawable, &target->position,
-                       &target->rotation, &target->scale);
+        link_transform(&target->drawable.components, args->parent, &group->drawable, &target->position, &target->rotation, &target->scale);
 #ifdef TARGET_GROUP_HEIGHT_OFFSET
         visit_nodes(&target->drawable.transform.node, 0);
 #endif

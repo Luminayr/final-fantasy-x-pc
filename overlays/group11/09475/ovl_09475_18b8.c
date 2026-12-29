@@ -2,7 +2,7 @@
 #include "triangle_selection.h"
 
 #include "ovl_resident.h"
-#include "p8_api.h"
+extern void *effect_target_get_handle(int);
 
 void kozuka_capture_target_mdc(void)
 {
@@ -15,4 +15,6 @@ void kozuka_capture_target_mdc(void)
     Ch_TextureSetClutBase(chr, -1, -1);
 }
 
+#define SHARED_FN tri_calc_normal
 #include "shared/func_01B017B8_09206.inc.c"
+#undef SHARED_FN

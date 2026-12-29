@@ -1,7 +1,4 @@
-/* Cuts the piece of ground that Hellfire lifts (09607, 09656) out of the map, as a mesh in BOUNDS_BUFFER, and keeps
- * its bounds. The includer defines BUILD_BOUNDS, the function, and EFFECT, BOUNDS_BUFFER and OFFSET_POINT. */
 #include "model_particle_scene.h"
-#include "p8_math.h"
 #include "vu0.h"
 #include "vu0_overlay.h"
 
@@ -15,49 +12,62 @@ extern int yiRectToOMD(void *buf, int size, void *aux, int flags, void *matrix, 
 
 void BUILD_BOUNDS(void)
 {
-    float world[4][4];
-    float inverse[4][4];
-    float center[4];
+    float m0[4][4];
+    float m1[4][4];
+    float v0[4];
     float rot[4];
-    float offset[4];
-    float low[4];
-    float high[4];
+    float off[4];
+    float pmin[4];
+    float pmax[4];
     ParticleScene9607 *scene;
+    float a;
     s32 bits;
 
-    offset[0] = 31.433401107788086f;
-    offset[1] = 0.0f;
-    offset[2] = 0.4188059866428375f;
-    offset[3] = 1.0f;
+    off[0] = 31.433401107788086f;
+    off[1] = 0.0f;
+    off[2] = 0.4188059866428375f;
+    off[3] = 1.0f;
     scene = EFFECT;
 
     rot[0] = 0.0f;
-    rot[1] = wrapped_angle(scene->facing[1] - 1.2217306f);
+    a = scene->facing[1] - 1.22173059f;
+    if (a > 3.14159274f) {
+        a -= 6.28318548f;
+    } else if (a < -3.14159274f) {
+        a += 6.28318548f;
+    }
+    rot[1] = a;
     rot[2] = 0.0f;
     rot[3] = 0.0f;
 
-    MMI_COPY_VEC_A3(center, scene->source);
-    OFFSET_POINT(rot, center, offset);
+    MMI_COPY_VEC_A3(v0, scene->source);
+    OFFSET_POINT(rot, v0, off);
 
-    rot[1] = wrapped_angle(scene->facing[1] - 1.7453293f);
+    a = scene->facing[1] - 1.74532926f;
+    if (a > 3.14159274f) {
+        a -= 6.28318548f;
+    } else if (a < -3.14159274f) {
+        a += 6.28318548f;
+    }
+    rot[1] = a;
 
-    sceVu0UnitMatrix(&world[0][0]);
-    sceVu0RotMatrix(&world[0][0], &world[0][0], rot);
+    sceVu0UnitMatrix(&m0[0][0]);
+    sceVu0RotMatrix(&m0[0][0], &m0[0][0], rot);
 
-    OVL_SCALE_XYZ_F(world[3], center, 0.1f, bits);
+    OVL_SCALE_XYZ_F(m0[3], v0, 0.1f, bits);
 
-    sceVu0InversMatrix(&inverse[0][0], &world[0][0]);
+    sceVu0InversMatrix(&m1[0][0], &m0[0][0]);
 
-    low[0] = -4.9000001f;
-    low[1] = 0.0f;
-    low[2] = -4.9000001f;
-    low[3] = 1.0f;
-    high[0] = 4.80000019f;
-    high[1] = 0.0f;
-    high[2] = 4.80000019f;
-    high[3] = 1.0f;
-    yiRectToOMD(BOUNDS_BUFFER, 0x80000, 0, 0, &inverse[0][0], low, high, 1);
+    pmin[0] = -4.9000001f;
+    pmin[1] = 0.0f;
+    pmin[2] = -4.9000001f;
+    pmin[3] = 1.0f;
+    pmax[0] = 4.80000019f;
+    pmax[1] = 0.0f;
+    pmax[2] = 4.80000019f;
+    pmax[3] = 1.0f;
+    yiRectToOMD(BOUNDS_BUFFER, 0x80000, 0, 0, &m1[0][0], pmin, pmax, 1);
 
-    MMI_COPY_VEC_A3(scene->bounds.min, low);
-    MMI_COPY_VEC_A3(scene->bounds.max, high);
+    MMI_COPY_VEC_A3(scene->bounds.min, pmin);
+    MMI_COPY_VEC_A3(scene->bounds.max, pmax);
 }

@@ -1,5 +1,3 @@
-/* Effect 09621 (Ultimate Jecht Shot): constructor of the camera of the effect (EgoCam). It asks the battle for a
- * camera, keeps the depth of the picture that was set before and stops the camera's own movement. */
 #include "ego_cam_state.h"
 #include "p6_attach.h"
 #include "ovl_resident.h"

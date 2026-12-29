@@ -1,8 +1,6 @@
 #ifndef FFX_PARTICLE_KEY_H
 #define FFX_PARTICLE_KEY_H
 
-/* Keys with a random part for the values of a particle. */
-
 #include "ffx/types.h"
 #include "vu0.h"
 

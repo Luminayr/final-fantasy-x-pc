@@ -1,8 +1,6 @@
 #ifndef FFX_PARTICLE_SCROLL_H
 #define FFX_PARTICLE_SCROLL_H
 
-/* The moving texture of a particle model: key and work. */
-
 #include "ffx/particle_light.h"
 
 /* In this variant the 0x100 switch precedes the matrix switch.

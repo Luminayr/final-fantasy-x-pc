@@ -1,10 +1,8 @@
-/* Effect 09580: the wait for the resources and one frame of the effect. Effect flag 0 of the event script runs the
- * timeline, flag 1 ends the effect. */
+/* Battle-effect overlay 09580: byte-exact C helpers and callbacks. */
 #include "timed_effect.h"
 #include "particle_runtime.h"
 
 #include "ovl_resident.h"
-#include "p8_api.h"
 extern int g_cue_done;
 extern int g_ready_sent;
 extern int g_motion_ready;
@@ -15,7 +13,11 @@ extern int g_effect_frame;
 extern TtRing g_tt_scene;
 extern char g_msg_effect_terminate_time[];
 
-extern u8 *g_pppPacketPtr;
+extern void *g_pppPacketPtr;
+
+int effect_debug_log(char *fmt, ...);
+int timed_effect_ring_update(TtRing *r);
+int timed_effect_ring_end(TtRing *r);
 
 int effect_callback08_stub(void)
 {

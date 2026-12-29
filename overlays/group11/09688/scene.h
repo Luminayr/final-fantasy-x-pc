@@ -5,7 +5,6 @@
 #include "p8_types.h"
 #include "effect_script.h"
 #include "trail_flight.h"
-#include "p8_api.h"
 
 typedef struct {
     P8PObj objects[39];
@@ -25,26 +24,12 @@ typedef struct {
 extern ReelsScene *g_scene;
 extern P8PppMgr g_particle_mgr;
 
-/* The particles that the reels start by number (names by role). The others come from
- * tables by element, status or weapon. The effects 09490, 09609 and 09688 number their particles
- * differently: the same name can have another number there. */
-enum ReelsParticle {
-    REELS_AUROCHS_THROW_FLASH = 2,
-    REELS_AUROCHS_BALL_TRAIL = 3,
-    REELS_AUROCHS_HIT = 4,
-    REELS_AUROCHS_AURA = 5,
-    REELS_ATTACK_AURA = 15,
-    REELS_STATUS_AURA = 16,
-    REELS_AUROCHS_GROUND = 16,      /* the same particle */
-    REELS_AUROCHS_BALL = 32         /* at the ball in the hand */
-};
-
-/* Sprites in the particle file, named after their pictures; the numbers differ between the three effects, too. */
-enum ReelsSprite {
-    REELS_SPRITE_ICE_MIST = 1,       /* a white cloud, drawn faint */
-    REELS_SPRITE_BUBBLE = 10,        /* rises in the water */
-    REELS_SPRITE_FIRE_TRAIL = 11,    /* a flame */
-    REELS_SPRITE_ICE_SHARD = 13      /* a splinter that turns and glitters */
-};
+extern P8Task *effect_task_alloc(P8TaskFn);
+extern void effect_task_free(P8Task *);
+extern void effect_task_enqueue(P8Task *);
+extern P8PObj *particle_mgr_start(P8PppMgr *, P8PObj *, int, float, int, int, P8PObjFn);
+extern s32 particle_mgr_update(P8PppMgr *, void *);
+extern int particle_mgr_free(P8PppMgr *, P8PObj *);
+extern ShapeAnimation **particle_mgr_get_shape_anim(P8PppMgr *, s32);
 
 #endif

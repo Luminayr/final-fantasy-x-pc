@@ -14,7 +14,7 @@ void ego_death_burst_spawner_start(DeathBurstSpawner *spawner, EgoChr *character
     ego_task_push_back(&g_task_tag, &spawner->task);
 
     for (i = 0; i < 2; i++) {
-        spawner->bursts[i].state = DEATH_FINISHED;
+        spawner->bursts[i].state = 20000;
     }
 
     offset.x = 0.0f;
@@ -27,5 +27,5 @@ void ego_death_burst_spawner_start(DeathBurstSpawner *spawner, EgoChr *character
     spawner->source = character;
     spawner->count = 0;
     spawner->timer = 0;
-    spawner->state = DEATH_SPAWNER_START;
+    spawner->state = 0;
 }

@@ -4,8 +4,7 @@
 #include "effect_character.h"
 #include "p6_overlay.h"
 
-/* The tasks of the two casters at the sides of Power Wave (09622, 09693): each plays the motions 178 to 180 and
- * starts two particles. The steps are in power_wave_steps.h. */
+/* Animations 178 through 180 trigger two effects for each side. */
 typedef EgoChr EgoPairActor;
 
 typedef struct {
@@ -13,7 +12,7 @@ typedef struct {
 } EgoPairModes;
 
 typedef struct {
-    EgoTask task;
+    u8 pad00[0x18];
     u32 state;
     s32 timer, side;
     EgoPairActor *actor;
@@ -40,7 +39,7 @@ typedef struct {
 } EgoPair9693;
 
 typedef struct {
-    EgoTask task;
+    u8 pad00[0x18];
     u32 state;
     s32 timer;
     EgoVec origin;

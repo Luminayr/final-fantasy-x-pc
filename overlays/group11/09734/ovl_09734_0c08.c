@@ -3,7 +3,7 @@
 #include "ovl_resident.h"
 #include "externs.h"
 
-extern struct Chr *g_reaper_chr;
+extern void *g_reaper_chr;
 extern void *g_reaper_mdc_buf;
 extern void *g_SgPacketPtr;
 
@@ -15,6 +15,9 @@ void doom_mdc_delhide_init(void) {
         g_reaper_mdc = g_reaper_mdc_buf;
         op_mdc_all_make_delhide(g_reaper_mdc_buf, g_reaper_chr, 2, g_SgPacketPtr);
     }
-    g_glow_uv_offset_v = g_glow_uv_offset_u = 0;
-    g_glow_uv_step_2 = g_glow_uv_step_1 = 0x1CCC8;
+    {
+        s32 uv_step = 0x1CCC8;
+        g_glow_uv_offset_v = g_glow_uv_offset_u = 0;
+        g_glow_uv_step_2 = g_glow_uv_step_1 = uv_step;
+    }
 }

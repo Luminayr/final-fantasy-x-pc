@@ -1,18 +1,17 @@
-/* Hellfire: draws a model at a given place of the scene. Used by 09351 and 09649; the includer declares MeshModel,
- * OmdH and OpMdDrawReq. */
-void hellfire_draw_mesh_mtx(MeshModel *mesh, float *matrix)
+/* One function shared by containers 09351, 09649: the includer defines SHARED_FN and SHARED_S*, the overlay symbols it uses, and declares the types and externs. */
+void SHARED_FN(MeshModel *mesh, float *matrix)
 {
     float result[4][4];
     float left[4][4];
     float right[4][4];
     OpMdDrawReq *draw;
 
-    effect_copy_screen_camera_mtx(left, right);
+    SHARED_S1(left, right);
     sceVu0MulMatrix(result, right, matrix);
     sceVu0MulMatrix(result, left, result);
-    draw = mdcRequest(&g_scene_work->draw);
-    draw->packet = g_ppp_packet_ptr;
+    draw = mdcRequest(&SHARED_S2->draw);
+    draw->packet = SHARED_S3;
     draw->matrix = result;
     draw->secondMatrix = 0;
-    g_ppp_packet_ptr = op1_md_draw((struct OmdH *)mesh, draw);
+    SHARED_S3 = op1_md_draw((struct OmdH *)mesh, draw);
 }

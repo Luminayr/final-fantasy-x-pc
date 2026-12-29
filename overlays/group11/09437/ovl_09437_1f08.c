@@ -1,5 +1,4 @@
-/* Effect 09437 (Blitz Ace): makes the ball and, if there is one, the partner, and binds the ball to the partner. */
-#include "scene.h"
-
-#define DEFAULT_BALL_BONE 14
+#define OVL_9437_FUNC blitz_ace_bind_ball_props
+#define OVL_9437_GET_ELEM effect_chr_alloc_with_mgrp
+#define OVL_9437_ALT_BONE 14
 #include "../../ovl_9437_bind.inc.c"

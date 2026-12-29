@@ -2,7 +2,6 @@
  * starts the parts in order, most of the particles at places from a table; the other one only drives a scroll value
  * that some of the particles read. Small sprites fly up from bone 10 of the caster. The effect ends when the main
  * script is done and all particles are gone. */
-#include "ffx/types.h"
 #include "effect_script.h"
 #include "blur_track.h"
 #include "particle_shake.h"
@@ -13,7 +12,6 @@
 #include "p8_types.h"
 #include "vu0.h"
 
-#include "p8_math.h"
 #include "ovl_resident.h"
 #include "externs.h"
 
@@ -53,8 +51,8 @@ extern TankerExplosionWork *g_scene_work;
 extern void *g_shape_packet_buf;
 extern u8 g_work_mem[];
 extern P8Targets g_targets;
-extern ShapeDrawWork g_shape_draw_work;
-extern PppPropOps g_particle_prop_ops[];
+extern void *g_shape_packet_ptr;
+extern u8 g_particle_prop_ops[];
 extern EffectScriptWord g_offset_y_script_code[];
 extern EffectScriptWord g_scene_script_code[];
 extern ParticleParams g_particle_params[];
@@ -74,8 +72,8 @@ extern int particle_mgr_update(void *, void *);
 extern int particle_mgr_free_all(void *);
 extern AnimatedParticleSlot *animated_particle_pool_alloc(void);
 extern void shape_player_init(ShapePlayer *, ShapeAnimation *);
-extern void effect_target_get_bone_pos(int, int, void *, void *);
-extern P8PObj *particle_mgr_start(P8PppMgr *, P8PObj *, int, float, int, int, void *);
+extern void effect_target_get_bone_pos(int, int, int, void *);
+extern P8PObj *particle_mgr_start(P8PppMgr *, P8PObj *, int, float, int, int, int);
 extern int particle_mgr_free(P8PppMgr *, P8PObj *);
 extern void effect_copy_screen_camera_mtx(void *, void *);
 extern float effect_camera_get_depth_scale(void);
@@ -89,15 +87,6 @@ void tanker_explosion_particle_update_task(P8Task *);
 void tanker_explosion_reset_done_flag(void);
 void tanker_explosion_free_all_particles(void);
 
-/* Places in the work memory; the particle heap is at its start. */
-enum {
-    WORK_HEAP_SIZE = 0x100000,
-    WORK_PPP_PACKETS = WORK_HEAP_SIZE,
-    WORK_SHAPE_PACKETS = 0x200000,
-    WORK_ANIMATED_PARTICLES = 0x220000,
-    WORK_SCENE = 0x230000
-};
-
 int tanker_explosion_start(void)
 {
     u8 *mem = g_work_mem;
@@ -105,22 +94,22 @@ int tanker_explosion_start(void)
     P8Task *task;
 
     g_particle_heap_buf = mem;
-    g_ppp_packet_buf = mem + WORK_PPP_PACKETS;
-    g_shape_packet_buf = mem + WORK_SHAPE_PACKETS;
-    g_scene_work = (TankerExplosionWork *)(mem + WORK_SCENE);
+    g_ppp_packet_buf = mem + 0x100000;
+    g_shape_packet_buf = mem + 0x200000;
+    g_scene_work = (TankerExplosionWork *)(mem + 0x230000);
     g_targets.chr = 20;
     g_targets.count = 0;
     effect_targets_init_field(g_effect_id);
     mgr = &g_particle_mgr;
     mgr->cfg = P8ParticleConfig(&g_effect_oef2_data, 0);
-    particle_mgr_init(mgr, g_particle_prop_ops, g_particle_heap_buf, WORK_HEAP_SIZE);
+    particle_mgr_init(mgr, g_particle_prop_ops, g_particle_heap_buf, 0x100000);
     tanker_explosion_reset_done_flag();
     effect_script_start(&g_offset_y_script, g_offset_y_script_code);
     effect_script_start(&g_scene_script, g_scene_script_code);
     task = effect_task_alloc(tanker_explosion_script_update_task);
     task->group = 1;
     effect_task_enqueue(task);
-    animated_particle_pool_init(mem + WORK_ANIMATED_PARTICLES, 0x200);
+    animated_particle_pool_init(mem + 0x220000, 0x200);
     task = effect_task_alloc(tanker_explosion_particle_update_task);
     task->group = 2;
     effect_task_enqueue(task);
@@ -132,7 +121,7 @@ void tanker_explosion_script_update_task(P8Task *task)
     TankerExplosionWork *work = g_scene_work;
 
     shape_draw_work_reset();
-    g_shape_draw_work.draw.packet = g_shape_packet_buf;
+    g_shape_packet_ptr = g_shape_packet_buf;
     effect_script_run(&g_offset_y_script);
     if (effect_script_run(&g_scene_script)) {
         work->finished = 1;
@@ -165,14 +154,14 @@ void tanker_explosion_spawn_debris_particle(void)
     AnimatedParticleSlot *debris = animated_particle_pool_alloc();
 
     if (debris != 0) {
-        shape_player_init(&debris->animation, op_oef2_a_get(&g_effect_oef2_data, OEF2_TABLE_DATA, 0));
+        shape_player_init(&debris->animation, op_oef2_a_get(&g_effect_oef2_data, 9, 0));
         effect_target_get_bone_pos(-1, 10, 0, debris);
         debris->pos[0] += op_random(2.0f);
         debris->pos[2] += op_random(2.0f);
         debris->velocity[0] = op_random(0.1f);
         debris->velocity[1] = op_random(0.2f);
         debris->velocity[2] = op_random(0.1f);
-        debris->angle = op_random(PI);
+        debris->angle = op_random(3.1415927f);
         debris->acceleration[0] = 0.0f;
         debris->acceleration[1] = -0.005f;
         debris->acceleration[2] = 0.0f;
@@ -186,12 +175,12 @@ void tanker_explosion_spawn_debris_particle(void)
 P8PObj *tanker_explosion_start_table_particle(int index)
 {
     ParticleParams *params = &g_particle_params[index];
-    P8PObj *particle = &g_scene_work->objects[index];
+    P8PObj *obj = &g_scene_work->objects[index];
 
-    particle_mgr_start(&g_particle_mgr, particle, params->index, params->scale, 0, 0, 0);
-    MMI_COPY_VEC_A3(particle->trans.f, params->position);
-    particle->rot.f[1] = params->heading;
-    return particle;
+    particle_mgr_start(&g_particle_mgr, obj, params->index, params->scale, 0, 0, 0);
+    MMI_COPY_VEC_A3(obj->trans.f, params->position);
+    obj->rot.f[1] = params->heading;
+    return obj;
 }
 
 void tanker_explosion_evt_start_particle(EffectScript *script)
@@ -204,16 +193,16 @@ void tanker_explosion_evt_free_particle(EffectScript *script)
     particle_mgr_free(&g_particle_mgr, &g_scene_work->objects[script->reg[1].number]);
 }
 
-static inline void set_scale(P8PObj *particle, float scale)
+static inline void set_scale(P8PObj *obj, float scale)
 {
-    particle->scale.f[3] = scale;
-    particle->scale.f[2] = scale;
-    particle->scale.f[1] = scale;
-    particle->scale.f[0] = scale;
+    obj->scale.f[3] = scale;
+    obj->scale.f[2] = scale;
+    obj->scale.f[1] = scale;
+    obj->scale.f[0] = scale;
 }
 
 /* Keeps the particle five units in front of the camera, with the same size on the screen. */
-void tanker_explosion_camera_front_cb(P8PObj *particle)
+void tanker_explosion_camera_front_cb(P8PObj *obj)
 {
     float screen[16];
     float camera[16];
@@ -221,15 +210,15 @@ void tanker_explosion_camera_front_cb(P8PObj *particle)
     float scale;
 
     effect_copy_screen_camera_mtx(screen, camera);
-    sceVu0InversMatrix(particle->basis.matrix, camera);
+    sceVu0InversMatrix(obj->basis.matrix, camera);
     ahead[0] = 0.0f;
     ahead[1] = 0.0f;
     ahead[2] = 5.0f;
     ahead[3] = 1.0f;
-    sceVu0ApplyMatrix(particle->trans.f, particle->basis.matrix, ahead);
-    particle->trans.f[3] = 1.0f;
+    sceVu0ApplyMatrix(obj->trans.f, obj->basis.matrix, ahead);
+    obj->trans.f[3] = 1.0f;
     scale = effect_camera_get_depth_scale() * 0.01f;
-    set_scale(particle, scale);
+    set_scale(obj, scale);
 }
 
 /* A flash in one shade of grey whose alpha goes from fromAlpha to toAlpha. */
@@ -274,46 +263,46 @@ void tanker_explosion_start_afterglow_flash(void)
 }
 
 /* Counts down; in the last fadeFrames frames all four channels go from 0x1000 to 0, then the particle ends. */
-void tanker_explosion_particle_fade_step(P8PObj *particle, int fadeFrames)
+void tanker_explosion_particle_fade_step(P8PObj *obj, int fadeFrames)
 {
-    int left = --particle->param.countdown;
+    int left = --obj->param.countdown;
     int level;
 
     if (left < fadeFrames) {
         if (left > 0) {
-            level = fade_level(0x1000, 0, left, fadeFrames);
-            particle->channels[3] = level;
-            particle->channels[2] = level;
-            particle->channels[1] = level;
-            particle->channels[0] = level;
+            level = (left << 12) / fadeFrames;
+            obj->channels[3] = level;
+            obj->channels[2] = level;
+            obj->channels[1] = level;
+            obj->channels[0] = level;
         } else {
-            particle->flags |= 0x4000;
+            obj->flags |= 0x4000;
         }
     }
 }
 
-void tanker_explosion_fade_64f_cb(P8PObj *particle)
+void tanker_explosion_fade_64f_cb(P8PObj *obj)
 {
-    tanker_explosion_particle_fade_step(particle, 64);
+    tanker_explosion_particle_fade_step(obj, 64);
 }
 
 void tanker_explosion_start_fading_particle(int index)
 {
-    P8PObj *particle = tanker_explosion_start_table_particle(index);
+    P8PObj *obj = tanker_explosion_start_table_particle(index);
 
-    particle->on_tick = tanker_explosion_fade_64f_cb;
-    particle->param.countdown = 0x90;
+    obj->on_tick = tanker_explosion_fade_64f_cb;
+    obj->param.countdown = 0x90;
 }
 
 void tanker_explosion_start_scaled_fading_particle(int index)
 {
-    P8PObj *particle = tanker_explosion_start_table_particle(index);
+    P8PObj *obj = tanker_explosion_start_table_particle(index);
     float scale;
 
     scale = (op_random_p(0.5f) + 1.0f) * 0.6f;
-    set_scale(particle, scale);
-    particle->on_tick = tanker_explosion_fade_64f_cb;
-    particle->param.countdown = 0x90;
+    set_scale(obj, scale);
+    obj->on_tick = tanker_explosion_fade_64f_cb;
+    obj->param.countdown = 0x90;
 }
 
 void tanker_explosion_start_blast_cluster_a(void)
@@ -333,24 +322,24 @@ void tanker_explosion_start_blast_cluster_b(void)
     tanker_explosion_start_fading_particle(12);
 }
 
-void tanker_explosion_sync_scroll_cb(P8PObj *particle)
+void tanker_explosion_sync_scroll_cb(P8PObj *obj)
 {
-    particle->offset.f[1] = g_scene_work->offsetY;
+    obj->offset.f[1] = g_scene_work->offsetY;
 }
 
 void tanker_explosion_start_scroll_particle(int index)
 {
-    P8PObj *particle = tanker_explosion_start_table_particle(index);
+    P8PObj *obj = tanker_explosion_start_table_particle(index);
 
-    particle->on_tick = tanker_explosion_sync_scroll_cb;
+    obj->on_tick = tanker_explosion_sync_scroll_cb;
 }
 
 void tanker_explosion_start_long_fading_particle(int index)
 {
-    P8PObj *particle = tanker_explosion_start_table_particle(index);
+    P8PObj *obj = tanker_explosion_start_table_particle(index);
 
-    particle->on_tick = tanker_explosion_fade_64f_cb;
-    particle->param.countdown = 0xC2;
+    obj->on_tick = tanker_explosion_fade_64f_cb;
+    obj->param.countdown = 0xC2;
 }
 
 void tanker_explosion_start_main_blast_wave(void)
@@ -369,31 +358,31 @@ void tanker_explosion_start_main_blast_wave(void)
     tanker_explosion_start_scroll_particle(28);
 }
 
-void tanker_explosion_sync_scroll_fade_16f_cb(P8PObj *particle)
+void tanker_explosion_sync_scroll_fade_16f_cb(P8PObj *obj)
 {
-    particle->offset.f[1] = g_scene_work->offsetY;
-    tanker_explosion_particle_fade_step(particle, 16);
+    obj->offset.f[1] = g_scene_work->offsetY;
+    tanker_explosion_particle_fade_step(obj, 16);
 }
 
 void tanker_explosion_evt_spawn_burst_pair(EffectScript *script)
 {
-    P8PObj *particle;
+    P8PObj *obj;
     float *position;
     int index = script->reg[2].number;
     int first = index * 2;
     float scale;
 
-    particle = &g_scene_work->bursts[first];
+    obj = &g_scene_work->bursts[first];
     position = g_burst_positions[index];
     scale = (op_random(0.1f) + 1.0f) * 0.3f;
-    particle_mgr_start(&g_particle_mgr, particle, 5, scale, 0, 0, 0);
-    MMI_COPY_VEC_A3(particle->trans.f, position);
-    particle++;
+    particle_mgr_start(&g_particle_mgr, obj, 5, scale, 0, 0, 0);
+    MMI_COPY_VEC_A3(obj->trans.f, position);
+    obj++;
     scale = (op_random(0.1f) + 1.0f) * 0.3f;
-    particle_mgr_start(&g_particle_mgr, particle, 7, scale, 30, 0, 0);
-    MMI_COPY_VEC_A3(particle->trans.f, position);
-    particle->on_tick = tanker_explosion_sync_scroll_fade_16f_cb;
-    particle->param.countdown = 36;
+    particle_mgr_start(&g_particle_mgr, obj, 7, scale, 30, 0, 0);
+    MMI_COPY_VEC_A3(obj->trans.f, position);
+    obj->on_tick = tanker_explosion_sync_scroll_fade_16f_cb;
+    obj->param.countdown = 36;
 }
 
 void tanker_explosion_evt_start_shake(EffectScript *script)

@@ -1,8 +1,6 @@
 #ifndef FFX_V5_H
 #define FFX_V5_H
 
-/* Sprites of the main menu (TkSprite), the item list, positions of its windows, and functions of menu. */
-
 typedef struct TkSprPart {
     u8 u;
     u8 v;
@@ -34,7 +32,7 @@ void MenuWShop_InitCursor(Task *t);
 s32 TkMn2GetListCount(void);
 s32 TkMn2GetListMax(void);
 void MenuIShop_DrawSellWindow(Task *t);
-void MenuSummon_StatusWindowDraw(struct Task *window);
+void MenuSummon_StatusWindowDraw(struct Task *unused);
 void MenuSummon_GrowWindowDraw(Task *window);
 void MenuSummon_GrowWindowCtrl(Task *window);
 void MenuItem_DrawGearList(Task *window);
@@ -88,7 +86,7 @@ extern int g_TkMenuSummonListRowOffsetY;
 extern FlagRec g_TkMn2SummonBattleCountPlate, g_TkMn2SummonItemPlate;
 extern char g_TkMenuKaizouSeqRectKbackplt[], g_TkMenuKaizouSeqColShohiplt0[], g_TkMenuKaizouSeqColShohiplt1[], g_TkMenuKaizouSeqPosKzonmplt[], g_TkMenuKaizouSeqRectKmojiplt1[], g_TkMenuKaizouSeqRectKmojiplt2[], g_TkMenuKaizouSeqPosKabplt[], g_TkMenuKaizouSeqPosKsobiplt[];
 extern char g_TkMenuKaizouSeqRectKscrol[], g_TkMenuKaizouSeqRectKmojiplt3[], g_TkMenuKaizouSeqPosKbackplt[], g_TkMenuKaizouSeqPosKitmplt[], g_TkMenuKaizouSeqRectKmojiplt4[], g_TkMenuKaizouSeqPosKmaru[], g_TkMenuKaizouSeqPosKlshohi[], g_TkMenuKaizouSeqPosKrshohi[], g_TkMenuKaizouSeqPosKsobiplt2[];
-extern s16 g_TkMenuKaizouIconPos[2], g_TkMenuKaizouFrameRectA[4], g_TkMenuKaizouFrameRectB[4], g_TkMenuKaizouAbilityPos[2], g_TkMenuKaizouScrollBarRect[4], g_TkMenuKaizouWeaponTitlePos[2]; /* ...Pos = x, y; ...Rect = x, y, w, h */
+extern s16 g_TkMenuKaizouIconPos[2], g_TkMenuKaizouFrameRectA[4], g_TkMenuKaizouFrameRectB[4], g_TkMenuKaizouAbilityPos[2], g_TkMenuKaizouScrollBarRect[4], g_TkMenuKaizouWeaponTitlePos[2]; /* pos_ = x, y; r_ = rect */
 extern s16 g_TkMn2KaizouReqFrameOfs[2], g_TkMn2KaizouReqItemOfs[2], g_TkMn2KaizouReqMojiPlate4Rect[4], g_TkMn2KaizouReqIconOfs[2], g_TkMenuKaizouMojiPlate3Rect[4], g_TkMn2KaizouReqValueOfs[2], g_TkMn2KaizouReqRemainValueOfs[2];
 extern s32 g_TkMn2FontShade0[], g_TkMn2FontShade1[], g_TkMn2FontShade2[], g_TkMn2FontShade3[];
 extern u8 g_TkMenuItemGearMode;
@@ -101,21 +99,22 @@ void DrawLimitPageOverDrive(int x, int y, int chr);
 /* entries of the g_TkMenuMainMenus process table (TkMenuMainRegistMenu registers, TkMenuMainActiveMenu / TkMenuMainSleepMenu /
  * TkMenuMainRemoveMenu switch state, TkMenuUpdateAll / TkMenuDrawAll run the update / draw passes) */
 typedef struct V5Proc {
-    /* 0x00 */ void (*update)(struct V5Proc *p);
-    /* 0x04 */ void (*draw)(struct V5Proc *p);
+    /* 0x00 */ int (*update)();
+    /* 0x04 */ int (*draw)();
     /* 0x08 */ void (*onRegister)(struct V5Proc *p, int mode);
     /* 0x0C */ void (*activate)(struct V5Proc *p, int arg);
     /* 0x10 */ void (*sleep)(struct V5Proc *p);
     /* 0x14 */ void (*remove)(struct V5Proc *p);
     /* 0x18 */ s8 active; /* active or alwaysUpdate set: update is called */
-    /* 0x19 */ u8 visible; /* visible or alwaysDraw set: draw is called */
-    /* 0x1A */ u8 alwaysUpdate; /* this and alwaysDraw are 1 in g_TkMenuFirstReadProcs only */
-    /* 0x1B */ u8 alwaysDraw;
+    /* 0x19 */ u8 visible; /* guess; visible or alwaysDraw set: draw is called */
+    /* 0x1A */ u8 alwaysUpdate; /* guess */
+    /* 0x1B */ u8 alwaysDraw; /* guess */
     /* 0x1C */ int state;
-    /* 0x20 */ s32 startArg; /* argument of MenuStatus_Start and MenuLimit_Open. Only the status menu reads it,
-                               0: the main menu comes back at the end */
 } V5Proc;
 extern V5Proc g_TkMenuWShopProcs, g_TkMenuIShopProcs;
+
+/* call a void(void) function through an int-returning type (caller compiled against an int prototype) */
+#define V5_INT0(f) EE_PROTO(int (*)(void), f) /* DEBT(TYPE) */
 
 /* resource tables filled by the loaders (TkMn2GetStatusPos, TkMn2GetWShopPos, TkMn2GetIShopPos, ...) */
 extern char g_TkMn2WShopSeqRectWshplt[], g_TkMn2WShopSeqRectWshscrol[], g_TkMn2WShopSeqRectWgokei[], g_TkMn2WShopSeqRectWgokeiw[], g_TkMn2WShopSeqRectGomojiplt2[], g_TkMn2WShopSeqRectWmojiplt1[], g_TkMn2WShopSeqRectWmojiplt2[], g_TkMn2WShopSeqPosWshnmplt[], g_TkMn2WShopSeqPosWshnm[], g_TkMn2WShopSeqPosWsobipplt[], g_TkMn2WShopSeqPosWabplt[], g_TkMn2WShopSeqPosWshabplt[], g_TkMn2WShopSeqPosWgokeiw[], g_TkMn2WShopSeqPosWsobiplt[], g_TkMn2WShopSeqPosGomojiplt2[], g_TkMn2WShopSeqPosWgilshape1[], g_TkMn2WShopSeqPosWgilshape2[], g_TkMn2WShopSeqPosWgil1[], g_TkMn2WShopSeqPosWgil2[], g_TkMn2WShopSeqColWgokeiw[], g_TkMn2WShopSeqColWgilshape1[], g_TkMn2WShopSeqColWgilshape2[], g_TkMn2WShopSeqColWshplt1[], g_TkMn2WShopSeqColWshplt2[], g_TkMn2WShopSeqColMssgwind0[], g_TkMn2WShopSeqColMssgwind1[];

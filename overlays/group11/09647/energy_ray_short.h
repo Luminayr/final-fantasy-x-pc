@@ -50,32 +50,32 @@ extern void EgoLzr_free(void *);
 
 static __inline__ void ego_look_ang_init(EgoLookAng *look, EgoIVec *rotation, EgoVec *to, EgoVec *from)
 {
-    EgoLookAngInit args;
-    args.obj = look;
-    args.parent = &rotation->node;
-    args.target = to;
-    args.origin = from;
-    EgoLookAng_init(&args);
+    EgoLookAngInit m;
+    m.obj = look;
+    m.parent = &rotation->node;
+    m.target = to;
+    m.origin = from;
+    EgoLookAng_init(&m);
 }
 
 static __inline__ void ego_lzr_free(TrailEffect *laser)
 {
-    TrailEffect *object = laser;
-    EgoLzr_free(&object);
+    TrailEffect *m = laser;
+    EgoLzr_free(&m);
 }
 
 static __inline__ void ego_camera_free(EgoCamera *camera)
 {
-    EgoCamera *object = camera;
-    EgoCamera_free(&object);
+    EgoCamera *m = camera;
+    EgoCamera_free(&m);
 }
 
 static __inline__ void ego_egd_blur_init(EgdBlur *blur, EgoNode *parent)
 {
-    EgdBlurInit args;
-    args.blur = blur;
-    args.parent = parent;
-    EgdBlur_init(&args);
+    EgdBlurInit m;
+    m.blur = blur;
+    m.parent = parent;
+    EgdBlur_init(&m);
 }
 
 #endif

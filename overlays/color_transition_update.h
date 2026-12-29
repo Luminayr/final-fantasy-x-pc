@@ -6,7 +6,7 @@
 #include "vu0.h"
 #include "vu0_overlay.h"
 
-extern u8 *g_ego_packet_ptr;
+extern void *g_ego_packet_ptr;
 extern void *op_flash_ot(u8 *, u32, u8, u8);
 extern void sceVu0SubVector(EffectColor *, EffectColor *, EffectColor *);
 

@@ -2,11 +2,9 @@
  * starts five flashes, 30 frames apart: each is a particle at the caster together with a short light. At the end two
  * lights flash once at double strength (ovl_09524_0ba0.c). Then the original lights are restored. No damage is
  * applied. The light manager in ovl_09524_6990.c and ovl_09524_6b38.c is also used by Giga-Graviton (09517). */
-#include "ffx/types.h"
 #include "effect_script.h"
 #include "p8_particle_setup.h"
 #include "light_mgr.h"
-#include "p8_api.h"
 
 /* The members of P8PObj that this effect sets, with plain vectors: with the unions of P8PObj
  * (P8Vec) the compiler keeps the order of the stores, unlike retail. */
@@ -25,32 +23,44 @@ typedef struct {
     int sparkIndex;             /* 0x2C */
 } SparkScript;
 
-static __inline__ void set_light_col(LightMgr *mgr, int idx, float r, float g, float b)
+static __inline__ void set_light_col(LightMgr *l, int idx, float r, float g, float b)
 {
-    LightSlot *light = &mgr->col[idx];
-    light->cur[0] = r;
-    light->cur[1] = g;
-    light->cur[2] = b;
+    LightFade *s = &l->color[idx];
+    s->cur[0] = r;
+    s->cur[1] = g;
+    s->cur[2] = b;
 }
 
 extern int g_targets[2];
 extern int g_effect_id;
-extern u8 g_work_mem[];
+extern u8 g_heap_buf[];
 extern void *g_particle_heap_buf;
 extern void *g_ppp_packet_buf;
 extern P8PppMgr g_particle_mgr;
-extern struct Oef2Hdr g_effect_oef2_data;
-extern PppPropOps g_particle_prop_ops[];
+extern u8 g_res_data[];
+extern u8 g_particle_prop_ops[];
 extern EffectScript g_scene_script;
 extern EffectScriptWord g_scene_script_code[];
 extern LightMgr g_light_mgr;
 extern SparkParticle g_spark_particles[];
 
+extern void effect_targets_init_field(int);
+extern void particle_mgr_init(void *, void *, void *, int);
+extern void effect_script_start(EffectScript *, EffectScriptWord *);
+extern P8Task *effect_task_alloc(P8TaskFn);
+extern void effect_task_enqueue(P8Task *);
+extern int effect_script_run(EffectScript *);
+extern int particle_mgr_update(void *, void *);
+extern void effect_task_terminate_after_delay(P8Task *);
+extern P8PObj *particle_mgr_start(P8PppMgr *, P8PObj *, int, float, int, int, P8PObjFn);
+extern void effect_target_get_pos(int, float *, int);
+extern float effect_target_get_yaw(int);
+
 void baaj_spark_main_task(P8Task *task);
 
 int baaj_spark_scene_init(void)
 {
-    u8 *p = g_work_mem;
+    u8 *p = g_heap_buf;
     P8PppMgr *mgr;
 
     g_particle_heap_buf = p;
@@ -59,7 +69,7 @@ int baaj_spark_scene_init(void)
     g_targets[1] = 0;
     effect_targets_init_field(g_effect_id);
     mgr = &g_particle_mgr;
-    mgr->cfg = P8ParticleConfig(&g_effect_oef2_data, 0);
+    mgr->cfg = P8ParticleConfig(g_res_data, 0);
     particle_mgr_init(mgr, g_particle_prop_ops, g_particle_heap_buf, 0x40000);
     effect_script_start(&g_scene_script, g_scene_script_code);
     effect_light_mgr_init(&g_light_mgr);
@@ -69,10 +79,10 @@ int baaj_spark_scene_init(void)
 
 void baaj_spark_main_task(P8Task *task)
 {
-    int scriptDone = effect_script_run(&g_scene_script);
-    int particlesDone = particle_mgr_update(&g_particle_mgr, g_ppp_packet_buf);
+    int a = effect_script_run(&g_scene_script);
+    int b = particle_mgr_update(&g_particle_mgr, g_ppp_packet_buf);
 
-    if (particlesDone == 1 && scriptDone == 1) {
+    if (b == 1 && a == 1) {
         P8Task *sub;
         effect_light_mgr_restore(&g_light_mgr);
         sub = task->top;
@@ -86,8 +96,6 @@ void baaj_spark_flash_cb(SparkScript *script)
     float pitch_yaw[4];
     float color[4];
     SparkParticle *obj = &g_spark_particles[script->sparkIndex];
-    /* DEBT(FAKE): keeps the zero in a register; with 0.0f in its places 16 instructions
-     * off, in a chain a = b = 0.0f 21 */
     float zero = 0.0f;
 
     particle_mgr_start(&g_particle_mgr, (P8PObj *)obj, 0, 0.025f, 0, 0, 0);

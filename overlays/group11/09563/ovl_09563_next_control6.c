@@ -1,6 +1,15 @@
-/* Overlay 09563: start and stop of a camera script. */
 #include "scene.h"
-#include "shared/scene_camera_start_script.inc.c"
+
+void scene_camera_frame_reset(void);
+
+void scene_camera_seq_start(CameraKeyframe *keys)
+{
+    g_camera_keyframe = keys;
+    scene_camera_frame_reset();
+    g_camera_keyframe_frames = 0;
+    g_camera_keyframe_index = 0;
+    scene_camera_apply_keyframe(g_camera_keyframe);
+}
 
 void scene_camera_seq_stop(void)
 {

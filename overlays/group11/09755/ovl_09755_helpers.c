@@ -2,11 +2,11 @@
 #define VECTOR_HELPERS_COPY_ROW2
 #include "vector_helpers.inc.c"
 
-void effect_debug_unused_1(void)
+void func_01B01258(void)
 {
 }
 
-void effect_debug_unused_2(void)
+void func_01B01260(void)
 {
 }
 
@@ -14,18 +14,19 @@ void effect_debug_screen_locate(int a, int b)
 {
 }
 
-void effect_debug_unused_3(void)
+void func_01B01270(void)
 {
 }
 
-void effect_debug_unused_4(void)
+void func_01B01278(void)
 {
 }
 
-void effect_debug_unused_5(void)
+void func_01B01280(void)
 {
 }
 
 #define TT_RING_FN_INIT timed_effect_ring_init_quiet
+#define TT_RING_FN_UPDATE timed_effect_ring_update
 #define TT_RING_FN_END timed_effect_ring_end_quiet
 #include "timed_effect_ring.inc.c"

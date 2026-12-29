@@ -49,51 +49,51 @@ extern void EgoSumVec_detach_thunk(void *);
 static __inline__ void ego_vec_stk_init(EgoVecStk *history, EgoNode *parent, void *data, u16 capacity, u16 elementSize,
                                         EgoVec *source)
 {
-    EgoVecStkInit args;
-    args.history = history;
-    args.parent = parent;
-    args.data = data;
-    args.capacity = capacity;
-    args.elementSize = elementSize;
-    args.source = &source->node;
-    EgoVecStk_init(&args);
+    EgoVecStkInit m;
+    m.history = history;
+    m.parent = parent;
+    m.data = data;
+    m.capacity = capacity;
+    m.elementSize = elementSize;
+    m.source = &source->node;
+    EgoVecStk_init(&m);
 }
 
 static __inline__ void ego_vec_stk_detach(EgoVecStk *history)
 {
-    EgoVecStk *arg = history;
-    EgoVecStk_detach(&arg);
+    EgoVecStk *m = history;
+    EgoVecStk_detach(&m);
 }
 
 static __inline__ void ego_dtt_tail_init(EgoDttTail *tail, EgoNode *parent, EgoVecStk *history)
 {
-    EgoDttTailInit args;
-    args.tail = tail;
-    args.parent = parent;
-    args.history = history;
-    EgoDttTail_init(&args);
+    EgoDttTailInit m;
+    m.tail = tail;
+    m.parent = parent;
+    m.history = history;
+    EgoDttTail_init(&m);
 }
 
 static __inline__ void ego_dtt_tail_detach(EgoDttTail *tail)
 {
-    EgoDttTail *arg = tail;
-    EgoDttTail_detach(&arg);
+    EgoDttTail *m = tail;
+    EgoDttTail_detach(&m);
 }
 
 static __inline__ void ego_sum_vec_init(EgoSumVec *position, EgoNode *parent, EgoVec *a, EgoVec *b)
 {
-    struct { EgoSumVec *position; EgoNode *parent; EgoVec *a, *b; } args;
-    args.position = position;
-    args.parent = parent;
-    args.a = a;
-    args.b = b;
-    EgoSumVec_init(&args);
+    struct { EgoSumVec *position; EgoNode *parent; EgoVec *a, *b; } m;
+    m.position = position;
+    m.parent = parent;
+    m.a = a;
+    m.b = b;
+    EgoSumVec_init(&m);
 }
 
 static __inline__ void ego_sum_vec_detach(EgoSumVec *position)
 {
-    EgoSumVec *arg = position;
-    EgoSumVec_detach_thunk(&arg);
+    EgoSumVec *m = position;
+    EgoSumVec_detach_thunk(&m);
 }
 
 #endif

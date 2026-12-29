@@ -5,7 +5,7 @@
 
 extern void ego_death_burst_wait_task(EgoTaskCall *);
 
-void ego_death_burst_start(DeathBurst *burst, float *position, float unused) {
+void ego_death_burst_start(DeathBurst *burst, void *position, float unused) {
     ego_task_init(&burst->task, ego_death_burst_wait_task, burst);
     ego_task_push_back(&g_task_tag, &burst->task);
 
@@ -22,5 +22,5 @@ void ego_death_burst_start(DeathBurst *burst, float *position, float unused) {
     ego_std_mat_init(&burst->transform, &g_scene_root, &g_root_mat, &burst->position, &g_root_rot, &burst->scale);
     ego_part_init(&burst->particle, &g_effect_root, &burst->transform, g_particle_cfg, &g_particle_heap_mgr, 1);
 
-    burst->state = DEATH_BURST_RUNS;
+    burst->state = 0;
 }

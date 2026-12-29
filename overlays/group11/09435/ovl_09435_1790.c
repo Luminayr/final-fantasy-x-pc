@@ -1,6 +1,3 @@
-/* Effect 09435 (Slice & Dice): the way of the caster from one target to the next. On which side he passes follows
- * from the angle to the target after it; if there is none or it is the same one, the first side is random. If a
- * point lies outside of the arena he takes the other side or goes straight at the target. */
 #include "motion.h"
 #include "ovl_resident.h"
 
@@ -32,7 +29,6 @@ void slice_dice_compute_dash_path(TargetMotion_09435 *motion)
         return;
     }
 
-    /* behind the end of the list: the last target once more */
     if (motion->next >= motion->count) {
         targetId = motion->targets[motion->next - 1];
     } else {
@@ -45,8 +41,6 @@ void slice_dice_compute_dash_path(TargetMotion_09435 *motion)
     rotation[0] = 0.0f;
     rotation[2] = 0.0f;
 
-    /* The side follows from the angle between this target and the one after it: up to 20 degrees one side, above that
-     * the other. If there is no other target, chance decides at the first dash, later the side stays. */
     if (motion->next + 1 < motion->count) {
         int next = motion->targets[motion->next + 1];
 
@@ -82,13 +76,13 @@ void slice_dice_compute_dash_path(TargetMotion_09435 *motion)
         }
     }
 
-    /* the point beside the target: its width and 7 units away from it */
     MMI_COPY_VEC_A3(position, target);
     {
         float side = target_clearance(targetId);
 
         if (motion->side != 0) {
-            offset[0] = -side;
+            side = -side;
+            offset[0] = side;
         } else {
             offset[0] = side;
         }
@@ -100,14 +94,14 @@ void slice_dice_compute_dash_path(TargetMotion_09435 *motion)
 
     through = 0;
     effect_get_map_center(center);
-    /* outside of the arena: the same on the other side */
     if (motion->limitRadius == 1 && vec3_distance_xz(center, position) > motion->radius) {
         MMI_COPY_VEC_A3(position, target);
         {
             float side = target_clearance(targetId);
 
             if (motion->side == 0) {
-                offset[0] = -side;
+                side = -side;
+                offset[0] = side;
             } else {
                 offset[0] = side;
             }
@@ -116,8 +110,6 @@ void slice_dice_compute_dash_path(TargetMotion_09435 *motion)
             offset[3] = 1.0f;
         }
         vec3_add_rotated_offset(rotation, position, offset);
-        /* outside there, too: the dash ends in front of the target; within 10 units of the edge it stops 10 units
-         * earlier, outside it is cut to the edge first */
         if (vec3_distance_xz(center, position) > motion->radius) {
             MMI_COPY_VEC_A3(position, target);
             offset[0] = 0.0f;
@@ -151,8 +143,6 @@ void slice_dice_compute_dash_path(TargetMotion_09435 *motion)
     }
 
     MMI_COPY_VEC_A3(motion->approach, position);
-    /* the end of the dash: 32 units beyond that point; within 10 units of the edge 10 units earlier, outside it is
-     * cut to the edge first */
     if (through == 0) {
         vec3_dir_to_pitch_yaw(rotation, pivot, position);
         rotation[0] = 0.0f;
@@ -186,7 +176,6 @@ void slice_dice_compute_dash_path(TargetMotion_09435 *motion)
         MMI_COPY_VEC_A3(motion->destination, position);
     }
 
-    /* the caster turns from where he looks now to the direction of the dash */
     motion->initialRotation[0] = 0.0f;
     motion->initialRotation[1] = effect_target_get_yaw(-1);
     motion->initialRotation[2] = 0.0f;

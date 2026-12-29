@@ -6,8 +6,7 @@
 
 #include "ovl_resident.h"
 #include "externs.h"
-#include "p8_api.h"
-extern PppPropOps g_particle_prop_ops;
+extern T6_PrOps g_particle_prop_ops;
 extern TtEnt g_effect_timeline[];
 extern int g_effect_id;
 extern struct Chr *g_tidus_chr;
@@ -23,9 +22,12 @@ extern char g_msg_monster1[];
 extern char g_msg_monster2[];
 extern char g_msg_monster3[];
 extern char g_msg_effect_close[];
-extern struct Oef2Hdr g_effect_oef2_data;
+extern u8 g_effect_oef2_data;
 extern u8 g_work_mem;
 
+extern int effect_debug_log(char *, ...);
+extern void effect_debug_error(char *, ...);
+extern void timed_effect_ring_init(TtRing *, TtEnt *, int);
 extern struct Chr *AtelGetCharHandleFromBindPC2(int id);
 
 int sahagin_dive_effect_init(int effect_id)
@@ -39,7 +41,7 @@ int sahagin_dive_effect_init(int effect_id)
     g_bubble_particles = g_bubble_particle_mem;
     g_effect_oef2 = &g_effect_oef2_data;
     op_oef2_set2(g_effect_oef2);
-    op_oef2_tex_clut_cue_multi(g_effect_oef2, 0, 1000, OEF2_USER_TIMED_EFFECT);
+    op_oef2_tex_clut_cue_multi(g_effect_oef2, 0, 1000, 0x2000);
     g_particle_cfg = P8ParticleConfig(g_effect_oef2, 0);
     _pppInitData(g_particle_cfg, &g_particle_prop_ops);
     pppInitEnv(&g_particle_heap_mgr, g_particle_cfg, g_particle_heap_buf, 0x80000);

@@ -1,16 +1,14 @@
-/* Effect 09734 (Candle of Life): one frame of the beam from the finger of the Reaper (named after g_reaper_chr). It
- * stands at his place, lower by an offset (10 times his scale), points level at the target and has his size. */
 #include "ffx/particle_step.h"
 #include "common.h"
 
 #include "ovl_resident.h"
 #include "ovl_globals.h"
 #include "externs.h"
-#include "p8_api.h"
-extern struct HeapMgr g_particle_heap_mgr;
+extern u8 g_particle_heap_mgr[];
 extern float g_reaper_pos[4];
 extern float g_target_root_pos[4];
 
+extern void mtx_make_scale_uniform(void *, float);
 extern void mtx_look_dir(void *, void *);
 struct PppMngFull;
 extern int _pppRunPart(struct PppMngFull *, int);
@@ -33,6 +31,6 @@ int doom_finger_beam_part0_update(struct PppMngFull *slot)
     sceVu0MulMatrix(g_pppWorldMatrix, look_mtx, scale_mtx);
     sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
     sceVu0MulMatrix(g_pppWorldScreenMatrix, g_pppScreenMatrix, g_pppWorldViewMatrix);
-    g_PppCurrentHeapMgr = &g_particle_heap_mgr;
+    g_PppCurrentHeapMgr = g_particle_heap_mgr;
     return _pppRunPart(slot, PARTICLE_STEP_CALLBACKS) == 0;
 }

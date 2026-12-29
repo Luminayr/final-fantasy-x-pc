@@ -1,9 +1,6 @@
-/* Effect 09654 (Zanmato, short): the target of the camera moves from 15 to 40 units above the place of the attack, at
- * a fixed offset to it; both points are in the space of the camera script. */
 #include "paired_scene.h"
 
 #include "ovl_resident.h"
-#include "p8_api.h"
 extern PairedScene *g_scene;
 
 typedef struct {
@@ -12,7 +9,9 @@ typedef struct {
 
 extern TargetKey g_camera_target_keys[];
 
-void zanmato_get_cam_local_target_pos(float *out_pos)
+extern void *effect_camera_get_slot(int);
+
+void zanmato_get_cam_local_target_pos(void *out_pos)
 {
     float worldToCamera[4][4];
     PairedScene *scene = g_scene;

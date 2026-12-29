@@ -1,5 +1,4 @@
 #include "thors_hammer.h"
-#include "thors_hammer_steps.h"
 
 extern void thors_hammer_short_hits_task(EgoTaskCall *);
 
@@ -10,5 +9,5 @@ void thors_hammer_short_hits_start(ShortHits *work, TargetGroup *targets)
     targets->flags |= 2;
     work->targets = targets;
     work->stateFrames = 0;
-    work->state = THOR_HITS_IDLE;
+    work->state = 0;
 }

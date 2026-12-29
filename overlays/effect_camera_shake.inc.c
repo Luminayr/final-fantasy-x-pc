@@ -1,9 +1,8 @@
-/* The includer defines CAMERA_RANDOM, the random function that is called. */
 #include "effect_camera.h"
 
 float CAMERA_RANDOM(float a);
 
-void effect_camera_shake_apply(EffectCamera *s)
+void CAMERA_SHAKE(EffectCamera *s)
 {
     EffectCameraShake *p = &s->shake;
     s32 i;

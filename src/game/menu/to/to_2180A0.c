@@ -14,17 +14,6 @@
 #include "ffx/op_pad.h"
 #include "ffx/text.h"
 #include "ffx/menu_screens.h"
-#include "ffx/battle_codes.h"
-#include "ffx/menu_track.h"
-#include "ffx/btl_menu_window.h"
-#include "ffx/language.h"
-#include "ffx/message_codes.h"
-
-void TOBtlOpenHelpWin(void);
-void TOBtlSetCommandHelpMes(u16 id);
-void TOBtlSetTargetHelpMes(int id);
-void TOBtlSetChangeHelpMes(unsigned int id);
-void TOBtlSetDirectHelpMes(char *text);
 
 void TOBtlClearHelpText(void)
 {
@@ -32,14 +21,16 @@ void TOBtlClearHelpText(void)
     memset(g_TOBtlHelpMesText, 0, 0x80);
 }
 
-static inline BattleMenuWindow *TOBtlCurrentWindow(void)
-{
-    return &g_TOBtlMenuWindowStack[g_BtlActionDepth];
-}
+void TOBtlOpenHelpWin(void);
+void TOBtlCloseHelpWin(void);
+void TOBtlSetCommandHelpMes(u16 id);
+void TOBtlSetTargetHelpMes(int id);
+void TOBtlSetChangeHelpMes(unsigned int id);
+void TOBtlSetDirectHelpMes(char *text);
 
 void TOBtlCtrlHelpWin(void)
 {
-    if (g_TOBtlActiveChrIdx == BTL_CHR_NONE) {
+    if (g_TOBtlActiveChrIdx == 0xFF) {
         TOBtlCloseHelpWin();
         return;
     }
@@ -50,50 +41,50 @@ void TOBtlCtrlHelpWin(void)
             MsGetSaveMenu()->options.flags = MsGetSaveMenu()->options.flags & ~(1U << SAVE_OPTION_BATTLE_HELP);
         }
     }
-    if (TOBtlCurrentWindow()->isTarget == 0) {
-        switch (TOBtlCurrentWindow()->commandId) {
-        case BTL_COMMAND_SWITCH:
-        case BTL_COMMAND_SUMMON:
-        case BTL_COMMAND_GRAND_SUMMON: {
-            s16 id = TOBtlCurrentWindow()->items[TOBtlCurrentWindow()->cursor];
-            if (id == BTL_ITEM_NONE) {
+    if (g_TOBtlMenuWindowStack[g_BtlActionDepth].isTarget == 0) {
+        switch (g_TOBtlMenuWindowStack[g_BtlActionDepth].commandId) {
+        case 0x3002:
+        case 0x3117:
+        case 0x3118: {
+            s16 id = (g_TOBtlMenuWindowStack + g_BtlActionDepth)->items[g_TOBtlMenuWindowStack[g_BtlActionDepth].cursor];
+            if (id == 0xFF) {
                 TOBtlCloseHelpWin();
                 return;
             }
             TOBtlSetChangeHelpMes(id);
             break;
         }
-        case BTL_COMMAND_SPARE_CHANGE:
-        case BTL_COMMAND_BRIBE:
-        case BTL_COMMAND_PAY:
-            TOBtlSetDirectHelpMes(MsGetRomBtlText(BTL_TEXT_HOW_MUCH, 0));
+        case 0x3024:
+        case 0x302A:
+        case 0x3123:
+            TOBtlSetDirectHelpMes(MsGetRomBtlText(0x3014, 0));
             break;
         default: {
-            if (TOBtlCurrentWindow()->items[TOBtlCurrentWindow()->cursor] == BTL_ITEM_NONE) {
+            if ((g_TOBtlMenuWindowStack + g_BtlActionDepth)->items[g_TOBtlMenuWindowStack[g_BtlActionDepth].cursor] == 0xFF) {
                 TOBtlCloseHelpWin();
                 return;
             }
-            TOBtlSetCommandHelpMes(TOBtlCurrentWindow()->items[TOBtlCurrentWindow()->cursor]);
+            TOBtlSetCommandHelpMes((u16)(g_TOBtlMenuWindowStack + g_BtlActionDepth)->items[g_TOBtlMenuWindowStack[g_BtlActionDepth].cursor]);
             break;
         }
         }
         TOBtlOpenHelpWin();
         return;
     }
-    if (TOBtlCurrentWindow()->isTarget == 1) {
-        if (TOBtlCurrentWindow()->commandId == BTL_COMMAND_DISMISS) {
-            if (toTarget.selectedMask & (1 << SUMMON_ID_CINDY | 1 << SUMMON_ID_SANDY | 1 << SUMMON_ID_MINDY)) {
+    if (g_TOBtlMenuWindowStack[g_BtlActionDepth].isTarget == 1) {
+        if (g_TOBtlMenuWindowStack[g_BtlActionDepth].commandId == 0x3056) {
+            if (toTarget.selectedMask & 0x38000) {
                 u8 *base;
-                BattleText *command = MsGetComData(BTL_COMMAND_MAGUS_SISTERS, &base);
+                BattleText *command = MsGetComData(0x30FF, &base);
                 TOBtlSetDirectHelpMes((char *)base + command->name.parts[0].offset);
             } else {
-                TOBtlSetTargetHelpMes(toTarget.selectedId);
+                TOBtlSetTargetHelpMes((u16)toTarget.selectedId);
             }
             TOBtlOpenHelpWin();
             return;
         }
-        if (toTarget.groupMode == TARGET_MODE_SINGLE || toTarget.groupMode == TARGET_MODE_SELF) {
-            TOBtlSetTargetHelpMes(toTarget.selectedId);
+        if (toTarget.groupMode == 0 || toTarget.groupMode == 3) {
+            TOBtlSetTargetHelpMes((u16)toTarget.selectedId);
             TOBtlOpenHelpWin();
             return;
         }
@@ -104,15 +95,15 @@ void TOBtlCtrlHelpWin(void)
 void TOBtlDrawHelpWin(void)
 {
     if ((MsGetSaveMenu()->options.flags >> SAVE_OPTION_BATTLE_HELP) & 1) {
-        TOSeqStartSceneNoErase(SEQ_BANK_BATTLE, g_TOBtlHelpWinSeqBhline);
+        TOSeqStartSceneNoErase(2, g_TOBtlHelpWinSeqBhline);
     } else {
-        TOSeqStopScene(SEQ_BANK_BATTLE, g_TOBtlHelpWinSeqBhline);
+        TOSeqStopScene(2, g_TOBtlHelpWinSeqBhline);
     }
     if ((MsGetSaveMenu()->options.flags >> SAVE_OPTION_BATTLE_HELP) & 1) {
         if (g_TOBtlHelpWinOpenFlag == 1) {
             TODrawScissorXYWH(0, 0, MENU_SCREEN_W - 1, MENU_SCREEN_H - 1);
-            TODrawMenuPlateXYWC2_Rfix(MENU_SHAPE_HELP_WINDOW_BAR, MENU_SHAPE_HELP_WINDOW_END, g_TOHelpWinX, g_TOHelpWinY, g_TOHelpWinW, g_TOHelpWinColor0, g_TOHelpWinColor1);
-            TODrawMenuPlateXYWC2_Rfix(MENU_SHAPE_HELP_PLATE_BAR, MENU_SHAPE_HELP_PLATE_END, g_TOHelpPlateX, g_TOHelpPlateY, g_TOHelpPlateW, 0x40000000, 0x40000000);
+            TODrawMenuPlateXYWC2_Rfix(MENU_SHAPE_HELP_WINDOW, MENU_SHAPE_HELP_WINDOW_BAR, g_TOHelpWinX, g_TOHelpWinY, g_TOHelpWinW, g_TOHelpWinColor0, g_TOHelpWinColor1);
+            TODrawMenuPlateXYWC2_Rfix(MENU_SHAPE_HELP_PLATE, MENU_SHAPE_HELP_PLATE_BAR, g_TOHelpPlateX, g_TOHelpPlateY, g_TOHelpPlateW, 0x40000000, 0x40000000);
             TOMkpShapeXY(MENU_SHAPE_HELP_LABEL, g_TOHelpWinX + 0x50, g_TOHelpWinY);
             TOMkpBaseMesFontLClut(0, g_TOBtlHelpMesText, 0x28, 0xC, 0);
         }
@@ -123,7 +114,7 @@ void TOBtlOpenHelpWin(void)
 {
     g_TOBtlHelpWinOpenFlag = 1;
     if ((MsGetSaveMenu()->options.flags >> SAVE_OPTION_BATTLE_HELP) & 1) {
-        TOSeqStartSceneNoErase(SEQ_BANK_BATTLE, g_TOBtlHelpWinSeqBhline);
+        TOSeqStartSceneNoErase(2, g_TOBtlHelpWinSeqBhline);
     }
 }
 
@@ -131,7 +122,7 @@ void TOBtlCloseHelpWin(void)
 {
     g_TOBtlHelpWinOpenFlag = 0;
     if ((MsGetSaveMenu()->options.flags >> SAVE_OPTION_BATTLE_HELP) & 1) {
-        TOSeqStopScene(SEQ_BANK_BATTLE, g_TOBtlHelpWinSeqBhline);
+        TOSeqStopScene(2, g_TOBtlHelpWinSeqBhline);
     }
 }
 
@@ -145,53 +136,68 @@ void TOBtlSetCommandHelpMes(u16 id)
     _TOGetMessageWH(0, (u8 *)text, g_TOBtlHelpMesWH, &g_TOBtlHelpMesHeight, 0, 0);
     memset(g_TOBtlHelpMesText, 0, 0x80);
     strcpy(g_TOBtlHelpMesText, text);
-    _TOGetMessageWH(0, g_TOBtlHelpMesText, g_TOBtlHelpMesWH, &g_TOBtlHelpMesHeight, 0, 0);
+    _TOGetMessageWH(0, (u8 *)g_TOBtlHelpMesText, g_TOBtlHelpMesWH, &g_TOBtlHelpMesHeight, 0, 0);
 }
 
 void TOBtlSetTargetHelpMes(int id)
 {
-    char boss[0x10];
+#ifdef FFX_TARGET_JP
+    char prefix[16] = {0x2C, 0x31, 0x2C, 0x3E, 0x2C, 0x42, 0x2C, 0x42};
+    char numberText[8] = {0x4C, 0x31, 0x4E};
+    char separator[2] = {0x4A};
+#else
+    char prefix[0x10];
     char numberText[0x10];
     char separator[0x10];
+#endif
     char *name;
 
-    if (id == BTL_CHR_NONE) {
+    if (id == 0xFF) {
         return;
     }
-    strcpy(boss, (char *)MsMenuGetText(MENU_TEXT_MENU1, BTL_TEXT_BOSS, 0));
-    strcpy(numberText, (char *)MsMenuGetText(MENU_TEXT_MENU1, BTL_TEXT_BOSS_NUMBER, 0));
-    strcpy(separator, (char *)MsMenuGetText(MENU_TEXT_MENU1, BTL_TEXT_NAME_SEPARATOR, 0));
+#ifndef FFX_TARGET_JP
+    strcpy(prefix, (char *)MsMenuGetText(1, 0x1047, 0));
+    strcpy(numberText, (char *)MsMenuGetText(1, 0x1048, 0));
+    strcpy(separator, (char *)MsMenuGetText(1, 0x1049, 0));
+#endif
     memset(g_TOBtlHelpMesText, 0, 0x80);
-    name = MsGetRamChrName(id);
-    if (id >= BTL_MON_TOP) {
+    name = (char *)MsGetRamChrName(id);
+    if (id >= 0x14) {
         int kind = MsGetRamChrIconType(id);
 
-        if (kind == ENEMY_ICON_LETTER) {
+        if (kind == 0x14) {
             int number = MsGetRamChrIconNumber(id);
 
-            if (TOGetFFXLang() == TO_LANG_JP && MsGetSaveConfigEnglish() == 0) {
-                g_TOBtlHelpMesText[0] = MESSAGE_SHEET_MAIN;
-                g_TOBtlHelpMesText[1] = number + MESSAGE_CHARACTER_FIRST;
+            if (TO_USE_JAPANESE_FONT()) {
+                g_TOBtlHelpMesText[0] = 0x2C;
+                g_TOBtlHelpMesText[1] = number + 0x30;
+#ifdef FFX_TARGET_JP
+                g_TOBtlHelpMesText[2] = 0x4A;
+                g_TOBtlHelpMesText[3] = 0;
+#else
                 g_TOBtlHelpMesText[2] = 0;
+#endif
             } else {
-                g_TOBtlHelpMesText[0] = number + MESSAGE_CHARACTER_A;
+                g_TOBtlHelpMesText[0] = number + 0x50;
                 g_TOBtlHelpMesText[1] = 0;
             }
+#ifndef FFX_TARGET_JP
+            strcat(g_TOBtlHelpMesText, separator);
+#endif
+        }
+        if (kind == 0x15) {
+            strcpy(g_TOBtlHelpMesText, prefix);
             strcat(g_TOBtlHelpMesText, separator);
         }
-        if (kind == ENEMY_ICON_BOSS) {
-            strcpy(g_TOBtlHelpMesText, boss);
-            strcat(g_TOBtlHelpMesText, separator);
-        }
-        if (kind == ENEMY_ICON_BOSS_NUMBER) {
+        if (kind == 0x16) {
             numberText[1] += MsGetRamChrIconNumber(id);
-            strcpy(g_TOBtlHelpMesText, boss);
+            strcpy(g_TOBtlHelpMesText, prefix);
             strcat(g_TOBtlHelpMesText, numberText);
             strcat(g_TOBtlHelpMesText, separator);
         }
     }
     strcat(g_TOBtlHelpMesText, name);
-    _TOGetMessageWH(0, g_TOBtlHelpMesText, g_TOBtlHelpMesWH, &g_TOBtlHelpMesHeight, 0, 0);
+    _TOGetMessageWH(0, (u8 *)g_TOBtlHelpMesText, g_TOBtlHelpMesWH, &g_TOBtlHelpMesHeight, 0, 0);
 }
 
 void TOBtlSetChangeHelpMes(unsigned int id)
@@ -199,16 +205,16 @@ void TOBtlSetChangeHelpMes(unsigned int id)
     u8 *base;
     char *text;
 
-    if (id < SUMMON_ID_END || id == BTL_COMMAND_MAGUS_SISTERS) {
+    if (id < 18 || id == 0x30FF) {
         memset(g_TOBtlHelpMesText, 0, 0x80);
-        if (id < SUMMON_ID_FIRST) {
+        if (id < 8) {
             text = MsGetMenuChrInfo(id, 0);
         }
-        if (id - SUMMON_ID_FIRST < SUMMON_ID_END - SUMMON_ID_FIRST) {
+        if (id - 8 < 10) {
             text = MsGetMenuChrInfo(id, 0);
         }
-        if (id == BTL_COMMAND_MAGUS_SISTERS) {
-            BattleActionData *command = MsGetComData(BTL_COMMAND_MAGUS_SISTERS, &base);
+        if (id == 0x30FF) {
+            BattleActionData *command = MsGetComData(0x30FF, &base);
 
             text = (char *)base + command->help.parts[0].offset;
         }
@@ -222,14 +228,14 @@ void TOBtlSetDirectHelpMes(char *text)
     if (text != 0) {
         memset(g_TOBtlHelpMesText, 0, 0x80);
         strcpy(g_TOBtlHelpMesText, text);
-        _TOGetMessageWH(0, g_TOBtlHelpMesText, g_TOBtlHelpMesWH, &g_TOBtlHelpMesHeight, 0, 0);
+        _TOGetMessageWH(0, (u8 *)g_TOBtlHelpMesText, g_TOBtlHelpMesWH, &g_TOBtlHelpMesHeight, 0, 0);
     }
 }
 
 void TOBtlInitInfoWin(void)
 {
     g_TOBtlInfoWinOpen = 0;
-    g_TOBtlInfoWinLastTarget = BTL_CHR_NONE;
+    g_TOBtlInfoWinLastTarget = 0xFF;
 }
 
 void TOBtlCtrlInfoWin(void)
@@ -238,20 +244,20 @@ void TOBtlCtrlInfoWin(void)
         g_TOBtlInfoWinOpen = 0;
         return;
     }
-    if (MsMenuCheckLook() == -1 && (toTarget.selectedId >= BTL_MON_TOP && toTarget.selectedId < BTL_MON_END)
-        && MsMenuCheckChrLook(toTarget.selectedId) == 1) {
-        if (g_TOBtlInfoWinLastTarget != toTarget.selectedId) {
-            TOBtlSetInfoWinParam(toTarget.selectedId);
+    if (MsMenuCheckLook() == -1 && ((u16)toTarget.selectedId >= 0x14 && (u16)toTarget.selectedId < 0x1C)
+        && MsMenuCheckChrLook((u16)toTarget.selectedId) == 1) {
+        if ((u16)g_TOBtlInfoWinLastTarget != (u16)toTarget.selectedId) {
+            TOBtlSetInfoWinParam((u16)toTarget.selectedId);
             g_TOBtlInfoWinLastTarget = toTarget.selectedId;
         }
         g_TOBtlInfoWinOpen = 1;
     } else {
         g_TOBtlInfoWinOpen = 0;
     }
-    if (MsMenuCheckChrLive(toTarget.selectedId) == 1) {
-        if (toTarget.selectedId >= BTL_MON_TOP && toTarget.selectedId < BTL_MON_END) {
-            if (g_TOBtlInfoWinLastTarget != toTarget.selectedId) {
-                TOBtlSetInfoWinParam(toTarget.selectedId);
+    if (MsMenuCheckChrLive((u16)toTarget.selectedId) == 1) {
+        if ((u16)toTarget.selectedId >= 0x14 && (u16)toTarget.selectedId < 0x1C) {
+            if ((u16)g_TOBtlInfoWinLastTarget != (u16)toTarget.selectedId) {
+                TOBtlSetInfoWinParam((u16)toTarget.selectedId);
                 g_TOBtlInfoWinLastTarget = toTarget.selectedId;
             }
             g_TOBtlInfoWinOpen = 1;

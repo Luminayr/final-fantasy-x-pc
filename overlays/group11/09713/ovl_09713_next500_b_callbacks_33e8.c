@@ -1,43 +1,41 @@
-/* Overlays 09713 and 09730: debug functions that are empty in the retail game.
- * effect_debug_pad_transform_step (a guess) takes what effect_debug_pad_transform_ctrl takes, a step, and two
- * values that every caller passes as 0. Nothing refers to the other functions, and their original names are not known. */
+/* Battle-effect overlay 09713: byte-exact C helpers and callbacks. */
 #include "common.h"
 
-void effect_debug_pad_transform_step(float *pos, s32 *rot, float *scale, float step, int arg4, float arg5)
+void func_01B033E8(void *point, int arg1, int arg2, float arg3, int arg4, float arg5)
 {
 }
 
-int effect_debug_step_unused_1(void)
-{
-    return 0;
-}
-
-void effect_debug_step_unused_2(void)
-{
-}
-
-int effect_debug_step_unused_3(void)
+int func_01B033F0(void)
 {
     return 0;
 }
 
-void effect_debug_step_unused_4(void)
+void func_01B033F8(void)
 {
 }
 
-int effect_debug_step_unused_5(void)
+int func_01B03400(void)
 {
     return 0;
 }
 
-void effect_debug_step_unused_6(void)
+void func_01B03408(void)
 {
 }
 
-void effect_debug_step_unused_7(void)
+int func_01B03410(void)
+{
+    return 0;
+}
+
+void func_01B03418(void)
 {
 }
 
-void effect_debug_step_unused_8(void)
+void func_01B03420(void)
+{
+}
+
+void func_01B03428(void)
 {
 }

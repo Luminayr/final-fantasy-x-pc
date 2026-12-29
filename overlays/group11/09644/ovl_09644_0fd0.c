@@ -1,8 +1,8 @@
 #include "common.h"
-#include "p8_api.h"
-#include "yojimbo_particles.h"
+
+extern void effect_chr_load_start(int);
 
 void yojimbo_summon_load_gate(void)
 {
-    effect_chr_load_start(YOJIMBO_MODEL_GATE);
+    effect_chr_load_start(0x3016);
 }

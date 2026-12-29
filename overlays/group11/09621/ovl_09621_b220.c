@@ -1,11 +1,19 @@
 #include "ego_bg_val_l.h"
 
-void EgoBgValL_start_fade_with_threshold(BgScaleFadeEnd *arg)
+/* Arguments of EgoBgValL_start_fade_with_threshold, see ego_bg_val_l_start_fade_with_threshold. */
+typedef struct {
+    EgoBgValL *light;
+    int mode;
+    float rate, endThreshold;
+} BgScaleFadeEnd;
+
+void EgoBgValL_start_fade_with_threshold(void *message)
 {
+    BgScaleFadeEnd *arg = message;
     EgoBgValL *light;
 
-    EgoBgValL_start_fade(&arg->fade);
-    light = arg->fade.light;
+    EgoBgValL_start_fade(arg);
+    light = arg->light;
     light->endThreshold = arg->endThreshold;
     light->flags |= 4;
 }

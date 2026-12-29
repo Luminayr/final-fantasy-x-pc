@@ -7,16 +7,19 @@
 #include "three_pass_mesh_state.h"
 #include "vu0.h"
 #include "scene_scripts.h"
-#include "p8_api.h"
 
 extern P8Motion g_caster_motion_seq;
 extern P8Motion g_prop_motion_seq;
 extern P8Motion g_cloak_motion_seq;
 extern MeshEffect09630 *g_scene_work;
 
+extern int effect_motion_seq_update(P8Motion *);
+extern void effect_camera_update_all(void);
+extern void effect_screen_fade_gray_start(P8Fade *, float, float, s32, s32);
 extern void dark_shiva_summon_scene_cleanup(void);
+extern void effect_task_free(void *);
 
-void dark_shiva_summon_script_task(P8Task *task) {
+void dark_shiva_summon_script_task(void *task) {
     MeshEffect09630 *work = g_scene_work;
     s32 script_done;
 

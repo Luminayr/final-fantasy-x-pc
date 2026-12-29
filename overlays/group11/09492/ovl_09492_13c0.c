@@ -1,5 +1,3 @@
-/* Effect 09492 (Slice & Dice, underwater): the way of the caster along fixed points, from a table for the scene or
- * round the first target. With alternating sides every second pass goes the other way. */
 #include "scene.h"
 
 extern float g_scene_first_dash_waypoints[][4];
@@ -24,7 +22,6 @@ void slice_dice_select_preset_waypoint(TargetMotion_09492 *motion)
     } else {
         first = g_target_first_dash_waypoints[motion->alternate];
         last = g_target_second_dash_waypoints[motion->alternate];
-        /* points round the first target, turned with it */
         rotation[0] = 0.0f;
         rotation[1] = effect_target_get_yaw(0);
         rotation[2] = 0.0f;
@@ -48,7 +45,6 @@ void slice_dice_select_preset_waypoint(TargetMotion_09492 *motion)
     vec3_dir_to_pitch_yaw(rotation, pivot, point);
     rotation[0] = 0.0f;
     rotation[2] = 0.0f;
-    /* the caster goes by way of the middle between the two points */
     middle[0] = first[0] + (last[0] - first[0]) * 0.5f;
     middle[1] = first[1] + (last[1] - first[1]) * 0.5f;
     middle[2] = first[2] + (last[2] - first[2]) * 0.5f;

@@ -2,11 +2,9 @@
 #define FFX_09621_EGO_CAM_STATE_H
 
 #include "p6_overlay.h"
-#include "../../ego_cam_modes.h"
 
 /* Camera of an effect with all members, for the functions of the object itself. The scenes use the short form in
- * ego_camera.h; both cannot be included together.
- * The names of eye and target are reversed: `eye` is the point that the camera looks at, `target` the place where it stands. */
+ * ego_camera.h; both cannot be included together. */
 typedef struct EgoCam {
     EgoNode node;
     u8 pad1C[4];
@@ -38,9 +36,9 @@ typedef struct EgoCam {
     EgoVec *targetSource;       /* 0x12C */
     u32 flags;                  /* 0x130 */
     int id;                     /* 0x134 of the battle camera */
-    u8 angleMode;               /* 0x138 */
+    u8 angleMode;               /* 0x138 0: angleRate is a factor, 1: a difference */
     u8 targetMode;              /* 0x139 0: damped */
-    u8 eyeMode;                 /* 0x13A */
+    u8 eyeMode;                 /* 0x13A 0: damped, 1: linear motion */
     u8 offsetMode;              /* 0x13B */
     u8 pad13C[4];
 } EgoCam;

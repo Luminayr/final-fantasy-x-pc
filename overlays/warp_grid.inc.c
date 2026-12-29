@@ -1,5 +1,3 @@
-/* Copies the picture into a frame buffer of its own and draws it from there as a grid of 32 x 32 cells, with the
- * texture coordinates of warp_grid_build_uvs. */
 #include "ffx/gs_prim.h"
 #include "gs_packet.h"
 
@@ -23,28 +21,28 @@ typedef float WarpUV[2];
 #define CELL_WIDTH (PICTURE_WIDTH / GRID_CELLS)
 #define CELL_HEIGHT (PICTURE_HEIGHT / GRID_CELLS)
 
-extern void warp_grid_build_uvs(float *, float);
+extern void UPDATE_WARP_UV(float *, float);
 
 static inline void set_uv(Qword *p, const float uv[2])
 {
+    float v;
     p->f[0] = uv[0];
-    p->f[1] = uv[1];
+    v = uv[1];
     p->f[2] = 1.0f;
+    p->f[1] = v;
 }
 
 static inline void set_xy(Qword *p, int x, int y)
 {
-    p->w[0] = x;
     p->w[1] = y;
+    p->w[0] = x;
     p->w[2] = 0;
     p->w[3] = 0;
 }
 
-void warp_grid_draw(float phase, int intensity)
+void DRAW_WARP_GRID(float phase, int intensity)
 {
     s32 info;
-    s32 field;
-    s32 tbp;
     DmaChannel *ch;
     Qword *p;
     Qword *packet;
@@ -68,26 +66,33 @@ void warp_grid_draw(float phase, int intensity)
     p++;
 
     Sg_GetDBuffDC(&info);
-    field = info;
+    {
+        s32 field = info;
+        s32 tbp;
 
-    p->q = 0;
-    p->d[0] = SCE_GIF_SET_TAG(1, 1, 1, SCE_GS_SET_PRIM(GS_PRIM_SPRITE, 0, 1, 0, 0, 0, 1, 0, 0), 0, 11);
-    p->d[1] = GIF_REGS4(GIF_REG_AD, GIF_REG_AD, GIF_REG_TEX0_1, GIF_REG_UV) |
-              (GIF_REGS4(GIF_REG_RGBAQ, GIF_REG_XYZ2, GIF_REG_UV, GIF_REG_XYZ2) << 16) |
-              (GIF_REGS3(GIF_REG_AD, GIF_REG_AD, GIF_REG_AD) << 32);
-    p++;
+        p->q = 0;
+        p->d[0] = SCE_GIF_SET_TAG(1, 1, 1, SCE_GS_SET_PRIM(GS_PRIM_SPRITE, 0, 1, 0, 0, 0, 1, 0, 0), 0, 11);
+        p->d[1] = GIF_REGS4(GIF_REG_AD, GIF_REG_AD, GIF_REG_TEX0_1, GIF_REG_UV) |
+                  (GIF_REGS4(GIF_REG_RGBAQ, GIF_REG_XYZ2, GIF_REG_UV, GIF_REG_XYZ2) << 16) |
+                  (GIF_REGS3(GIF_REG_AD, GIF_REG_AD, GIF_REG_AD) << 32);
+        p++;
 
-    p->d[0] = SCE_GS_SET_FRAME(COPY_FRAME, 8, SCE_GS_PSMCT16S, 0);
-    p->d[1] = GS_REG_FRAME_1;
-    p++;
+        p->d[0] = SCE_GS_SET_FRAME(COPY_FRAME, 8, SCE_GS_PSMCT16S, 0);
+        p->d[1] = GS_REG_FRAME_1;
+        p++;
 
-    p->d[0] = COPY_TEST;
-    p->d[1] = GS_REG_TEST_1;
-    p++;
+        p->d[0] = COPY_TEST;
+        p->d[1] = GS_REG_TEST_1;
+        p++;
 
-    tbp = field & 1 ? 0 : 0xD00;
-    p->d[0] = SCE_GS_SET_TEX0(tbp, 8, 0, 9, 9, 0, 0, 0, 0, 0, 0, 0);
-    p++;
+        if (field & 1) {
+            tbp = 0;
+        } else {
+            tbp = 0xD00;
+        }
+        p->d[0] = SCE_GS_SET_TEX0(tbp, 8, 0, 9, 9, 0, 0, 0, 0, 0, 0, 0);
+        p++;
+    }
 
     p->w[0] = 0;
     p->w[1] = 0;
@@ -139,7 +144,7 @@ void warp_grid_draw(float phase, int intensity)
     GS_PACKET_SEND(ch);
 
     uv = Sg_PacketGetPtr();
-    warp_grid_build_uvs(uv[0], phase);
+    UPDATE_WARP_UV(uv[0], phase);
 
     /* A cell is a strip of four corners. The colours stay in both banks, the loop below writes the rest. */
     for (x = 0; x < 2; x = next_x) {
@@ -153,11 +158,12 @@ void warp_grid_draw(float phase, int intensity)
         p->d[1] = GIF_REGS3(GIF_REG_ST, GIF_REG_RGBAQ, GIF_REG_XYZ2);
         {
             Qword *colors = p + 2;
-            for (y = 0; y < 4; y++, colors += 3) {
+            for (y = 3; y >= 0; y--) {
                 colors->w[0] = intensity;
                 colors->w[1] = intensity;
                 colors->w[2] = intensity;
                 colors->w[3] = 128;
+                colors += 3;
             }
         }
     }
@@ -176,7 +182,7 @@ void warp_grid_draw(float phase, int intensity)
         right = left + CELL_WIDTH;
         bottom = GS_PIXEL(PICTURE_TOP + CELL_HEIGHT);
         col_offset = x * sizeof(WarpUV);
-        column = uv + x;
+        column = (WarpUV *)((u8 *)uv + col_offset);
         top = GS_PIXEL(PICTURE_TOP);
         right_x = GS_PIXEL(right);
         next_col_offset = col_offset + sizeof(WarpUV);
@@ -185,35 +191,54 @@ void warp_grid_draw(float phase, int intensity)
             int next_row_offset;
             int stride = (GRID_CELLS + 1) * sizeof(WarpUV);
             WarpUV *row, *next_row, *corner;
+            float component;
+            float u;
+            float v;
             p = SCRATCHPAD_BANK(y & 1);
             packet = p;
-            next_y = y + 1;
             row_offset = y * stride;
-            next_row_offset = next_y * stride;
-            row = uv + y * (GRID_CELLS + 1);
-            next_row = uv + next_y * (GRID_CELLS + 1);
+            next_y = y + 1;
             corner = (WarpUV *)((u8 *)column + row_offset);
             p += 2;
-            set_uv(p, *corner);
+            u = (*corner)[0];
+            row = (WarpUV *)((u8 *)uv + row_offset);
+            next_row_offset = next_y * stride;
+            p->f[0] = u;
+            v = (*corner)[1];
+            p->f[2] = 1.0f;
             corner = (WarpUV *)((u8 *)row + next_col_offset);
+            p->f[1] = v;
+            next_row = (WarpUV *)((u8 *)uv + next_row_offset);
             p += 2;
             set_xy(p, left_x, top);
             p++;
             set_uv(p, *corner);
             corner = (WarpUV *)((u8 *)column + next_row_offset);
             p += 2;
-            set_xy(p, right_x, top);
+            p->w[1] = top;
+            p->w[0] = right_x;
             top += CELL_HEIGHT << 4;
+            p->w[2] = 0;
+            p->w[3] = 0;
             p++;
             set_uv(p, *corner);
             corner = (WarpUV *)((u8 *)next_row + next_col_offset);
             p += 2;
-            set_xy(p, left_x, bottom);
+            p->w[1] = bottom;
+            p->w[0] = left_x;
+            p->w[2] = 0;
+            p->w[3] = 0;
             p++;
-            set_uv(p, *corner);
+            p->f[0] = (*corner)[0];
+            component = (*corner)[1];
+            p->f[2] = 1.0f;
+            p->f[1] = component;
             p += 2;
-            set_xy(p, right_x, bottom);
+            p->w[0] = right_x;
+            p->w[1] = bottom;
             bottom += CELL_HEIGHT << 4;
+            p->w[2] = 0;
+            p->w[3] = 0;
             p++;
             sceGsSyncPath(0, 0);
             sceDmaSend(ch, DMA_SCRATCHPAD_CHAIN(packet));

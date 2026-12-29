@@ -1,8 +1,8 @@
 #include "triangle_scene.h"
 #include "vector_ops.h"
-#include "p8_math.h"
 #include "externs.h"
-#include "p8_api.h"
+
+extern void effect_target_get_bone_pos(s32, s32, float *, void *);
 
 void kozuka_throw_particles_start(void) {
     float offset[4];
@@ -10,7 +10,7 @@ void kozuka_throw_particles_start(void) {
     P8PObj *trail = &work->actors[1];
     float angle;
 
-    particle_mgr_start(&g_particle_mgr, trail, KOZUKA_PARTICLE_HAND, 0.01f, 0, 0, 0);
+    particle_mgr_start(g_particle_mgr, trail, 1, 0.01f, 0, 0, 0);
     trail->rot.f[1] = work->yaw;
     offset[0] = -30.0f;
     offset[1] = 0.0f;
@@ -18,8 +18,13 @@ void kozuka_throw_particles_start(void) {
     offset[3] = 1.0f;
     effect_target_get_bone_pos(-1, 0x73, offset, trail->trans.f);
 
-    particle_mgr_start(&g_particle_mgr, &work->actors[0], KOZUKA_PARTICLE_THROW, 0.05f, 0, 0, 0);
-    angle = wrapped_angle(work->yaw - HALF_PI);
+    particle_mgr_start(g_particle_mgr, &work->actors[0], 0, 0.05f, 0, 0, 0);
+    angle = work->yaw - 1.5707964f;
+    if (angle > 3.1415927f) {
+        angle -= 6.2831855f;
+    } else if (angle < -3.1415927f) {
+        angle += 6.2831855f;
+    }
     work->actors[0].rot.f[1] = angle;
     copy_vec(work->actors[0].trans.f, work->origin);
     work->actors[0].trans.f[1] -= 20.0f;

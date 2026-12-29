@@ -1,3 +1,6 @@
-/* Effect 09641 (Aerospark under water): one piece of debris waits 108 frames, then flies off and spins. */
+#define UPDATE_PARTICLE ego_random_debris_particle_step
+#define PARTICLES g_debris_particles
+#define PARTICLE_INDEX g_debris_particle_index
+#define MODEL_DATA g_refract_cache_ptr
 #define ACTIVATION_AGE 108
 #include "random_particle_update.inc.c"

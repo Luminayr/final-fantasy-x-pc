@@ -12,6 +12,26 @@
 #include "ffx/gs_image.h"
 #include "ffx/menu_queue.h"
 
+/* JP always uses Japanese text. Early localized releases select it by language. */
+#ifdef FFX_TARGET_JP
+#define TO_USE_JAPANESE_FONT() 1
+#elif defined(FFX_MSG_EARLY)
+#define TO_USE_JAPANESE_FONT() (FFXGetLang() == 0)
+#else
+#define TO_USE_JAPANESE_FONT() (TOGetFFXLang() == 0 && MsGetSaveConfigEnglish() == 0)
+#endif
+
+/* Cross and circle swap places in the English mode of the Japanese release
+ * and in the two Asian locales of the International release. */
+#ifdef FFX_MSG_EARLY
+#define TO_SWAP_PAD_ICONS() 0
+#elif defined(FFX_TARGET_INTL)
+#define TO_SWAP_PAD_ICONS() ((TOGetFFXLang() == 0 && MsGetSaveConfigEnglish() == 1) || \
+                             TOGetFFXLang() == 0x11 || TOGetFFXLang() == 0x12)
+#else
+#define TO_SWAP_PAD_ICONS() (TOGetFFXLang() == 0 && MsGetSaveConfigEnglish() == 1)
+#endif
+
 typedef struct MenuFont {
     u8 *pixels;
 #ifndef FFX_MSG_EARLY
@@ -27,7 +47,10 @@ typedef struct MenuFont {
 
 typedef struct MenuCaption {
     s32 visible;
-    s32 window; /* message window that holds the values of the inserted words */
+    union {
+        s32 window; /* message window that holds the values of the inserted words */
+        s32 font;
+    };
     u8 *text;
     s16 width;
     s16 height;
@@ -60,6 +83,7 @@ typedef union GsPmode {
         u8 pad[6];
     } bits;
 } GsPmode;
+typedef GsPmode R4Pmode;
 
 #define GS_PMODE (*(volatile u64 *)EE_ADDR(0x12000000)) /* volatile: GS PMODE (HW MMIO) */
 
@@ -356,6 +380,14 @@ typedef struct TOGlyphInfo {
     u8 pad18[8];
 #endif
 } TOGlyphInfo;
+
+#if defined(FFX_TARGET_JP) || defined(FFX_TARGET_OPM)
+#define g_TOGlyphInfo (*(TOGlyphInfo *)EE_ADDR(0x70000000))
+#define g_TOTextItem (*(TextItem *)EE_ADDR(0x70000100))
+#else
+extern TOGlyphInfo g_TOGlyphInfo;
+extern TextItem g_TOTextItem;
+#endif
 
 void _TOMakePktFont1612Font(TextItem *it, TOGlyphInfo *ci);
 void _TOMakePktFont1612Shadow(TextItem *it, TOGlyphInfo *ci);

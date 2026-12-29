@@ -93,10 +93,10 @@ extern ColorTransition g_screen_flash;
 extern EgoChr g_summoner_ego_chr;               /* summoner */
 extern EgoChr g_caster_ego_chr;               /* caster */
 extern SceneTranslation g_arc_origin_pos;     /* hammer */
-extern SceneTranslation g_offset_positions[3];  /* point at a bone; where the camera stands; the point it looks at */
-extern EgoVec g_scene_vecs[10];           /* positions and scales; 4: caster, 9: point that the camera turns round */
-extern EgoIVec g_scene_rots[2];           /* 0: of the caster, 1: of the camera round its point */
-extern EgoStdMat g_scene_mats[8];         /* 6: caster, 7: frame in which the camera stands */
+extern SceneTranslation g_offset_positions[3];  /* point at a bone; target and eye of the camera */
+extern EgoVec g_scene_vecs[10];           /* positions and scales; 4: caster, 9: camera */
+extern EgoIVec g_scene_rots[2];           /* rotation of the caster and of the camera */
+extern EgoStdMat g_scene_mats[8];         /* 6: caster, 7: camera */
 extern EgoNdPart g_scene_parts[6];
 extern EgoSe g_scene_ses[3];
 extern ShortHits g_hits_task;

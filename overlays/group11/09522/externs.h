@@ -10,10 +10,10 @@ extern void EgoTask_init(void *);
 extern void EgoListItm_unlink(void *);
 extern void EgoTaskTag_push_back(void *);
 extern int g_caster_id;
-extern EgoStdMat g_root_mat;
-extern EgoTaskTag g_task_tag;
-extern EgoNode g_scene_root;
-extern EgoNode g_effect_root;
-extern struct HeapMgr g_particle_heap_mgr;
+extern unsigned char g_root_mat[];
+extern unsigned char g_task_tag[];
+extern unsigned char g_scene_root[];
+extern unsigned char g_effect_root[];
+extern unsigned char g_particle_heap_mgr[];
 
 #endif /* OVL_09522_EXTERNS_H */

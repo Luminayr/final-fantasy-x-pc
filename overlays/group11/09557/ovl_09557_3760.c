@@ -3,8 +3,15 @@
  * screen and starts another burst; three ticks later the hit particle appears on the target and the damage is
  * applied. The caster then returns to the start position. */
 #include "camisade.h"
-#include "camisade_steps.h"
 #include "ovl_resident.h"
+
+extern float MsGetChrWidth(int);
+
+static __inline__ void light_set_target(ModelLight *light, float level)
+{
+    light->factors[0] = light->factors[1] = light->factors[2] = light->factors[3] = level;
+    light->color[0] = light->color[1] = light->color[2] = level;
+}
 
 void camisade_scene_task(EgoTaskCall *call)
 {
@@ -13,7 +20,7 @@ void camisade_scene_task(EgoTaskCall *call)
 
 loop:
     switch (w->state) {
-    case CAMISADE_SCENE_START:
+    case 0:
         ego_chr_init(&w->caster, &g_scene_root, g_caster_id, 0);
         ego_tgts_init(&w->targets, &g_scene_root, g_caster_id, 0, 0);
         ego_vec_init(&w->position, &g_scene_root);
@@ -53,57 +60,57 @@ loop:
         sceVu0ScaleVector(&vector, &vector, MsGetChrWidth(w->caster.id) * 3.0f);
         sceVu0SubVector(&w->way, &w->way, &vector);
 
-        ego_bg_val_init(&g_bg_light, &g_effect_root);
-        ego_bg_val_set_level(&g_bg_light, 0.5f);
-        ego_bg_val_start_fade(&g_bg_light, 0, 0.03f);
-        ego_se_init(&w->casterSe, &g_scene_root, &w->mat, &g_root_pos, g_effect_oef2, CAMISADE_SOUND_START);
+        ego_bg_val_init(&D_01B00AB0, &g_effect_root);
+        light_set_target(&D_01B00AB0, 0.5f);
+        ego_bg_val_start_fade(&D_01B00AB0, 0, 0.03f);
+        ego_se_init(&w->casterSe, &g_scene_root, &w->mat, &D_01B00770, g_effect_oef2, 0);
         ego_se_start(&w->casterSe, 0);
         camisade_cindy_anim_start(&w->motion, &w->caster, &w->position, &w->start);
-        w->state = CAMISADE_SCENE_CHARGE;
+        w->state = 10;
         goto loop; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
 
-    case CAMISADE_SCENE_CHARGE:
+    case 10:
         camisade_charge_burst_start(&w->chargeBurst, &w->start, &w->rotation);
         w->timer = 60;
         w->state++;
         /* fallthrough */
-    case CAMISADE_SCENE_CHARGE_WAITS:
+    case 11:
         if (w->timer > 0) {
             break;
         }
-        w->state = CAMISADE_SCENE_JUMP;
+        w->state = 30;
         goto loop; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
 
-    case CAMISADE_SCENE_JUMP:
+    case 30:
         w->velocity.base.v.y = -10.0f;
-        w->state = CAMISADE_SCENE_START_LEAP_BURST;
+        w->state = 31;
         break;
-    case CAMISADE_SCENE_START_LEAP_BURST:
+    case 31:
         camisade_leap_burst_start(&w->leapBurst, &w->start, &w->rotation);
-        w->motion.state = CAMISADE_CASTER_MOTION_186;
+        w->motion.state = 10;
         w->timer = 15;
         w->state++;
         /* fallthrough */
-    case CAMISADE_SCENE_JUMP_WAITS:
+    case 32:
         if (w->timer > 0) {
             break;
         }
-        w->state = CAMISADE_SCENE_FALL;
+        w->state = 20;
         goto loop; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
 
-    case CAMISADE_SCENE_FALL:
-        w->motion.state = CAMISADE_CASTER_MOTION_188;
+    case 20:
+        w->motion.state = 30;
         w->acceleration.v.y = 0.5f;
         sceVu0CopyVector(&w->jumpStart, &w->position.v);
         ego_chr_pos2_init(&w->bonePos, &g_scene_root, &w->caster);
         w->bonePos.mode = 3;
-        ego_se_init(&w->fallSe, &g_scene_root, &g_root_mat, &w->bonePos.base, g_effect_oef2, CAMISADE_SOUND_FALL);
+        ego_se_init(&w->fallSe, &g_scene_root, &g_root_mat, &w->bonePos.base, g_effect_oef2, 1);
         ego_se_start(&w->fallSe, 0);
         w->progress = 0.0f;
         w->speed = 0.0f;
         w->state++;
         /* fallthrough */
-    case CAMISADE_SCENE_FALL_MOVES:
+    case 21:
         w->speed += 0.0012f;
         w->progress += w->speed;
         if (w->progress >= 1.0f) {
@@ -113,7 +120,7 @@ loop:
         w->position.v.x = w->jumpStart.x + w->way.x * w->progress;
         w->position.v.z = w->jumpStart.z + w->way.z * w->progress;
         break;
-    case CAMISADE_SCENE_WAIT_LANDING:
+    case 22:
         if (w->position.v.y < w->targetPos.v.y) {
             break;
         }
@@ -124,27 +131,27 @@ loop:
         camisade_landing_burst_start(&w->landingBurst, &w->position, &w->rotation);
         ego_chr_get_optpos17(&w->targets.chrs[0], &vector);
         camisade_impact_hit_start(&w->impactHit, &w->targets.chrs[0], &w->caster);
-        ego_se_init(&w->landingSe, &g_scene_root, &g_root_mat, &w->position, g_effect_oef2, CAMISADE_SOUND_LANDING);
+        ego_se_init(&w->landingSe, &g_scene_root, &g_root_mat, &w->position, g_effect_oef2, 2);
         ego_se_start(&w->landingSe, 0);
-        w->state = CAMISADE_SCENE_GO_BACK;
+        w->state = 60;
         goto loop; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
 
-    case CAMISADE_SCENE_GO_BACK:
-        w->motion.state = CAMISADE_CASTER_MOTION_181;
+    case 60:
+        w->motion.state = 10000;
         w->timer = 30;
-        w->state = CAMISADE_SCENE_GO_BACK_WAITS;
+        w->state = 61;
         /* fallthrough */
-    case CAMISADE_SCENE_GO_BACK_WAITS:
+    case 61:
         if (w->timer > 0) {
             break;
         }
-        ego_bg_val_set_level(&g_bg_light, 1.0f);
-        ego_bg_val_start_fade_with_threshold(&g_bg_light, 0, 0.02f, 1.0f);
-        w->state = CAMISADE_SCENE_END;
+        light_set_target(&D_01B00AB0, 1.0f);
+        ego_bg_val_start_fade_with_threshold(&D_01B00AB0, 0, 0.02f, 1.0f);
+        w->state = 10000;
         goto loop; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
 
-    case CAMISADE_SCENE_END:
-        if (w->motion.state & CAMISADE_CASTER_DONE) {
+    case 10000:
+        if (w->motion.state & 20000) {
             ego_task_unlink(call->task);
         }
         break;

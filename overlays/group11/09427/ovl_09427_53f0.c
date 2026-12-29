@@ -1,7 +1,6 @@
-/* The same in 80 overlays (units.json lists them), here for 09427 (ice cracks on Lake Macalania): one of the two
- * vector tracks of an effect camera, and one step of a track in the way its type says. */
+/* Shared 09427-cluster track selector & mode dispatcher (116 B, 2 funcs). */
+
 #include "effect_camera.h"
-#include "camera_track_modes.h"
 
 extern void effect_camera_track_step_lerp(EffectTrack *, EffectVec *);
 extern void effect_camera_track_step_vel(EffectTrack *, EffectVec *);
@@ -18,24 +17,24 @@ EffectTrack *effect_camera_get_track(EffectCamera *camera, int sel)
 void effect_camera_track_step(EffectTrack *track, EffectVec *out)
 {
     switch (track->type) {
-    case CAMERA_TRACK_STILL:
+    case 0:
         break;
-    case CAMERA_TRACK_LERP:
+    case 1:
         effect_camera_track_step_lerp(track, out);
         break;
-    case CAMERA_TRACK_VELOCITY:
+    case 2:
         effect_camera_track_step_vel(track, out);
         break;
-    case CAMERA_TRACK_TABLE:
+    case 3:
         effect_camera_track_step_table(track, out);
         break;
-    case CAMERA_TRACK_TABLE_EASED:
+    case 4:
         effect_camera_track_step_table_eased(track, out);
         break;
-    case CAMERA_TRACK_ORBIT:
+    case 5:
         effect_camera_track_step_orbit(track, out);
         break;
-    case CAMERA_TRACK_ORBIT_EASED:
+    case 6:
         effect_camera_track_step_orbit_eased(track, out);
         break;
     }

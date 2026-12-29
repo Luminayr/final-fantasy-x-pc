@@ -56,7 +56,7 @@ typedef struct SceneCurve {
     float points[4][4];
     float tangents[4][4];       /* 0x40 */
     void *shape;                /* 0x80 */
-    u8 pointCount, samples, mode, pad87;
+    u8 segments, samples, mode, pad87;
     s16 frame, duration;        /* 0x88 */
     u32 color, colorStep;       /* 0x8C */
     float scale, scaleStep, scaleAccel, spacing; /* 0x94 */

@@ -1,7 +1,4 @@
-/* Diamond Dust (09209, 09650): one frame of the hundred shards of ice. Each waits, flies and turns, then gets smaller
- * and fades out; it is drawn in three passes. Up to four particles a frame start at random shards. When damageDelay
- * has run out, the damage is dealt. The includer defines SHARD_WORK_TYPE, a type with focus, shards and damageDelay,
- * or only SHARD_COUNTDOWN_OFFSET, the place of damageDelay. */
+/* The includer defines SHARD_WORK_TYPE, a type with focus, shards and damageDelay, or only SHARD_COUNTDOWN_OFFSET. */
 #include "animated_particle_slot.h"
 #include "ice_shard.h"
 #include "ffx/types.h"
@@ -20,22 +17,21 @@ typedef struct {
 #define SHARD_WORK_TYPE ShardWork
 #endif
 typedef float Matrix[4][4];
-extern SHARD_WORK_TYPE *g_scene_work;
+extern SHARD_WORK_TYPE *SHARD_WORK;
 struct Oef2Hdr;
-extern struct Oef2Hdr g_effect_oef2_data;
-extern u8 g_particle_mgr[];
-extern int effect_apply_damage(int, int);
-extern void effect_gs_setup_shards_fog(void), effect_gs_restore_test_zbuf(void);
+extern struct Oef2Hdr SHARD_RESOURCES;
+extern u8 PARTICLE_MATERIALS[];
+extern void SET_TIMER(int, int), BEGIN_SHARDS(void), END_SHARDS(void);
+extern void *op_oef2_a_get(struct Oef2Hdr *, int, int);
 extern void sceVu0UnitMatrix(Matrix), sceVu0RotMatrixZ(Matrix, Matrix, float), sceVu0RotMatrixX(Matrix, Matrix, float),
     sceVu0RotMatrixY(Matrix, Matrix, float);
 struct OmdH;
-extern void diamond_dust_draw_shard_3pass(struct OmdH *, struct OmdH *, Matrix, Matrix, u64, u64, int, int, int, int,
-                                          float, float);
+extern void DRAW_SHARD(struct OmdH *, struct OmdH *, Matrix, Matrix, u64, u64, int, int, int, int, float, float);
 extern int rand(void);
 extern float op_random(float), op_random_p(float);
-extern AnimatedParticleSlot *animated_particle_pool_alloc(void);
-extern ShapeAnimation **particle_mgr_get_shape_anim(void *, int);
-extern void shape_player_init(ShapePlayer *, ShapeAnimation *);
+extern AnimatedParticleSlot *ALLOC_PARTICLE(void);
+extern ShapeAnimation **GET_MATERIAL(void *, int);
+extern void INIT_MATERIAL(ShapePlayer *, ShapeAnimation *);
 static inline void add(float *sum, const float *a, const float *b)
 {
     VU0_ADD_XYZ(sum, a, b);
@@ -64,9 +60,9 @@ static inline float sizeOf(IceShard *shard)
 {
     return lerp(.5f, 1.f, (float)shard->scaleLeft / (float)shard->scaleDuration);
 }
-void diamond_dust_shards_update_task(P8Task *task)
+void UPDATE_SHARDS(void)
 {
-    SHARD_WORK_TYPE *work = g_scene_work;
+    SHARD_WORK_TYPE *work = SHARD_WORK;
     Matrix identity, scale, world, light;
     u64 texture1, texture2;
     IceShard *shard;
@@ -74,10 +70,15 @@ void diamond_dust_shards_update_task(P8Task *task)
     AnimatedParticleSlot *particle;
     int i;
     if (work->damageDelay > 0 && --work->damageDelay == 0)
-        effect_apply_damage(-5, 0);
-    effect_gs_setup_shards_fog();
-    texture1 = *(u64 *)op_oef2_a_get(&g_effect_oef2_data, OEF2_TABLE_TEXTURES, 7);
-    texture2 = *(u64 *)op_oef2_a_get(&g_effect_oef2_data, OEF2_TABLE_TEXTURES, 6);
+        SET_TIMER(-5, 0);
+    BEGIN_SHARDS();
+#ifdef FFX_EFFECT_JP
+    texture1 = *(u64 *)op_oef2_a_get(&SHARD_RESOURCES, OEF2_TABLE_TEXTURES, 8);
+    texture2 = *(u64 *)op_oef2_a_get(&SHARD_RESOURCES, OEF2_TABLE_TEXTURES, 7);
+#else
+    texture1 = *(u64 *)op_oef2_a_get(&SHARD_RESOURCES, OEF2_TABLE_TEXTURES, 7);
+    texture2 = *(u64 *)op_oef2_a_get(&SHARD_RESOURCES, OEF2_TABLE_TEXTURES, 6);
+#endif
     sceVu0UnitMatrix(identity);
     world[3][3] = 1.f;
     shard = work->shards;
@@ -128,34 +129,33 @@ void diamond_dust_shards_update_task(P8Task *task)
         switch (shard->material) {
         case 0:
         default:
-            mesh = op_oef2_a_get(&g_effect_oef2_data, OEF2_TABLE_MODELS, 1);
-            pass = op_oef2_a_get(&g_effect_oef2_data, OEF2_TABLE_MODELS, 1);
+            mesh = op_oef2_a_get(&SHARD_RESOURCES, OEF2_TABLE_MODELS, 1);
+            pass = op_oef2_a_get(&SHARD_RESOURCES, OEF2_TABLE_MODELS, 1);
             break;
         case 1:
-            mesh = op_oef2_a_get(&g_effect_oef2_data, OEF2_TABLE_MODELS, 2);
-            pass = op_oef2_a_get(&g_effect_oef2_data, OEF2_TABLE_MODELS, 3);
+            mesh = op_oef2_a_get(&SHARD_RESOURCES, OEF2_TABLE_MODELS, 2);
+            pass = op_oef2_a_get(&SHARD_RESOURCES, OEF2_TABLE_MODELS, 3);
             break;
         case 2:
-            mesh = op_oef2_a_get(&g_effect_oef2_data, OEF2_TABLE_MODELS, 4);
-            pass = op_oef2_a_get(&g_effect_oef2_data, OEF2_TABLE_MODELS, 5);
+            mesh = op_oef2_a_get(&SHARD_RESOURCES, OEF2_TABLE_MODELS, 4);
+            pass = op_oef2_a_get(&SHARD_RESOURCES, OEF2_TABLE_MODELS, 5);
             break;
         }
         wrapUV(&shard->uv[0], shard->uvStep[0], 2.f);
         wrapUV(&shard->uv[1], shard->uvStep[1], 2.f);
         if (alpha > 0)
-            diamond_dust_draw_shard_3pass(mesh, pass, world, light, texture1, texture2, alpha, color1, color2,
-                                          shard->tint, shard->uv[0], shard->uv[1]);
+            DRAW_SHARD(mesh, pass, world, light, texture1, texture2, alpha, color1, color2, shard->tint, shard->uv[0], shard->uv[1]);
     }
-    effect_gs_restore_test_zbuf();
+    END_SHARDS();
     for (i = 0; i < 2; i++) {
         shard = &work->shards[rand() % 100];
         if (shard->delay > 0 || shard->scaleLeft < 11)
             continue;
-        particle = animated_particle_pool_alloc();
+        particle = ALLOC_PARTICLE();
         if (!particle)
             continue;
         size = sizeOf(shard);
-        shape_player_init(&particle->animation, *particle_mgr_get_shape_anim(g_particle_mgr, 1));
+        INIT_MATERIAL(&particle->animation, *GET_MATERIAL(PARTICLE_MATERIALS, 1));
         add(particle->pos, work->focus.f, shard->pos);
         particle->pos[0] += op_random(5.f);
         particle->pos[1] += op_random(5.f);
@@ -178,11 +178,11 @@ void diamond_dust_shards_update_task(P8Task *task)
         shard = &work->shards[rand() % 100];
         if (shard->delay > 0 || shard->scaleLeft < 51)
             continue;
-        particle = animated_particle_pool_alloc();
+        particle = ALLOC_PARTICLE();
         if (!particle)
             continue;
-        material = particle_mgr_get_shape_anim(g_particle_mgr, 0);
-        shape_player_init(&particle->animation, *material);
+        material = GET_MATERIAL(PARTICLE_MATERIALS, 0);
+        INIT_MATERIAL(&particle->animation, *material);
         add(particle->pos, work->focus.f, shard->pos);
         particle->pos[0] += op_random(5.f);
         particle->pos[1] += op_random(5.f);

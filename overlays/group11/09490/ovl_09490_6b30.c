@@ -2,9 +2,9 @@
 #include "ovl_resident.h"
 
 
-extern void effect_se_play(void *, int, int, int);
-extern void effect_se_3d_play(void *, int, P8SoundSequence *, int);
-extern int effect_se_3d_move(void *, int, P8SoundSequence *, int);
+extern void effect_se_play(void *, s32, s16, s16);
+extern void effect_se_3d_play(void *, s32, P8SoundSequence *, s16);
+extern s32 effect_se_3d_move(void *, s32, P8SoundSequence *, s16);
 extern int effect_list_push_back(P8List *, P8SeqCmd *);
 extern int effect_list_remove(P8List *, P8SeqCmd *);
 extern void effect_list_iter_next(P8List *);
@@ -27,7 +27,6 @@ s32 effect_sound_seq_update_gated(P8SoundSequence *sequence) {
     list = &sequence->list;
     list->links.iter.cur = list->links.iter.head;
     while ((node = effect_list_iter_get(list)) != 0) {
-        /* moving sounds follow the sequence until they are over */
         if (effect_se_3d_move(sequence->resource, node->arg1, sequence, node->arg3) == 1) {
             effect_list_remove(list, node);
         }
@@ -41,30 +40,29 @@ s32 effect_sound_seq_update_gated(P8SoundSequence *sequence) {
         do {
             node = &sequence->commands[sequence->pc++];
             switch (node->type) {
-            case P8_SEQ_PLAY:
+            case 0:
                 effect_se_play(sequence->resource, node->arg1, node->arg2, node->arg3);
                 break;
-            case P8_SEQ_PLAY_3D_MOVING:
+            case 2:
                 effect_list_push_back(list, node);
-            case P8_SEQ_PLAY_3D:
+            case 1:
                 effect_se_3d_play(sequence->resource, node->arg1, sequence, node->arg3);
                 break;
-            case P8_SEQ_WAIT:
+            case 3:
                 sequence->wait = node->arg1;
                 loop = 0;
                 break;
-            case P8_SEQ_END:
+            case 5:
                 sequence->pc--;
                 sequence->flags |= 0x8000;
                 loop = 0;
                 break;
-            case P8_SEQ_NOTHING:
+            case 4:
                 break;
             }
         } while (loop != 0);
     }
 
-    /* 0x8000: the commands are at their end; 0x4000: the moving sounds are over, too */
     flags = sequence->flags;
     done = flags >> 15;
     if (done == 1 && list->count == 0) {

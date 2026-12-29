@@ -2,16 +2,19 @@
  * are hidden, and a copy of its model is drawn instead of it, drifting back and up. The model turns white while
  * particles leave its surface; from frame 220 its vertices move onto a sphere that shrinks to its centre. At frame
  * 370 a last particle part, a sound and a white flash follow, and the caster stays hidden. */
+/* In the earlier scene, model setup runs at initialization and only the final flash remains. */
 #include "ffx/model_work.h"
 #include "particle_runtime.h"
 #include "ffx/particle_step.h"
+/* EE Battle-Effect Overlay: group 0x11, file 09752
+ * Load base: 0x01B00000, .text: 0x01B00698..0x01B01AF0 (22 functions)
+ */
 #include "oef_particle_slot.h"
 #include "ffx/mdc_model.h"
 #include "ffx/model_draw_types.h"
 #include "vu0.h"
 #include "vu0_overlay.h"
 #include "penance_actor.h"
-#include "ovl_resident.h"
 
 /* The caster. Its model is drawn from its own copy, whose vertices can be pulled onto a sphere. */
 typedef struct PenanceDeathActor {
@@ -36,14 +39,14 @@ typedef struct PenanceDeathActor {
     u8 baseLevel;               /* 0xAC; see OpMdDrawReq */
 } PenanceDeathActor;
 
-extern PppPropOps g_particle_prop_ops[];
+extern T6_PrOps g_particle_prop_ops[];
 extern u8 *g_SgPacketPtr;
 extern int g_cue_done;
 extern int g_ready_sent;
 extern int g_motion_ready;
 extern int g_effect_id;
-extern Oef2SoundCue *g_sound_cue_0;
-extern Oef2SoundCue *g_sound_cue_1;
+extern void *g_sound_cue_0;
+extern void *g_sound_cue_1;
 extern HeapMgr g_particle_heap_mgr;
 extern u8 g_particle_heap_mem[];
 extern u8 g_ppp_packet_mem[];
@@ -58,11 +61,47 @@ extern PenanceDeathActor g_caster_actor;
 extern HeapCfg g_particle_cfg_data;
 extern struct Oef2Hdr g_effect_oef2_data;
 
+void pppGetRotMatrixY(void *mtx, u32 angle);
+void sceVu0ApplyMatrix(void *out, void *matrix, void *in);
 void op_flash_path3(s32 rgba, int blend, int fix);
+void op_packet_add_ot_after_ppp(void *pkt, int qwc, int prio, int unused);
+float MsGetChrBtlDir(int id);
+float MsGetChrHeight(int id);
+float MsGetChrWidth(int id);
+int MsEffectMotionLevel(int id);
+void MsEffectEndMotion(int id, int motion);
+int MsEffectSetMotion(int id, int motion);
+int MsGetEff2Chr(int id);
+int op_et_cue_busy_check(int id);
+int op_oef2_se_on(void *se, int pan, int volumeScale);
+void op_oef2_set2(void *res);
+int Sg_GetCurExecFrames(void);
 struct Chr;
+void *Ch_GetRootGlobalMatrix(struct Chr *chr, void *src);
+void sceVu0CopyVector(void *dst, void *src);
+void sceVu0CopyMatrix(void *src, void *dst);
+void sceVu0UnitMatrix(void *dst);
+void sceVu0AddVector(float *dst, float *lhs, float *rhs);
+void *op_spr_alloc(int size);
+void op_spr_free(int size);
 u8 *op_md_chara_path3(OmdH *model, OpMdDrawReq *request);
-sptr op1_mdc_ref_nolight(MdcHdr *mdc, OpMdDrawReq *req, void *rootMatrix, void *cameraMatrix, void *screenMatrix, void *envTex, float scale, void *envRootMatrix);
+int op1_mdc_ref_nolight(MdcHdr *mdc, OpMdDrawReq *req, void *rootMatrix, void *cameraMatrix, void *screenMatrix, void *envTex, float scale, void *envRootMatrix);
 struct T6_PackBuf;
+void op_chara_hsv_make(struct Chr *chr, struct T6_PackBuf *buf);
+int MsSetChrVisibleAppear(int chr, int visible);
+s32 Ch_TextureSetImageBase(void *chr, int index, int base);
+s32 Ch_TextureSetClutBase(void *chr, int index, int base);
+void Ch_TextureLoadImage(struct Chr *chr, int index);
+void Ch_TextureLoadClut(void *chr, int index);
+void Ch_ClutDispose(void *chr);
+void Ch_ClutCreate(void *chr);
+int op_chara_hsv_size_get(void *chr);
+void Ch_SetOrgMatrix(struct Chr *chr, float *matrix);
+int op_mdc_size_get(void *chr, int mode, int flag);
+void *pppMemAlloc(HHead *heap, HHead *sub, int size);
+float frnd(void);
+int MsGetChrPos(int chr, float *pos);
+void op_chara_hsv(void *chr, void *buf, int hue, int saturation, int value, int blend);
 
 void effect_path3_flash_trapezoid(int cur, int start, int in, int hold_end, int out, u32 color, int max, int prio)
 {
@@ -106,17 +145,19 @@ void vec3_from_yaw_len(float *out, int angle, float len)
 #include "shared/vec_polar_09559_body.inc.c"
 }
 
-void penance_death_cue_resources(struct Oef2Hdr *resources)
+void penance_death_cue_resources(void *res)
 {
-    Oef2SoundCue **cue0 = &g_sound_cue_0;
-    Oef2SoundCue **cue1 = &g_sound_cue_1;
+    void **cue0 = &g_sound_cue_0;
+    void **cue1 = &g_sound_cue_1;
 
-    op_oef2_set2(resources);
-    op_oef2_tex_clut_cue_multi(resources, 0, 1000, 0x100);
-    op_oef2_sound_cue_multi(resources, 0, 1000, 0x100);
-    *cue0 = op_oef2_a_get(resources, OEF2_TABLE_SOUNDS, 0);
-    *cue1 = op_oef2_a_get(resources, OEF2_TABLE_SOUNDS, 1);
+    op_oef2_set2(res);
+    op_oef2_tex_clut_cue_multi(res, 0, 1000, 0x100);
+    op_oef2_sound_cue_multi(res, 0, 1000, 0x100);
+    *cue0 = op_oef2_a_get(res, OEF2_TABLE_SOUNDS, 0);
+    *cue1 = op_oef2_a_get(res, OEF2_TABLE_SOUNDS, 1);
 }
+
+int MsSetChrVisible(int id, int visible);
 
 void penance_actor_set_visible(PenanceActor *actor, int vis)
 {
@@ -128,7 +169,7 @@ void penance_actor_set_visible(PenanceActor *actor, int vis)
 void penance_death_actor_init(PenanceDeathActor *actor, int chr)
 {
     int yaw;
-    float chrScale[4]; /* DEBT(PADDING): nothing uses these 16 bytes; scene_actor_init_from_chr (09711) has the scale of the character here */
+    int pad[4]; /* DEBT(PADDING): 16 bytes of the stack, nothing uses them */
 
     actor->actor.id = chr;
     if (chr != 255) {
@@ -160,7 +201,7 @@ void penance_death_apply_org_pos(PenanceDeathActor *actor)
     actor->matrix.q[3] = actor->position.q;
 }
 
-void penance_death_hsv_fade_step(struct Chr *chr, struct T6_PackBuf *hsv, int frame, int start, int duration, int from, int to)
+void penance_death_hsv_fade_step(void *chr, void *hsv, int frame, int start, int duration, int from, int to)
 {
     int elapsed = frame - start;
     int level;
@@ -181,6 +222,8 @@ void penance_death_morph_vertices(MdcHdr *model, float *mtx, float *center, Vec4
     float *src;
     float *matrix;
     int vertexCount;
+    int lenBits;
+    float len;
 
     work = op_spr_alloc(0x80);
     for (i--; i != -1; i--) {
@@ -192,7 +235,9 @@ void penance_death_morph_vertices(MdcHdr *model, float *mtx, float *center, Vec4
         for (vertexCount--; vertexCount != -1; vertexCount--) {
             VU0_ABM_APPLY_POINT(work + 16, work, src);
             sceVu0SubVector(work + 20, work + 16, center);
-            OVL_NORMALIZE_XYZ(work + 24, work[28], work + 20);
+            OVL_NORMALIZE_XYZ(work + 24, lenBits, work + 20);
+            OVL_MTC1(len, lenBits);
+            work[28] = len;
             OVL_SCALE_XYZ_BITS_FIRST(work + 24, work + 24, radius);
             sceVu0InterVector(work + 16, work + 24, work + 20, blend);
             src += 4;
@@ -208,10 +253,10 @@ void penance_death_draw_morphed_mdc(MdcHdr *model, OpMdDrawReq *request, Vec4 *v
 {
     MdcModelEntry *entry = model->entries;
     int i = model->count;
-    void *matrix = op_spr_alloc(0x40);
+    void *buf = op_spr_alloc(0x40);
 
-    request->matrix = matrix;
-    sceVu0MulMatrix(matrix, g_pppScreenMatrix, g_pppCameraMatrix);
+    request->matrix = buf;
+    sceVu0MulMatrix(buf, g_pppScreenMatrix, g_pppCameraMatrix);
     for (i--; i != -1; i--) {
         OmdH *part = mdcModel(entry);
 
@@ -240,18 +285,45 @@ int mdc_count_total_vertices(MdcHdr *model)
 #include "oef_slot_start.inc.c"
 
 #define SHARED_FN particle_slot_update_active
+#define SHARED_S1 g_particle_heap_mgr
 #include "shared/func_01B00B28_09748.inc.c"
 #undef SHARED_FN
+#undef SHARED_S1
+
+static __inline__ void penance_death_prepare_model(void)
+{
+    int size;
+
+    Ch_TextureSetImageBase(g_caster_actor.actor.handle, -1, 0x3C00);
+    Ch_TextureSetClutBase(g_caster_actor.actor.handle, -1, 0x2EE0);
+    size = op_mdc_size_get(g_caster_actor.actor.handle, 1, 1);
+    g_caster_actor.model = pppMemAlloc(&g_particle_heap_mgr.main, &g_particle_heap_mgr.sub, size + 0x400);
+    op_mdc_all_make_delhide(g_caster_actor.model, g_caster_actor.actor.handle, 1, 0);
+    g_caster_actor.vertexCount = mdc_count_total_vertices(g_caster_actor.model);
+    g_caster_actor.vertices = pppMemAlloc(&g_particle_heap_mgr.main, &g_particle_heap_mgr.sub, (g_caster_actor.vertexCount << 4) + 0x400);
+    penance_actor_set_visible(&g_caster_actor.actor, 0);
+    Ch_ClutCreate(g_caster_actor.actor.handle);
+    g_caster_actor.hsv = pppMemAlloc(&g_particle_heap_mgr.main, &g_particle_heap_mgr.sub, op_chara_hsv_size_get(g_caster_actor.actor.handle) + 0x400);
+}
 
 int penance_death_init(int eff_id)
 {
     g_effect_id = eff_id;
     g_caster_id = MsGetEff2Chr(eff_id);
     penance_death_actor_init(&g_caster_actor, g_caster_id);
+#ifdef FFX_EFFECT_EARLY_PENANCE
+    MsSetChrVisible(g_caster_id + 1, 0);
+    MsSetChrVisible(g_caster_id + 2, 0);
+    g_effect_frame = 0;
+#else
     g_effect_frame = g_strobe_frames_left = 0;
+#endif
     penance_death_cue_resources(&g_effect_oef2_data);
     _pppInitData(&g_particle_cfg_data, g_particle_prop_ops);
     pppInitEnv(&g_particle_heap_mgr, &g_particle_cfg_data, g_particle_heap_mem, 0x200000);
+#ifdef FFX_EFFECT_EARLY_PENANCE
+    penance_death_prepare_model();
+#endif
     return 0;
 }
 
@@ -278,7 +350,6 @@ int penance_death_update(void)
     float rise;
     float blend;
     float shrink;
-    int size;
 
     if (g_cue_done == 0) {
         if (op_et_cue_busy_check(g_effect_id) != 0) {
@@ -307,20 +378,15 @@ int penance_death_update(void)
         HOST_ONLY(return g_pppUpdatePaused;)
     }
     if (g_effect_frame == 0) {
+#ifndef FFX_EFFECT_EARLY_PENANCE
         MsSetChrVisibleAppear(g_caster_id + 1, 0);
         MsSetChrVisibleAppear(g_caster_id + 2, 0);
-        Ch_TextureSetImageBase(g_caster_actor.actor.handle, -1, 0x3C00);
-        Ch_TextureSetClutBase(g_caster_actor.actor.handle, -1, 0x2EE0);
-        size = op_mdc_size_get(g_caster_actor.actor.handle, 1, 1);
-        g_caster_actor.model = pppMemAlloc(&g_particle_heap_mgr.main, &g_particle_heap_mgr.sub, size + 0x400);
-        op_mdc_all_make_delhide(g_caster_actor.model, g_caster_actor.actor.handle, 1, 0);
-        g_caster_actor.vertexCount = mdc_count_total_vertices(g_caster_actor.model);
-        g_caster_actor.vertices = pppMemAlloc(&g_particle_heap_mgr.main, &g_particle_heap_mgr.sub, (g_caster_actor.vertexCount << 4) + 0x400);
-        penance_actor_set_visible(&g_caster_actor.actor, 0);
-        Ch_ClutCreate(g_caster_actor.actor.handle);
-        g_caster_actor.hsv = pppMemAlloc(&g_particle_heap_mgr.main, &g_particle_heap_mgr.sub, op_chara_hsv_size_get(g_caster_actor.actor.handle) + 0x400);
+        penance_death_prepare_model();
+#endif
         Ch_SetOrgMatrix(g_caster_actor.actor.handle, g_caster_actor.matrix.m[0]);
+#ifndef FFX_EFFECT_EARLY_PENANCE
         op_oef2_se_on(g_sound_cue_0, 64, 256);
+#endif
     }
     op_chara_hsv_make(g_caster_actor.actor.handle, g_caster_actor.hsv);
     penance_death_hsv_fade_step(g_caster_actor.actor.handle, g_caster_actor.hsv, g_effect_frame, 120, 150, 0, 255);
@@ -329,7 +395,7 @@ int penance_death_update(void)
     }
     frame = g_effect_frame;
     if (frame < 370) {
-        rise = (float)frame / 370.0f;
+        rise = (float)frame / (rise = 370.0f);
         vec3_from_yaw_len(offset, g_caster_actor.actor.yaw + 0x8000, rise * 200.0f);
         rise = rise * 100.0f;
         g_caster_actor.position.f[0] = g_caster_actor.center[0] = g_caster_actor.startPosition[0] + offset[0];
@@ -344,7 +410,7 @@ int penance_death_update(void)
         penance_death_morph_vertices(g_caster_actor.model, g_caster_actor.matrix.m[0], g_caster_actor.center, g_caster_actor.vertices, 0.0f, 0.0f);
     } else if ((u32)(g_effect_frame - 0xDC) < 0xB4) {
         shrink = (float)(u32)(g_effect_frame - 0xDC) / 180.0f;
-        blend = shrink * 2.0f;
+        blend = shrink + shrink;
         if (1.0f < blend) {
             blend = 1.0f;
         }
@@ -356,14 +422,17 @@ int penance_death_update(void)
         if (part != 0) {
             random = frnd() - 1.0f;
             *(u_long128 *)pos = ((u_long128 *)g_caster_actor.vertices)[(int)(random * (float)g_caster_actor.vertexCount)];
-            yaw = (frnd() - 1.0f) * 65536.0f;
+            yaw = frnd() - 1.0f;
+            yaw = yaw * 65536.0f;
             scale = frnd() - 1.0f;
             scale = scale * 0.075f + 0.15f;
             particle_slot_start_transform(part, 0, pos[0], pos[1], pos[2], 0.0f, yaw, 0.0f, scale, scale, scale);
         }
     }
     if (g_effect_frame == 0x172) {
+#ifndef FFX_EFFECT_EARLY_PENANCE
         op_oef2_se_on(g_sound_cue_1, 64, 256);
+#endif
         particle_slot_start_transform(&g_final_burst_part, 1, g_caster_actor.center[0], g_caster_actor.center[1], g_caster_actor.center[2],
             0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 1.0f);
     }
@@ -397,11 +466,9 @@ int penance_death_draw(void)
     g_PppCurrentHeapMgr = &g_particle_heap_mgr;
     MsCopyScreenMatrix(g_pppScreenMatrix);
     MsCopyCameraMatrix(g_pppCameraMatrix);
-    /* the picture gets darker in the first 90 frames */
     effect_path3_flash_trapezoid(g_effect_frame, 0, 90, 460, 90, 0, 0x58, 0x44);
     Ch_TextureLoadImage(g_caster_actor.actor.handle, -1);
     Ch_TextureLoadClut(g_caster_actor.actor.handle, -1);
-    /* the copy of the caster's model, up to frame 400 */
     sceVu0CopyMatrix(world, g_caster_actor.matrix.m[0]);
     sceVu0MulMatrix(worldScreen, g_pppCameraMatrix, world);
     sceVu0MulMatrix(worldScreen, g_pppScreenMatrix, worldScreen);
@@ -428,8 +495,6 @@ int penance_death_draw(void)
     if (g_effect_frame < 0x191) {
         penance_death_draw_morphed_mdc(g_caster_actor.model, &draw.request, g_caster_actor.vertices);
     }
-    /* Its reflection turns with the frames: it comes from frame 15 to 105, stays until 120 and is gone at 220.
-     * `frame` counts from the start of the part in question, here and below. */
     envTexture = op_oef2_a_get(&g_effect_oef2_data, OEF2_TABLE_TEXTURES, 0);
     pppGetRotMatrixX(envMatrix, g_effect_frame << 10);
     draw.request.color.packed = 0x80000080;
@@ -453,7 +518,7 @@ int penance_death_draw(void)
         op1_mdc_ref_nolight(g_caster_actor.model, &draw.request, world, g_pppCameraMatrix, g_pppScreenMatrix, envTexture, 0.0f, envMatrix);
     }
 skip:
-    /* from frame 190 on white flashes of random length for 180 frames, no new one in the last 30 */
+#ifndef FFX_EFFECT_EARLY_PENANCE
     frame = g_effect_frame - 0xBE;
     if (frame < 0xB4) {
         if (g_strobe_frames_left == 0) {
@@ -473,7 +538,7 @@ skip:
         g_strobe_frames_left--;
         scene_screen_flash_draw(frame, g_strobe_start_frame, 1, g_strobe_fade_frames, 255, 255, 255, 0x44);
     }
-    /* the particles that leave the surface, then the last one with its white flash at frame 370 */
+#endif
     part = g_surface_parts;
     for (i = 16; i != 0; i--, part++) {
         if (part->effect.enabled != 0) {
@@ -482,13 +547,14 @@ skip:
     }
     particle_slot_update_active(&g_final_burst_part);
     scene_screen_flash_draw(g_effect_frame, 0x172, 1, 12, 255, 255, 255, 0x44);
-    /* when that one has ended the caster gets its textures back, but stays hidden */
     if (g_effect_frame >= 0x173 && g_final_burst_part.effect.enabled == 0) {
         Ch_TextureSetImageBase(g_caster_actor.actor.handle, -1, -1);
         Ch_TextureSetClutBase(g_caster_actor.actor.handle, -1, -1);
         Ch_ClutDispose(g_caster_actor.actor.handle);
         Ch_SetOrgMatrix(g_caster_actor.actor.handle, 0);
+#ifndef FFX_EFFECT_EARLY_PENANCE
         MsSetChrVisibleAppear(g_caster_actor.actor.id, 0);
+#endif
         MsEffectEndMotion(g_caster_actor.actor.id, 0);
         MsEffectTerminate(g_effect_id);
     }

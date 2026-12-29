@@ -1,14 +1,14 @@
-/* Effect 09631 (Summon, Bahamut): one frame of the second descent. He sinks by 8 units, more slowly than before, and
- * turns, with particles 6 and 7. Every 40 frames a new light starts at a random side of him, passes him from below to
- * above and is brightest in the middle. The other functions bring the background color back and the picture from
- * black in 20 frames, and stop the drawing of the model. */
 #include "scene.h"
 
 #include "p8_math.h"
 #include "ovl_resident.h"
-#include "p8_api.h"
-extern void bahamut_summon_back_color_lerp_start(int *, s32);
+extern void effect_target_make_scale_rot_mtx(s32, void *, void *);
+extern float bezier_eval_quad(float, float, float, float);
+extern void effect_get_saved_back_color(void *);
+extern void bahamut_summon_back_color_lerp_start(void *, s32);
+extern void effect_screen_fade_gray_start(void *, float, float, s32, s32);
 extern void effect_set_map_draw_group2(s32);
+extern void effect_task_free(void *);
 
 void bahamut_summon_lit_descent_step(void) {
     DarkBahamutWork *scene = g_scene_work;
@@ -16,21 +16,24 @@ void bahamut_summon_lit_descent_step(void) {
     float offset[4];
     float phase;
     float light_level;
-    FadeActor *burst;
+    s32 framesLeft;
 
     wrap_angle(&scene->angles[1], 0.031415928f);
 
     effect_target_make_scale_rot_mtx(-1, scene->model, scene->angles);
 
-    burst = &scene->actors[6];
-    burst->position[1] += 8.333333f;
-    burst++;
-    burst->position[1] += 8.333333f;
+    {
+        FadeActor *burst = &scene->actors[6];
+        burst->position[1] += 8.333333f;
+        framesLeft = --scene->set.state;
+        burst = &scene->actors[7];
+        burst->position[1] += 8.333333f;
+    }
     scene->position[1] += 8.333333f;
 
-    if (--scene->set.state == 0) {
+    if (framesLeft == 0) {
         sceVu0UnitMatrix(mtx);
-        sceVu0RotMatrixY(mtx, mtx, op_random(PI));
+        sceVu0RotMatrixY(mtx, mtx, op_random(3.1415927f));
         offset[0] = 0.0f;
         offset[1] = 0.0f;
         offset[2] = op_random_p(10.0f) + 30.0f;
@@ -55,7 +58,7 @@ void bahamut_summon_lit_descent_step(void) {
 }
 
 void bahamut_summon_restore_bg_and_fade(void) {
-    int color[4];
+    u8 color[16];
     DarkBahamutWork *scene = g_scene_work;
 
     effect_get_saved_back_color(color);

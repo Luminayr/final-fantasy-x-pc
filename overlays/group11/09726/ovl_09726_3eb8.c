@@ -21,12 +21,12 @@ void rolling_thunder_burst_start(MultiHitBurst *burst, EgoChr *target, float siz
         ego_chr_get_optpos17_grounded(target, &burst->strikePosition.v, 0);
         burst->strikePosition.v.y += (frnd() - 0.99f) * 20.0f + (-10.0f);
         burst->strikeScale.v.w = (size * 1.2f) * 0.9f;
-        ego_part_init(&burst->strike, &g_effect_root, &burst->strikeTransform, g_particle_cfg, &g_particle_heap_mgr, 2);
+        ego_part_init(&burst->strike, &g_effect_root, &burst->strikeTransform, g_ovl_res, &g_ovl_mgr, 2);
     } else {
         ego_chr_get_optpos17_grounded(target, &burst->strikePosition.v, 1);
         burst->strikePosition.v.y -= 0.2f;
         burst->strikeScale.v.w = (size * 0.3f) * 0.8f;
-        ego_part_init(&burst->strike, &g_effect_root, &burst->strikeTransform, g_particle_cfg, &g_particle_heap_mgr, 1);
+        ego_part_init(&burst->strike, &g_effect_root, &burst->strikeTransform, g_ovl_res, &g_ovl_mgr, 1);
     }
 
     ego_se_init(&burst->se, &g_scene_root, &g_root_mat, &burst->strikePosition, g_effect_oef2, 0);
@@ -38,5 +38,5 @@ void rolling_thunder_burst_start(MultiHitBurst *burst, EgoChr *target, float siz
     burst->target = target;
     burst->time = 0.0f;
     burst->w588 = 0;
-    burst->state = STRIKE_BEFORE_DAMAGE;
+    burst->state = 0;
 }

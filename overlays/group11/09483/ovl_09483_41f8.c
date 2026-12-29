@@ -37,20 +37,20 @@ void thundaga_fury_scene_task(EgoTaskCall *call)
     int dummy;                  /* also the number of the chosen target */
 
     switch (scene->state) {
-    case MULTI_HIT_SETUP:
+    case 0:
         ego_tgts_init(targets, &g_scene_root, g_effect_id, 0, 1);
         ego_bg_val_init(light, &g_effect_root);
         light->factors[0] = light->factors[1] = light->factors[2] = light->factors[3] = 0.3f;
         light->color[0] = light->color[1] = light->color[2] = 0.3f;
         ego_bg_val_start_fade(light, 0, 0.1f);
-        scene->state = MULTI_HIT_SHARE_OUT;
+        scene->state = 10;
         /* fallthrough */
-    case MULTI_HIT_SHARE_OUT:
+    case 10:
         scene->total = 0;
         for (i = 0; i < targets->count; i++) {
-            int hits = MsGetDamageInfo(g_caster_id, targets->chrs[i].id, &dummy, &dummy, &dummy);
-            scene->hits[i] = hits;
-            scene->total += hits;
+            int n = MsGetDamageInfo(g_caster_id, targets->chrs[i].id, &dummy, &dummy, &dummy);
+            scene->hits[i] = n;
+            scene->total += n;
         }
         {
             float total = (float)scene->total;
@@ -59,17 +59,17 @@ void thundaga_fury_scene_task(EgoTaskCall *call)
             }
         }
         for (i = 0; i < 6; i++) {
-            scene->bursts[i].state = STRIKE_FREE;
+            scene->bursts[i].state = 255;
         }
         scene->timer = 0;
         scene->state++;
         /* fallthrough */
-    case MULTI_HIT_STRIKES:
+    case 11:
         if (scene->timer-- > 0) {
             break;
         }
         i = scene->total % 5;
-        if (scene->bursts[i].state != STRIKE_FREE) {
+        if (scene->bursts[i].state != 255) {
             break;
         }
         {
@@ -81,7 +81,11 @@ void thundaga_fury_scene_task(EgoTaskCall *call)
             rolling_thunder_burst_start(&scene->bursts[i], &targets->chrs[dummy], (frnd() - 0.99f) * 0.4f + 0.8f);
             scene->total--;
             if (scene->total == 0) {
+#ifdef FFX_EFFECT_JP
+                MsEffectSetMotion(g_caster_id, 114);
+#else
                 MsEffectPlayEndMotion(g_effect_id);
+#endif
                 scene->frame = 0;
                 scene->state++;
                 break;
@@ -93,16 +97,16 @@ void thundaga_fury_scene_task(EgoTaskCall *call)
             }
         }
         break;
-    case MULTI_HIT_BRIGHTEN:
+    case 12:
         if (scene->frame < 60) {
             break;
         }
         light->factors[0] = light->factors[1] = light->factors[2] = light->factors[3] = 1.0f;
         light->color[0] = light->color[1] = light->color[2] = 1.0f;
         ego_bg_val_start_fade_with_threshold(light, 0, 0.05f, 1.0f);
-        scene->state = MULTI_HIT_END;
+        scene->state = 10000;
         break;
-    case MULTI_HIT_END:
+    case 10000:
         if (MsEffectCheckMotion(g_caster_id) != 0) {
             MsEffectEndMotion(g_caster_id, 0);
             ego_task_unlink(call->task);

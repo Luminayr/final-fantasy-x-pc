@@ -1,4 +1,3 @@
-/* Effect 09526 (Jecht Beam): sets up a matrix that stands at one point and is turned towards another. */
 #include "jecht_beam.h"
 #include "p6_attach.h"
 #include "ovl_resident.h"
@@ -10,30 +9,30 @@ extern EgoClass g_ego_mov_mat_class; /* EgoMovMat */
 
 void EgoMovMat_init(BeamSpanInit *args)
 {
-    BeamSpan *span = args->span;
+    BeamSpan *n = args->span;
     EgoVec *start;
     EgoVec *scale;
 
-    EgoLinkChild(&span->base.node, args->parent);
+    EgoLinkChild(&n->base.node, args->parent);
     start = args->start;
-    span->end = args->end;
+    n->end = args->end;
     scale = args->scale;
-    span->base.n0 = start;
-    span->base.n1 = &g_root_rot;
-    span->base.n2 = scale;
-    span->base.parent = &g_root_mat;
-    span->base.order = 0;
-    span->blend = 1.0f;
-    span->base.mA0[1].x = 0.0f;
-    span->base.mA0[1].z = 0.0f;
-    span->base.mA0[1].w = 0.0f;
-    span->base.mA0[1].y = 1.0f;
-    span->base.rot.z = 0;
-    span->base.rot.y = 0;
-    span->base.rot.x = 0;
-    sceVu0UnitMatrix(span->base.m60);
-    sceVu0CopyMatrix(span->base.mE0, span->base.m60);
-    sceVu0CopyMatrix(span->base.m20, span->base.m60);
-    sceVu0CopyVector(&span->base.scale, &g_ego_unit_scale_vec);
+    n->base.n0 = start;
+    n->base.n1 = &g_root_rot;
+    n->base.n2 = scale;
+    n->base.parent = &g_root_mat;
+    n->base.order = 0;
+    n->blend = 1.0f;
+    n->base.mA0[1].x = 0.0f;
+    n->base.mA0[1].z = 0.0f;
+    n->base.mA0[1].w = 0.0f;
+    n->base.mA0[1].y = 1.0f;
+    n->base.rot.z = 0;
+    n->base.rot.y = 0;
+    n->base.rot.x = 0;
+    sceVu0UnitMatrix(n->base.m60);
+    sceVu0CopyMatrix(n->base.mE0, n->base.m60);
+    sceVu0CopyMatrix(n->base.m20, n->base.m60);
+    sceVu0CopyVector(&n->base.scale, &g_ego_unit_scale_vec);
     args->span->base.node.klass = &g_ego_mov_mat_class;
 }

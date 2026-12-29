@@ -27,10 +27,10 @@ typedef struct {
     void *source;
     void *target;
     struct PtrHolder8 *soundEntry; /* Bank-6 entry passed to op_oef2_se_on or op_oef2_se_3d_on. */
-    s32 value28;        /* Volume of both kinds of playback, 256 = full. */
+    s32 value28;        /* Pan for direct playback; passed to op_3d_vol_pan_get for positioned playback. */
     u32 flags;
     s32 remainingFrames; /* Bit 0 in flags enables the countdown. */
-    s32 volume;         /* Pan for direct playback, initially 64 = center. */
+    s32 volume;         /* Direct playback volume, initially 64. */
 } ResourceNode;
 
 typedef struct {

@@ -2,13 +2,8 @@
 #include "ffx/oef2.h"
 #include "oef_overlay.h"
 #include "ffx/op_timed.h"
-#include "battle_list.h"
 #include "externs.h"
 #include "scene.h"
-#include "p8_api.h"
-#include "delta_attack_steps.h"
-#include "ffx/types.h"
-#include "ovl_resident.h"
 
 extern int g_effect_id;
 extern Slot80 g_opening_part;
@@ -26,20 +21,20 @@ extern Slot80 g_finale_party0_part;
 extern Slot80 g_finale_party2_part;
 extern Slot80 g_after_ot3d_part;
 
-extern Oef2SoundCue *g_opening_sound;
-extern Oef2SoundCue *g_gather_sound;
-extern Oef2SoundCue *g_climb_sound;
-extern Oef2SoundCue *g_ascent_sound;
-extern Oef2SoundCue *g_projectile_sound;
-extern Oef2SoundCue *g_impact_sound;
-extern Oef2SoundCue *g_beam_triangle_sound;
-extern Oef2SoundCue *g_burst_sound;
-extern Oef2SoundCue *g_finale_sound;
-extern Oef2SoundCue *g_short_burst_sound;
-extern Oef2SoundCue *g_short_finale_sound;
-extern struct AtelRumbleBank *g_vibrate_bank;
-extern struct Oef2Hdr *g_stage_texture_oef2;
-extern struct Oef2Hdr *g_sound_oef2;
+extern void *g_opening_sound;
+extern void *g_gather_sound;
+extern void *g_climb_sound;
+extern void *g_ascent_sound;
+extern void *g_projectile_sound;
+extern void *g_impact_sound;
+extern void *g_beam_triangle_sound;
+extern void *g_burst_sound;
+extern void *g_finale_sound;
+extern void *g_short_burst_sound;
+extern void *g_short_finale_sound;
+extern void *g_vibrate_bank;
+extern void *g_stage_texture_oef2;
+extern void *g_sound_oef2;
 
 extern int g_draw_frame_count;
 extern int g_scene_state;
@@ -55,7 +50,6 @@ extern s16 g_burst_started;
 extern s16 g_sparks_started;
 extern s16 g_finale_started;
 extern s16 g_opening_frames_left;
-/* Only cleared here; they stand where the frames left of the ten parts after the opening would be. */
 extern s16 D_01B0D1D4;
 extern s16 D_01B0D1D6;
 extern s16 D_01B0D1D8;
@@ -93,16 +87,22 @@ extern SceneActor g_caster_actors[3];
 extern SceneActor g_target_actors[];
 extern SceneActor g_other_actors[];
 extern SceneActor g_summoner_actor;
-extern struct Oef2Hdr g_sound_oef2_data;
-extern struct Oef2Hdr g_stage_texture_oef2_data;
+extern u8 g_sound_oef2_data[];
+extern u8 g_stage_texture_oef2_data[];
 
 int MsBattleGetNum(void);
 int MsGetRamChrMonster(int);
+float MsGetChrGround(int);
+void sceVu0CopyVector(float *, float *);
+int MsGetSummonerNum(int);
+u8 *MsGetBattleList(int, int *);
+int MsGetDamageInfo(int a, int b, int *outA, int *outB, int *outC);
 
 void scene_actor_init_from_chr(SceneActor *);
 SceneActor *scene_actor_find_by_id(SceneActor *, int, int);
 void scene_cue_dual_oef2_textures(void);
 void effect_camera_init_prio8(int);
+int effect_camera_set_active(int);
 void scene_slot80_pool_clear(void);
 void scene_curve_pool_init(void);
 void scene_slot64_pool_clear(void);
@@ -118,7 +118,6 @@ int delta_attack_init(int eff_id)
     g_effect_id = eff_id;
     g_draw_frame_count = 0;
 
-    /* Some battles have a flag of their own. Its name gives both halves of the number: battle 565, 0 and so on. */
     if (MsBattleGetNum() == 0x02350000) {
         g_is_battle_565_0 = 1;
     } else {
@@ -144,13 +143,14 @@ int delta_attack_init(int eff_id)
     } else {
         g_is_battle_586_0 = 0;
     }
+#ifndef FFX_EFFECT_EARLY_DELTA
     if (MsBattleGetNum() == 0x018B0046) {
         g_is_battle_395_70 = 1;
     } else {
         g_is_battle_395_70 = 0;
     }
+#endif
 
-    /* the three casters have numbers in a row: counted up from the caster, for monsters down */
     g_caster_actors[0].id = MsGetEff2Chr(g_effect_id);
     if (MsGetRamChrMonster(g_caster_actors[0].id) == 0) {
         g_caster_actors[1].id = g_caster_actors[0].id + 1;
@@ -160,7 +160,6 @@ int delta_attack_init(int eff_id)
         g_caster_actors[2].id = g_caster_actors[0].id - 2;
     }
 
-    /* the center of the scene: in the middle of the three, on the ground; in battle 565 at the caster */
     for (i = 0; i < 3; i++) {
         SceneActor *p = &g_caster_actors[i];
         scene_actor_init_from_chr(p);
@@ -177,7 +176,6 @@ int delta_attack_init(int eff_id)
     }
     sceVu0CopyVector(g_initial_scene_center, g_scene_center);
 
-    /* the other characters: targets, the summoner (none for monsters), then everybody else in the battle */
     tgt_list = MsGetTargetList(g_effect_id, &g_target_count);
     for (i = 0; i < g_target_count; i++) {
         g_target_actors[i].id = tgt_list[i];
@@ -191,7 +189,7 @@ int delta_attack_init(int eff_id)
     }
     scene_actor_init_from_chr(&g_summoner_actor);
 
-    btl_list = MsGetBattleList(BATTLE_LIST_ALL, &btl_cnt);
+    btl_list = MsGetBattleList(16, &btl_cnt);
     g_other_actor_count = 0;
     for (i = 0; i < btl_cnt; i++) {
         int c = btl_list[i];
@@ -204,12 +202,11 @@ int delta_attack_init(int eff_id)
         }
     }
 
-    /* textures, sounds and the vibration */
     scene_cue_dual_oef2_textures();
-    g_stage_texture_oef2 = &g_stage_texture_oef2_data;
-    op_oef2_set2(&g_stage_texture_oef2_data);
-    g_sound_oef2 = &g_sound_oef2_data;
-    op_oef2_set2(&g_sound_oef2_data);
+    g_stage_texture_oef2 = g_stage_texture_oef2_data;
+    op_oef2_set2(g_stage_texture_oef2_data);
+    g_sound_oef2 = g_sound_oef2_data;
+    op_oef2_set2(g_sound_oef2_data);
     g_opening_sound = op_oef2_a_get(g_sound_oef2, OEF2_TABLE_SOUNDS, 0);
     g_gather_sound = op_oef2_a_get(g_sound_oef2, OEF2_TABLE_SOUNDS, 1);
     g_climb_sound = op_oef2_a_get(g_sound_oef2, OEF2_TABLE_SOUNDS, 2);
@@ -224,7 +221,6 @@ int delta_attack_init(int eff_id)
     op_oef2_sound_cue_multi(g_sound_oef2, 0, 10, 0x100);
     g_vibrate_bank = op_oef2_a_get(g_sound_oef2, OEF2_TABLE_VIBRATIONS, 0);
 
-    /* Every part of the scene has a count of its frames, one of the frames left and a mark that it has started. */
     g_finale_frame = 0;
     g_sparks_frame = 0;
     g_burst_frame = 0;
@@ -260,23 +256,26 @@ int delta_attack_init(int eff_id)
     g_opening_started = 0;
     g_finale_shake_frame = 0x7FFF;
 
+#ifndef FFX_EFFECT_EARLY_DELTA
     MsGetDamageInfo(g_effect_id, g_target_actors[0].id, 0, 0, 0);
     {
-        /* five hits for each target */
         int t = g_target_count;
         g_burst_hits_left = t * 5;
     }
+#endif
 
-    /* no particle is there yet */
     g_opening_part.slotIndex = g_opening_ground_part.slotIndex = g_map_hidden_part.slotIndex =
     g_party_parts[0].slotIndex = g_party_parts[1].slotIndex = g_party_parts[2].slotIndex =
     g_gather_shrink_part.slotIndex = g_world_origin_part.slotIndex = g_projectile_part.slotIndex =
     g_projectile_target_part.slotIndex = g_impact_part.slotIndex =
     g_curve_endpoint_parts[0].slotIndex = g_curve_endpoint_parts[1].slotIndex = g_curve_endpoint_parts[2].slotIndex =
     g_scene_center_part.slotIndex = g_finale_party0_part.slotIndex = g_finale_party2_part.slotIndex = g_after_ot3d_part.slotIndex =
-    g_burst_hit_delay_frames = 0;
+#ifndef FFX_EFFECT_EARLY_DELTA
+    g_burst_hit_delay_frames =
+#endif
+    0;
 
-    g_scene_state = DELTA_STEP_OPENING;
+    g_scene_state = 0;
     g_particles_ready = 0;
     effect_camera_init_prio8(0);
     effect_camera_set_active(0);

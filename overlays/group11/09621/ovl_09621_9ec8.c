@@ -1,11 +1,10 @@
 #include "jecht_shot.h"
 #include "ovl_resident.h"
-#include "effect_start_states.h"
 
-extern s32 g_start_state;                  /* state of the loading */
-extern u8 *g_ego_packet_ptr;                /* next packet */
+extern s32 g_start_state;                  /* state of the loading, 4: ready */
+extern void *g_ego_packet_ptr;                /* next packet */
 extern void *g_packet_buf_start;                /* packet buffer of this frame */
-extern int g_effect_id;                  /* key of the effect: character, kind and serial */
+extern int g_effect_id;                  /* the command */
 extern EgoTaskTag g_task_tag;
 extern EgoTaskTag g_precam_task_tag;
 extern struct HeapMgr *g_PppCurrentHeapMgr;
@@ -16,7 +15,7 @@ s32 jecht_shot_update(void)
 {
     u32 finished;
 
-    if (g_start_state < EFFECT_START_READY) {
+    if (g_start_state < 4) {
         return 0;
     }
 

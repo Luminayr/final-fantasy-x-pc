@@ -1,8 +1,7 @@
 #ifndef FFX_FUNCS_MENU_H
 #define FFX_FUNCS_MENU_H
 
-/* Part of funcs.h: functions of menu. */
-
+/* ---- functions of the w6 chunks, 0x1FABF0-0x220D50 ---- */
 u8 *TOGetFontInfo(u8 *text, void *out);
 void TOMakePktDirectBoxXYWH(int x, int y, int w, int h, int r, int g, int b, int a);
 struct TOGlyphInfo;
@@ -18,18 +17,15 @@ void TOMkpSetEnvScreenScissor(void);
 void TOMkpValueFontLClutRightType(int digits, int value, int x, int y, int clut);
 int TOMkpBaseMesFontPlain(void *text, int x, int y); /* no return value */
 void TOMkpBaseMesFont(void *text, int x, int y, int clut);
-void TOMkpBaseMesFontL(int id, void *text, int x, int y);
 void TOMkpBaseMesFontLClutTypeRGBA(int id, void *text, int x, int y, int clut, int fontMode, int r, int g, int b, int a);
 int TOMkpShapeByKind(int x, int y, int kind); /* no return value */
 void TOMkpShapeXY(int id, int x, int y);
 void TOMkpShapeXYWHC2(int id, int x, int y, int w, int h, int leftColor, int rightColor);
 void TOMkpFont3d80StringColour(char *text, int x, int y, int clut);
 int TOMkpMenuIconItemName(int id, int x, int y, int clut); /* no return value */
-void TOMkpMenuIconWeaponName(int id, int x, int y, int clut);
 int TOMkpValueFontMClutRight(int value, int x, int y, int clut); /* no return value */
 void TOMkpWindowFrame(int x, int y, int w, int h, int leftColor, int rightColor);
 void TOMkpSetEnvBtlWindow(void);
-u64 TOGetGsRegWord(void);
 void TOMakePktButtonIconBox(u8 kind, s16 x, s16 y);
 void TOMkpIconSprite(int x, int y, int idx);
 void TOAdpFRAME_AtCursor(int fbp, int fbw, int psm, int fbmsk);
@@ -72,7 +68,7 @@ void TOGsFBA(u64 fba);
 void TOGsZBUF(int zbp, int psm, int zmsk);
 void TOGsFOG(int fog);
 void TOGsFOGCOL(int r, int g, int b);
-/* Each writes one GS register at p, as an A+D entry, and returns the next free place (to_1FA0E8.c). */
+/* GS packet builders (c_1FB9D0.c): write one A+D entry / quad at p, return the next free slot */
 GsAdPacket *TOAdpFRAME(GsAdPacket *p, int fbp, int fbw, int psm, int fbmsk);
 GsAdPacket *TOAdpXYOFFSET(GsAdPacket *p, int x, int y);
 GsAdPacket *TOAdpTEXFLUSH(GsAdPacket *p);
@@ -187,7 +183,6 @@ void TOSetEnvMovieMessage(void);
 void TOInitMovieMessage(int movieWidth, int movieHeight);
 void TODrawMovieMessage(void);
 int TODebugGetPadPrintFlag(void);
-void TODebugClearPrintFlag(void);
 void TOSeqCtrl(int bank);
 void TOSeqInitScene(int bank);
 void TOSeqDrawLayer(int bank, int layer);
@@ -315,8 +310,6 @@ uptr func_002207F0(void);
 u32 func_002207F8(void);
 uptr TOMenuGetHelpWorkAdrs(void);
 u32 TOMenuGetHelpWorkSize(void);
-void TOMenuTermHelp(void);
-void TOMenuHelpSetExtMode(s32 mode, s32 arg);
 uptr TOMenuGetPacketBuffTmpAdrs(void);
 u32 TOMenuGetPacketBuffTmpSize(void);
 uptr TOMenuGetAbilitymapWorkAdrs(void);
@@ -374,7 +367,6 @@ void TODrawKick(void);
 void TOCtrlPkt(void);
 void TOSetPktBuffAdrs(sptr base, int size, int kickLimit);
 void TOMakePktBoxXY2RGBA(int x0, int y0, int x1, int y1, int r, int g, int b, int a);
-Quad32 *TOAdpBoxXY2RGBA(GsAdPacket *p, int x0, int y0, int x1, int y1, int r, int g, int b, int a);
 void TOMakePktScissor(int x0, int y0, int x1, int y1);
 void *TOAdpIconSprite(void *list, int x, int y, int idx);
 MenuShape *TOGetWindowLayoutBank0(u32 id);
@@ -386,7 +378,6 @@ void TOCloseMessage(int id);
 int TOSetMessageType(int id, int flags);
 u8 *TOGetFontWidth(u8 *text, int flags, int *width, int dict); /* measures one glyph/cell, returns next char */
 int TOSetMessageAuto(int id, u8 *text, u8 *alternateText);
-int TOGetChangeMacroWidth(int id, u8 *code, int flags);
 /* measures string: width and height out */
 u8 *_TOGetMessageWH(int id, u8 *text, s16 *outW, s16 *outH, int fontMode, int scanMode);
 void TOBtlSetMacroCommandType(int id, int index, int type);
@@ -401,12 +392,14 @@ void TOOpenMessageWindow(int id);
 void TOSetMessageWindowPosition(int id, int align, int x, int y);
 void TOSetMessageWindowPriority(int id, int priority);
 void TOSetMessageWindowFocus(int id);
-void TOInitMessageCallBack(TOMsgWindow *win);
-s32 TOConvAlbhedWord(u8 *src, u8 *dst);
-void TOSetMessageChoice(int id, int count, int x, int y, int width);
+#if defined(FFX_TARGET_JP_INTL) || defined(FFX_MSG_US)
+/* These menus query the platform language directly. */
+#define TOGetFFXLang FFXGetLang
+#else
 int TOGetFFXLang(void);
+#endif
 int TOGetFFXLangSwapFlag(void);
-void *TOGetBtlMenuTexAdrs(void); /* the texture of the battle menu in main memory, MENU_FILE_BTL_MENU_TEX */
+void *TOGetBtlMenuTexAdrs(void); /* EE memory address of a GS upload buffer */
 u8 *TOGetSaveChrName(int chr);
 void TOMkpMesFont1612Grey(void *text, int x, int y, int clut, int inter);
 void *TOAddPktMesFont1612(void *list, u8 *str, int x, int y, int clut, int r, int g, int b, int a, int inter);
@@ -428,8 +421,9 @@ int TOBtlOpenSimpleHelpMes(int index, u8 *text);
 void _TOBtlGetTargetPad(BattleMenuWindow *window);
 int TkMenuGetDummyControlerFlag(void);
 int TOMenuGetDummyAnalogControler(int axis);
-int sceGsSyncPath(int mode, int timeout); /* src/sdk/libgraph/libgraph.c */
+int sceGsSyncPath(int mode, int timeout); /* sceGsSyncPath, src/sdk/libgraph/libgraph.c */
 
+/* ---- functions of the w7 chunks, 0x223DC0-0x24DA50 ---- */
 int BtlEnd_InParty(int id);
 int TkMenuGetPlayerDamegedColor(int id);
 int BtlEnd_RowPosPitch20(int row, int count);
@@ -437,8 +431,7 @@ int BtlEnd_RowX(int row, int count);
 void BtlEnd_DrawSheetCellPlate(int cell, int x, int y);
 void MenuWorldMap_DrawNop(void);
 void MenuWorldMap_RegistNop(void);
-struct V5Proc;
-void MenuWorldMap_ResetStep(struct V5Proc *window);
+void MenuWorldMap_ResetStep(Task *window);
 void MenuWorldMap_SleepNop(void);
 void MenuWorldMap_RemoveNop(void);
 void MenuWorldMap_WindowInitNop(Task *window);
@@ -448,7 +441,7 @@ int Menu_RowSlideOffset(int slide, int row);
 int Menu_Scale32(int value, int amount);
 void TkMn2RefreshList(int mode);
 void TkMn2BuildItemList_thunk(int mode, sptr arg);
-int TkMenuSetPlayerSwitchEnabled(int enabled); /* no return value */
+int TkMenuSetPlayerSwitchEnabled(int unused); /* no return value */
 int TkMn2SetFontShade(s32 red, s32 green, s32 blue, s32 alpha); /* no return value */
 u8 TkMn2GetOverDriveId(int chr);
 void TkMn2SetOverDriveId(int chr, int mode);
@@ -532,7 +525,7 @@ void MenuEquip_WeaponWindowInit(Task *window);
 int MenuEquip_WeaponSelectionCheck(Task *window, int index, int action);
 void TkMenuEquipInitScene(void);
 void MenuEquip_RemoveNop(void);
-int MenuSummon_StatusWindowCanClose(struct Task *window);
+int MenuSummon_StatusWindowCanClose(struct Task *unused);
 void MenuSummon_DrawGrowCursor(Task *window, int x, int y);
 int MenuSummon_GrowWindowCanClose(Task *window);
 BattleUpgrade *MenuSummon_GrowEntry(int statIndex);
@@ -598,7 +591,7 @@ void MenuConfig_GetEnglish(MenuConfigItem *item);
 void MenuConfig_SetEnglish(MenuConfigItem *item);
 void MenuConfig_GetHdd(MenuConfigItem *item);
 void MenuConfig_DrawCursor(int x, int y, int blink);
-void MenuConfig_Draw(struct V5Proc *task);
+void MenuConfig_Draw(int unused);
 void MenuConfig_RemoveNop(void);
 int TkMenuAskYesNoWindowCanClose(Task *window);
 Task *TkMenuOpenAskYesNoWindow(u8 *message, u8 *yes, u8 *no);
@@ -618,8 +611,6 @@ void MenuSubCmd_CenterOpen(void);
 void TkMenuSetSubCmdWindowCursor(int index);
 void TkMenuRestartSubCmdWindow2(void);
 void TkMenuCloseSubCmdWindow(void);
-void TkMenuRestartSubCmdWindow1(void);
-void TkMenuCloseSubCmdWindow1(void);
 int MenuSubCmd_SetValue(int step); /* no return value */
 int MenuSubCmd_SetValue2(int step); /* no return value */
 int MenuWShop_EquipLoss(int id);
@@ -629,14 +620,14 @@ int MenuWShop_SubWindow1CanClose(Task *window);
 int MenuWShop_SubWindow2CanClose(Task *window);
 int MenuWShop_SubWindow3CanClose(Task *window);
 void TkMn2RefreshWeaponShopSell(void);
-int TkMn2RefreshWeaponShopSell2(void); /* returns nothing on the EE; its callers were compiled for an int */
+void TkMn2RefreshWeaponShopSell2(void);
 void MenuWShop_SubWindow4CtrlNop(Task *window);
 int MenuWShop_SubWindow4CanClose(Task *window);
-void Menu_DrawWeaponAbilities(int x, int y, SaveEquipment *weapon);
 void TkMenuWShopDrawDebug(void);
 void TkMenuWShopLoadLayout(void);
 void TkMenuWShopRemoveNop(void);
 void TkMenuDebugPrintTaskState(char *label, Task *t);
+struct V5Proc;
 void TkMenuDebugPrintProcState(char *label, struct V5Proc *p);
 int MenuShop_BuyWindowCanClose(Task *window);
 int MenuShop_SellWindowCanClose(Task *window);
@@ -648,7 +639,7 @@ void TkMenuIShopDrawDebug(void);
 void TkMenuIShopLoadLayout(void);
 void TkMenuIShopRemoveNop(void);
 void MenuTuto_DrawNop(void);
-void MenuTuto_ResetStep(struct V5Proc *task);
+void MenuTuto_ResetStep(Task *task);
 void MenuTuto_SleepNop(void);
 void TkMenuCtrlSaveChoiceNop(Task *window);
 int TkMenuSaveChoiceCanClose(Task *window);
@@ -665,7 +656,11 @@ void MenuSaveLoad_ClearDebugLock(void);
 void TkMenuClearLoadFilePos(int port);
 void TkMenuClearLoadFilePosAll(void);
 void func_002413C8(void);
+#if defined(FFX_TARGET_JP_INTL) || defined(FFX_MSG_US)
+void TOMenuMakeSaveFileName(int language);
+#else
 void TOMenuMakeSaveFileName(void);
+#endif
 int TkMenuGetDummyControler(void);
 int TkMenuGetDummyControlerR(void);
 int TkMenuGetDummyControlerT(void);
@@ -736,17 +731,13 @@ void TODrawPlainTextDefault(u8 *name, int x, int y);
 int TkMenuDraw1612Width(u8 *text);
 int TkMenuDraw1208Width(u8 *text);
 int TkMenuDraw1612WidthHeight(u8 *text, int font);
-void TkMenuDrawEasyMes1612(u8 *text, int x, int y);
-void TkMenuDrawEasyMes1612WithMacro(u8 *text, int key, int x, int y);
-void TkMenuDrawIconSpriteTriple(int x, int y);
-void TkMenuDrawBaseMesClutNonEmpty(char *text, int x, int y, int clut);
 void TkMenuDrawScissorClear(void);
 void func_00245CF8(void);
 void TkMenuDrawBarCaps_thunk(int x, int y, int w);
 void TkMenuDrawBarCaps_thunk2(int x, int y, int w);
-void TkMenuDrawSp30(int x, int y, int width); /* width is not used */
+void TkMenuDrawSp30(int x, int y, int unused);
 void func_00246228(void);
-void TkMenuDrawSp3R0(int x, int y, int unused); /* the third parameter is not used, as in TkMenuDrawSp30 */
+void TkMenuDrawSp3R0(int x, int y, int unused); /* ignores a2, like TkMenuDrawSp30 */
 int TkMenuDrawWindow1612(int x, int y, int w, int h);
 void TkMenuDrawScissorWipeYTrimTop10(MenuClipBounds *bounds, int mode, int ratio);
 GsAdPacket *MenuDraw_SpriteP(GsAdPacket *q, int x, int y, int id);
@@ -798,7 +789,7 @@ void func_0024B628(void);
 void func_0024B630(void);
 void func_0024B648(void);
 void func_0024B650(void);
-void TkMenuDrawAbilityMap2(struct V5Proc *task);
+void TkMenuDrawAbilityMap2(Task *task);
 void TkMenuAbmTerm(void);
 void TkMenuAbmInit(void);
 void TOMenuTermAbilityMap2(void);
@@ -823,8 +814,6 @@ void TkMsImportantSet(int a);
 SaveData *TkGetSaveEventAddress(void);
 void TkVU1SyncPath(void);
 int Math_ExpEaseLookupReverse(int a);
-void Math_SemicircleTable(s16 *out, int count, int scale);
-int TkMn2GetMenuMode(void);
 int AtelGetSaveConfigHiragana(void);
 void TkSetControlerActuatorMode(void);
 void TkRefreshSoundMode(void);
@@ -864,7 +853,7 @@ void TkMn2CtrlSelItemsWindow(Task *window);
 void TkMenuKaizouLoadLayout(void);
 Pt16 *MenuNameEntry_CursorTable(void);
 MenuConfigItem *MenuConfig_GetRow(int row);
-void MenuConfig_DrawRows(struct V5Proc *task);
+void MenuConfig_DrawRows(int unused);
 Task *TkMenuOpenAskYesNoWindowMain(u8 *message, u8 *yes, u8 *no, int offsetY);
 Task *MenuSubCmd_OpenMain(u8 *text, u8 *first, u8 *second, int offsetY);
 Task *MenuSubCmd_OpenMainA(u8 *text, u8 *first, u8 *second, int offsetY);
@@ -882,12 +871,10 @@ void MenuMain_LoadVramBlock(void *buffer, int y, int h);
 BattleItemData *TkMsGetRomItem(int id, u8 **out);
 int TkMenuGetPlayerFromIndex2(int index);
 int TkMenuGetCurrentPlayerPos(void);
-void TkMenuSetCurrentPlayerPos(int pos);
-int TkMenuSummonEnableMask(void);
 /* As in the C definitions. Widths stay `int`: narrow parameters change the code of the callers. */
 int MenuPlayer_DamageClass(int id);
 void TOPlayerListInit(int openMode);
-void TOSummonListInit(int mode);
+void TOSummonListInit(int unused);
 void TkMenuMainRemoveMenu(int menu);
 void TkMenuMainSleepMenu(int menu);
 void TkMenuMainActiveMenu(int menu, int arg);

@@ -1,23 +1,23 @@
 #include "looping_particle.h"
 #include "ovl_resident.h"
-#include "p8_api.h"
-#include "macalania_spring_particles.h"
 extern float g_s3_move_y;
 extern int g_effect_frame;
 extern struct Chr *g_yuna_chr;
 extern char g_msg_s3_move_init[];
 
-extern void effect_debug_draw_matrix_axes(void *, float);
-extern void chr_get_elem_mtx_normalized(void *, int, void *);
-extern void mtx_look_dir(float (*)[4], float *);
 
-int macalania_spring3_s3_move_init(Slot80 *part)
+extern void mtx_make_scale_uniform(void *, float);
+extern int effect_debug_log(char *, ...);
+extern void func_01B04860(void *, float);
+
+int macalania_spring3_s3_move_init(Slot80 *p)
 {
     effect_debug_log(g_msg_s3_move_init, g_effect_frame);
-    StartParticlePart(part, &g_particle_heap_mgr, g_particle_cfg, SPRING_PARTICLE_MOVE);
-    SetPartPosition(part, 0.0f, 0.0f, 0.0f);
-    SetPartAngles(part, 0, 0, 0);
-    SetPartScale(part, 0.1059499979f);
+    g_PppCurrentHeapMgr = &g_particle_heap_mgr;
+    _pppStartPart(p, 0x1000, PARTICLE_PART(g_particle_cfg->parts, 4), 1);
+    SetPartPosition(p, 0.0f, 0.0f, 0.0f);
+    SetPartAngles(p, 0, 0, 0);
+    SetPartScale(p, 0.1059499979f);
     return 1;
 }
 

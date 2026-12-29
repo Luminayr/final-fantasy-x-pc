@@ -1,8 +1,5 @@
-/* Draws a trail of pictures behind a moving point. The trail knows the last 32 positions; the pictures lie on that
- * path at equal distances and go from the first color and size to the last. The includer declares AnimatedTrail,
- * EffectVec, ShapeDrawParams and ShapeFrame. */
-HOST_ONLY(void effect_copy_screen_camera_mtx(void *screen, void *camera);) /* called without a prototype */
-void animated_trail_draw(AnimatedTrail *tr, EffectVec *basis, EffectVec *curPos)
+/* One function shared by containers 09109, 09286, 09437: the includer defines SHARED_FN and declares the types and externs. */
+void SHARED_FN(AnimatedTrail *tr, EffectVec *basis, EffectVec *curPos)
 {
     EffectVec mat0[4];
     EffectVec mat1[4];

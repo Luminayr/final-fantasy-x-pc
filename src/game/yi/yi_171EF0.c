@@ -115,7 +115,7 @@ void *yiReadFileToWorkBuf(char *path) {
     }
     size = sceLseek(fd, 0, 2);
     if (g_YiRenderWork.wBCB1C < size >> 4) {
-        BREAK();
+        YI_BREAK();
     }
     sceLseek(fd, 0, 0);
     sceRead(fd, DISC_PTR(void, g_YiRenderWork.wBCB10), size);
@@ -208,7 +208,7 @@ void *yiReadPackedFileToWorkBuf(u32 group, int idx) {
         return 0;
     }
     if (g_YiRenderWork.wBCB1C < size >> 4) {
-        BREAK();
+        YI_BREAK();
     }
     TkReadMapFile(group, idx, DISC_PTR(char, g_YiRenderWork.wBCB10));
     return DISC_PTR(void, g_YiRenderWork.wBCB10);
@@ -285,7 +285,7 @@ int yiMapReadMaster(int a, int b, int c, int d, int e) {
             yiArc_readmem(&g_YiRenderWork, h);
         }
         if (!(e < 8)) {
-            BREAK();
+            YI_BREAK();
         }
         h = yiMapGetSection(p, e + 2);
         if (h != 0) {
@@ -349,7 +349,7 @@ void yiObjReadCallback(CdReadRequest *req)
     sync[n++] = TkGetSyncH(5);
     TkRestartSyncH(5);
     if (!(e < 8)) {
-        BREAK();
+        YI_BREAK();
     }
     h = yiMapGetSection(p, e + 2);
     if (h != 0) {

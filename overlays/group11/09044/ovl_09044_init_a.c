@@ -44,7 +44,7 @@ void opus_ovl_shutdown(void)
 {
     g_OpusOverlayPool = 0;
     g_OpRuntimeState.b11 = 0;
-    if (g_OpRuntimeState.debugMode == 0) {
+    if (g_OpRuntimeState.mirror == 0) {
         return;
     }
     opd_heap_display_set(1);

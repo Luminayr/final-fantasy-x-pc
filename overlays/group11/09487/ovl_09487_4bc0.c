@@ -1,20 +1,41 @@
 #include "common.h"
 
 #include "ovl_resident.h"
-#include "p8_api.h"
 extern int g_motion_ready;
-extern u8 *g_ppp_packet_buf;
+extern void *g_ppp_packet_buf;
 extern int g_effect_id;
 extern struct PtrHolder8 *g_reaper_sound_cue;
-extern struct HeapMgr g_particle_heap_mgr;
+extern u8 g_particle_heap_mgr;
 extern int g_effect_frame;
 extern float g_reaper_anchor_pos[4];
 extern int g_tt_scene;
 
-extern struct HeapMgr *g_PppCurrentHeapMgr;
-extern float g_pppCameraMatrix[4][4];
-extern float g_pppScreenMatrix[4][4];
+extern void *g_PppCurrentHeapMgr;
+extern u8 g_pppCameraMatrix;
+extern u8 g_pppScreenMatrix;
 extern int g_pppUpdatePaused;
-extern u8 *g_pppPacketPtr;
+extern void *g_pppPacketPtr;
 
-#include "shared/reaper_main_update.inc.c"
+extern int timed_effect_ring_update(void *);
+
+#define SHARED_FN reaper_main_update
+#define SHARED_S1 g_motion_ready
+#define SHARED_S2 g_particle_heap_mgr
+#define SHARED_S3 g_ppp_packet_buf
+#define SHARED_S4 timed_effect_ring_update
+#define SHARED_S5 g_tt_scene
+#define SHARED_S6 g_effect_id
+#define SHARED_S7 g_reaper_sound_cue
+#define SHARED_S8 g_reaper_anchor_pos
+#define SHARED_S9 g_effect_frame
+#include "shared/func_01B04BC0_09487.inc.c"
+#undef SHARED_FN
+#undef SHARED_S1
+#undef SHARED_S2
+#undef SHARED_S3
+#undef SHARED_S4
+#undef SHARED_S5
+#undef SHARED_S6
+#undef SHARED_S7
+#undef SHARED_S8
+#undef SHARED_S9

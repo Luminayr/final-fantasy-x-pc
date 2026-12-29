@@ -1,8 +1,6 @@
 #ifndef FFX_HIDE_BYSTANDER_H
 #define FFX_HIDE_BYSTANDER_H
 
-#include "ovl_resident.h"
-
 /* Hides a character that is not a target of the Thor's Hammer scenes (09653, 09657); three models stay visible.
  * Include behind the type TargetGroup. */
 static __inline__ void hide_bystander(TargetGroup *group, u8 *id)

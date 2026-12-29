@@ -4,32 +4,32 @@
 #include "common.h"
 #include "effect_motion_types.h"
 
-/* Interpolator of a vector (effect_camera_track_... functions). */
+/* F9 interpolator object (file09206 0x01B09D00.. family). */
 typedef struct EffectTrack {
     EffectVec from;     /* 0x00 */
     EffectVec to;       /* 0x10 */
     float *src;     /* 0x20 key table */
-    struct EffectVec *ref; /* 0x24 orbit: the other point of the camera */
-    float *arg;     /* 0x28 five values of the time curve, for curve_blend_5pt */
+    struct EffectVec *ref; /* 0x24 */
+    float *arg;     /* 0x28 five Bernstein weights */
     float pos;      /* 0x2C */
     float step;     /* 0x30 */
-    int total;      /* 0x34 frames left */
+    int total;      /* 0x34 */
     int count;      /* 0x38 */
     int type;       /* 0x3C */
 } EffectTrack;
 
 typedef struct EffectRamp {
-    float *table;   /* 0x00 key table */
-    float a;        /* 0x04 roll: end angle, unwrapped from the start; depth: start value; table position */
-    float b;        /* 0x08 roll: start angle; depth: step; position step */
+    float *table;   /* 0x00 key table (type 2) */
+    float a;        /* 0x04 start value / table position */
+    float b;        /* 0x08 end value / position step */
     float end;      /* 0x0C final value */
     int left;       /* 0x10 ticks left */
     int len;        /* 0x14 ticks total / table length */
-    int type;       /* 0x18 roll: enum CameraRollMode; depth: 0 still, 1 table */
+    int type;       /* 0x18 */
 } EffectRamp;
 
 typedef struct {
-    float amplitude1, amplitude0;   /* for the position and for the target */
+    float amplitude1, amplitude0;
     int samples1, samples0;
 } EffectCameraShake;
 

@@ -1,7 +1,9 @@
 #include "three_pass_mesh_state.h"
-#include "p8_api.h"
 
 extern MeshEffect09630 *g_scene_work;
+extern int effect_target_set_calc_norm(int, int);
+extern P8Task *effect_task_alloc(P8TaskFn);
+extern void effect_task_enqueue(P8Task *);
 extern void dark_shiva_summon_blend_draw_task(P8Task *);
 
 void shiva_summon_blend_draw_start(void)
@@ -11,7 +13,7 @@ void shiva_summon_blend_draw_start(void)
 
     work->blend.finalWeight = 0;
     work->blend.overlayWeight = 0;
-    work->blend.stage = MESH_BLEND_FADES_IN;
+    work->blend.stage = 0;
     work->blend.remaining = 0xA0;
     effect_target_set_calc_norm(-1, 1);
     effect_target_set_calc_norm(1, 1);

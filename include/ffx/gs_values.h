@@ -64,7 +64,6 @@
 #define GIF_REGS2(a, b) ((a) | ((b) << 4))
 #define GIF_REGS3(a, b, c) (GIF_REGS2(a, b) | ((c) << 8))
 #define GIF_REGS4(a, b, c, d) (GIF_REGS2(a, b) | (GIF_REGS2(c, d) << 8))
-#define GIF_REGS_AD(n) (0xEEEEEEEEEEEEEEEEULL >> (64 - 4 * (n))) /* n times GIF_REG_AD */
 /* The same three registers for each corner of a triangle. */
 #define GIF_REGS_TRIANGLE(a, b, c) (GIF_REGS3(a, b, c) | (GIF_REGS3(a, b, c) << 12) | (GIF_REGS3(a, b, c) << 24))
 

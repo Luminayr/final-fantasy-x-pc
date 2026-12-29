@@ -26,7 +26,7 @@ void opus_ring_wave_draw(OpusPool *pool, P2Wave *wave, const P2Ring *ring, const
 
     ctx->flags = 0x44C;
     ctx->specular = 0;
-    ctx->workBuffer = (void *)EE_ADDR(0x01F80000);
+    ctx->workBuffer = (void *)0x01F80000;
     opps_md_point4_init(ctx, thread, pool, (ScriptSub *)wave, lights);
 
     ctx->baseLevel = (s32)(wave->params[0].lane3.w * 0.5f);

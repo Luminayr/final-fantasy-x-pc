@@ -1,21 +1,13 @@
-/* Formation, staged effects and actor motion. Build with -Btools/cc/ee-as-delay-r5900/: the stock assembler pads backward
- * branches with nops. The includer defines SCENE_SHORT_OPENING (0 or 1), SCENE_FINALE_SOUND, SCENE_BURST_SOUND and
- * SCENE_TARGET_CIRCLE, which places the targets; with SCENE_MODEL_PARTS some battles show or hide parts of a model. */
+/* Formation, staged effects and actor motion shared by overlays 09559, 09655, 09711 and 09712.
+ * Build with -Btools/cc/ee-as-delay-r5900/: the stock assembler pads backward branches with nops. */
 #include "common.h"
 #include "ffx/op_timed.h"
 #include "vu0.h"
 #include "vu0_overlay.h"
 #include "scene_objects.h"
-#include "camera_keyframe.h"
 #include "particle_runtime.h"
-#include "delta_attack_steps.h"
-static inline void copy_quad(u_long128 *dst, const u_long128 *src)
-{
-    *dst = *src;
-}
-extern u32 g_resource_ready, g_motion_ready;
-extern int g_ready_sent, g_particles_ready, g_scene_state, g_pppUpdatePaused;
-extern CameraKeyframe *g_camera_keyframe;
+extern u32 g_resource_ready, g_ready_sent, g_motion_ready, g_particles_ready, g_scene_state,
+    g_pppUpdatePaused, g_camera_keyframe;
 extern s32 g_effect_id, g_target_count, g_after_ot3d_handle;
 extern Slot80 g_opening_part, g_opening_ground_part, g_map_hidden_part, g_gather_shrink_part, g_world_origin_part,
     g_projectile_part, g_projectile_target_part, g_impact_part, g_scene_center_part, g_after_ot3d_part,
@@ -24,55 +16,51 @@ extern Slot80 g_party_parts[3], g_curve_endpoint_parts[3];
 extern s16 g_opening_wait_frame, g_party_rays_frame;
 extern s16 g_party_rays_started;
 extern HeapCfg g_particle_cfg_data;
-extern PppPropOps g_particle_prop_ops[];
+extern T6_PrOps g_particle_prop_ops[];
 extern HeapMgr g_particle_heap_mgr;
-extern u8 g_init_texture_oef2_heap_buf[];
-extern int g_saved_back_color[4];
+extern u8 g_init_texture_oef2_heap_buf[],
+    g_saved_back_color[];
 extern SceneActor g_caster_actors[3], g_target_actors[];
 extern int scene_camera_seq_step(void);
 extern int op_et_cue_busy_check(int), MsEffectMotionLevel(int), Sg_GetCurExecFrames(void), op_oef2_tex_clut_cue_check(int);
 extern void MsEffectReady(int, int);
-extern void yiRenderEnable(int), yiSetBackColor(const int *), scene_actors_restore_battle_pos(SceneActor *, int),
+extern void yiRenderEnable(int), yiSetBackColor(void *), scene_actors_restore_battle_pos(SceneActor *, int),
     scene_actor_set_draw_situation(SceneActor *, int), scene_targets_set_draw_situation(int), MsEffectTerminate(int);
 extern void scene_curve_pool_tick(void), scene_actors_build_matrices(SceneActor *, int),
     scene_camera_update_all(void);
-/* The way of a shape to a character: four points, the last one is the place of the character. The fifth is not used here. */
-typedef union {
-    float points[5][4];
-    u_long128 quads[5];
-} RayPath;
+typedef struct {
+    u8 pad00[0x30];
+    u_long128 position;
+    u8 pad40[0x10];
+} Marker;
 typedef union {
     float coordinates[4];
     u_long128 position;
 } SceneVector;
 extern SceneVector g_scene_center;
 #define formationCenter g_scene_center.coordinates
-extern struct Oef2Hdr *g_stage_texture_oef2;
-extern int g_party_curve_styles[3], g_party_curve_colors[3];
-extern CameraKeyframe g_party_rays_camera_script[];
-extern ShapeAnimation g_curve_texture;
+extern int g_stage_texture_oef2, g_party_curve_styles[3], g_party_curve_colors[3];
+extern u8 g_party_rays_camera_script[], g_curve_texture[];
 extern SceneCurve g_curve_pool[];
-extern RayPath g_party_ray_paths[];
+extern Marker g_party_ray_paths[];
 extern void scene_camera_set_yaw_pos(float *, int);
-extern int op_oef2_tex_clut_cue_multi(struct Oef2Hdr *, u16, u16, int);
+extern int op_oef2_tex_clut_cue_multi(int, int, int, int);
 extern int scene_actor_set_motion(SceneActor *, int);
 extern void scene_curve_pool_init(void), scene_actors_place_in_circle(SceneActor *, int, float *, u16, u16, float);
-extern void scene_camera_start_script(CameraKeyframe *);
-/* The three floats stand before the colour, as in the definition (09711). With the colour first, the calls for the
- * finish and the burst (0x10808ca0, 0x40808ca0) would load it too early; the call for the sparks is the same. */
-extern void scene_curve_init(SceneCurve *curve, float (*points)[4], int count, int duration, int mode, int reverse,
-                             ShapeAnimation *shape, float scale, float scaleStep, float scaleAccel, u32 color,
-                             u32 colorStep, int samples);
+extern void scene_camera_start_script(void *);
+/* The three floats stand before the colour, as in the definition (09711): behind it the two calls with a constant colour
+ * would load it too early. */
+extern void scene_curve_init(SceneCurve *sprite, void *path, int points, int life, int a, int b, void *texture,
+                               float size, float speed, float accel, int color, int flags, int count);
 extern void scene_ppp_start_part(Slot80 *, int, float, float, float, float, float, float, float, float, float);
 
 extern s16 g_climb_started;
 extern s16 g_climb_frame;
-extern CameraKeyframe g_climb_camera_script[];
-extern ShapeAnimation g_party0_sprites, g_party1_sprites, g_party2_sprites;
-extern Oef2SoundCue *g_climb_sound;
+extern u8 g_climb_camera_script[], g_party0_sprites[], g_party1_sprites[], g_party2_sprites[];
+extern int g_climb_sound;
 extern void scene_slot80_pool_clear(void), scene_targets_set_visible(int), scene_actor_set_pos(SceneActor *, float, float, float);
-extern void scene_sprite_pool_spawn_on_bones(SceneActor *, ShapeAnimation *, int, float);
-extern int op_oef2_se_on(Oef2SoundCue *, int, int);
+extern void scene_sprite_pool_spawn_on_bones(SceneActor *, void *, int, float);
+extern int op_oef2_se_on(int, int, int);
 
 extern s16 g_opening_frame;
 extern s16 g_opening_started;
@@ -81,38 +69,44 @@ extern int g_other_actor_count;
 extern int g_is_battle_565_0, g_is_battle_566_0;
 #endif
 extern SceneActor g_summoner_actor, g_other_actors[];
-extern const int g_black_color[4];
-extern signed char Ch_ModelSetHide(struct Chr *, int, int);
-extern void scene_camera_seq_stop(void),
-    yiRenderDisable(int), yiGetBackColor(int *);
+extern u8 g_black_color[];
+extern void scene_camera_seq_stop(void), Ch_ModelSetHide(struct Chr *, int, int),
+    yiRenderDisable(int), yiGetBackColor(void *);
 extern void scene_actors_bindeff_draw_off(SceneActor *, int), scene_actor_set_visible(SceneActor *, int),
     scene_actors_set_visible(SceneActor *, int, int);
 
-extern struct AtelRumbleBank *g_vibrate_bank;
-extern Oef2SoundCue *g_opening_sound;
-extern int g_camera_keyframe_index, g_camera_keyframe_frames;
+extern int g_vibrate_bank, g_opening_sound, g_camera_keyframe_index, g_camera_keyframe_frames;
 extern s16 g_opening_frames_left;
-extern CameraKeyframe g_opening_camera_script[];
-extern void TkSetVibrateStream(int, int, struct AtelRumbleBank *), scene_actors_apply_org_matrices(SceneActor *, int), scene_actors_hide_shadows(void);
+extern u8 g_opening_camera_script[];
+extern void TkSetVibrateStream(int, int, int), scene_actors_apply_org_matrices(SceneActor *, int), scene_actors_hide_shadows(void);
 extern void Ch_ElemGetPos(struct Chr *, int, void *, float *);
 extern float MsGetChrGround(int);
-extern void effect_camera_shake_start(SceneCamera *, int, int, float, float), effect_camera_shake_stop(SceneCamera *);
+extern float *scene_camera_get_slot(int);
+extern void effect_camera_shake_start(float *, int, int, float, float), effect_camera_shake_stop(float *);
 
+extern void TkSetVibrateStream(int, int, int), Ch_ElemGetPos(struct Chr *, int, void *, float *);
+extern void effect_camera_shake_start(float *, int, int, float, float), effect_camera_shake_stop(float *);
+extern float *scene_camera_get_slot(int);
+extern int g_vibrate_bank;
 extern s16 g_finale_started;
 extern s16 g_finale_frame, g_finale_shake_frame;
-extern CameraKeyframe g_finale_camera_script[];
-extern Oef2SoundCue *SCENE_FINALE_SOUND;
+extern u8 g_finale_camera_script[];
+extern int SCENE_FINALE_SOUND;
 extern float g_initial_scene_center[4];
 extern void sceVu0CopyVector(float *, float *), pppGetRotMatrixY(float (*)[4], int),
     sceVu0ApplyMatrix(float *, float (*)[4], float *);
 
 extern s16 g_burst_frame, g_burst_hits_left, g_burst_hit_delay_frames;
 extern s16 g_burst_started;
-extern Oef2SoundCue *SCENE_BURST_SOUND;
-extern CameraKeyframe g_burst_camera_script[];
-extern ShapeAnimation g_beam_texture;
+extern int SCENE_BURST_SOUND;
+extern u8 g_burst_camera_script[], g_beam_texture[];
 extern float g_burst_path[2][4];
-extern void SCENE_TARGET_CIRCLE(SceneActor *, int, float *, u16, u16, float);
+/* Early scripts place targets directly. Later scripts add a battle-specific wrapper. */
+#ifdef FFX_EFFECT_EARLY_DELTA
+#undef SCENE_TARGET_CIRCLE
+#define SCENE_TARGET_CIRCLE scene_actors_place_in_circle
+#endif
+extern void SCENE_TARGET_CIRCLE(SceneActor *, int, float *, u16, u16, float), scene_actors_apply_org_matrices(SceneActor *, int);
 extern int FFXGetLang(void), MsSetDamage(int, int, int);
 extern float frnd(void);
 #define SET_MODEL_PARTS(on) \
@@ -142,25 +136,26 @@ extern float frnd(void);
 
 extern s16 g_ascent_frame;
 extern s16 g_ascent_started;
-extern Oef2SoundCue *g_ascent_sound;
-extern CameraKeyframe g_ascent_camera_script[];
+extern int g_ascent_sound;
+extern u8 g_ascent_camera_script[];
 extern float eff_sin_t[4096];
 static inline float sampleAngle(u32 angle) { return eff_sin_t[(angle >> 4) & 4095]; }
-static inline void riseActor(SceneActor *a, ShapeAnimation *sprites, float rise)
+extern u8 g_party0_sprites[], g_party1_sprites[], g_party2_sprites[];
+extern void scene_sprite_pool_spawn_on_bones(SceneActor *, void *, int, float);
+static inline void descendActor(SceneActor *a, void *path, float drop)
 {
-    scene_sprite_pool_spawn_on_bones(a, sprites, 4, 0.06f);
-    a->position.pos[1] -= rise;
+    scene_sprite_pool_spawn_on_bones(a, path, 4, 0.06f);
+    a->position.pos[1] -= drop;
 }
 #define scaleAngle(value, range, total) ((value) * (range) / (total))
-/* Rise from 275 to 550 above the origin, slower towards the end. The 40 on top of it go back to 0 while `phase` makes
- * half a turn. */
-#define ASCEND_ALONG(a, sprites, TOTAL) \
-    scene_sprite_pool_spawn_on_bones(a, sprites, 4, 0.06f); \
+/* Rise along a descent path; the height combines the overall ascent with a bob of the given phase. */
+#define ASCEND_ALONG(a, path, TOTAL) \
+    scene_sprite_pool_spawn_on_bones(a, path, 4, 0.06f); \
     (a)->position.pos[1] = -550.0f - (1.0f - sampleAngle(scaleAngle((a)->age, 0x4000, TOTAL))) * -275.0f - \
                                     (sampleAngle(phase + 0x4000) + 1.0f) * 20.0f
 /* One actor of the ascent; expands inside a switch case, so break leaves the case. The rising motion jumps back
- * into the shared step of the rise (RISE labels it). */
-#define ASCEND_ACTOR(a, MOTION, DELAY, PERIOD, sprites, RISE, EXTRA) \
+ * into the shared path step (RISE labels it). */
+#define ASCEND_ACTOR(a, MOTION, DELAY, PERIOD, path, RISE, EXTRA) \
     { \
         int phase; \
         if ((a)->motion == MOTION) { \
@@ -168,9 +163,9 @@ static inline void riseActor(SceneActor *a, ShapeAnimation *sprites, float rise)
                 scene_actor_set_motion(a, MOTION + 1); \
             phase = 0; \
         RISE: \
-            ASCEND_ALONG(a, sprites, DELAY + PERIOD); \
+            ASCEND_ALONG(a, path, DELAY + PERIOD); \
         } else if ((a)->motion == MOTION + 1) { \
-            if ((a)->frame >= (a)->endFrame) \
+            if ((s32)(a)->frame >= (a)->endFrame) \
                 scene_actor_set_motion(a, MOTION + 2); \
             else { \
                 phase = ((a)->age - DELAY) * 0x8000 / (PERIOD); \
@@ -183,13 +178,12 @@ static inline void riseActor(SceneActor *a, ShapeAnimation *sprites, float rise)
 
 extern s16 g_projectile_started;
 extern s16 g_projectile_frame;
-extern CameraKeyframe g_projectile_camera_script[];
-extern float g_projectile_spline[3][4];
+extern u8 g_projectile_camera_script[], g_projectile_spline[];
 extern float g_projectile_curve_paths[][3][4];
 extern float g_projectile_points[3][4];
-extern int g_projectile_launched, g_projectile_step, g_projectile_elapsed;
-extern Oef2SoundCue *g_projectile_sound, *g_impact_sound;
-extern void op_spline_xyz_table(float *, float *, int), op_spline_xyz(float *, float, float *, float *, int);
+extern int g_projectile_launched, g_projectile_step, g_projectile_elapsed, g_projectile_sound,
+    g_impact_sound;
+extern void op_spline_xyz_table(void *, void *, int), op_spline_xyz(void *, float, void *, void *, int);
 
 extern s16 g_gather_frame;
 /* VU0 square root of a float, as in VU0_ABM_SQRT; the float goes through a GPR in both directions.
@@ -197,33 +191,36 @@ extern s16 g_gather_frame;
 #define SQRT_FLOAT(r, x) \
     OVL_SQRT_ORDERED(r, x)
 extern s16 g_gather_started;
-extern Oef2SoundCue *g_gather_sound;
-extern int g_party_part_effects[3];
-extern CameraKeyframe g_gather_camera_script[];
+extern int g_gather_sound, g_party_part_effects[3];
+extern u8 g_gather_camera_script[];
 extern float ratio_clamped_inv(int, int);
-extern void vec3_from_yaw_len(float *, float, int);
+extern void vec3_from_yaw_len(float *, int, float), scene_actors_hide_shadows(void);
 
+typedef struct {
+    float position[4], velocity[3], spin[3];
+    void *texture;
+    int type;
+    void (*update)(void *);
+    float size, growth, acceleration;
+    int pad40, color;
+    u16 age, flags;
+} Spark;
 extern s16 g_sparks_frame;
 extern s16 g_sparks_started;
 #ifdef SCENE_MODEL_PARTS
 extern int g_is_battle_583_0, g_is_battle_586_0, g_is_battle_395_70;
-extern CameraKeyframe g_ending_camera_script_565_0[], g_ending_camera_script_566_0[], g_ending_camera_script_583_0[],
-    g_ending_camera_script_586_0[], g_ending_camera_script_395_70[];
 #endif
-extern CameraKeyframe g_ending_camera_script[];
-extern ShapeAnimation g_spark_texture;
-extern void scene_actors_restore_shadows(void), scene_actors_bindeff_draw_on(SceneActor *, int),
-    Ch_SetOrgMatrix(struct Chr *, float *), scene_sprite_step_motion(SceneSlot80 *);
-extern int MsGetChrScale(int, float *);
-extern float Ch_GetDataScale(struct Chr *);
-extern SceneSlot80 *scene_slot80_pool_alloc(void);
+extern u8 g_ending_camera_scripts[][0x48], g_spark_texture[];
+extern void scene_actors_restore_shadows(void), scene_actors_bindeff_draw_on(SceneActor *, int), MsGetChrScale(int, float *),
+    Ch_SetOrgMatrix(struct Chr *, void *), scene_sprite_step_motion(void *);
+extern float Ch_GetDataScale(struct Chr *), MsGetChrGround(int);
+extern Spark *scene_slot80_pool_alloc(void);
 #define variedSpark(center, range) (((frnd() - 1.0f) - (center)) * (range))
 typedef float Position[4];
 extern s16 g_beam_triangle_started;
 extern s16 g_beam_triangle_frame;
-extern CameraKeyframe g_beam_triangle_camera_script[];
-extern Oef2SoundCue *g_beam_triangle_sound;
-extern int g_line_trail_wrap_index;
+extern u8 g_beam_triangle_camera_script[];
+extern int g_beam_triangle_sound, g_line_trail_wrap_index;
 extern Position g_beam_triangle_sides[3], g_beam_triangle_paths[3][3], g_finish_path[2];
 extern float g_beam_triangle_matrices[3][4][4], g_beam_triangle_eye_keys[6], g_beam_triangle_target_keys[6];
 extern LineTrail g_line_trail_pool[512];
@@ -231,8 +228,7 @@ extern void sceVu0Normalize(Position, Position), sceVu0ScaleVector(Position, Pos
     sceVu0AddVector(Position, Position, Position), sceVu0SubVector(Position, Position, Position);
 extern u16 atan2_to_u16_angle(float, float);
 extern void mtx_look_dir(float (*)[4], Position), scene_slot64_pool_clear(void);
-extern LineTrail *scene_line_trail_pool_add(Position end, Position start, int duration, ShapeAnimation *shape, int color,
-                                            int count, float scale);
+extern LineTrail *scene_line_trail_pool_add(Position, Position, int, void *, int, int, float);
 extern SceneCurve *scene_curve_pool_alloc(void);
 
 #define GRAY(c) ((c) | (c) << 8 | (c) << 16 | (c) << 24)
@@ -241,7 +237,7 @@ extern SceneCurve *scene_curve_pool_alloc(void);
 
 /* SCENE_SHORT_OPENING is 0 or 1. The original tested a constant as well: both forms are compiled in every build, and the
  * dead one moves the numbers of gcc's registers. */
-int delta_attack_formation_scene_update(void)
+int UPDATE_FORMATION_SCENE(void)
 {
     int i;
     int t;
@@ -272,11 +268,32 @@ int delta_attack_formation_scene_update(void)
     }
     switch (g_scene_state) {
     /* Start the full or abbreviated opening. */
-    case DELTA_STEP_OPENING:
+    case 0:
     if (!SCENE_SHORT_OPENING) {
         float scale;
         int i;
-        SceneCamera *camera;
+        float *layer;
+#if defined(FFX_EFFECT_EARLY_DELTA) && SCENE_SHORT_OPENING && !defined(SCENE_MODEL_PARTS)
+        /* DEBT(FAKE): In the early short scene GCC numbers temporaries in
+         * this unused long opening before eliminating it. Preserve its
+         * effect on the eight spill slots in the beam triangle loop.
+         * These assignments emit no loads, stores or calls. */
+        {
+            int unused;
+#define DELTA_TEMP_4 unused = g_scene_state; unused = g_scene_state; unused = g_scene_state; unused = g_scene_state;
+#define DELTA_TEMP_16 DELTA_TEMP_4 DELTA_TEMP_4 DELTA_TEMP_4 DELTA_TEMP_4
+            DELTA_TEMP_16 DELTA_TEMP_16 DELTA_TEMP_16
+            DELTA_TEMP_16 DELTA_TEMP_16 DELTA_TEMP_16
+#ifdef FFX_EFFECT_JP_DELTA
+            DELTA_TEMP_4 DELTA_TEMP_4
+#else
+            DELTA_TEMP_16 DELTA_TEMP_16
+#endif
+#undef DELTA_TEMP_16
+#undef DELTA_TEMP_4
+            (void)unused;
+        }
+#endif
         if (!g_opening_started) {
             g_opening_started = 1;
 #ifdef SCENE_MODEL_PARTS
@@ -296,7 +313,10 @@ int delta_attack_formation_scene_update(void)
             scene_actors_apply_org_matrices(g_caster_actors, 3);
             scene_actors_apply_org_matrices(g_target_actors, g_target_count);
             g_opening_frames_left = scene_actor_set_motion(g_caster_actors, 192);
-            copy_quad(&g_caster_actors[0].position.quad, &g_scene_center.position);
+            {
+                u_long128 *p = &g_caster_actors[0].position.quad;
+                *p = g_scene_center.position;
+            }
             scene_camera_set_yaw_pos(formationCenter, g_caster_actors[0].yaw);
             scene_camera_start_script(g_opening_camera_script);
         }
@@ -316,14 +336,14 @@ int delta_attack_formation_scene_update(void)
             }
             if (g_opening_frames_left >= 6 && g_opening_frames_left <= 21) {
                 scale = (g_opening_frames_left - 6) / 15.0f;
-                camera = scene_camera_get_slot(0);
-                effect_camera_shake_start(camera, 1, 1, scale, scale);
+                layer = scene_camera_get_slot(0);
+                effect_camera_shake_start(layer, 1, 1, scale, scale);
             } else
                 effect_camera_shake_stop(scene_camera_get_slot(0));
             g_opening_frame++;
             if (!--g_opening_frames_left) {
                 g_opening_frames_left = scene_actor_set_motion(g_caster_actors, 193);
-                g_scene_state = DELTA_STEP_OPENING_WAIT;
+                g_scene_state = 1;
             }
         }
         break;
@@ -334,7 +354,7 @@ int delta_attack_formation_scene_update(void)
             scene_camera_seq_stop();
             scene_targets_set_visible(0);
             op_oef2_tex_clut_cue_multi(g_stage_texture_oef2, 0, 29, 256);
-#ifdef SCENE_MODEL_PARTS
+#if defined(SCENE_MODEL_PARTS) && !defined(FFX_EFFECT_JP_DELTA)
             if (g_is_battle_565_0) {
                 SET_MODEL_PARTS(1);
             } else if (g_is_battle_566_0) {
@@ -342,7 +362,7 @@ int delta_attack_formation_scene_update(void)
             }
 #endif
         }
-        if (!g_pppUpdatePaused && ++g_opening_frame >= 20) {
+        if (!g_pppUpdatePaused && (s16)++g_opening_frame >= 20) {
             yiRenderDisable(1);
             yiRenderDisable(4);
             yiRenderDisable(16);
@@ -354,18 +374,18 @@ int delta_attack_formation_scene_update(void)
             scene_actor_set_visible(&g_caster_actors[0], 0);
             scene_actor_set_visible(&g_caster_actors[1], 0);
             scene_actor_set_visible(&g_caster_actors[2], 0);
-            g_scene_state = DELTA_STEP_BURST;
+            g_scene_state = 21;
         }
         break;
     }
-    case DELTA_STEP_OPENING_WAIT:
+    case 1:
         if (!g_pppUpdatePaused)
             g_opening_wait_frame++;
         if (g_opening_ground_part.currentTime >= g_opening_ground_part.duration - (45 << 12))
-            g_scene_state = DELTA_STEP_GATHER;
+            g_scene_state = 3;
         break;
     /* Gather the party and scale the target formation. */
-    case DELTA_STEP_GATHER: {
+    case 3: {
         int i, frame;
         float root, ratio;
         SceneActor *a;
@@ -396,19 +416,19 @@ int delta_attack_formation_scene_update(void)
                                0.051f, 0.051f, 0.051f);
         }
         if (!g_pppUpdatePaused) {
-            ratio = ratio_clamped_inv(g_gather_frame - 205, 60);
-            if (!g_gather_frame)
+            ratio = ratio_clamped_inv((s16)g_gather_frame - 205, 60);
+            if (!(s16)g_gather_frame)
                 op_oef2_se_on(g_gather_sound, 64, 256);
             SQRT_FLOAT(root, ratio);
 #ifndef SCENE_MODEL_PARTS
             ratio = root;
 #endif
-            frame = ++g_gather_frame;
+            frame = (s16)++g_gather_frame;
             if (frame == 90) {
                 SceneActor *a = g_caster_actors;
                 for (i = 0; i < 3; i++, a++) {
                     float pos[4];
-                    vec3_from_yaw_len(pos, 2 * a->width, a->yaw);
+                    vec3_from_yaw_len(pos, a->yaw, 2 * a->width);
                     pos[0] += a->position.pos[0];
                     pos[1] = a->position.pos[1] - a->height * 0.25f;
                     pos[2] += a->position.pos[2];
@@ -422,8 +442,8 @@ int delta_attack_formation_scene_update(void)
             } else if (frame == 278) {
                 resetParticle(&g_gather_shrink_part);
             }
-            if (g_gather_frame >= 260) {
-                if (g_gather_frame == 260) {
+            if ((s16)g_gather_frame >= 260) {
+                if ((s16)g_gather_frame == 260) {
                     scene_actor_set_motion(&g_caster_actors[0], 195);
                     scene_actor_set_motion(&g_caster_actors[1], 193);
                     scene_actor_set_motion(&g_caster_actors[2], 193);
@@ -433,41 +453,41 @@ int delta_attack_formation_scene_update(void)
                     switch (i) {
                     case 0:
                         if (a->motion == 195) {
-                            if (a->frame < 23)
+                            if ((s32)a->frame < 23)
                                 break;
                             if (a->frame == a->endFrame)
                                 scene_actor_set_motion(a, 196);
                         } else if (a->motion != 196)
                             break;
-                        scene_sprite_pool_spawn_on_bones(a, &g_party0_sprites, 4, 0.06f);
+                        scene_sprite_pool_spawn_on_bones(a, g_party0_sprites, 4, 0.06f);
                         a->position.pos[1] -= 1.5f;
                         break;
                     case 1:
                         if (a->motion == 193) {
-                            if (a->frame < 20)
+                            if ((s32)a->frame < 20)
                                 break;
                             if (a->frame == a->endFrame)
                                 scene_actor_set_motion(a, 194);
                         } else if (a->motion != 194)
                             break;
-                        scene_sprite_pool_spawn_on_bones(a, &g_party1_sprites, 4, 0.06f);
+                        scene_sprite_pool_spawn_on_bones(a, g_party1_sprites, 4, 0.06f);
                         a->position.pos[1] -= 5.0f;
                         break;
                     case 2:
                         if (a->motion == 193) {
-                            if (a->frame < 28)
+                            if ((s32)a->frame < 28)
                                 break;
                             if (a->frame == a->endFrame)
                                 scene_actor_set_motion(a, 194);
                         } else if (a->motion != 194)
                             break;
-                        scene_sprite_pool_spawn_on_bones(a, &g_party2_sprites, 4, 0.06f);
+                        scene_sprite_pool_spawn_on_bones(a, g_party2_sprites, 4, 0.06f);
                         a->position.pos[1] -= 5.0f;
                         break;
                     }
                 }
             }
-            if (g_gather_frame >= 205) {
+            if ((s16)g_gather_frame >= 205) {
                 float half = root * 0.5f;
                 Slot80 *part = &g_gather_shrink_part;
                 part->pose.scale[2] = half;
@@ -490,20 +510,20 @@ int delta_attack_formation_scene_update(void)
                 for (n = 0; n < g_target_count; n++, a++)
                     a->scale = a->baseScale * root;
             }
-            if (g_gather_frame >= 320)
-                g_scene_state = DELTA_STEP_CLIMB;
+            if ((s16)g_gather_frame >= 320)
+                g_scene_state = 6;
         }
         break;
     }
-    /* The three attackers rise, the first one more slowly; after 45 frames they start again from below. */
-    case DELTA_STEP_CLIMB: {
+    /* Move the three actors down their individual paths. */
+    case 6: {
         int i;
         SceneActor *a;
         if (!g_climb_started) {
             op_oef2_tex_clut_cue_multi(g_stage_texture_oef2, 5, 9, 256);
             g_climb_started = 1;
             {
-                float *center = formationCenter; /* DEBT(FAKE): only holds the address; 2 instructions off without it */
+                float *center = formationCenter;
                 center[1] = -400.0f;
                 scene_camera_set_yaw_pos(center, 0);
             }
@@ -531,23 +551,23 @@ int delta_attack_formation_scene_update(void)
             for (i = 0; i < 3; i++, a++) {
                 switch (i) {
                 case 0:
-                    riseActor(a, &g_party0_sprites, 1.5f);
+                    descendActor(a, g_party0_sprites, 1.5f);
                     break;
                 case 1:
-                    riseActor(a, &g_party1_sprites, 5.0f);
+                    descendActor(a, g_party1_sprites, 5.0f);
                     break;
                 case 2:
-                    riseActor(a, &g_party2_sprites, 5.0f);
+                    descendActor(a, g_party2_sprites, 5.0f);
                     break;
                 }
             }
             if (++g_climb_frame >= 105)
-                g_scene_state = DELTA_STEP_ASCENT;
+                g_scene_state = 8;
         }
         break;
     }
     /* Advance the ascent animations and trigger their effects. */
-    case DELTA_STEP_ASCENT: {
+    case 8: {
         int i, frame;
         SceneActor *a;
         if (!g_ascent_started) {
@@ -570,14 +590,14 @@ int delta_attack_formation_scene_update(void)
             for (i = 0; i < 3; i++, a++) {
                 switch (i) {
                 case 0:
-                    ASCEND_ACTOR(a, 196, 50, 44, &g_party0_sprites, rise0, ;);
+                    ASCEND_ACTOR(a, 196, 50, 44, g_party0_sprites, rise0, ;);
                     break;
                 case 1:
-                    ASCEND_ACTOR(a, 194, 20, 30, &g_party1_sprites, rise1, ;);
+                    ASCEND_ACTOR(a, 194, 20, 30, g_party1_sprites, rise1, ;);
                     break;
                 case 2:
-                    ASCEND_ACTOR(a, 194, 20, 30, &g_party2_sprites, rise2,
-                                 if (a->motion == 197 && a->frame >= a->endFrame) scene_actor_set_motion(a, 198););
+                    ASCEND_ACTOR(a, 194, 20, 30, g_party2_sprites, rise2,
+                                 if (a->motion == 197 && (s32)a->frame >= a->endFrame) scene_actor_set_motion(a, 198););
                     break;
                 }
                 a->age++;
@@ -601,12 +621,12 @@ int delta_attack_formation_scene_update(void)
                 op_oef2_tex_clut_cue_multi(g_stage_texture_oef2, 10, 14, 256);
             }
             if (++g_ascent_frame >= 265)
-                g_scene_state = DELTA_STEP_PROJECTILE;
+                g_scene_state = 9;
         }
         break;
     }
     /* Follow the second actor's joint, then sample the effect spline. */
-    case DELTA_STEP_PROJECTILE: {
+    case 9: {
         SceneActor *a;
         Slot80 *flash;
         const float ground = -2954.7095f;
@@ -626,15 +646,15 @@ int delta_attack_formation_scene_update(void)
             if (!g_projectile_frame)
                 op_oef2_se_on(g_projectile_sound, 64, 256);
             if (a->motion == 197) {
-                if (a->frame == a->endFrame - 10) {
+                if (a->frame == (u32)a->endFrame - 10) {
                     scene_ppp_start_part(&g_projectile_part, 7, 0, 0, 0, 0, 0, 0, 0.05f, 0.05f, 0.05f);
-                } else if (a->frame >= a->endFrame)
+                } else if ((s32)a->frame >= a->endFrame)
                     scene_actor_set_motion(a, 198);
             } else if (a->motion == 198) {
-                if (a->frame >= 28)
+                if ((s32)a->frame >= 28)
                     scene_actor_set_motion(a, 199);
             } else if (a->motion == 199) {
-                if (a->frame >= 23 && !g_projectile_launched) {
+                if ((s32)a->frame >= 23 && !g_projectile_launched) {
                     Ch_ElemGetPos(a->handle, 123, 0, g_projectile_points[0]);
                     g_projectile_points[0][3] = g_projectile_points[1][3] = g_projectile_points[2][3] = 1;
                     g_projectile_points[2][0] = g_projectile_points[2][2] = 0;
@@ -642,7 +662,7 @@ int delta_attack_formation_scene_update(void)
                     g_projectile_points[1][0] = g_projectile_points[0][0] * 0.7 + g_projectile_points[2][0] * 0.3;
                     g_projectile_points[1][1] = g_projectile_points[0][1] * 0.5 + g_projectile_points[2][1] * 0.5;
                     g_projectile_points[1][2] = g_projectile_points[0][2] * 0.7 + g_projectile_points[2][2] * 0.3;
-                    op_spline_xyz_table(g_projectile_spline[0], g_projectile_points[0], 3);
+                    op_spline_xyz_table(g_projectile_spline, g_projectile_points, 3);
                     g_projectile_elapsed = 0;
                     g_projectile_launched = 1;
                 }
@@ -654,32 +674,35 @@ int delta_attack_formation_scene_update(void)
                 else if (g_projectile_step >= 51) {
                     resetParticle(flash);
                 } else
-                    op_spline_xyz(&flash->pose.position.x, g_projectile_step++ / 50.0f,
-                                  g_projectile_points[0], g_projectile_spline[0], 3);
-                g_projectile_part.pose.position.w = 1;
+                    op_spline_xyz(&flash->pose.position, g_projectile_step++ / 50.0f,
+                                  g_projectile_points, g_projectile_spline, 3);
+                {
+                    Slot80 *g = &g_projectile_part;
+                    g->pose.position.w = 1;
+                }
             }
             if (g_projectile_frame == 131) {
                 op_oef2_se_on(g_impact_sound, 64, 256);
                 scene_ppp_start_part(&g_impact_part, 4, 0, ground, 0, 0, 0, 0, 1.1f, 1.1f, 1.1f);
             } else if (g_projectile_frame == 151) {
                 for (i = 0; i < 3; i++) {
-                    float zero = 0; /* DEBT(FAKE): only holds the constant; 3 instructions off without it */
+                    float zero = 0;
                     Slot80 *obj = &g_curve_endpoint_parts[i];
-                    float (*path)[4] = g_projectile_curve_paths[i];
-                    scene_ppp_start_part(obj, 3, path[0][0], path[0][1], path[0][2], zero, zero, zero, 1.2f, 1.2f, 1.2f);
-                    scene_curve_init(&g_curve_pool[i], path, 3, 76, 0, 0, &g_curve_texture, 2, -0.2f, 0.04f,
-                                     g_party_curve_styles[i], g_party_curve_colors[i], 4);
+                    float *p = g_projectile_curve_paths[i][0];
+                    scene_ppp_start_part(obj, 3, p[0], p[1], p[2], zero, zero, zero, 1.2f, 1.2f, 1.2f);
+                    scene_curve_init(&g_curve_pool[i], p, 3, 76, 0, 0, g_curve_texture, 2, -0.2f, 0.04f,
+                                g_party_curve_styles[i], g_party_curve_colors[i], 4);
                 }
             }
             if (g_projectile_elapsed >= 0)
                 g_projectile_elapsed++;
-            if (++g_projectile_frame >= 190)
-                g_scene_state = DELTA_STEP_PARTY_RAYS;
+            if ((s16)++g_projectile_frame >= 190)
+                g_scene_state = 13;
         }
         break;
     }
-    /* Place the three attackers; a shape flies down to each of them. */
-    case DELTA_STEP_PARTY_RAYS:
+    /* Place the three actors and start their marker sprites. */
+    case 13:
         if (!g_party_rays_started) {
             int i;
             formationCenter[1] = -2400.0f;
@@ -699,19 +722,19 @@ int delta_attack_formation_scene_update(void)
                 SceneActor *party = g_caster_actors;
                 for (i = 0; i < 3; i++) {
                     u_long128 p = party[i].position.quad;
-                    u_long128 *mp = &g_party_ray_paths[i].quads[3];
+                    u_long128 *mp = &g_party_ray_paths[i].position;
                     partPosition(&g_party_parts[i]) = *mp = p;
-                    scene_curve_init(&g_curve_pool[i], g_party_ray_paths[i].points, 4, 64, 0, 0, &g_curve_texture, 2.0f,
-                                     -0.2f, 0.04f, g_party_curve_styles[i], g_party_curve_colors[i], 2);
+                    scene_curve_init(&g_curve_pool[i], &g_party_ray_paths[i], 4, 64, 0, 0, g_curve_texture, 2.0f,
+                                -0.2f, 0.04f, g_party_curve_styles[i], g_party_curve_colors[i], 2);
                 }
             }
             scene_ppp_start_part(&g_world_origin_part, 21, 0, 0, 0, 0, 0, 0, 0.5f, 0.5f, 0.5f);
         }
-        if (!g_pppUpdatePaused && ++g_party_rays_frame >= 60)
-            g_scene_state = DELTA_STEP_BEAM_TRIANGLE;
+        if (!g_pppUpdatePaused && (s16)++g_party_rays_frame >= 60)
+            g_scene_state = 16;
         break;
-    /* Beams join the three attackers, with sparks along them; then the triangle shrinks into its center. */
-    case DELTA_STEP_BEAM_TRIANGLE: {
+    /* Charge the party with beams and sprites. */
+    case 16: {
         int k, life, color;
         if (!g_beam_triangle_started) {
             int i;
@@ -747,11 +770,10 @@ int delta_attack_formation_scene_update(void)
                 path[2][1] = y;
                 path[2][2] = z + n[2] * 10;
                 {
-                    /* DEBT(FAKE): only holds the address; 2 instructions off without it */
                     u_long128 *src = &a->position.quad;
                     partPosition(&g_party_parts[i]) = *src;
                 }
-                scene_curve_init(&g_curve_pool[i], path, 3, 20, 0, 0, &g_curve_texture, 2, -0.2f, 0.04f,
+                scene_curve_init(&g_curve_pool[i], path, 3, 20, 0, 0, g_curve_texture, 2, -0.2f, 0.04f,
                                  g_party_curve_styles[i], g_party_curve_colors[i], 8);
             }
             for (i = 0; i < 3; i++)
@@ -780,7 +802,7 @@ int delta_attack_formation_scene_update(void)
                             b = &g_caster_actors[i + 1];
                         sceVu0SubVector(delta, b->position.pos, a->position.pos);
                         mtx_look_dir(g_beam_triangle_matrices[i], delta);
-                        scene_line_trail_pool_add(a->position.pos, b->position.pos, 10, &g_beam_texture, 0, 1, 5);
+                        scene_line_trail_pool_add(a->position.pos, b->position.pos, 10, g_beam_texture, 0, 1, 5);
                     }
                 }
                 g_line_trail_wrap_index = 3;
@@ -788,19 +810,19 @@ int delta_attack_formation_scene_update(void)
             t = g_beam_triangle_frame - 20;
             if (t >= 0) {
                 if (t < 100) {
-                float fraction = t / 100.f;
-                int count = (t >> 3) + 2;
+                int age = t;
+                float fraction = age / 100.f;
+                int count = (age >> 3) + 2;
                 float width = (fraction + 3.0f) * 0.025;
                 float life = (60.0f - fraction * 24.0f) * 0.25f;
                 int sequence = g_beam_triangle_frame;
                 int i, j;
-                if (t == 0)
+                if (age == 0)
                     count = 32;
                 do {
                     SceneActor *actor = g_caster_actors;
                     for (i = 0; i < 3; i++, actor++) {
                         for (j = 0; j < 2; j++, sequence++) {
-                            /* DEBT(PADDING): pad is not used; 61 instructions off without it */
                             Position v, extra, mirror, pad[2], path[3];
                             float w, *to;
                             int steps;
@@ -808,7 +830,7 @@ int delta_attack_formation_scene_update(void)
                             v[0] = variedSpark(0.5, 2);
                             v[1] = variedSpark(0.5, 2);
                             v[2] = (frnd() - 1.0f) + 0.2;
-                            if (t > 0 && t < 70 && (sequence & 31) == 0) {
+                            if (age > 0 && age < 70 && (sequence & 31) == 0) {
                                 fork = 1;
                                 if (v[0] > 0)
                                     v[0] += 1;
@@ -856,12 +878,12 @@ int delta_attack_formation_scene_update(void)
                                 path[1][3] = 1;
                                 sprite = scene_curve_pool_alloc();
                                 if (sprite)
-                                    scene_curve_init(sprite, path, 3, (steps >> 2) + 5, 1, j & 1, &g_spark_texture, 0.05f,
-                                                     0.0015625f, 0, 0x80808ca0, 0x04040404, 1);
+                                    scene_curve_init(sprite, path, 3, (steps >> 2) + 5, 1, j & 1, g_spark_texture, 0.05f,
+                                                0.0015625f, 0, 0x80808ca0, 0x04040404, 1);
                             } else if (j == 0)
-                                scene_line_trail_pool_add(path[0], path[2], steps, &g_spark_texture, 0x40808080, 1, w);
+                                scene_line_trail_pool_add(path[0], path[2], steps, g_spark_texture, 0x40808080, 1, w);
                             else
-                                scene_line_trail_pool_add(path[2], path[0], steps, &g_spark_texture, 0x40808080, 1, w);
+                                scene_line_trail_pool_add(path[2], path[0], steps, g_spark_texture, 0x40808080, 1, w);
                         }
                     }
                 } while (--count);
@@ -871,10 +893,11 @@ int delta_attack_formation_scene_update(void)
                     {
                         int n = 512 - 3;
                         LineTrail *b = &g_line_trail_pool[3];
-                        for (; n; n--, b++) {
+                        do {
                             if (b->shape && ++b->frame >= b->duration)
                                 b->shape = 0;
-                        }
+                            b++;
+                        } while (--n);
                     }
                     if (t >= 15) {
                         int fade = t - 15;
@@ -904,14 +927,14 @@ int delta_attack_formation_scene_update(void)
                 }
                 if (g_beam_triangle_frame == 150) {
                     SceneActor *a = g_caster_actors;
-                    SceneCamera *camera = scene_camera_get_slot(0);
+                    float *layer = scene_camera_get_slot(0);
                     int i;
-                    g_beam_triangle_eye_keys[0] = camera->eye[0];
-                    g_beam_triangle_eye_keys[1] = camera->eye[1];
-                    g_beam_triangle_eye_keys[2] = camera->eye[2];
-                    g_beam_triangle_target_keys[0] = camera->ref[0];
-                    g_beam_triangle_target_keys[1] = camera->ref[1];
-                    g_beam_triangle_target_keys[2] = camera->ref[2];
+                    g_beam_triangle_eye_keys[0] = layer[36];
+                    g_beam_triangle_eye_keys[1] = layer[37];
+                    g_beam_triangle_eye_keys[2] = layer[38];
+                    g_beam_triangle_target_keys[0] = layer[40];
+                    g_beam_triangle_target_keys[1] = layer[41];
+                    g_beam_triangle_target_keys[2] = layer[42];
                     op_oef2_tex_clut_cue_multi(g_stage_texture_oef2, 20, 24, 256);
                     for (i = 0; i < 3; i++, a++)
                         scene_actor_set_visible(a, 0);
@@ -925,7 +948,11 @@ int delta_attack_formation_scene_update(void)
                     for (i = 0, a = g_caster_actors; i < 3; i++, a++) {
                         g_line_trail_pool[i].end.quad = a->position.quad;
                         {
-                            SceneActor *b = i < 2 ? &g_caster_actors[i + 1] : g_caster_actors;
+                            SceneActor *b;
+                            if (i >= 2)
+                                b = g_caster_actors;
+                            else
+                                b = &g_caster_actors[i + 1];
                             g_line_trail_pool[i].start.quad = b->position.quad;
                         }
                         partPosition(&g_party_parts[i]) = a->position.quad;
@@ -935,7 +962,10 @@ int delta_attack_formation_scene_update(void)
                         Slot80 *part = g_party_parts;
                         int n;
                         for (n = 0; n < 3; n++, part++) {
-                            part->scale[0] = part->scale[1] = part->scale[2] = part->scale[3] = fade;
+                            part->scale[3] = fade;
+                            part->scale[2] = fade;
+                            part->scale[1] = fade;
+                            part->scale[0] = fade;
                         }
                     }
                 }
@@ -971,18 +1001,18 @@ int delta_attack_formation_scene_update(void)
                     sceVu0CopyVector(g_finish_path[0], formationCenter);
                     sceVu0CopyVector(g_finish_path[1], formationCenter);
                     g_finish_path[1][1] += 2000;
-                    scene_curve_init(g_curve_pool, g_finish_path, 2, 60, 0, 0, &g_beam_texture, 4, -0.4f, 0.08f,
-                                     0x10808ca0, 0, 8);
+                    scene_curve_init(g_curve_pool, g_finish_path, 2, 60, 0, 0, g_beam_texture, 4, -0.4f, 0.08f,
+                                0x10808ca0, 0, 8);
                     scene_ppp_start_part(&g_impact_part, 14, 0, formationCenter[1] + 100, 0, 0, 0, 0, 1, 1, 1);
                 }
             }
             if (++g_beam_triangle_frame >= 304)
-                g_scene_state = DELTA_STEP_BURST;
+                g_scene_state = 21;
         }
         break;
     }
     /* Time the burst effects and target cues. */
-    case DELTA_STEP_BURST: {
+    case 21: {
         int i, burstFrame, frame;
         float scale;
         const int delay = SCENE_SHORT_OPENING ? 30 : 0;
@@ -1029,12 +1059,12 @@ int delta_attack_formation_scene_update(void)
                 sceVu0CopyVector(g_burst_path[0], formationCenter);
                 sceVu0CopyVector(g_burst_path[1], formationCenter);
                 g_burst_path[0][1] -= 2000;
-                scene_curve_init(g_curve_pool, g_burst_path, 2, 15, 0, 0, &g_beam_texture, 5.6f, -0.4f, 0.08f,
-                                 0x40808ca0, 0x02000000, 4);
+                scene_curve_init(g_curve_pool, g_burst_path, 2, 15, 0, 0, g_beam_texture, 5.6f, -0.4f, 0.08f,
+                            0x40808ca0, 0x02000000, 4);
             }
             frame = g_burst_frame;
             if (frame >= delay + 15 && frame < delay + 30) {
-                SceneCamera *camera;
+                float *layer;
                 {
                     /* DEBT(FAKE): written out by hand, it is 1.0f - (u32)(frame - delay - 15) / 15.0f. Retail's
                      * assembler leaves the slot of the b empty, ee-as-delay-r5900 moves cvt.s.w into it. */
@@ -1048,41 +1078,48 @@ int delta_attack_formation_scene_update(void)
                         f = (s32)((d & 1) | (d >> 1));
                         f += f;
                     }
-                    scale = 1.0f - f / 15.0f;
+                    scale = 1.0f;
+                    scale -= f / 15.0f;
                 }
-                camera = scene_camera_get_slot(0);
+                layer = scene_camera_get_slot(0);
                 scale *= 5.0f;
-                effect_camera_shake_start(camera, 1, 1, scale, scale);
+                effect_camera_shake_start(layer, 1, 1, scale, scale);
             } else if (frame >= delay + 55) {
                 float fade = 1.0f - (frame / 150);
                 effect_camera_shake_start(scene_camera_get_slot(0), 1, 1, fade, fade);
+#ifndef FFX_EFFECT_EARLY_DELTA
+#ifdef FFX_TARGET_JP_INTL
+                if (FFXGetLang() == 0) {
+#else
                 if (FFXGetLang() != 1) {
-                    if (!g_burst_hit_delay_frames && g_burst_hits_left > 0) {
+#endif
+                    if (!g_burst_hit_delay_frames && (s16)g_burst_hits_left > 0) {
                         g_burst_hit_delay_frames = (int)(((frnd() - 1.0f) * 10.0f + 20.0f) / g_target_count);
                         MsSetDamage(g_effect_id,
-                                      g_target_actors[g_burst_hits_left % g_target_count].id, 0);
+                                      g_target_actors[(s16)g_burst_hits_left % g_target_count].id, 0);
                         g_burst_hits_left--;
                     }
                     g_burst_hit_delay_frames--;
                 }
+#endif
             } else
                 effect_camera_shake_stop(scene_camera_get_slot(0));
-            if (g_burst_frame == delay + 15) {
+            if ((s16)g_burst_frame == delay + 15) {
                 centerEffect(&g_after_ot3d_part, 8, 2);
                 centerEffect(&g_impact_part, 23, 2);
-            } else if (g_burst_frame == delay + 55)
+            } else if ((s16)g_burst_frame == delay + 55)
                 centerEffect(&g_scene_center_part, 1, 2);
-            if (g_burst_frame == delay + 61) {
+            if ((s16)g_burst_frame == delay + 61) {
                 resetParticle(&g_world_origin_part);
                 scene_targets_set_visible(0);
             }
-            if (++g_burst_frame >= delay + 205)
-                g_scene_state = DELTA_STEP_SPARKS;
+            if ((s16)++g_burst_frame >= delay + 205)
+                g_scene_state = 23;
         }
         break;
     }
     /* Restore the scene and scatter sparks. */
-    case DELTA_STEP_SPARKS: {
+    case 23: {
         float scale[4];
         int i;
         if (!g_sparks_started) {
@@ -1093,10 +1130,12 @@ int delta_attack_formation_scene_update(void)
             scene_slot80_pool_clear();
             scene_actors_restore_shadows();
             op_oef2_tex_clut_cue_multi(g_stage_texture_oef2, 35, 36, 256);
-            minX = minZ = 1e17f;
-            maxX = maxZ = -1e17f;
+            minZ = 1e17f;
+            maxZ = -1e17f;
             resetParticle(&g_map_hidden_part);
+            minX = minZ;
             resetParticle(&g_world_origin_part);
+            maxX = maxZ;
             resetParticle(&g_impact_part);
             resetParticle(&g_scene_center_part);
             yiRenderEnable(1);
@@ -1130,62 +1169,65 @@ int delta_attack_formation_scene_update(void)
             if (g_is_battle_565_0) {
                 SET_MODEL_PARTS(0);
                 Ch_SetOrgMatrix(g_target_actors[0].handle, 0);
-                scene_camera_start_script(g_ending_camera_script_565_0);
+                scene_camera_start_script(g_ending_camera_scripts[1]);
             } else if (g_is_battle_566_0) {
                 SET_MODEL_PARTS(0);
                 Ch_SetOrgMatrix(g_target_actors[0].handle, 0);
-                scene_camera_start_script(g_ending_camera_script_566_0);
+                scene_camera_start_script(g_ending_camera_scripts[2]);
             } else if (g_is_battle_583_0) {
                 scene_actors_set_visible(g_other_actors, g_other_actor_count, 1);
-                scene_camera_start_script(g_ending_camera_script_583_0);
+                scene_camera_start_script(g_ending_camera_scripts[3]);
             } else if (g_is_battle_586_0) {
                 scene_actors_set_visible(g_other_actors, g_other_actor_count, 1);
-                scene_camera_start_script(g_ending_camera_script_586_0);
-            } else if (g_is_battle_395_70)
-                scene_camera_start_script(g_ending_camera_script_395_70);
+                scene_camera_start_script(g_ending_camera_scripts[4]);
+            }
+#ifndef FFX_EFFECT_EARLY_DELTA
+            else if (g_is_battle_395_70)
+                scene_camera_start_script(g_ending_camera_scripts[5]);
+#endif
             else
     #endif
-                scene_camera_start_script(g_ending_camera_script);
+                scene_camera_start_script(g_ending_camera_scripts[0]);
         }
         if (!g_pppUpdatePaused) {
-            if (g_sparks_frame < 60) {
+            if ((s16)g_sparks_frame < 60) {
                 int n = 16;
                 while (n--) {
                     float r;
-                    SceneSlot80 *s = scene_slot80_pool_alloc();
+                    Spark *s = scene_slot80_pool_alloc();
                     if (!s)
                         break;
-                    s->cb = scene_sprite_step_motion;
-                    s->frame = s->timer = 0;
-                    s->animation = &g_spark_texture;
-                    s->inViewSpace = 1;
+                    s->update = scene_sprite_step_motion;
+                    s->flags = s->age = 0;
+                    s->texture = g_spark_texture;
+                    s->type = 1;
                     s->color = 0x20808080;
-                    s->scale = 0.005f;
-                    s->scaleVel = 0.001f;
-                    s->scaleAcc = -0.0002f;
-                    s->pos[0] = variedSpark(0.5, 8);
-                    s->pos[1] = variedSpark(0.5, 8);
+                    s->size = 0.005f;
+                    s->growth = 0.001f;
+                    s->acceleration = -0.0002f;
+                    s->position[0] = variedSpark(0.5, 8);
+                    s->position[1] = variedSpark(0.5, 8);
                     r = frnd() - 1.0f;
-                    s->pos[2] = (r + 1.0f) * 10.0f;
-                    s->pos[3] = 1;
-                    s->vel[0] = variedSpark(0.5, 0.1f);
-                    s->vel[1] = variedSpark(0.3, 0.02f);
-                    s->vel[2] = variedSpark(0.5, 0.1f);
-                    s->acc[0] = variedSpark(0.5, 0.01f);
+                    s->position[2] = (r + 1.0f) * 10.0f;
+                    s->position[3] = 1;
+                    s->velocity[0] = variedSpark(0.5, 0.1f);
+                    s->velocity[1] = variedSpark(0.3, 0.02f);
+                    s->velocity[2] = variedSpark(0.5, 0.1f);
+                    s->spin[0] = variedSpark(0.5, 0.01f);
                     r = frnd() - 1.0f;
-                    s->acc[1] = r * 0.002f;
-                    s->acc[2] = variedSpark(0.5, 0.01f);
+                    s->spin[1] = r * 0.002f;
+                    s->spin[2] = variedSpark(0.5, 0.01f);
                 }
             }
             if (g_sparks_frame == 30)
                 MsSetDamage(g_effect_id, -5, 0);
-            if (++g_sparks_frame >= 90)
-                g_scene_state = DELTA_STEP_FINALE;
+            if ((s16)++g_sparks_frame >= 90)
+                g_scene_state = 24;
         }
         break;
     }
-    /* The last motions of the attackers, with a particle for the first and the third, and a shake of the camera. */
-    case DELTA_STEP_FINALE: {
+    /* Finish the actor animations and fade the effect layer. */
+    case 24: {
         float offset[4], matrix[4][4], right[4], left[4], scale;
         int i;
         SceneActor *actor;
@@ -1261,18 +1303,18 @@ int delta_attack_formation_scene_update(void)
                     break;
                 }
             }
-            if (g_finale_shake_frame < 15) {
-                scale = 1.0f - g_finale_shake_frame / 15.0f;
+            if ((s16)g_finale_shake_frame < 15) {
+                scale = 1.0f - (s16)g_finale_shake_frame / 15.0f;
                 effect_camera_shake_start(scene_camera_get_slot(0), 1, 1, scale, scale);
                 g_finale_shake_frame++;
             } else
                 effect_camera_shake_stop(scene_camera_get_slot(0));
-            if (++g_finale_frame >= 160)
-                g_scene_state = DELTA_STEP_END;
+            if ((s16)++g_finale_frame >= 160)
+                g_scene_state = 100;
         }
         break;
     }
-    case DELTA_STEP_END:
+    case 100:
         op_func_after_ot3d_free(g_after_ot3d_handle);
         yiRenderEnable(1);
         yiRenderEnable(4);

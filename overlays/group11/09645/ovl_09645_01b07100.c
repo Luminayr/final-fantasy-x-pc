@@ -2,9 +2,7 @@
  * shown and plays two motions. An extra model (0x300F) hangs on one of her bones from the start and moves away after
  * 4.45 seconds. The task gives the orders to the camera task in ovl_09645_01b06780.c by setting its state. The scene
  * deals no damage. */
-#include "ffx/oef2.h"
 #include "anima_summon.h"
-#include "anima_summon_steps.h"
 
 #include "ovl_resident.h"
 
@@ -19,7 +17,7 @@ extern int g_camera_state;
 extern EgoNode g_scene_root;      /* parent of the transforms */
 extern EgoNode g_effect_root;      /* parent of the drawn objects */
 extern struct Chr *g_anima_chr;
-extern EgoFloat4 g_caster_btl_pos;    /* position of Anima */
+extern EgoFloat4 g_caster_btl_pos;    /* position of the summoner */
 extern EgoStdMat g_caster_bone_mat;
 extern EgoVec *g_anima_pos_base;
 extern EgoVec g_anima_pos_offset;
@@ -32,7 +30,7 @@ extern EgoIVec g_caster_rot;
 extern float g_caster_local_mtx[16];
 extern EgoVec g_caster_bone_pos;
 extern EgoVec g_target_pos;
-extern EgoChr g_target_ego_chr;               /* the summoner */
+extern EgoChr g_target_ego_chr;               /* Anima */
 extern EgoSe g_scene_ses[];
 extern struct HeapMgr g_particle_heap_mgr;
 extern EgoPartRes *g_particle_cfg;
@@ -61,44 +59,6 @@ static __inline__ void scene_se_start(EgoSe *se, EgoStdMat *frame, int index)
     ego_se_start(se, 0);
 }
 
-/* Loads the extra model and starts its first motion. */
-static inline void load_extra_model(AnimaScene *scene)
-{
-    ChN_ReadSystemMGRP(0x300F, 1);
-    g_anima_chr = Ch_Allocate(0x300F);
-    Ch_SetShadowMode(g_anima_chr, 0);
-    Ch_ResetMotion(g_anima_chr);
-    Ch_EnClip(g_anima_chr, 0);
-    Ch_SetHideEffect(g_anima_chr, 1);
-    Ch_SetOrgMatrix(g_anima_chr, g_anima_world_mtx);
-    g_target_pos.v.x = 100.0f;
-    g_target_pos.v.y = 0.0f;
-    g_target_pos.v.z = -50.0f;
-    Ch_SetHideEffect(g_anima_chr, 0);
-    Ch_SetSysMotion(g_anima_chr, 1, 0xB2);
-    Ch_MotionSetHokan(g_anima_chr, 0);
-    vec_add_init(&scene->offset, &g_anima_pos_offset);
-    scene->offset.v.x = 0.0f;
-    scene->offset.v.y = 3.0f;
-    scene->offset.v.z = 0.0f;
-    scene->offset.v.w = 0.0f;
-}
-
-/* Hangs the extra model on the bone of Anima and starts its second motion. */
-static inline void hang_model_on_bone(AnimaScene *scene)
-{
-    ego_std_mat_init(&g_caster_bone_mat, &g_scene_root, &g_root_mat, &g_caster_bone_pos, &g_caster_rot, &g_ego_unit_scale);
-    scene->offset.v.y = 0.0f;
-    g_anima_parent_mat = &g_caster_bone_mat;
-    g_anima_yaw = 0;
-    g_anima_pos_base = &g_root_pos;
-    g_anima_pos_offset.v.x = g_caster_scale.v.x * 2.0f;
-    g_anima_pos_offset.v.z = g_caster_scale.v.z * 15.0f;
-    g_anima_pos_offset.v.y = g_caster_scale.v.y * -317.0f;
-    Ch_SetSysMotion(g_anima_chr, 1, 0xB1);
-    Ch_MotionSetHokan(g_anima_chr, 0);
-}
-
 void unused_anima_summon_scene_task(EgoTaskCall *call)
 {
     AnimaScene *scene = call->context;
@@ -110,12 +70,29 @@ void unused_anima_summon_scene_task(EgoTaskCall *call)
 
 again:
     switch (scene->state) {
-    case ANIMA_SCENE_START:
-        scene->state = ANIMA_SCENE_LOAD_MODEL;
+    case 0:
+        scene->state = 0x36;
         goto again; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
 
-    case ANIMA_SCENE_LOAD_MODEL:
-        load_extra_model(scene);
+    case 0x36:
+        ChN_ReadSystemMGRP(0x300F, 1);
+        g_anima_chr = Ch_Allocate(0x300F);
+        Ch_SetShadowMode(g_anima_chr, 0);
+        Ch_ResetMotion(g_anima_chr);
+        Ch_EnClip(g_anima_chr, 0);
+        Ch_SetHideEffect(g_anima_chr, 1);
+        Ch_SetOrgMatrix(g_anima_chr, g_anima_world_mtx);
+        g_target_pos.v.x = 100.0f;
+        g_target_pos.v.y = 0.0f;
+        g_target_pos.v.z = -50.0f;
+        Ch_SetHideEffect(g_anima_chr, 0);
+        Ch_SetSysMotion(g_anima_chr, 1, 0xB2);
+        Ch_MotionSetHokan(g_anima_chr, 0);
+        vec_add_init(&scene->offset, &g_anima_pos_offset);
+        scene->offset.v.x = 0.0f;
+        scene->offset.v.y = 3.0f;
+        scene->offset.v.z = 0.0f;
+        scene->offset.v.w = 0.0f;
         MsSetChrVisible(g_caster_id, 1);
         Ch_SetSysMotion(g_caster_chr, 1, 0xC9);
         Ch_MotionSetHokan(g_caster_chr, 0);
@@ -125,7 +102,7 @@ again:
         scene->state++;
         scene->phaseTime = 0.0f;
 
-    case ANIMA_SCENE_START_PARTICLE:
+    case 0x37:
         ego_vec_init(&scene->position, &g_scene_root);
         sceVu0CopyVector(&scene->position.v, &g_caster_btl_pos);
         scene->position.v.y -= 3.5f;
@@ -136,58 +113,67 @@ again:
         ego_part_init(&scene->part, &g_effect_root, &scene->transform, g_particle_cfg, &g_particle_heap_mgr, 2);
         scene->state++;
 
-    case ANIMA_SCENE_PLACE_MODEL:
-        hang_model_on_bone(scene);
+    case 0x38:
+        ego_std_mat_init(&g_caster_bone_mat, &g_scene_root, &g_root_mat, &g_caster_bone_pos, &g_caster_rot, &g_ego_unit_scale);
+        scene->offset.v.y = 0.0f;
+        g_anima_parent_mat = &g_caster_bone_mat;
+        g_anima_yaw = 0;
+        g_anima_pos_base = &g_root_pos;
+        g_anima_pos_offset.v.x = g_caster_scale.v.x * 2.0f;
+        g_anima_pos_offset.v.z = g_caster_scale.v.z * 15.0f;
+        g_anima_pos_offset.v.y = g_caster_scale.v.y * -317.0f;
+        Ch_SetSysMotion(g_anima_chr, 1, 0xB1);
+        Ch_MotionSetHokan(g_anima_chr, 0);
         scene->frames = 0;
         scene_se_start(&g_scene_ses[0], &scene->transform, 0);
         scene_se_start(&g_scene_ses[5], &scene->transform, 1);
-        op_oef2_tex_clut_cue_multi(g_effect_oef2, 0xC, 0xC, OEF2_USER_EGO);
+        op_oef2_tex_clut_cue_multi(g_effect_oef2, 0xC, 0xC, 2);
         scene->state++;
         scene->phaseTime = 0.0f;
 
-    case ANIMA_SCENE_WAIT_BONE_SHOT:
+    case 0x39:
         if (scene->phaseTime < 1.2f) {
             break;
         }
-        g_camera_state = ANIMA_CAMERA_BONE_SHOT;
+        g_camera_state = 0x46;
         scene->state++;
-    case ANIMA_SCENE_WAIT_MODEL_LEAVES:
+    case 0x3A:
         if (scene->phaseTime < 4.45f) {
             break;
         }
         scene->offset.v.z = -0.4f;
         scene->offset.v.y = -1.0f;
-        scene->state = ANIMA_SCENE_BIND_EFFECT;
+        scene->state = 0x46;
         break;
 
-    case ANIMA_SCENE_BIND_EFFECT:
+    case 0x46:
         op_et_bindeff(g_caster_chr);
-        g_camera_state = ANIMA_CAMERA_FADE_BLUR_OUT;
+        g_camera_state = 0x50;
         scene->state++;
         scene->phaseTime = 0.0f;
         break;
 
-    case ANIMA_SCENE_WAIT_LAST_SHOT:
+    case 0x47:
         if (scene->frames < 0xB2) {
             break;
         }
-        g_camera_state = ANIMA_CAMERA_LAST_SHOT;
+        g_camera_state = 0x6E;
         Ch_SetSysMotion(g_caster_chr, 1, 0xC8);
         Ch_MotionSetHokan(g_caster_chr, 0);
         scene_se_start(&g_scene_ses[1], &scene->transform, 2);
-        scene->state = ANIMA_SCENE_WAIT_END;
+        scene->state = 0x50;
         scene->frames = 0;
         break;
 
-    case ANIMA_SCENE_WAIT_END:
+    case 0x50:
         if (scene->frames < 0x7E) {
             break;
         }
-        scene->state = ANIMA_SCENE_END;
-    case ANIMA_SCENE_END:
-        g_camera_state = ANIMA_CAMERA_END;
+        scene->state = 0x2710;
+    case 0x2710:
+        g_camera_state = 0x2710;
         scene->state++;
-    case ANIMA_SCENE_FREE:
+    case 0x2711:
         Ch_ResetMotion(g_caster_chr);
         ego_chr_detach(anima);
         ego_chr_restore(anima);

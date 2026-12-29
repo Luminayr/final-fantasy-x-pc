@@ -1,12 +1,12 @@
 #include "scene_objects.h"
 
-SceneActor *scene_actor_find_by_id(SceneActor *actor, int count, int id)
+SceneActor *scene_actor_find_by_id(SceneActor *p, int n, int id)
 {
-    while (count--) {
-        if (actor->id == id) {
-            return actor;
+    while (n--) {
+        if (p->id == id) {
+            return p;
         }
-        actor++;
+        p++;
     }
     return 0;
 }

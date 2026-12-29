@@ -1,13 +1,12 @@
-/* Debug aid of 09734 (Candle of Life): a line in the space of the scene, and the cross of axes at the debug cursor. */
 #include "common.h"
-#include "ffx/int64.h"
 
 #include "ovl_resident.h"
 #include "clip_vert.h"
+typedef unsigned long long u64;
 
-extern float g_pppCameraMatrix[4][4];
-extern float g_pppScreenMatrix[4][4];
-extern float g_debug_cursor_pos[4];
+extern u8 g_pppCameraMatrix[];
+extern u8 g_pppScreenMatrix[];
+extern float g_debug_cursor_pos[3];
 
 extern void effect_debug_line_pkt_alloc(void);
 extern void effect_debug_line_pkt_free(void);
@@ -18,4 +17,10 @@ extern void sceVu0DivVectorXYZ(void *dst, const void *src, float divisor);
 #define DEBUG_LINE_EMIT effect_debug_emit_line_xyz
 #include "../../effect_debug_draw_line_3d.inc.c"
 
+#define SHARED_FN effect_debug_draw_axis_cross
+#define SHARED_S1 g_debug_cursor_pos
+#define SHARED_S2 effect_debug_draw_line_3d
 #include "shared/func_01B04028_09142.inc.c"
+#undef SHARED_FN
+#undef SHARED_S1
+#undef SHARED_S2

@@ -16,9 +16,8 @@ void total_annihilation_orb_trail_start(PositionTrail *trail, EgoStdMat *source)
     trail->rotation.v.y = source->n1->v.y;
     trail->rotation.v.z = source->n1->v.z;
     ego_std_mat_init(&trail->transform, &g_scene_root, &g_root_mat, &trail->position, &trail->rotation, &trail->scale);
-    ego_part_init(&trail->part, &g_effect_root, &trail->transform, g_particle_cfg, &g_particle_heap_mgr,
-                  ANNIHILATION_PARTICLE_MISSILE_TRAIL);
+    ego_part_init(&trail->part, &g_effect_root, &trail->transform, g_particle_cfg, &g_particle_heap_mgr, 7);
     trail->source = source;
-    trail->animation = op_oef2_a_get(g_effect_oef2, 9, ANNIHILATION_SPRITE_TRAIL);
-    trail->state = ANNIHILATION_TRAIL_START;
+    trail->animation = op_oef2_a_get(g_effect_oef2, 9, 0);
+    trail->state = 0;
 }

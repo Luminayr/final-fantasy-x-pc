@@ -26,66 +26,48 @@ typedef struct EgoBgValL {
     u8 padEC[4];
 } EgoBgValL;
 
-typedef struct {
-    EgoBgValL *light;
-    int mode;
-    float rate;
-} BgScaleFade;
-
-typedef struct {
-    BgScaleFade fade;
-    float endThreshold;
-} BgScaleFadeEnd;
-
-typedef struct {
-    EgoBgValL *light;
-    EgoFloat4 *color;
-    float rate;
-    int restore;
-} BgColorFade;
-
 extern void EgoBgValL_init(void *);
-extern void EgoBgValL_start_fade(BgScaleFade *);
-extern void EgoBgValL_start_fade_with_threshold(BgScaleFadeEnd *);
-extern void EgoBgValL_start_color_fade(BgColorFade *);
+extern void EgoBgValL_start_fade(void *);
+extern void EgoBgValL_start_fade_with_threshold(void *);
+extern void EgoBgValL_start_color_fade(void *);
 
 static __inline__ void ego_bg_val_l_init(EgoBgValL *light, EgoNode *parent)
 {
-    struct { EgoBgValL *light; EgoNode *parent; } args;
-    args.light = light;
-    args.parent = parent;
-    EgoBgValL_init(&args);
+    struct { EgoBgValL *light; EgoNode *parent; } m;
+    m.light = light;
+    m.parent = parent;
+    EgoBgValL_init(&m);
 }
 
 static __inline__ void ego_bg_val_l_start_fade(EgoBgValL *light, int mode, float rate)
 {
-    BgScaleFade args;
-    args.light = light;
-    args.mode = mode;
-    args.rate = rate;
-    EgoBgValL_start_fade(&args);
+    struct { EgoBgValL *light; int mode; float rate; } m;
+    m.light = light;
+    m.mode = mode;
+    m.rate = rate;
+    EgoBgValL_start_fade(&m);
 }
 
 static __inline__ void ego_bg_val_l_start_fade_with_threshold(EgoBgValL *light, int mode, float rate,
                                                               float endThreshold)
 {
-    BgScaleFadeEnd args;
-    args.fade.light = light;
-    args.fade.mode = mode;
-    args.fade.rate = rate;
-    args.endThreshold = endThreshold;
-    EgoBgValL_start_fade_with_threshold(&args);
+    struct { EgoBgValL *light; int mode; float rate, endThreshold; } m;
+    m.light = light;
+    m.mode = mode;
+    m.rate = rate;
+    m.endThreshold = endThreshold;
+    EgoBgValL_start_fade_with_threshold(&m);
 }
 
 /* Fades the background to `color`, or with `restore` to the original color. */
 static __inline__ void ego_bg_val_l_start_color_fade(EgoBgValL *light, EgoFloat4 *color, float rate, int restore)
 {
-    BgColorFade args;
-    args.light = light;
-    args.color = color;
-    args.rate = rate;
-    args.restore = restore;
-    EgoBgValL_start_color_fade(&args);
+    struct { EgoBgValL *light; EgoFloat4 *color; float rate; int restore; } m;
+    m.light = light;
+    m.color = color;
+    m.rate = rate;
+    m.restore = restore;
+    EgoBgValL_start_color_fade(&m);
 }
 
 #endif

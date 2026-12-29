@@ -7,13 +7,13 @@
 typedef struct {
     u8 pad00[0xF0], color[4], padF4[4];
     float start;
-    float scale;        /* the zoom in the middle, between start and end */
+    float scale;
     float end;
     u8 pad104[12];
-    int timer;          /* frames before the start */
+    int timer;
     u8 pad114[8];
     int target;         /* the centre: position of a character, -1 = the caster */
-    int phase;          /* mode 1: kind of its position, 2 and 3: bone of it, 4: number of the camera */
+    int phase;          /* bone of it in modes 2 and 3 */
     s16 mode;
 } Burst;
 

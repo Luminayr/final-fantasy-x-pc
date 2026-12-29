@@ -1,5 +1,5 @@
-/* The length of a vector that is normalized on the way, and the debug output that retail compiles to nothing. They
- * stand together in most overlays with the ring of timed effects (gcc 2.9). */
+/* The length of a vector that is normalized on the way, and the debug output that retail compiles to nothing. They stand together in every
+ * overlay with the ring of timed effects (gcc 2.9). */
 #include "common.h"
 #include "ovl_vec_helpers.h"
 #include "ovl_resident.h"

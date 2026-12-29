@@ -5,6 +5,7 @@
 #include "scene.h"
 
 extern void Ch_SetDirF(struct Chr *, float);
+extern void effect_target_set_pos(int, void *);
 
 void blitz_ace_ball_clear_mtx(void)
 {

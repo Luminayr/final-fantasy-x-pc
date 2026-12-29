@@ -1,4 +1,3 @@
-/* Body of the start of the pool of simple particles; the parameters are buf and count. It returns the task of the pool. */
     int i;
     P8Task *task;
 

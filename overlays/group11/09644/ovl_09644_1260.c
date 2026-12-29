@@ -2,7 +2,9 @@
 
 #include "yojimbo_scene.h"
 #include "externs.h"
-#include "ovl_resident.h"
+
+extern void MsEffectTerminate(int);
+extern int particle_mgr_update(void *, void *);
 
 void yojimbo_summon_particle_task(P8Task *task)
 {

@@ -25,7 +25,7 @@ extern int g_shot_target_ids[7];
 extern u8 g_effect_oef2_packet[];
 extern s32 g_RcefMainCaster;
 
-void *memset(void *dst, int val, LIBC_SIZE(int) size);
+void *memset(void *dst, int val, int size);
 int rand(void);
 void rcefGetChrPosOpt(int chr_id, int idx, float *out);
 void rcRandomDirXZ(float *out);
@@ -265,7 +265,7 @@ void rcef_seq_play_se0_finish(W3Task *t)
 
 int rcef_ovl_init(int eff_id)
 {
-    rcefMainInit(&g_RcefMainCtx, eff_id, g_effect_oef2_packet, 0x01E80000, 0x00080000, (u8 *)EE_ADDR(0x01D00000), 1, g_particle_prop_ops_tbl, (struct HeapMgr *)g_particle_heap_mgr);
+    rcefMainInit(&g_RcefMainCtx, eff_id, g_effect_oef2_packet, 0x01E80000, 0x00080000, (u8 *)0x01D00000, 1, g_particle_prop_ops_tbl, (struct HeapMgr *)g_particle_heap_mgr);
     rcefMainCreateTask(&g_RcefMainCtx, full_auto_seq_init_targets_wait_cue);
     return 0;
 }

@@ -1,6 +1,4 @@
-/* Effect 09557 (Camisade): starts the burst at the landing, just above the ground. */
 #include "camisade.h"
-#include "camisade_steps.h"
 #include "ovl_resident.h"
 
 void camisade_landing_burst_start(Burst *burst, EgoVec *position, EgoIVec *rotation)
@@ -23,7 +21,6 @@ void camisade_landing_burst_start(Burst *burst, EgoVec *position, EgoIVec *rotat
     burst->scale.v.z = 1.0f;
     burst->scale.v.w = 1.0f;
     ego_std_mat_init(&burst->mat, &g_scene_root, &g_root_mat, &burst->position, &burst->rotation, &burst->scale);
-    ego_part_init(&burst->part, &g_effect_root, &burst->mat, g_particle_cfg,
-                  &g_particle_heap_mgr, CAMISADE_PARTICLE_LANDING);
-    burst->state = CAMISADE_BURST_RUNS;
+    ego_part_init(&burst->part, &g_effect_root, &burst->mat, D_01B1055C, &g_particle_heap_mgr, 2);
+    burst->state = 0;
 }

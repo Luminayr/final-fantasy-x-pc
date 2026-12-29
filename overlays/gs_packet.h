@@ -3,14 +3,15 @@
 
 /* A list of GS registers, built in the scratchpad and sent to the GIF. */
 #include "common.h"
-#include "ffx/int64.h"
 #include "ffx/dma_channel.h"
 #include "ffx/gs_regs.h"
 #include "ffx/gs_values.h"
 #include "ovl_qword.h"
 #include "ovl_resident.h"
 
-#define GS_PACKET ((Qword *)EE_ADDR(0x70000000))         /* the scratchpad */
+typedef unsigned long long u64;
+
+#define GS_PACKET ((Qword *)0x70000000)         /* the scratchpad */
 #define GS_PACKET_DMA ((void *)0xF0000000U)     /* the same address for the DMA controller */
 
 /* These are plain blocks: with do { } while (0) the compiler schedules the stores in another order.

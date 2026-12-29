@@ -72,7 +72,7 @@ extern char *g_SgSymStrings;
 
 void *SgMalloc(s32);
 void SgFree(void *h);
-void qsort(void *, LIBC_SIZE(s32), LIBC_SIZE(s32), int (*)(Elf32Sym *, Elf32Sym *));
+void qsort(void *, s32, s32, int (*)(Elf32Sym *, Elf32Sym *));
 
 void Sg_LoadElfSymbols(char *filename)
 {

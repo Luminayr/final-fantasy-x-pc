@@ -13,27 +13,27 @@ void total_annihilation_barrage_task(EgoTaskCall *call)
 
 again:
     switch (w->state) {
-    case ANNIHILATION_SALVO_WAIT:
+    case 0:
         if (w->wait > 0) {
             break;
         }
-        ego_se_init(&w->se, &g_scene_root, &g_root_mat, &g_root_pos, g_effect_oef2, ANNIHILATION_SE_MISSILES);
+        ego_se_init(&w->se, &g_scene_root, &g_root_mat, &g_root_pos, g_effect_oef2, 1);
         w->se.flags |= 6;
         ego_se_start(&w->se, 0);
-        w->state = ANNIHILATION_SALVO_BEGIN;
+        w->state = 10;
         goto again; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
 
-    case ANNIHILATION_SALVO_BEGIN:
+    case 10:
         w->remaining = 112;
-        w->state = ANNIHILATION_SALVO_FIRES;
+        w->state = 11;
         w->wait = 0;
         /* fallthrough */
-    case ANNIHILATION_SALVO_FIRES:
+    case 11:
         if (w->wait > 0) {
             break;
         }
         i = w->sequence % 16;
-        if (w->missiles[i].state != ANNIHILATION_EFFECT_FINISHED) {
+        if (w->missiles[i].state != 0x2000) {
             break;
         }
         side = i & 1;
@@ -57,7 +57,7 @@ again:
                                          side * 2 - 1, &w->targets->chrs[target], &w->mat, w->shake);
         w->sequence++;
         if (w->remaining <= 0) {
-            w->state = ANNIHILATION_SALVO_END;
+            w->state = 10000;
             goto again; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
         }
         if (byDamage) {
@@ -69,10 +69,10 @@ again:
         w->wait = MsRnd() % 8 + 4;
         break;
 
-    case ANNIHILATION_SALVO_END:
-        side = ANNIHILATION_EFFECT_FINISHED;
+    case 10000:
+        side = 0x2000;
         for (i = 0; i < 16; i++) {
-            int free = side & ANNIHILATION_EFFECT_FINISHED;
+            int free = side & 0x2000;
 
             side = free & w->missiles[i].state;
         }
@@ -85,7 +85,7 @@ again:
             ego_std_mat_free(&w->mat);
             ego_task_unlink(call->task);
             ego_task_free(call->task);
-            w->state = ANNIHILATION_TASK_FINISHED;
+            w->state = 20000;
         }
         break;
     }

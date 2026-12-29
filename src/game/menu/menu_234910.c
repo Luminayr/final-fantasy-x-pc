@@ -10,7 +10,6 @@
 #include "ffx/menu_tk_ext.h"
 #include "ffx/particle_tables.h"
 #include "ffx/tk_sprite.h"
-#include "ffx/language.h"
 
 void MenuNameEntry_DrawEmptyPacket(void) {
     TkMenuDrawKick();
@@ -23,17 +22,26 @@ void MenuNameEntry_DrawEmptyPacket(void) {
 void MenuNameEntry_RegistNop(void) {
 }
 
-void TkMenuOpenNameEntry(V5Proc *task, int chr)
+void TkMenuOpenNameEntry(int unused, int chr)
 {
     char *name;
 
     if (chr == 11) {
         name = MsGetSaveChrName(11);
-        if (TOGetFFXLang() == TO_LANG_JP && MsGetSaveConfigEnglish() == 0) {
+#ifdef FFX_TARGET_JP
+        strcpy(name, (char *)TOMenuGetNameMes(g_TkMenuNameEntryCharInfoJp[11].id));
+#else
+#ifdef FFX_MSG_EARLY
+        if (FFXGetLang() == 0) {
+            strcpy(name, (char *)TOMenuGetNameMes(g_TkMenuNameEntryCharInfoJp[11].id));
+#else
+        if (TOGetFFXLang() == 0 && MsGetSaveConfigEnglish() == 0) {
             Atel_NameToLang1(TOMenuGetNameMes(g_TkMenuNameEntryCharInfoJp[11].id), name);
+#endif
         } else {
             strcpy(name, (char *)TOMenuGetNameMes(g_TkMenuNameEntryCharInfoIntl[11].id));
         }
+#endif
     }
     TkMenuOpenNameEntryWindow(0, chr);
     TkMn2SeqStartScene(g_TkMenuNameEntrySeqScene0);

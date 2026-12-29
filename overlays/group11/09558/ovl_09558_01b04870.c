@@ -1,35 +1,33 @@
-/* Effect 09558 (Passado): the model of one needle, which fades out within a few frames. */
 #include "scene.h"
-#include "passado_steps.h"
 
-static inline void passado_needle_mesh_step(EgoTaskCall *call, MeshEffect *needle)
+static inline void passado_needle_mesh_step(EgoTaskCall *call, MeshEffect *s)
 {
-    switch (needle->state) {
-    case PASSADO_NEEDLE_START:
-        needle->state++;
+    switch (s->state) {
+    case 0:
+        s->state++;
         /* fallthrough */
-    case PASSADO_NEEDLE_FADES:
-        needle->draw.alpha -= 0x10;
-        if (needle->draw.alpha != 0) {
+    case 1:
+        s->draw.alpha -= 0x10;
+        if (s->draw.alpha != 0) {
             break;
         }
-        needle->state = PASSADO_NEEDLE_END;
-        passado_needle_mesh_step(call, needle);
+        s->state = 10000;
+        passado_needle_mesh_step(call, s);
         return;
-    case PASSADO_NEEDLE_END:
-        ego_omd_detach(&needle->draw);
-        ego_omd_free(&needle->draw);
-        ego_std_mat_detach(&needle->transform);
-        ego_std_mat_free(&needle->transform);
-        ego_vec_detach(&needle->position);
-        ego_vec_free(&needle->position);
-        ego_vec_detach(&needle->scale);
-        ego_vec_free(&needle->scale);
+    case 10000:
+        ego_omd_detach(&s->draw);
+        ego_omd_free(&s->draw);
+        ego_std_mat_detach(&s->transform);
+        ego_std_mat_free(&s->transform);
+        ego_vec_detach(&s->position);
+        ego_vec_free(&s->position);
+        ego_vec_detach(&s->scale);
+        ego_vec_free(&s->scale);
         ego_task_unlink(call->task);
-        needle->state = PASSADO_DONE;
+        s->state = 20000;
         break;
     }
-    needle->timer--;
+    s->timer--;
 }
 
 void passado_needle_mesh_task(EgoTaskCall *call)

@@ -9,8 +9,8 @@ extern void effect_clear_screen_offset(void *);
 
 static __inline__ void screen_shake_free(ScreenShake *shake)
 {
-    ScreenShake *object = shake;
-    effect_clear_screen_offset(&object);
+    ScreenShake *m = shake;
+    effect_clear_screen_offset(&m);
 }
 
 s32 jecht_shot_cleanup(void)

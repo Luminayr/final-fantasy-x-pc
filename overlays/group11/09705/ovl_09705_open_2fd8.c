@@ -4,9 +4,8 @@
  * second set of particles. No battle command uses this effect. */
 #include "particle_scene_setup.h"
 #include "timed_effect.h"
-#include "p8_api.h"
 
-extern u8 *g_pppPacketPtr;
+extern void *g_pppPacketPtr;
 
 extern int g_effect_timeline_counts[14];
 extern void *g_effect_timelines[14];
@@ -19,6 +18,8 @@ extern char g_msg_op_effect_init[];
 extern char g_msg_effect_terminate_time[];
 
 void celestial_mirror_update_weapon_rings(void);
+int effect_debug_log(char *, ...);
+void timed_effect_ring_init(TtRing *, void *, int);
 int celestial_mirror_effect_init(int effectId)
 {
     int i;

@@ -1,88 +1,87 @@
 #include "ego.h"
-#include "p6_overlay.h"
 
 #include "ovl_resident.h"
 #include "externs.h"
 typedef struct EgoMovMat {
-    EgoClass *klass;            /* 0x000 */
-    struct EgoMovMat *prev;     /* 0x004 */
-    struct EgoMovMat *next;     /* 0x008 */
-    struct EgoMovMat *tail;     /* 0x00C */
-    struct EgoMovMat *head;     /* 0x010 */
-    struct EgoMovMat *parent;   /* 0x014 */
-    u16 child_count;            /* 0x018 */
-    u8 visit_id;                /* 0x01A */
-    u8 pausable;                /* 0x01B */
-    u8 pad1C[0x04];             /* 0x01C */
-    float localMatrix[4][4];    /* 0x020 */
-    float localRotationMatrix[4][4]; /* 0x060 */
-    float worldMatrix[4][4];    /* 0x0A0 */
-    float worldRotationMatrix[4][4]; /* 0x0E0 */
-    float angles[3];            /* 0x120 */
-    void *parentMatrix;         /* 0x12C */
-    float worldScale[4];        /* 0x130 */
-    struct EgoMovMat *position; /* 0x140 */
-    void *scale;                /* 0x144 */
-    void *rotation;             /* 0x148 */
-    u8 order;                   /* 0x14C */
-    u8 pad14D[3];               /* 0x14D */
-    float blend;                /* 0x150 */
-    struct EgoMovMat *velocity; /* 0x154 */
+    EgoClass *klass;              /* 0x000 */
+    struct EgoMovMat *prev;   /* 0x004 */
+    struct EgoMovMat *next;   /* 0x008 */
+    struct EgoMovMat *tail;   /* 0x00C */
+    struct EgoMovMat *head;   /* 0x010 */
+    struct EgoMovMat *parent; /* 0x014 */
+    u16 child_count;          /* 0x018 */
+    u8 visit_id;              /* 0x01A */
+    u8 b1B;                   /* 0x01B */
+    u8 pad1C[0x04];           /* 0x01C */
+    float m20[4][4];          /* 0x020 */
+    float m60[4][4];          /* 0x060 */
+    float mA0[4][4];          /* 0x0A0 */
+    float mE0[4][4];          /* 0x0E0 */
+    float v120[3];            /* 0x120 */
+    void *p12C;               /* 0x12C */
+    float v130[4];            /* 0x130 */
+    struct EgoMovMat *p140;   /* 0x140 */
+    void *p144;               /* 0x144 */
+    void *p148;               /* 0x148 */
+    u8 b14C;                  /* 0x14C */
+    u8 pad14D[3];             /* 0x14D */
+    float f150;               /* 0x150 */
+    struct EgoMovMat *p154;   /* 0x154 */
 } EgoMovMat;
 
-typedef struct EgoMovMatInit {
+typedef struct InitMsg20610 {
     EgoMovMat *node;
     EgoMovMat *parent;
-    EgoMovMat *position;
-    EgoMovMat *velocity;
-} EgoMovMatInit;
+    EgoMovMat *p08;
+    EgoMovMat *p0C;
+} InitMsg20610;
 
 extern EgoClass g_ego_mov_mat_class; /* EgoMovMat */
 
-static inline void link_node(EgoMovMat *mat, EgoMovMat *parent)
+static inline void link_node(EgoMovMat *n, EgoMovMat *parent)
 {
-    mat->visit_id = 0xFF;
-    mat->head = mat;
-    mat->tail = mat;
-    mat->parent = parent;
-    mat->pausable = 0;
+    n->visit_id = 0xFF;
+    n->head = n;
+    n->tail = n;
+    n->parent = parent;
+    n->b1B = 0;
     if (parent != 0) {
-        mat->prev = parent;
-        mat->next = parent->head;
+        n->prev = parent;
+        n->next = parent->head;
         if (parent->head == parent) {
-            parent->tail = mat;
+            parent->tail = n;
         } else {
-            parent->head->prev = mat;
+            parent->head->prev = n;
         }
-        parent->head = mat;
+        parent->head = n;
         parent->child_count++;
     }
 }
 
-void EgoMovMat_init(EgoMovMatInit *args)
+void EgoMovMat_init(InitMsg20610 *msg)
 {
-    EgoMovMat *mat = args->node;
+    EgoMovMat *n = msg->node;
 
-    link_node(mat, args->parent);
-    mat->scale = &g_ego_unit_scale;
-    mat->position = args->position;
-    mat->velocity = args->velocity;
-    mat->rotation = &g_root_rot;
-    mat->parentMatrix = &g_root_mat;
-    mat->order = 0;
-    mat->blend = 0.0f;
-    mat->worldMatrix[1][0] = 0.0f;
-    mat->worldMatrix[1][2] = 0.0f;
-    mat->worldMatrix[1][3] = 0.0f;
-    mat->angles[2] = 0.0f;
-    mat->angles[1] = 0.0f;
-    mat->angles[0] = 0.0f;
-    mat->worldMatrix[1][1] = 1.0f;
-    sceVu0UnitMatrix(mat->localRotationMatrix);
-    sceVu0CopyMatrix(mat->worldRotationMatrix, mat->localRotationMatrix);
-    sceVu0CopyMatrix(mat->localMatrix, mat->localRotationMatrix);
-    sceVu0CopyVector(mat->worldScale, &g_ego_unit_scale.v);
-    args->node->klass = &g_ego_mov_mat_class;
+    link_node(n, msg->parent);
+    n->p144 = g_ego_unit_scale;
+    n->p140 = msg->p08;
+    n->p154 = msg->p0C;
+    n->p148 = g_root_rot;
+    n->p12C = g_root_mat;
+    n->b14C = 0;
+    n->f150 = 0.0f;
+    n->mA0[1][0] = 0.0f;
+    n->mA0[1][2] = 0.0f;
+    n->mA0[1][3] = 0.0f;
+    n->v120[2] = 0.0f;
+    n->v120[1] = 0.0f;
+    n->v120[0] = 0.0f;
+    n->mA0[1][1] = 1.0f;
+    sceVu0UnitMatrix(n->m60);
+    sceVu0CopyMatrix(n->mE0, n->m60);
+    sceVu0CopyMatrix(n->m20, n->m60);
+    sceVu0CopyVector(n->v130, g_ego_unit_scale + 0x20);
+    msg->node->klass = &g_ego_mov_mat_class;
 }
 
 void EgoMovMat_free(void *msg)

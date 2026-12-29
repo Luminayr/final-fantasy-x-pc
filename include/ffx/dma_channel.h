@@ -1,8 +1,6 @@
 #ifndef FFX_DMA_CHANNEL_H
 #define FFX_DMA_CHANNEL_H
 
-/* EE DMA channels: control word, registers, tags, and the libdma functions that send. */
-
 #include "common.h"
 
 /* EE DMA channel control: STR is bit 8. */
@@ -74,6 +72,17 @@ typedef struct DmaRegisterMap {
  * Host pointers have no view bits. */
 #define EE_ADDRESS_MASK (~(uptr)0)
 
+
+#define DMA_ENABLE_TAG_TRANSFER(channel) (((DmaChannelRegs *)(channel))->chcr.word |= 0x40)
+
+#ifdef FFX_TARGET_JP
+/* JP keeps the volatile mode write before the next SDK call. */
+#define DMA_SET_NORMAL_MODE(channel) ((channel)->chcr.bytes[0] &= 0xF3)
+#else
+
+#define DMA_SET_NORMAL_MODE(channel) (((DmaChannelRegs *)(channel))->chcr.bytes[0] &= 0xF3)
+#endif
+
 /* The ABM and particle renderers load individual register addresses. */
 #define DMA_GIF_MADR (*(volatile u32 *)EE_ADDR(0x1000A010)) /* volatile: DMA D2_MADR (GIF) (HW MMIO) */
 #define DMA_GIF_QWC (*(volatile u32 *)EE_ADDR(0x1000A020)) /* volatile: DMA D2_QWC (GIF) (HW MMIO) */
@@ -87,7 +96,7 @@ static inline void dmaWaitGif(void)
 {
 wait:
     if (*(volatile u32 *)EE_ADDR(0x1000A000) & 0x100) { /* volatile: DMA D2_CHCR (GIF) (HW MMIO) */
-        goto wait; /* goto: the original builds the address again in every round; gcc moves it out of a while or do loop */
+        goto wait; /* DEBT(GOTO): the original builds the address again in every round; gcc moves it out of a while or do loop */
     }
 }
 

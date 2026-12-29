@@ -1,15 +1,15 @@
-/* Effect 09478 (Zanmato): the places in front of the targets. In the direction of the scene it finds the edge of the
- * target that stands foremost; the attack begins 20 units in front of it, and the blade has its first pose 100 units
- * before that. */
 #include "vu0.h"
 
 #include "ovl_resident.h"
 #include "vu0_overlay.h"
 #include "effect_target_table.h"
 #include "paired_scene.h"
-#include "p8_api.h"
 extern Scene9478 *g_scene;
 extern EffectTargetTable g_targets;
+
+extern void effect_target_get_pos(int, float *, int);
+extern float effect_target_get_width(int);
+extern void vec3_add_rotated_offset(float *, void *, float *);
 
 /* Difference of world positions, preserving the first input's fourth lane. */
 #define DIFFERENCE(dst, left, right) \

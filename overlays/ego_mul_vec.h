@@ -25,11 +25,11 @@ extern void EgoMulVec_init(EgoMulVecInit *init);
 /* The factor starts as 1. */
 static __inline__ void ego_mul_vec_init(EgoMulVec *vec, EgoNode *parent, EgoVec *source)
 {
-    EgoMulVecInit args;
-    args.vec = vec;
-    args.parent = parent;
-    args.source = source;
-    EgoMulVec_init(&args);
+    EgoMulVecInit m;
+    m.vec = vec;
+    m.parent = parent;
+    m.source = source;
+    EgoMulVec_init(&m);
 }
 
 #endif

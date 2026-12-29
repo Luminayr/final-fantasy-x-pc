@@ -11,8 +11,7 @@ typedef struct {
     const Triangle *triangle;
 } Hit;
 
-/* One of the three hit triangles that the scene keeps: the matrix of its mesh and pointers to its corners in the
- * space of the mesh. An attached actor finds its own by its index. */
+/* Retained by each attached actor, including its mesh transform and original vertices. */
 typedef struct {
     Vec rotation, direction;
     Matrix *matrix;

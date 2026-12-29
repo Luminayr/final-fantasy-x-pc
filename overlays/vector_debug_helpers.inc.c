@@ -1,5 +1,5 @@
 /* Vector and matrix helpers and the debug output that retail compiles to nothing (09549, 09685, 09713, 09734 and, through
- * timed_effect_helpers.inc.c, seven more). Nothing refers to the functions effect_debug_unused_*, and their original names are
+ * timed_effect_helpers.inc.c, five more). The includer defines DEBUG_STUB_A to DEBUG_STUB_E: five empty functions whose names are
  * not known. */
 #include "common.h"
 #include "ovl_resident.h"
@@ -19,11 +19,11 @@ void chr_get_elem_mtx_normalized(void *chr, int bone, float *m)
 
 #include "vector_helpers.inc.c"
 
-void effect_debug_unused_1(void)
+void DEBUG_STUB_A(void)
 {
 }
 
-void effect_debug_unused_2(void)
+void DEBUG_STUB_B(void)
 {
 }
 
@@ -31,14 +31,14 @@ void effect_debug_screen_locate(int a, int b)
 {
 }
 
-void effect_debug_unused_3(void)
+void DEBUG_STUB_C(void)
 {
 }
 
-void effect_debug_unused_4(void)
+void DEBUG_STUB_D(void)
 {
 }
 
-void effect_debug_unused_5(void)
+void DEBUG_STUB_E(void)
 {
 }

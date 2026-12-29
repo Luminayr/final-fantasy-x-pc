@@ -11,5 +11,5 @@ void jecht_shot_scene_start(JechtShot *w, EgoChr *actor, ScreenShake *shake)
     w->shake = shake;
     w->actor = actor;
     w->time = 0;
-    w->state = JECHT_SCENE_SETUP;
+    w->state = 0;
 }

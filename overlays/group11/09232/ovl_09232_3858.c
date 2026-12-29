@@ -37,7 +37,7 @@ reload:
                 if (g_debug_spline_point_index < 0) {
                     g_debug_spline_point_index = count - 1;
                 }
-                goto reload; /* goto: shared tail: jumps back to the copy in the earlier branch; gcc joins equal ends only forwards */
+                goto reload; /* DEBT(GOTO): preserve ee-gcc CFG */
             }
         }
         p->q = g_debug_cursor_pos.q;

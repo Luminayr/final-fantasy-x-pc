@@ -81,7 +81,7 @@ void mesh_draw_lit_dual_mode(OmdH *mesh, float *view, float *light, u32 fix, int
     sceGsSyncPath(0, 0);
     ch = sceDmaGetChan(2);
 
-    p = (Qword *)EE_ADDR(0x70000000);
+    p = (Qword *)0x70000000;
     p->ul128 = 0;
     p->ui32[0] = 0x70000013;
     p++;
@@ -227,8 +227,8 @@ void mesh_draw_lit_dual_mode(OmdH *mesh, float *view, float *light, u32 fix, int
     {
         nsrc = (s16 *)((u8 *)mesh + mesh->na);
 
-        pkt = (Qword *)EE_ADDR(0x70000100);
-        p = (Qword *)EE_ADDR(0x70000110);
+        pkt = (Qword *)0x70000100;
+        p = (Qword *)0x70000110;
         OVL_MUL_MATRIX_VF31(mC0, m40, view);
         OVL_MUL_MATRIX_VF31(m80, m00, mC0);
         VU0_LOAD_MATRIX_ROWS(m80);
@@ -347,7 +347,7 @@ void mesh_draw_lit_dual_mode(OmdH *mesh, float *view, float *light, u32 fix, int
                     sceDmaSend(ch, (void *)((uptr)pkt | 0x80000000U));
                     cnt = 0;
                     info = (info + 1) & 1;
-                    p = info == 0 ? (Qword *)EE_ADDR(0x70000100) : (Qword *)EE_ADDR(0x70002100);
+                    p = info == 0 ? (Qword *)0x70000100 : (Qword *)0x70002100;
                     pkt = p;
                     p->ul128 = 0;
                     p->ui32[0] = 0x7000000C;
@@ -362,7 +362,7 @@ void mesh_draw_lit_dual_mode(OmdH *mesh, float *view, float *light, u32 fix, int
             sceGsSyncPath(0, 0);
             sceDmaSend(ch, (void *)((uptr)pkt | 0x80000000U));
             info = (info + 1) & 1;
-            p = info == 0 ? (Qword *)EE_ADDR(0x70000100) : (Qword *)EE_ADDR(0x70002100);
+            p = info == 0 ? (Qword *)0x70000100 : (Qword *)0x70002100;
             pkt = p;
             p->ul128 = 0;
             p->ui32[0] = 0x7000000C;
@@ -371,7 +371,7 @@ void mesh_draw_lit_dual_mode(OmdH *mesh, float *view, float *light, u32 fix, int
     }
 
     sceGsSyncPath(0, 0);
-    p = (Qword *)EE_ADDR(0x70000000);
+    p = (Qword *)0x70000000;
     p->ul128 = 0;
     p->ui32[0] = 0x70000000 | 2;
     p++;

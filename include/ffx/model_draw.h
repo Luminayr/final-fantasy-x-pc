@@ -1,9 +1,6 @@
 #ifndef FFX_MODEL_DRAW_H
 #define FFX_MODEL_DRAW_H
 
-/* Clipping, lights and faces of the models that op draws, the breaking of a model into pieces, and the functions for
- * it. */
-
 #include "ffx/types.h"
 #include "ffx/mdc_model.h"
 
@@ -133,13 +130,13 @@ typedef struct MdcBreakWork {
 
 void opus_mdc_break_make_VitaSafe(MdcHdr *mdc, MdcBreakWork *out, MdcBreakParams *prm, void *m, u_long128 *center, float ground);
 void opus_mdc_break_calc_draw(MdcBreakWork *work, ScriptSub *sub, void *local, void *camera, int paused);
-void op_md_draw_map_test(OmdH *model, void *matrix, void *workBuffer);
-void opu_md_etc_draw(void *model, void *matrix, void *local, void *transform, void *workBuffer);
+void op_md_draw_map_test(OmdH *model, void *matrix, void *packet);
+void opu_md_etc_draw(void *model, void *matrix, void *local, void *transform, void *packet);
 struct Oef2Texture;
-void op_md_ref_nolight(OmdH *model, OpMdDrawReq *req, const struct Oef2Texture *envTex, float scale);
+void op_md_ref_nolight(OmdH *model, OpMdDrawReq *req, const struct Oef2Texture *envTex, float param);
 u8 *op_md_path3(OmdH *model, OpMdDrawReq *req);
 u8 *op_md_chara_path3(OmdH *model, OpMdDrawReq *req);
-u8 *op_md_draw_zbuf(OmdH *model, OpMdDrawReq *req, s32 zVal, u32 frameMask);
+u8 *op_md_draw_zbuf(OmdH *model, OpMdDrawReq *req, s32 zVal, u32 alphaReg);
 u8 *op1_md_draw(OmdH *model, OpMdDrawReq *req);
 
 #endif

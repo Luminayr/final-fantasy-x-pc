@@ -2,31 +2,48 @@
  * (ovl_09463_0e20.c) and moves up to the first target. There an explosion particle starts, which applies the damage
  * to all targets; a color flash covers the moment and ovl_09463_0d58.c hides the caster. The map is darkened during
  * the run. */
-#include "ffx/types.h"
 #include "p8_character_path.h"
 #include "color_track.h"
-#include "p8_effects.h"
 #include "p8_particle_setup.h"
-#include "p8_api.h"
 
-extern PppPropOps g_particle_prop_ops[];
+extern u8 g_particle_prop_ops[];
 extern u8 g_explosion_sound_cmds[];
 extern const P8MotCmd g_caster_motion_cmds[];
+extern u8 effect_apply_damage_all[];
 extern P8CharacterPath g_caster_path;
 extern ColorTrack g_explosion_flash;
-extern P8Fade g_screen_fades[2];
+extern u8 g_screen_fades[];
 extern s32 g_detonation_timer;
 extern u8 *g_shape_packet_buf;
 extern P8PppMgr g_particle_mgr;
 extern P8PObj g_explosion_particle;
 extern u8 *g_particle_heap_buf;
 extern u8 *g_ppp_packet_buf;
-extern struct Oef2Hdr g_effect_oef2_data;
+extern u8 g_effect_oef2_data[];
 extern u8 g_work_mem[];
 
+extern void shape_draw_work_reset_packet(P8Task *);
 extern void bomb_self_destruct_main_task(P8Task *);
 extern void bomb_self_destruct_emit_embers_task(P8Task *);
 extern void bomb_self_destruct_vibrate_cb(P8PObj *);
+extern float effect_target_get_yaw(s32);
+extern void effect_target_get_pos(s32, float *, s32);
+extern float effect_target_get_width(s32);
+extern void effect_target_set_shade_color(s32, float, float, float, s32);
+extern void effect_motion_seq_init(s32, P8Motion *, const P8MotCmd *);
+extern void effect_set_map_color_mod(s32);
+extern void effect_sound_seq_init(void *, void *, void *);
+extern P8Task *effect_task_alloc(P8TaskFn);
+extern void effect_task_enqueue(P8Task *);
+extern void particle_mgr_init(void *, void *, void *, s32);
+extern void particle_mgr_start(void *, void *, s32, float, s32, s32, void *);
+extern void vec3_dir_to_pitch_yaw(float *, float *, float *);
+extern void vec3_add_rotated_offset(float *, float *, float *);
+extern float vec3_distance(float *, float *);
+extern void effect_chr_path_start(P8CharacterPath *, s32, float *, float, float, float, s32);
+extern void effect_color_flash_start(ColorTrack *, s32);
+extern void effect_screen_fade_gray_start(void *, float, float, s32, s32);
+extern void animated_particle_pool_init(void *, s32);
 
 s32 bomb_self_destruct_scene_init(void) {
     float caster_pos[4];
@@ -46,7 +63,7 @@ s32 bomb_self_destruct_scene_init(void) {
     g_shape_packet_buf = base + 0x140000;
     mgr = &g_particle_mgr;
 
-    mgr->cfg = P8ParticleConfig(&g_effect_oef2_data, 0);
+    mgr->cfg = P8ParticleConfig(g_effect_oef2_data, 0);
     particle_mgr_init(mgr, g_particle_prop_ops, g_particle_heap_buf, 0x40000);
 
     effect_target_get_pos(-1, caster_pos, 0);
@@ -58,13 +75,10 @@ s32 bomb_self_destruct_scene_init(void) {
         direction[0] = 0.0f;
         offset[0] = 0.0f;
         offset[1] = 0.0f;
-        /* he stops in front of the target, as far away as it is wide */
         offset[2] = effect_target_get_width(0);
         vec3_add_rotated_offset(direction, to, offset);
 
         path_frames = (s32)(vec3_distance(caster_pos, to) / 3.0f);
-        /* The caster starts 9 frames late, so this is before he arrives. Damage and flash come 2 frames after the
-         * start of the particle. */
         particle_mgr_start(mgr, &g_explosion_particle, 0, 0.07f, path_frames + 3, 2, effect_apply_damage_all);
         effect_target_get_pos(-1, &g_explosion_particle.trans.v.x, 3);
         g_explosion_particle.rot.v.y = effect_target_get_yaw(-1);
@@ -72,7 +86,7 @@ s32 bomb_self_destruct_scene_init(void) {
         g_explosion_particle.on_tick = bomb_self_destruct_vibrate_cb;
 
         sounds = base + 0x188000;
-        effect_sound_seq_init(sounds, &g_effect_oef2_data, g_explosion_sound_cmds);
+        effect_sound_seq_init(sounds, g_effect_oef2_data, g_explosion_sound_cmds);
         g_explosion_particle.attachment = sounds;
         g_explosion_particle.trans.v.x = target_pos[0];
         g_explosion_particle.trans.v.z = target_pos[2];
@@ -99,8 +113,8 @@ s32 bomb_self_destruct_scene_init(void) {
     if (path_frames <= 6) {
         fade_frames = 9;
     }
-    effect_screen_fade_gray_start(&g_screen_fades[0], 1.0f, 0.5f, fade_frames, 0);
-    effect_screen_fade_gray_start(&g_screen_fades[1], 0.5f, 1.0f, 16, fade_frames + path_frames - 1);
+    effect_screen_fade_gray_start(g_screen_fades, 1.0f, 0.5f, fade_frames, 0);
+    effect_screen_fade_gray_start(g_screen_fades + 0x40, 0.5f, 1.0f, 16, fade_frames + path_frames - 1);
     effect_set_map_color_mod(1);
 
     task = effect_task_alloc(shape_draw_work_reset_packet);

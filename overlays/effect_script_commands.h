@@ -102,7 +102,7 @@ typedef struct {
     u16 camera;
     s32 vector;
     float *keys;
-    float *curve; /* five values for curve_blend_5pt */
+    float *curve; /* five weights */
     s32 count;
     s32 framesPerKey;
 } EffectScriptCameraTrackEased;

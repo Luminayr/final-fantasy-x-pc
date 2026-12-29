@@ -7,13 +7,6 @@
 #include "particle_emit_types.h"
 #include "particle_shake.h"
 
-enum MeshBlendStage {
-    MESH_BLEND_FADES_IN = 0,    /* the overlay */
-    MESH_BLEND_HOLDS = 1,
-    MESH_BLEND_CROSSFADES = 2,  /* from the overlay to the final model */
-    MESH_BLEND_DONE = 3
-};
-
 typedef struct {
     int finalWeight, overlayWeight;
     int stage, remaining;

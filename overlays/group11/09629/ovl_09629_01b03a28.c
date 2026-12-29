@@ -55,5 +55,5 @@ void draws_sword_light_pulse_start(LightPulse *pulse, EgoChr *caster, EgoStdMat 
 
     pulse->ambientBlend = 0.0f;
     pulse->lightBlend = 0.0f;
-    pulse->state = LIGHT_PULSE_START;
+    pulse->state = 0;
 }

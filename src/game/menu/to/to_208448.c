@@ -11,7 +11,6 @@
 #include "ffx/menu_track.h"
 #include "ffx/menu_layout.h"
 #include "ffx/menu_screens.h"
-#include "ffx/language.h"
 
 void *TOGetChangeMacroTablePtr(void)
 {
@@ -21,7 +20,7 @@ void *TOGetChangeMacroTablePtr(void)
 void TOMesToSjis(u8 *src, u8 *dst)
 {
     int index;
-    if (TOGetFFXLang() == TO_LANG_JP && MsGetSaveConfigEnglish() == 0) {
+    if (TO_USE_JAPANESE_FONT()) {
         while (*src != 0) {
             if (*src >= 0x30) {
                 index = (*src - 0x30) * 2;
@@ -71,13 +70,13 @@ int TOWinGrowRightInit(MenuSlot *window)
 
 int TOWinGrowRightOpen(MenuSlot *window)
 {
-    window->progress += MENU_RATIO_STEP(6);
-    if (window->progress >= MENU_RATIO_ONE) {
-        window->progress = MENU_RATIO_ONE;
+    window->progress += 0x2AA;
+    if (window->progress >= 0x1000) {
+        window->progress = 0x1000;
     }
-    window->cur[2] = window->target[0] + window->progress * window->width / MENU_RATIO_ONE;
+    window->cur[2] = window->target[0] + window->progress * window->width / 4096;
     if (window->cur[2] >= window->target[2]) {
-        window->state = WINDOW_STATE_OPEN;
+        window->state = 2;
         window->update = TOWinGrowRightIdle;
         return 1;
     }
@@ -91,13 +90,13 @@ int TOWinGrowRightIdle(MenuSlot *window)
 
 int TOWinGrowRightClose(MenuSlot *window)
 {
-    window->progress -= MENU_RATIO_STEP(6);
+    window->progress -= 0x2AA;
     if (window->progress <= 0) {
         window->progress = 0;
     }
-    window->cur[2] = window->target[0] + window->progress * window->width / MENU_RATIO_ONE;
+    window->cur[2] = window->target[0] + window->progress * window->width / 4096;
     if (window->cur[2] <= window->target[0]) {
-        window->state = WINDOW_STATE_CLOSED;
+        window->state = 4;
         window->update = TOWinGrowRightEnd;
         return 1;
     }
@@ -107,7 +106,7 @@ int TOWinGrowRightClose(MenuSlot *window)
 s32 TOWinGrowRightEnd(MenuSlot *window)
 {
     window->active = 0;
-    window->state = WINDOW_STATE_NONE;
+    window->state = 0;
     window->update = TOWinNoUpdate;
     return 1;
 }
@@ -120,11 +119,11 @@ int TOWinGrowRightDraw(MenuSlot *window)
     return 0;
 }
 
-/* Steps that several window styles share */
+/* Steps of the window styles; how they were divided in the original is not known. */
 static inline int slideCloseStep(MenuSlot *window)
 {
     if (--window->timer <= 0) {
-        window->state = WINDOW_STATE_CLOSED;
+        window->state = 4;
         window->update = window->onClose;
         return 1;
     }
@@ -221,7 +220,7 @@ int TOWinInstantInit(MenuSlot *window)
 
 int TOWinInstantOpen(MenuSlot *window)
 {
-    window->state = WINDOW_STATE_OPEN;
+    window->state = 2;
     window->update = window->onOpen;
     return 1;
 }
@@ -272,7 +271,7 @@ int TOWinSlideFromTopOpen(MenuSlot *window)
     window->cur[3] += window->stepY;
     if (--window->timer <= 0) {
         window->timer = window->duration;
-        window->state = WINDOW_STATE_OPEN;
+        window->state = 2;
         window->update = window->onOpen;
         return 1;
     }
@@ -322,7 +321,7 @@ int TOWinSlideFromBottomOpen(MenuSlot *window)
     window->cur[1] -= window->stepY;
     if (--window->timer <= 0) {
         window->timer = window->duration;
-        window->state = WINDOW_STATE_OPEN;
+        window->state = 2;
         window->update = window->onOpen;
         return 1;
     }
@@ -372,7 +371,7 @@ int TOWinSlideFromLeftOpen(MenuSlot *window)
     window->cur[2] += window->stepX;
     if (--window->timer <= 0) {
         window->timer = window->duration;
-        window->state = WINDOW_STATE_OPEN;
+        window->state = 2;
         window->update = window->onOpen;
         return 1;
     }
@@ -422,7 +421,7 @@ int TOWinSlideFromRightOpen(MenuSlot *window)
     window->cur[0] -= window->stepX;
     if (--window->timer <= 0) {
         window->timer = window->duration;
-        window->state = WINDOW_STATE_OPEN;
+        window->state = 2;
         window->update = window->onOpen;
         return 1;
     }
@@ -467,7 +466,7 @@ int TOWinStripInit(MenuSlot *window)
 
 s32 TOWinStripOpen(MenuSlot *window)
 {
-    window->state = WINDOW_STATE_OPEN;
+    window->state = 2;
     window->update = TOWinGrowRightIdle;
     return 1;
 }
@@ -479,7 +478,7 @@ int TOWinStripIdle(MenuSlot *window)
 
 s32 TOWinStripClose(MenuSlot *window)
 {
-    window->state = WINDOW_STATE_CLOSED;
+    window->state = 4;
     window->update = TOWinGrowRightEnd;
     return 1;
 }
@@ -487,7 +486,7 @@ s32 TOWinStripClose(MenuSlot *window)
 s32 TOWinStripEnd(MenuSlot *window)
 {
     window->active = 0;
-    window->state = WINDOW_STATE_NONE;
+    window->state = 0;
     window->update = TOWinNoUpdate;
     return 1;
 }
@@ -499,8 +498,8 @@ int _TODrawWindowHelp(MenuSlot *window)
     windowFrame(&frame, window);
     frame.col = window->color;
     TODrawScissorXYWH(0, 0, MENU_SCREEN_W - 1, MENU_SCREEN_H - 1);
-    TODrawMenuPlateXYWC2_Rfix(MENU_SHAPE_A2(MENU_SHAPE_HELP_WINDOW_BAR), MENU_SHAPE_A2(MENU_SHAPE_HELP_WINDOW_END), g_TOHelpWinX, g_TOHelpWinY, g_TOHelpWinW, g_TOHelpWinColor0, g_TOHelpWinColor1);
-    TODrawMenuPlateXYWC2_Rfix(MENU_SHAPE_A2(MENU_SHAPE_HELP_PLATE_BAR), MENU_SHAPE_A2(MENU_SHAPE_HELP_PLATE_END), g_TOHelpPlateX, g_TOHelpPlateY, g_TOHelpPlateW, 0x40000000, 0x40000000);
+    TODrawMenuPlateXYWC2_Rfix(MENU_SHAPE_A2(MENU_SHAPE_HELP_WINDOW), MENU_SHAPE_A2(MENU_SHAPE_HELP_WINDOW_BAR), g_TOHelpWinX, g_TOHelpWinY, g_TOHelpWinW, g_TOHelpWinColor0, g_TOHelpWinColor1);
+    TODrawMenuPlateXYWC2_Rfix(MENU_SHAPE_A2(MENU_SHAPE_HELP_PLATE), MENU_SHAPE_A2(MENU_SHAPE_HELP_PLATE_BAR), g_TOHelpPlateX, g_TOHelpPlateY, g_TOHelpPlateW, 0x40000000, 0x40000000);
     TOMkpShapeXY(MENU_SHAPE_A2(MENU_SHAPE_HELP_LABEL), g_TOHelpWinX + 0x50, g_TOHelpWinY);
     TOMakePktScissor(0, 8, MENU_SCREEN_W - 1, 0x1C);
     return 0;

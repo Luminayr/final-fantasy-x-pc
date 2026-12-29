@@ -1,11 +1,8 @@
 /* Set-up of the short energy ray: caster, beam origin and the line on the ground that the beam sweeps. */
-#include "ffx/types.h"
 #include "ego_objects.h"
 #include "vector_ops.h"
 #include "ffx/oef2.h"
 #include "ovl_resident.h"
-#include "ego_targets_init.h"
-#include "energy_ray_short.h"
 
 /* Transform of a character: an EgoStdMat of another class. */
 typedef struct EgoChrMat {
@@ -15,7 +12,7 @@ typedef struct EgoChrMat {
 struct HeapMgr;
 struct HeapCfg;
 extern void *g_packet_buf_start;
-extern PppPropOps g_particle_prop_ops[];
+extern u8 g_particle_prop_ops[];
 extern struct Oef2Hdr *g_effect_oef2;
 extern s32 g_caster_id;
 extern s32 g_target_count;
@@ -49,7 +46,7 @@ extern EgoVec g_beam_aim_pos;
 extern s32 g_target_model_kind;
 extern s32 g_target_model_id;
 extern EgoVec g_caster_scale;               /* scale of the caster */
-extern EnergyRayScene g_scene_work_data;
+extern u8 g_scene_work_data[];
 extern struct HeapMgr g_particle_heap_mgr;
 extern struct HeapCfg *g_particle_cfg;
 extern u8 g_work_mem[];
@@ -58,14 +55,17 @@ extern u8 g_mdc_and_packet_buf[];
 void Ch_GetPos(struct Chr *, float *, float *, float *);
 float Ch_GetScaleX(struct Chr *);
 float Ch_GetScaleY(struct Chr *);
+float Ch_GetScaleZ(struct Chr *);
 float Ch_GetDataScale(struct Chr *chr);
+int MsGetChrModelID(s32);
 int MsGetChrDir(s32, float *);
 int MsGetChrMotionLevel(int);
 void _pppInitData(struct HeapCfg *, void *);
 void pppInitEnv(struct HeapMgr *, struct HeapCfg *, void *, s32);
 
+void ego_targets_init_battle(int id);
 void energy_ray_short_camera_start(void);
-void energy_ray_short_scene_start(EnergyRayScene *);
+void energy_ray_short_scene_start(void *);
 void EgoChrMat_init(void *);
 void EgoChrMat_visit_thunk(void *);
 
@@ -90,9 +90,9 @@ static __inline__ void ego_chr_mat_visit(EgoChrMat *mat, u8 mark)
     EgoChrMat_visit_thunk(&m);
 }
 
-#define START_POS g_caster_start_pos
-#include "shared/calc_center_09150.inc.c"
-#undef START_POS
+#define SHARED_FN calc_center
+#include "shared/calc_center_09194.inc.c"
+#undef SHARED_FN
 
 s32 energy_ray_short_init(int id)
 {
@@ -114,7 +114,6 @@ s32 energy_ray_short_init(int id)
     g_precam_scene_root.b1B = 1;
     ego_ctrl_init(&g_effect_root, 0);
     ego_ctrl_init(&g_precam_effect_root, 0);
-    /* the caster: place on the ground, turn, size and the matrix made of them */
     MsGetChrPos(g_caster_id, g_caster_start_pos);
     g_caster_start_pos[3] = 1.0f;
     ego_vec_init(&g_caster_ground_pos, &g_scene_root);
@@ -122,7 +121,7 @@ s32 energy_ray_short_init(int id)
     g_caster_ground_pos.v.y = g_caster_ground_y;
     ego_vec_init(&g_target_center, &g_scene_root);
 
-    calc_center(&g_target_center.v.x);
+    calc_center(&g_target_center.v);
     g_caster_chr = MsGetChrHandle(g_caster_id);
     ego_ivec_init(&g_caster_rot, &g_scene_root);
     g_caster_rot.v.x = 0;
@@ -140,10 +139,9 @@ s32 energy_ray_short_init(int id)
     ego_chr_mat_init(&g_caster_mat, &g_scene_root, &g_root_mat, &g_caster_pos, &g_caster_rot, &g_caster_scale);
     g_caster_mat.base.order = 1;
     ego_chr_mat_visit(&g_caster_mat, g_ego_visit_mark);
-    /* the beam comes from a point at bone 16 */
     ego_bone_mat_init(&g_caster_bone_mat, &g_scene_root, &g_root_pos, &g_root_rot, &g_ego_unit_scale);
     g_caster_bone_mat.bone = 0x10;
-    g_caster_bone_mat.chr = (sptr)g_caster_chr;
+    g_caster_bone_mat.chr = g_caster_chr;
     ego_rt_pos2_init(&g_beam_origin, &g_scene_root, &g_caster_bone_mat.base);
     g_beam_origin.translation[0] = -0.3f;
     g_beam_origin.translation[1] = -0.2f;
@@ -151,15 +149,12 @@ s32 energy_ray_short_init(int id)
     sceVu0SubVector(g_caster_to_target, &g_target_center.v, g_caster_start_pos);
     ego_vec_init(&g_beam_aim_pos, &g_scene_root);
     sceVu0Normalize(dir, g_caster_to_target);
-    /* `dir` turned by a quarter: from here on it runs across the line from the caster to the targets */
     dir[3] = dir[0];
     dir[0] = dir[2];
     dir[2] = -dir[3];
     ofs[1] = g_caster_ground_y;
     ofs[3] = 0.0f;
 
-    /* The beam sweeps from one side of the targets to the other: from 90 units on the one side to 120 on the other,
-     * for some large models from other places. `ofs` is first the distance, then the end of the line. */
     switch (g_target_model_id = MsGetChrModelID(g_target_ids[0])) {
     case 0x1088:
         g_target_model_kind = 1;
@@ -181,7 +176,7 @@ s32 energy_ray_short_init(int id)
         break;
     case 0x108C:
         g_target_model_kind = 1;
-        goto common; /* goto: shared tail; written out in every branch gcc does not join the copies */
+        goto common; /* DEBT(GOTO): preserve ee-gcc CFG */
     case 0x1071:
         g_target_model_kind = 1;
         switch (MsGetChrMotionLevel(g_target_ids[0])) {
@@ -204,12 +199,12 @@ s32 energy_ray_short_init(int id)
             sceVu0SubVector(ofs, &g_target_center.v, ofs);
             break;
         default:
-            goto common; /* goto: shared tail; written out in every branch gcc does not join the copies */
+            goto common; /* DEBT(GOTO): preserve ee-gcc CFG */
         }
         break;
     case 0x106B:
         g_target_model_kind = 2;
-        goto common; /* goto: shared tail; written out in every branch gcc does not join the copies */
+        goto common; /* DEBT(GOTO): preserve ee-gcc CFG */
     default:
         g_target_model_kind = 0;
     common:
@@ -231,13 +226,13 @@ s32 energy_ray_short_init(int id)
 
     pppInitEnv(&g_particle_heap_mgr, g_particle_cfg, g_work_mem, 0x80000);
 
-    op_oef2_tex_clut_cue_multi(g_effect_oef2, 0, 1000, OEF2_USER_EGO);
+    op_oef2_tex_clut_cue_multi(g_effect_oef2, 0, 1000, 2);
 
-    op_oef2_sound_cue_multi(g_effect_oef2, 0, 1000, OEF2_USER_EGO);
+    op_oef2_sound_cue_multi(g_effect_oef2, 0, 1000, 2);
 
-    op_oef2_stream_cue(op_oef2_a_get(g_effect_oef2, OEF2_TABLE_SOUNDS, 4), 0, OEF2_USER_EGO);
+    op_oef2_stream_cue(op_oef2_a_get(g_effect_oef2, OEF2_TABLE_SOUNDS, 4), 0, 2);
 
-    energy_ray_short_scene_start(&g_scene_work_data);
+    energy_ray_short_scene_start(g_scene_work_data);
 
     energy_ray_short_camera_start();
 

@@ -1,11 +1,11 @@
 #ifndef FFX_FUNCS_PLATFORM_H
 #define FFX_FUNCS_PLATFORM_H
 
-/* Part of funcs.h: functions of the SDK libraries, snd, tk and platform. */
-
 #include "ffx/varargs.h"
 
+/* ---- functions of the w11 chunks, 0x2D76C0-0x2FFDB8 ---- */
 char *strcat(char *dst, const char *src);
+/* Prototypes below match the C definitions in src/ where those exist; the few INCLUDE_ASM ones are libm/syscall stubs annotated per line. */
 void SndStandbyStream(s32 v);
 int SndStraightStreamNextHalf(void);
 void SndStartBattleStream(int a, int b, int c);
@@ -150,7 +150,7 @@ double fptodp(float arg_a); /* libgcc fp-bit.c __extendsfdf2 */
 double atof(const char *s);
 int atoi(const char *s);
 long long atol(const char *s);
-void bzero(u8 *p, LIBC_SIZE(u32) n);
+void bzero(u8 *p, u32 n);
 int *__errno(void); /* the address of errno (newlib) */
 void _cleanup(void);
 void srand(u32 seed);
@@ -241,9 +241,9 @@ void func_202CF08(char *command, ...);
 
 /* SDK and C library */
 void *memcpy(void *dst, const void *src, __SIZE_TYPE__ size);
-int memcmp(const void *a, const void *b, LIBC_SIZE(int) size);
-int strcmp(const void *a, const void *b);
-int printf(const char *format, ...);
+int memcmp(const void *a, const void *b, int size); /* memcmp */
+int strcmp(const void *a, const void *b); /* strcmp */
+int printf(const char *format, ...); /* printf */
 s32 sceOpen(const char *name, s32 flags, ...);
 s32 sceRead(s32 fd, void *buf, s32 size);
 s32 sceWrite(s32 fd, void *buf, s32 size);

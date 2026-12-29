@@ -1,5 +1,4 @@
 #include "energy_ray_short.h"
-#include "energy_ray_short_steps.h"
 
 extern u8 g_target_ids[];
 extern EgoTaskTag g_task_tag;
@@ -17,7 +16,7 @@ void energy_ray_short_scene_start(EnergyRayScene *scene)
 
     ego_task_init(&scene->task, energy_ray_short_scene_task, scene);
     ego_task_push_back(&g_task_tag, &scene->task);
-    scene->state = RAY_SCENE_START;
+    scene->state = 0;
     ego_look_ang_init(&scene->casterLook, &g_caster_rot, &g_target_center, &g_caster_pos);
     rate = 0.1f;
     scene->casterVelocity.x = 0.0f;

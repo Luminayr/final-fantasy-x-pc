@@ -1,7 +1,7 @@
 #include "p8_types.h"
 
 #include "ovl_resident.h"
-#include "p8_api.h"
+extern void effect_copy_screen_camera_mtx(void *, void *);
 
 void zanmato_screen_overlay_sync_cam(P8PObj *particle)
 {

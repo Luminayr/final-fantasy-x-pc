@@ -2,6 +2,7 @@
  * shared with the short version 09655 and with 09711 and 09712. The caster and the two characters next to it in the
  * battle order rise high into the air, beams join the three, and a shot falls on the circle of targets, which take
  * the damage. The init is in ovl_09559_01b06a08.c. */
+#define UPDATE_FORMATION_SCENE delta_attack_formation_scene_update
 #define SCENE_SHORT_OPENING 0
 #define SCENE_MODEL_PARTS
 #define SCENE_FINALE_SOUND g_finale_sound

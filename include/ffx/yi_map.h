@@ -10,6 +10,12 @@
 #include "ffx/globals.h"
 #include "ffx/funcs.h"
 
+#ifdef FFX_TARGET_JP
+#define YI_BREAK() ((void)0)
+#else
+#define YI_BREAK() BREAK()
+#endif
+
 extern int g_MovieFrameNo;
 
 extern int g_MovieDispMode;
@@ -766,4 +772,6 @@ extern s16 g_SaMenuPad;
 sptr chr_texanim_draw_sub_old(int index, sptr value);
 sptr chr_texanim_draw_sub_new(int index, sptr value);
 
+#define MOVIE_PCM_CAPACITY 0x7800
+#define MOVIE_PCM_BYTES(s) MOVIE_PCM_CAPACITY
 #endif

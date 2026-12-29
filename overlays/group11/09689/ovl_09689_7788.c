@@ -2,7 +2,7 @@
 #include "death_scene.h"
 #include "ovl_resident.h"
 
-extern u8 *g_ego_packet_ptr;        /* GS packet */
+extern void *g_ego_packet_ptr;        /* GS packet */
 extern float g_ego_camera_mtx[4][4], g_ego_screen_mtx[4][4];    /* view, projection */
 
 static __inline__ void clear_frame(SpriteFrameCursor *cursor)
@@ -16,9 +16,9 @@ void ego_death_sprite_batch_task(EgoTaskCall *call)
     float mat[4][4];
     float screen[4][4];
     float second[4][4];
-    EgoFloat4 tip;              /* DEBT(PADDING): not used; same locals as the blade trail of 09629, which starts at a tip */
+    EgoFloat4 vector;           /* DEBT(PADDING): not used, stack space of the original */
     EgoFloat4 offset;
-    EgoFloat4 turn;             /* DEBT(PADDING): not used; 09629 turns its sprites with it, these do not turn */
+    EgoFloat4 vector2;          /* DEBT(PADDING): not used, stack space of the original */
     SpriteDraw draw;
     DeathSprites *work = call->context;
     int i, end;
@@ -28,20 +28,20 @@ void ego_death_sprite_batch_task(EgoTaskCall *call)
 
 loop:
     switch (work->state) {
-    case DEATH_SPRITES_SET_DELAY:
+    case 0:
         work->timer = 20;
-        work->state = DEATH_SPRITES_WAITS;
+        work->state = 1;
         /* fallthrough */
-    case DEATH_SPRITES_WAITS:
+    case 1:
         if (work->timer <= 0) {
             work->alpha = 255;
-            work->state = DEATH_SPRITES_SPAWN;
+            work->state = 10;
             goto loop; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
         }
         break;
-    case DEATH_SPRITES_SPAWN:
+    case 10:
         if (work->alpha <= 0) {
-            work->state = DEATH_SPRITES_END;
+            work->state = 10000;
             goto loop; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
         }
         i = work->count;
@@ -66,7 +66,7 @@ loop:
             work->velocity[slot].w = (spread * 0.75f + 0.15f) * 1.6f * 0.5f;
         }
         /* fallthrough */
-    case DEATH_SPRITES_DRAW:
+    case 11:
         draw.field18 = 0;
         draw.flags = 0x80;
         draw.matrix = screen;
@@ -105,10 +105,10 @@ loop:
             work->alpha -= 4;
         }
         break;
-    case DEATH_SPRITES_END:
+    case 10000:
         ego_task_unlink(call->task);
         ego_task_free(call->task);
-        work->state = DEATH_FINISHED;
+        work->state = 20000;
         break;
     }
 

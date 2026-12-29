@@ -6,52 +6,51 @@
 #include "particle_runtime.h"
 
 #include "ovl_resident.h"
-#include "p8_api.h"
-#include "timed_effect.h"
-#include "animated_particle.h"
-extern PppPropOps g_particle_prop_ops;
-extern TtEnt g_effect_timeline[];
+extern T6_PrOps g_particle_prop_ops;
+extern u8 g_effect_timeline[];
 extern u8 *g_particle_heap_buf;
 extern u8 *g_ppp_packet_buf;
 extern u8 *g_anim_particle_packet_buf;
 extern u8 *g_particle_work_mem;
 extern int g_effect_id;
-extern struct Oef2Hdr *g_effect_oef2;
+extern void *g_effect_oef2;
 extern HeapCfg *g_particle_cfg;
 extern HeapMgr g_particle_heap_mgr;
-extern AnimatedParticle *g_tail_particles;
-extern TtRing g_tt_scene;
+extern u8 *g_tail_particles;
+extern u8 g_tt_scene[];
 extern char g_msg_op_effect_init[];
 extern char g_msg_heap_per[];
 extern char g_msg_packet_per[];
 extern char g_msg_packet_oanm[];
 extern char g_msg_workmem_per[];
 extern char g_msg_pers_end[];
-extern struct Oef2Hdr g_effect_oef2_data;
+extern u8 g_effect_oef2_data[];
 extern u8 g_work_mem[];
 
+extern int effect_debug_log(char *, ...);
+extern void timed_effect_ring_init(void *, void *, int);
 
-int yu_yevon_effect_init(int effect_id)
+int yu_yevon_effect_init(int a0)
 {
     effect_debug_log(g_msg_op_effect_init);
     g_particle_heap_buf = g_work_mem;
     g_ppp_packet_buf = g_particle_heap_buf + 0x100000;
     g_anim_particle_packet_buf = g_ppp_packet_buf + 0x100000;
     g_particle_work_mem = g_anim_particle_packet_buf + 0x100000;
-    g_tail_particles = (AnimatedParticle *)g_particle_work_mem;
+    g_tail_particles = g_particle_work_mem;
     effect_debug_log(g_msg_heap_per, g_particle_heap_buf);
     effect_debug_log(g_msg_packet_per, g_ppp_packet_buf);
     effect_debug_log(g_msg_packet_oanm, g_anim_particle_packet_buf);
     effect_debug_log(g_msg_workmem_per, g_particle_work_mem);
-    effect_debug_log(g_msg_pers_end, g_tail_particles + 500);
-    g_effect_id = effect_id;
-    g_effect_oef2 = &g_effect_oef2_data;
-    op_oef2_set2(&g_effect_oef2_data);
-    op_oef2_tex_clut_cue_multi(g_effect_oef2, 0, 1000, OEF2_USER_TIMED_EFFECT);
+    effect_debug_log(g_msg_pers_end, g_tail_particles + 0x17700);
+    g_effect_id = a0;
+    g_effect_oef2 = g_effect_oef2_data;
+    op_oef2_set2(g_effect_oef2_data);
+    op_oef2_tex_clut_cue_multi(g_effect_oef2, 0, 1000, 0x2000);
     g_particle_cfg = P8ParticleConfig(g_effect_oef2, 0);
     _pppInitData(g_particle_cfg, &g_particle_prop_ops);
     pppInitEnv(&g_particle_heap_mgr, g_particle_cfg, g_particle_heap_buf, 0x100000);
     BindParticleResources(&g_particle_heap_mgr, g_particle_cfg);
-    timed_effect_ring_init(&g_tt_scene, g_effect_timeline, 5);
+    timed_effect_ring_init(g_tt_scene, g_effect_timeline, 5);
     return 1;
 }

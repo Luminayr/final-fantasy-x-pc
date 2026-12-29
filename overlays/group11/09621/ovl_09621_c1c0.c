@@ -1,5 +1,3 @@
-/* Effect 09621 (Ultimate Jecht Shot): starts a change of the depth of the picture (the distance of the screen from
- * the eye) from the present value of the camera to a given one. */
 #include "ego_cam_state.h"
 #include "ovl_resident.h"
 

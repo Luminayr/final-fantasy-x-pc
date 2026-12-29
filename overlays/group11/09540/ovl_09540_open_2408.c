@@ -1,35 +1,36 @@
-/* Effect 09540 (the port of Kilika): starts one of the five splashes at its place. The first has a particle of its
- * own, the last is smaller than the others. */
+/* Battle-effect overlay 09540: 0x01B02408..0x01B0253C */
 #include "looping_particle.h"
-#include "p8_api.h"
-#include "kilika_port_particles.h"
 
 extern Slot80 g_splash_parts[];
 extern float g_splash_pos_table[][4];
 extern int g_effect_frame;
 extern char g_msg_s1_splash_init[];
 
-int kilika_port_splash_init(Slot80 *part)
+int effect_debug_log(char *, ...);
+
+int kilika_port_splash_init(Slot80 *p)
 {
-    int index;
-    float scale;
+    int idx;
+    float s;
 
     effect_debug_log(g_msg_s1_splash_init, g_effect_frame);
-    index = part - g_splash_parts;
-    if (index == 0) {
-        StartParticlePart(part, &g_particle_heap_mgr, g_particle_cfg, KILIKA_PORT_PARTICLE_SPLASH_0);
+    idx = p - g_splash_parts;
+    if (idx == 0) {
+        g_PppCurrentHeapMgr = &g_particle_heap_mgr;
+        _pppStartPart(p, 0x1000, PARTICLE_PART(g_particle_cfg->parts, 5), 1);
     } else {
-        StartParticlePart(part, &g_particle_heap_mgr, g_particle_cfg, KILIKA_PORT_PARTICLE_SPLASH_1);
+        g_PppCurrentHeapMgr = &g_particle_heap_mgr;
+        _pppStartPart(p, 0x1000, PARTICLE_PART(g_particle_cfg->parts, 6), 1);
     }
-    part->pose.position.x = g_splash_pos_table[index][0];
-    part->pose.position.y = g_splash_pos_table[index][1];
-    part->pose.position.z = g_splash_pos_table[index][2];
-    part->pose.position.w = 1.0f;
-    SetPartAngles(part, 0, 0, 0);
-    scale = 0.21875f;
-    if (index == 4) {
-        scale = 0.13125001f;
+    p->pose.position.x = g_splash_pos_table[idx][0];
+    p->pose.position.y = g_splash_pos_table[idx][1];
+    p->pose.position.z = g_splash_pos_table[idx][2];
+    p->pose.position.w = 1.0f;
+    SetPartAngles(p, 0, 0, 0);
+    s = 0.21875f;
+    if (idx == 4) {
+        s = 0.13125001f;
     }
-    SetPartScale(part, scale);
+    SetPartScale(p, s);
     return 1;
 }

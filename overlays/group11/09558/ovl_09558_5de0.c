@@ -3,17 +3,17 @@
 typedef struct {
     CharacterDraw *draw;
     int frames;
-    int rampWidth;
+    int mode;
 } RampMessage;
 
-void EgoChrOvr_start_ramp(RampMessage *message)
+void EgoChrOvr_start_ramp(RampMessage *a0)
 {
-    CharacterDraw *draw = message->draw;
+    CharacterDraw *draw = a0->draw;
     float step = 1.0f;
 
     draw->progress = step;
-    step /= message->frames;
-    draw->rampWidth = message->rampWidth;
+    step /= a0->frames;
+    draw->hA8 = a0->mode;
     draw->flags |= 8;
     draw->step = step;
 }

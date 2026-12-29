@@ -11,11 +11,11 @@ int doom_target_curse_part1_update(Slot80 *slot)
         return 0;
     }
     {
-        float scale = g_curse_part_scale;
+        float f = g_curse_part_scale;
         slot->pose.scale[3] = 1.0f;
-        slot->pose.scale[0] = scale;
-        slot->pose.scale[1] = scale;
-        slot->pose.scale[2] = scale;
+        slot->pose.scale[0] = f;
+        slot->pose.scale[1] = f;
+        slot->pose.scale[2] = f;
     }
     return RunPart(slot);
 }

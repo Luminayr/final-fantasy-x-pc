@@ -1,7 +1,8 @@
-/* Effect 09634 (Negation): keeps the particle at bone 151 of the caster. */
+/* 09634 trigger callback helper (20 B). */
+
 #include "p8_types.h"
 
-extern void effect_target_get_bone_pos(int, int, void *, void *);
+extern void effect_target_get_bone_pos(int, int, int, void *);
 
 void boss_attach_bone151_cb(P8PObj *ctx)
 {

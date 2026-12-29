@@ -1,16 +1,13 @@
-/* Effect 09734 (Candle of Life): the Reaper (named after g_reaper_chr) fades out. If the status hits, it stays until
- * frame 153 of the scene; then its alpha goes down to 0 step by step, and the glow over the model with it. */
 #include "common.h"
 #include "ffx/chr_shade.h"
 #include "ovl_resident.h"
-#include "timed_effect.h"
 
-extern struct Chr *g_reaper_chr;
+extern void *g_reaper_chr;
 extern float g_reaper_fade_frames;
 extern s32 g_doom_inflicted;
 extern float g_reaper_alpha;
 extern s32 g_reaper_fade_done;
-extern TtRing g_tt_scene;
+extern s32 g_tt_scene;
 
 extern void doom_mdc_delhide_init(void);
 extern void doom_draw_glow_model(float);
@@ -24,7 +21,7 @@ int doom_fade_init(void)
 
 int doom_fade_update(void)
 {
-    if (g_doom_inflicted != 0 && g_tt_scene.frame < 153) {
+    if (g_doom_inflicted != 0 && g_tt_scene < 153) {
         return 1;
     }
     if (Sg_GetCurExecFrames()) {

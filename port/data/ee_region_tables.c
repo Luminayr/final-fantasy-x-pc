@@ -21,7 +21,6 @@ static const FfxRegionDelta s_intl_deltas[] = {
 };
 
 static const FfxRegionFunc s_intl_funcs[] = {
-    { 0x102060u, 0x102060u },
     { 0x126118u, 0x126118u },
     { 0x126138u, 0x126138u },
     { 0x126158u, 0x126158u },
@@ -1786,8 +1785,6 @@ static const FfxRegionFunc s_intl_funcs[] = {
     { 0x18ef30u, 0x18eef0u },
     { 0x18ef50u, 0x18ef10u },
     { 0x18efb0u, 0x18ef70u },
-    { 0x1a0040u, 0x1a0000u },
-    { 0x1e0148u, 0x1e0100u },
     { 0x1e61a8u, 0x1e6160u },
     { 0x1e6218u, 0x1e61d0u },
     { 0x1e6220u, 0x1e61d8u },
@@ -2103,9 +2100,6 @@ static const FfxRegionFunc s_intl_funcs[] = {
     { 0x1ef8c0u, 0x1ef878u },
     { 0x1ef8f8u, 0x1ef8b0u },
     { 0x1ef920u, 0x1ef8d8u },
-    { 0x1f0060u, 0x1f0018u },
-    { 0x200108u, 0x200040u },
-    { 0x2005e8u, 0x200520u },
     { 0x202a38u, 0x202970u },
     { 0x202ad8u, 0x202a10u },
     { 0x202be0u, 0x202b18u },
@@ -2164,8 +2158,6 @@ static const FfxRegionFunc s_intl_funcs[] = {
     { 0x2093e0u, 0x209318u },
     { 0x209400u, 0x209338u },
     { 0x209420u, 0x209358u },
-    { 0x20f818u, 0x20f750u },
-    { 0x20f918u, 0x20f850u },
     { 0x2205a8u, 0x2204e0u },
     { 0x2205c8u, 0x220500u },
     { 0x2206d0u, 0x220608u },
@@ -2537,7 +2529,6 @@ static const FfxRegionFunc s_intl_funcs[] = {
     { 0x27ef08u, 0x27edb0u },
     { 0x27ef10u, 0x27edb8u },
     { 0x27ef18u, 0x27edc0u },
-    { 0x2821b8u, 0x282060u },
     { 0x283688u, 0x283530u },
     { 0x283b50u, 0x2839f8u },
     { 0x283c58u, 0x283b00u },
@@ -2925,7 +2916,7 @@ static const FfxRegionFunc s_intl_funcs[] = {
     { 0x2fbb70u, 0x2f9cb0u },
 };
 
-const FfxRegionLayout ffxRegionLayoutIntl = { s_intl_deltas, 15u, s_intl_funcs, 2902u };
+const FfxRegionLayout ffxRegionLayoutIntl = { s_intl_deltas, 15u, s_intl_funcs, 2893u };
 
 static const FfxRegionDelta s_jp_intl_deltas[] = {
     { 0x300500u, 0x3238a8u, -0x380 },
@@ -2952,7 +2943,6 @@ static const FfxRegionDelta s_jp_intl_deltas[] = {
 };
 
 static const FfxRegionFunc s_jp_intl_funcs[] = {
-    { 0x102060u, 0x102060u },
     { 0x126118u, 0x126118u },
     { 0x126138u, 0x126138u },
     { 0x126158u, 0x126158u },
@@ -4717,8 +4707,6 @@ static const FfxRegionFunc s_jp_intl_funcs[] = {
     { 0x18edf0u, 0x18eef0u },
     { 0x18ee10u, 0x18ef10u },
     { 0x18ee70u, 0x18ef70u },
-    { 0x19ff00u, 0x1a0000u },
-    { 0x1dffc8u, 0x1e0100u },
     { 0x1e6028u, 0x1e6160u },
     { 0x1e6098u, 0x1e61d0u },
     { 0x1e60a0u, 0x1e61d8u },
@@ -5034,9 +5022,6 @@ static const FfxRegionFunc s_jp_intl_funcs[] = {
     { 0x1ef740u, 0x1ef878u },
     { 0x1ef778u, 0x1ef8b0u },
     { 0x1ef7a0u, 0x1ef8d8u },
-    { 0x1efee0u, 0x1f0018u },
-    { 0x1fff08u, 0x200040u },
-    { 0x2003e8u, 0x200520u },
     { 0x202838u, 0x202970u },
     { 0x2028c8u, 0x202a10u },
     { 0x2029d0u, 0x202b18u },
@@ -5095,8 +5080,6 @@ static const FfxRegionFunc s_jp_intl_funcs[] = {
     { 0x2092b8u, 0x209318u },
     { 0x2092d8u, 0x209338u },
     { 0x2092f8u, 0x209358u },
-    { 0x20f588u, 0x20f750u },
-    { 0x20f688u, 0x20f850u },
     { 0x220330u, 0x2204e0u },
     { 0x220350u, 0x220500u },
     { 0x220458u, 0x220608u },
@@ -5468,7 +5451,6 @@ static const FfxRegionFunc s_jp_intl_funcs[] = {
     { 0x27ea40u, 0x27edb0u },
     { 0x27ea48u, 0x27edb8u },
     { 0x27ea50u, 0x27edc0u },
-    { 0x281cf0u, 0x282060u },
     { 0x2831c0u, 0x283530u },
     { 0x283688u, 0x2839f8u },
     { 0x283790u, 0x283b00u },
@@ -5856,7 +5838,7 @@ static const FfxRegionFunc s_jp_intl_funcs[] = {
     { 0x2f9970u, 0x2f9cb0u },
 };
 
-const FfxRegionLayout ffxRegionLayoutJpIntl = { s_jp_intl_deltas, 21u, s_jp_intl_funcs, 2902u };
+const FfxRegionLayout ffxRegionLayoutJpIntl = { s_jp_intl_deltas, 21u, s_jp_intl_funcs, 2893u };
 
 static const FfxRegionDelta s_usa_deltas[] = {
     { 0x300500u, 0x30b170u, -0x2f80 },
@@ -5928,7 +5910,6 @@ static const FfxRegionDelta s_usa_deltas[] = {
 };
 
 static const FfxRegionFunc s_usa_funcs[] = {
-    { 0x102060u, 0x102060u },
     { 0x1260f0u, 0x126118u },
     { 0x126110u, 0x126138u },
     { 0x126130u, 0x126158u },
@@ -7690,8 +7671,6 @@ static const FfxRegionFunc s_usa_funcs[] = {
     { 0x18e780u, 0x18eef0u },
     { 0x18e7a0u, 0x18ef10u },
     { 0x18e800u, 0x18ef70u },
-    { 0x19f890u, 0x1a0000u },
-    { 0x1defe8u, 0x1e0100u },
     { 0x1e5000u, 0x1e6160u },
     { 0x1e5058u, 0x1e61d0u },
     { 0x1e5060u, 0x1e61d8u },
@@ -8007,9 +7986,6 @@ static const FfxRegionFunc s_usa_funcs[] = {
     { 0x1ee358u, 0x1ef878u },
     { 0x1ee390u, 0x1ef8b0u },
     { 0x1ee3b8u, 0x1ef8d8u },
-    { 0x1eeaf8u, 0x1f0018u },
-    { 0x1fe8d8u, 0x200040u },
-    { 0x1fedb8u, 0x200520u },
     { 0x201208u, 0x202970u },
     { 0x201278u, 0x202a10u },
     { 0x201358u, 0x202b18u },
@@ -8068,8 +8044,6 @@ static const FfxRegionFunc s_usa_funcs[] = {
     { 0x2076f0u, 0x209318u },
     { 0x207710u, 0x209338u },
     { 0x207730u, 0x209358u },
-    { 0x20d6f0u, 0x20f750u },
-    { 0x20d7f0u, 0x20f850u },
     { 0x21dc08u, 0x2204e0u },
     { 0x21dc28u, 0x220500u },
     { 0x21dd30u, 0x220608u },
@@ -8441,7 +8415,6 @@ static const FfxRegionFunc s_usa_funcs[] = {
     { 0x27c0f8u, 0x27edb0u },
     { 0x27c100u, 0x27edb8u },
     { 0x27c108u, 0x27edc0u },
-    { 0x27f3a8u, 0x282060u },
     { 0x280878u, 0x283530u },
     { 0x280d40u, 0x2839f8u },
     { 0x280e48u, 0x283b00u },
@@ -8829,7 +8802,7 @@ static const FfxRegionFunc s_usa_funcs[] = {
     { 0x2f6d70u, 0x2f9cb0u },
 };
 
-const FfxRegionLayout ffxRegionLayoutUsa = { s_usa_deltas, 66u, s_usa_funcs, 2899u };
+const FfxRegionLayout ffxRegionLayoutUsa = { s_usa_deltas, 66u, s_usa_funcs, 2890u };
 
 static const FfxRegionDelta s_jp_deltas[] = {
     { 0x300500u, 0x3035c0u, -0xc978 },
@@ -9086,7 +9059,6 @@ static const FfxRegionDelta s_jp_deltas[] = {
 };
 
 static const FfxRegionFunc s_jp_funcs[] = {
-    { 0x101f90u, 0x102060u },
     { 0x125ff0u, 0x126118u },
     { 0x126010u, 0x126138u },
     { 0x126030u, 0x126158u },
@@ -10960,8 +10932,6 @@ static const FfxRegionFunc s_jp_funcs[] = {
     { 0x1b7a48u, 0x18eef0u },
     { 0x1b7a68u, 0x18ef10u },
     { 0x1b7ac8u, 0x18ef70u },
-    { 0x1c8b58u, 0x1a0000u },
-    { 0x206bc0u, 0x1e0100u },
     { 0x20cb48u, 0x1e6160u },
     { 0x20cba0u, 0x1e61d0u },
     { 0x20cba8u, 0x1e61d8u },
@@ -11268,9 +11238,6 @@ static const FfxRegionFunc s_jp_funcs[] = {
     { 0x215a38u, 0x1ef878u },
     { 0x215a70u, 0x1ef8b0u },
     { 0x215a98u, 0x1ef8d8u },
-    { 0x2161d8u, 0x1f0018u },
-    { 0x225500u, 0x200040u },
-    { 0x2259e0u, 0x200520u },
     { 0x227c78u, 0x202970u },
     { 0x227ce8u, 0x202a10u },
     { 0x227dc8u, 0x202b18u },
@@ -11329,8 +11296,6 @@ static const FfxRegionFunc s_jp_funcs[] = {
     { 0x22db00u, 0x209318u },
     { 0x22db20u, 0x209338u },
     { 0x22db40u, 0x209358u },
-    { 0x232fc8u, 0x20f750u },
-    { 0x2330c8u, 0x20f850u },
     { 0x242e80u, 0x2204e0u },
     { 0x242ea0u, 0x220500u },
     { 0x242fa8u, 0x220608u },
@@ -11573,7 +11538,6 @@ static const FfxRegionFunc s_jp_funcs[] = {
     { 0x273ff0u, 0x27edb0u },
     { 0x273ff8u, 0x27edb8u },
     { 0x274000u, 0x27edc0u },
-    { 0x2772a0u, 0x282060u },
     { 0x278770u, 0x283530u },
     { 0x278c38u, 0x2839f8u },
     { 0x278d40u, 0x283b00u },
@@ -11961,4 +11925,4 @@ static const FfxRegionFunc s_jp_funcs[] = {
     { 0x2ed658u, 0x2f9cb0u },
 };
 
-const FfxRegionLayout ffxRegionLayoutJp = { s_jp_deltas, 251u, s_jp_funcs, 2873u };
+const FfxRegionLayout ffxRegionLayoutJp = { s_jp_deltas, 251u, s_jp_funcs, 2864u };

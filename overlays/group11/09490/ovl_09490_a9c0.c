@@ -1,5 +1,3 @@
-/* Effect 09490 (Power Shot): runs the script of the scene up to the next command that waits. It stands still while
- * the game does. */
 #include "effect_script.h"
 #include "ovl_resident.h"
 
@@ -7,17 +5,17 @@ extern EffectScriptOpcode g_effect_script_opcode_handlers[];
 
 
 s32 effect_script_run_gated(EffectScript *script) {
-    EffectScriptWord *pc;
+    EffectScriptWord *p;
 
     if (Sg_GetCurExecFrames() == 0) {
         return 0;
     }
 
-    pc = script->pc;
+    p = script->pc;
     while (script->state == EFFECT_SCRIPT_RUNNING) {
-        pc = g_effect_script_opcode_handlers[pc->opcode](script, pc);
+        p = g_effect_script_opcode_handlers[p->opcode](script, p);
     }
-    script->pc = pc;
+    script->pc = p;
 
     switch (script->state) {
         case EFFECT_SCRIPT_STOPPED:

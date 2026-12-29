@@ -1,36 +1,25 @@
-/* Starts the scene of Dragon Fang and Tornado: divides the work memory, sets up the particles and the state, and
- * starts the camera script and the two tasks of the scene. Used by 09439 and 09441; the includer declares SceneWork,
- * P8PppMgr and P8Task and defines SCENE, the scene, INIT_STATE, the function that sets the state, and SCRIPT_TASK and
- * PARTICLE_TASK, the tasks of the script and of the particles. */
+/* One function shared by containers 09439, 09441: the includer defines SHARED_FN and SHARED_S*, the overlay symbols it uses, and declares the types and externs. */
 #include "ffx/oef2.h"
-
-/* Places in the work memory; the particle heap is at its start and ends where the packets begin. */
-enum {
-    WORK_PPP_PACKETS = 0x40000,
-    WORK_FRAMEBUFFER = 0x140000,
-    WORK_SCENE = 0x1A8000
-};
-
-int effect_script_work_scene_init(void)
+int SHARED_FN(void)
 {
-    u8 *buf = g_work_mem;
-    P8PppMgr *mgr = &g_particle_mgr;
+    u8 *buf = SHARED_S1;
+    P8PppMgr *mgr = &SHARED_S2;
     P8Task *t;
 
-    g_ppp_packet_buf = buf + WORK_PPP_PACKETS;
-    g_framebuffer_save_buf = buf + WORK_FRAMEBUFFER;
-    SCENE = (SceneWork *)(buf + WORK_SCENE);
-    g_particle_heap_buf = buf;
-    mgr->cfg = op_oef2_a_get(&g_effect_oef2_data, OEF2_TABLE_PARTICLES, 0);
-    particle_mgr_init(mgr, g_particle_prop_ops, g_particle_heap_buf, WORK_PPP_PACKETS);
-    INIT_STATE();
-    effect_script_start(&g_scene_script, g_scene_script_code);
-    effect_set_map_color_mod(1);
-    t = effect_task_alloc(SCRIPT_TASK);
+    SHARED_S3 = buf + 0x40000;
+    SHARED_S4 = buf + 0x140000;
+    SHARED_S5 = (SceneWork *)(buf + 0x1A8000);
+    SHARED_S6 = buf;
+    mgr->cfg = op_oef2_a_get(&SHARED_S7, OEF2_TABLE_PARTICLES, 0);
+    SHARED_S8(mgr, g_particle_prop_ops, SHARED_S6, 0x40000);
+    SHARED_S9();
+    SHARED_S10(&SHARED_S11, SHARED_S12);
+    SHARED_S13(1);
+    t = SHARED_S14(SHARED_S15);
     t->group = 1;
-    effect_task_enqueue(t);
-    t = effect_task_alloc(PARTICLE_TASK);
+    SHARED_S16(t);
+    t = SHARED_S14(SHARED_S17);
     t->group = 2;
-    effect_task_enqueue(t);
+    SHARED_S16(t);
     return 0;
 }

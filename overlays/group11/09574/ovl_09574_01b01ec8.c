@@ -1,4 +1,3 @@
-/* Overlay 09574: Blaster, debug control: the second pad moves, turns and scales an object. */
 #include "common.h"
 
 #include "ovl_resident.h"
@@ -33,7 +32,6 @@ void effect_debug_pad_transform_ctrl(float *pos, int *rot, float *scale)
     g_debug_pad_prev_up &= buttons;
     g_debug_pad_trig = g_debug_pad_prev_up;
 
-    /* cross: the next way of moving */
     if (g_debug_pad_trig & OP_PAD_CROSS) {
         g_debug_move_mode++;
         if (g_debug_move_mode >= DEBUG_MOVE_COUNT) {
@@ -48,7 +46,6 @@ void effect_debug_pad_transform_ctrl(float *pos, int *rot, float *scale)
         }
     }
 
-    /* triangle prints the values */
     if (g_debug_pad_trig & OP_PAD_TRIANGLE) {
         if (pos != 0) {
             printf(g_msg_pos, (double)pos[0], (double)pos[1], (double)pos[2], (double)pos[3]);
@@ -61,13 +58,11 @@ void effect_debug_pad_transform_ctrl(float *pos, int *rot, float *scale)
         }
     }
 
-    /* R1: a tenth of the step */
     if (g_debug_pad_held & OP_PAD_R1) {
         step = 0.100000002f;
     }
 
     if (g_debug_move_mode < DEBUG_MOVE_LOCK) {
-        /* L1 sets place and angles to 0 */
         if (g_debug_pad_trig & OP_PAD_L1) {
             if (pos != 0) {
                 float z = 0.0f;
@@ -82,7 +77,6 @@ void effect_debug_pad_transform_ctrl(float *pos, int *rot, float *scale)
             }
         }
 
-        /* with square: left and right turn it, almost 3 degrees a frame, up and down change its size */
         if (rot != 0 && (g_debug_pad_held & OP_PAD_SQUARE)) {
             *(u128_t *)turn = 0;
             if (g_debug_pad_held & OP_PAD_LEFT) {
@@ -106,7 +100,6 @@ void effect_debug_pad_transform_ctrl(float *pos, int *rot, float *scale)
                 scale[2] += grow[1];
             }
         } else {
-            /* without: left and right, up and down in depth, with circle in height */
             *(u128_t *)move = 0;
             if (g_debug_pad_held & OP_PAD_LEFT) {
                 move[0] -= step;
@@ -127,7 +120,6 @@ void effect_debug_pad_transform_ctrl(float *pos, int *rot, float *scale)
                 }
             }
             if (move[0] != 0.0f || move[1] != 0.0f || move[2] != 0.0f) {
-                /* along the view: from the axes of the camera to those of the world */
                 if (g_debug_move_mode != DEBUG_MOVE_WORLD) {
                     move[3] = 0.0f;
                     sceVu0InversMatrix(viewToWorld, g_pppCameraMatrix);
