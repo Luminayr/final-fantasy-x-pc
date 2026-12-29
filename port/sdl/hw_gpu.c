@@ -359,6 +359,26 @@ static void decodeGsMemoryTexture(u32 *dst, const GsState *s, const u32 *pal, u3
             }
         }
     }
+    /* Pad a 4-texel clamped border around partial REGION_CLAMP sub-rects so bilinear
+     * filtering near sub-rect edges never bleeds zeroed/uninitialized atlas texels. */
+    if (rx0 > 0 || ry0 > 0 || rx1 + 1 < w || ry1 + 1 < h) {
+        u32 px0 = rx0 > 4 ? rx0 - 4 : 0;
+        u32 px1 = rx1 + 4 < w ? rx1 + 4 : w - 1;
+        u32 py0 = ry0 > 4 ? ry0 - 4 : 0;
+        u32 py1 = ry1 + 4 < h ? ry1 + 4 : h - 1;
+        for (u32 y = ry0; y <= ry1; y++) {
+            u32 *row = dst + (size_t)y * w;
+            for (u32 x = px0; x < rx0; x++) row[x] = row[rx0];
+            for (u32 x = rx1 + 1; x <= px1; x++) row[x] = row[rx1];
+        }
+        size_t spanBytes = (size_t)(px1 - px0 + 1) * 4;
+        for (u32 y = py0; y < ry0; y++) {
+            memcpy(dst + (size_t)y * w + px0, dst + (size_t)ry0 * w + px0, spanBytes);
+        }
+        for (u32 y = ry1 + 1; y <= py1; y++) {
+            memcpy(dst + (size_t)y * w + px0, dst + (size_t)ry1 * w + px0, spanBytes);
+        }
+    }
 }
 
 /* ---- render target & depth buffer caches ---- */
@@ -1230,8 +1250,9 @@ static void hwRecord(SDL_GPUCommandBuffer *commands)
             memcpy(vu.mvp, u->mvp, sizeof(vu.mvp));
             vu.vp[0] = invW;
             vu.vp[1] = invH;
-            vu.vp[2] = u->ofxPx * invW + 1.0f;
-            vu.vp[3] = 1.0f + u->ofyPx * invH;
+            float halfPx = 0.5f / (float)gsScale;
+            vu.vp[2] = (u->ofxPx - halfPx) * invW + 1.0f;
+            vu.vp[3] = 1.0f + (u->ofyPx - halfPx) * invH;
             vu.fogTex[0] = u->fog0 * (1.0f / 255.0f);
             vu.fogTex[1] = u->fog1 * (1.0f / 255.0f);
             vu.fogTex[2] = u->invZMax;
@@ -1443,9 +1464,10 @@ static void hwDrawVertices(const GsState *s, u32 stateGen, const u32 *palette, u
     HwVertex *out = s_Verts + s_VertCount;
     u32 nVerts = 0;
 
+    float halfPx = (!fixedUv && (kind == GS_TRIANGLE || kind == GS_LINE)) ? (0.5f / (float)gsScale) : 0.0f;
 #define MAKE_V(dst, srcV, colorV) do { \
-    (dst).x = (float)((srcV).x - win->ofx) * (1.0f / 16.0f); \
-    (dst).y = (float)((srcV).y - win->ofy) * (1.0f / 16.0f); \
+    (dst).x = (float)((srcV).x - win->ofx) * (1.0f / 16.0f) + halfPx; \
+    (dst).y = (float)((srcV).y - win->ofy) * (1.0f / 16.0f) + halfPx; \
     float zn = (float)(colorV).z * invZMaxF; \
     (dst).z = zn > 1.0f ? 1.0f : zn < 0.0f ? 0.0f : zn; \
     if (fixedUv) { \
