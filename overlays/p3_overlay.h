@@ -1,7 +1,7 @@
 #ifndef FFX_P3_OVERLAY_H
 #define FFX_P3_OVERLAY_H
 
-/* Package p3: shared effect-draw library (opus / opps_mdc_init users) linked into ~131
+/* Package p3: F1 shared effect-draw library (opus / opps_mdc_init users) linked into ~131
  * battle-effect overlays. Types here are provisional and private to the package. */
 
 #include "common.h"
@@ -72,7 +72,7 @@ typedef struct P3Thread {
     u8 pad224[0x9C];    /* 0x224 */
     float m2C0[4][4];   /* 0x2C0 */
     P3Obj300 obj300;    /* 0x300 */
-    void *res[4];       /* 0x360 */
+    int res[4];         /* 0x360 */
 } P3Thread;
 
 /* Bone/part list returned by opps_mdc_init: count at 0x04, 16-byte entries from 0x10. */
@@ -132,17 +132,17 @@ void opps_md_point4_init(P3Req *req, void *w, void *a2, void *a3, void *a4);
 void op_mul_m(void *dst, void *a, void *b);   /* matrix multiply */
 void op_m_copy(void *dst, void *src);
 struct OpMdDrawReq;
-void *op1_md_draw(void *model, struct OpMdDrawReq *req);
+int op1_md_draw(int a, struct OpMdDrawReq *req);
 
 ScriptSub *opus_no_get(void *obj300, ScriptSub *sub, short id);
 void *opus_local_get(P3Thread *th, ScriptSub *sub);
 void opus_rt_m_chara(void *dst, int id, float scale, float *v, float *pos, int live);
 P3PartList *opps_mdc_init(P3Req *req, P3Thread *th, void *obj300, ScriptSub *sub, int a4);
 void opps_mdc_point4_init(P3Req *req, P3Thread *th, void *obj300, ScriptSub *sub, s16 *pc);
-void op_oef2_tex0_get_thunk(void *res, s16 id, void *out);
-sptr op1_mdc_ref_nolight(P3PartList *mdc, P3Req *req, void *m2, void *m3, void *m4, void *a5, float scale, void *m6);
+void op_oef2_tex0_get_thunk(int res, s16 id, void *out);
+int op1_mdc_ref_nolight(P3PartList *mdc, P3Req *req, void *m2, void *m3, void *m4, void *a5, float scale, void *m6);
 
-/* used inside the library only */
+/* F1-internal */
 void opus_ring_wave_draw(P3Obj300 *obj, ScriptSub *sub, ScriptSub *o, int *buf, s16 *pc, void *mtx, void *m0, void *m1);
 
 #endif /* FFX_P3_OVERLAY_H */

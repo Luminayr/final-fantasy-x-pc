@@ -1,5 +1,3 @@
-/* Overlay 09521: Besaid splashes, start, update and end of the bubbles and of the small, middle, head and jump
- * splash, and the single droplets of the particle pool. */
 #include "particle_step.h"
 #include "particle_runtime.h"
 
@@ -20,7 +18,7 @@ extern Slot80 g_headsplash_part;
 extern Slot80 g_smallsplash2_part;
 extern Slot80 g_jumpsplash_part;
 
-extern Vec4 g_bubble_pos;
+extern float g_bubble_pos[4];
 extern float g_smallsplash_base_pos[4];
 extern float g_splash_base_pos[4];
 extern float g_smallsplash2_base_pos[4];
@@ -49,47 +47,47 @@ int effect_unused_stub_return_1(void)
 
 void besaid_splash_spawn_droplet(AnimatedParticlePool *pool, ShapeAnimation *animation, float *center)
 {
-    AnimatedParticle *droplet = anim_particle_pool_alloc(pool, animation);
+    AnimatedParticle *p = anim_particle_pool_alloc(pool, animation);
 
-    if (droplet == 0) {
+    if (p == 0) {
         return;
     }
-    droplet->remaining = 0x19;
-    droplet->life = 0x19;
-    droplet->flags = ANIM_PARTICLE_FADE;
-    droplet->pos[0] = center[0] + RANDOM_SIGNED() * 7.0f;
-    droplet->pos[1] = center[1] + RANDOM_SIGNED() * 7.0f;
-    droplet->pos[2] = center[2] + RANDOM_SIGNED() * 7.0f;
-    droplet->velocity[1] = RANDOM_UNIT();
-    droplet->anim.rotation = TkDegtoRad(RANDOM_UNIT() * 360.0f);
-    droplet->anim.scale = (float)((double)RANDOM_UNIT() * 0.02);
+    p->remaining = 0x19;
+    p->life = 0x19;
+    p->flags = 2;
+    p->pos[0] = center[0] + RANDOM_SIGNED() * 7.0f;
+    p->pos[1] = center[1] + RANDOM_SIGNED() * 7.0f;
+    p->pos[2] = center[2] + RANDOM_SIGNED() * 7.0f;
+    p->velocity[1] = RANDOM_UNIT();
+    p->anim.rotation = TkDegtoRad(RANDOM_UNIT() * 360.0f);
+    p->anim.scale = (float)((double)RANDOM_UNIT() * 0.02);
 }
 
-void besaid_splash_spawn_ball_spray(AnimatedParticlePool *pool, ShapeAnimation *animation, Vec4 *center)
+void besaid_splash_spawn_ball_spray(AnimatedParticlePool *pool, ShapeAnimation *animation, float *center)
 {
-    float direction[4];
-    AnimatedParticle *droplet = anim_particle_pool_alloc(pool, animation);
-    float radius;
+    float v[4];
+    AnimatedParticle *p = anim_particle_pool_alloc(pool, animation);
+    float r;
 
-    if (droplet == 0) {
+    if (p == 0) {
         return;
     }
-    droplet->remaining = 3;
-    radius = RANDOM_UNIT() * 0.5f + 2.0f;
-    direction[0] = RANDOM_SIGNED();
-    direction[1] = RANDOM_SIGNED();
-    direction[2] = RANDOM_SIGNED();
-    direction[3] = 1.0f;
-    sceVu0Normalize(direction, direction);
-    droplet->pos[0] = center->x + direction[0] * radius;
-    droplet->pos[1] = center->y + direction[1] * radius;
-    droplet->pos[2] = center->z + direction[2] * radius;
-    droplet->velocity[0] = RANDOM_SIGNED() * 0.01f;
-    droplet->velocity[1] = RANDOM_SIGNED() * 0.01f;
-    droplet->velocity[2] = RANDOM_SIGNED() * 0.01f;
-    droplet->anim.rotation = TkDegtoRad(RANDOM_UNIT() * 360.0f);
-    droplet->anim.scale = (RANDOM_UNIT() + 0.3f) * (1.0f / 150.0f);
-    droplet->anim.alpha = 1.0f / 3.0f;
+    p->remaining = 3;
+    r = RANDOM_UNIT() * 0.5f + 2.0f;
+    v[0] = RANDOM_SIGNED();
+    v[1] = RANDOM_SIGNED();
+    v[2] = RANDOM_SIGNED();
+    v[3] = 1.0f;
+    sceVu0Normalize(v, v);
+    p->pos[0] = center[0] + v[0] * r;
+    p->pos[1] = center[1] + v[1] * r;
+    p->pos[2] = center[2] + v[2] * r;
+    p->velocity[0] = RANDOM_SIGNED() * 0.01f;
+    p->velocity[1] = RANDOM_SIGNED() * 0.01f;
+    p->velocity[2] = RANDOM_SIGNED() * 0.01f;
+    p->anim.rotation = TkDegtoRad(RANDOM_UNIT() * 360.0f);
+    p->anim.scale = (RANDOM_UNIT() + 0.3f) * (1.0f / 150.0f);
+    p->anim.alpha = 1.0f / 3.0f;
 }
 
 #define SHARED_FN besaid_splash_bubble_init
@@ -162,18 +160,18 @@ int besaid_splash_medium_update(void)
 
 int besaid_splash_small2_init(void)
 {
-    float point4[4];
-    float point6[4];
-    SceneVector fixedPos = g_smallsplash2_fixed_pos;
+    float optpos4[4];
+    float optpos6[4];
+    SceneVector fixed_pos = g_smallsplash2_fixed_pos;
 
     effect_debug_log(g_msg_s2_smallsplash2_init);
     g_PppCurrentHeapMgr = &g_particle_heap_mgr;
     start_splash_part(&g_smallsplash2_part, 7, 0.038000003f);
-    Ch_OptposGet(g_tidus_chr, 6, point6);
-    Ch_OptposGet(g_tidus_chr, 4, point4);
-    g_smallsplash2_base_pos[0] = fixedPos.x;
-    g_smallsplash2_base_pos[1] = point6[1] - 0.5f;
-    g_smallsplash2_base_pos[2] = fixedPos.z;
+    Ch_OptposGet(g_tidus_chr, 6, optpos6);
+    Ch_OptposGet(g_tidus_chr, 4, optpos4);
+    g_smallsplash2_base_pos[0] = fixed_pos.x;
+    g_smallsplash2_base_pos[1] = optpos6[1] - 0.5f;
+    g_smallsplash2_base_pos[2] = fixed_pos.z;
     return 1;
 }
 

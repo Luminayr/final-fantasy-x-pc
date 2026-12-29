@@ -2,7 +2,6 @@
 
 #include "ovl_resident.h"
 #include "externs.h"
-#include "ffx/oef2.h"
 
 extern void ego_death_sprite_batch_task(EgoTaskCall *);
 
@@ -13,9 +12,9 @@ void ego_death_sprite_batch_start(DeathSprites *sprites, EgoChr *source) {
     ego_task_push_back(&g_task_tag, task);
 
     sprites->fading = 0;
-    sprites->animation = op_oef2_a_get(g_effect_oef2, OEF2_TABLE_DATA, 0);
+    sprites->animation = op_oef2_a_get(g_effect_oef2, 9, 0);
     sprites->source = source;
-    sprites->state = DEATH_SPRITES_SET_DELAY;
+    sprites->state = 0;
 }
 
 void ego_death_subpart_task(EgoTaskCall *call) {
@@ -26,23 +25,23 @@ void ego_death_subpart_task(EgoTaskCall *call) {
 
 retry:
     switch (part->state) {
-    case DEATH_FALL_SET_DELAY:
+    case 0:
         part->timer = 30;
-        part->state = DEATH_FALL_WAITS;
+        part->state = 1;
         break;
-    case DEATH_FALL_WAITS:
+    case 1:
         if (part->timer <= 0) {
-            part->state = DEATH_FALL_START;
+            part->state = 20;
             goto retry; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
         }
         break;
-    case DEATH_FALL_START:
+    case 20:
         part->fallAcceleration = 0.005f;
         part->fallSpeed = 0.05f;
         part->timer = 180;
-        part->state = DEATH_FALL_START_FADE;
+        part->state = 21;
         /* fallthrough */
-    case DEATH_FALL_START_FADE:
+    case 21:
         if (part->timer <= 0) {
             ego_chr_set_transparent(part->source, 0.0f, 64);
             part->sprites.fading = 1;
@@ -52,16 +51,16 @@ retry:
         } else {
             break;
         }
-    case DEATH_FALL_FADES:
+    case 22:
         if (part->timer <= 0) {
-            part->state = DEATH_FALL_END;
+            part->state = 10000;
             goto retry; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
         }
         break;
-    case DEATH_FALL_END:
+    case 10000:
         ego_task_unlink(call->task);
         ego_task_free(call->task);
-        part->state = DEATH_FINISHED;
+        part->state = 20000;
         break;
     }
     part->timer--;

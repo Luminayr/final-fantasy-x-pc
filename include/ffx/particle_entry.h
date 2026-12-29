@@ -1,8 +1,6 @@
 #ifndef FFX_Q6_H
 #define FFX_Q6_H
 
-/* Globals and sequences of the main menu, the row of its option list, and functions of menu and abm. */
-
 #include "common.h"
 #include "ffx/types.h"
 #include "ffx/globals.h"

@@ -2,24 +2,30 @@
  * 0 to 8 open and close nine window particles that stay fixed in front of the camera; a window that closes plays a
  * closing particle, but not when flag 10 closes all of them. While flag 11 is set, a particle trail follows the ball.
  * Flag 12 ends the effect, flag 13 ends it when the minigame is failed. No battle command uses this effect. */
+/* EE Battle-Effect Overlay: group 0x11, file 09685
+ * .text: 0x01B02260..0x01B02458 (2 functions).
+ */
 #include "common.h"
 #include "ffx/op_timed.h"
 
 #include "ovl_resident.h"
 #include "ovl_globals.h"
 #include "externs.h"
-#include "p8_api.h"
-extern struct HeapMgr *g_PppCurrentHeapMgr;
-extern u8 *g_pppPacketPtr;
+extern void *g_PppCurrentHeapMgr;
+extern void *g_pppPacketPtr;
 extern int g_cue_done;
 extern int g_ready_sent;
 extern int g_motion_ready;
-extern u8 *g_ppp_packet_buf;
-extern u8 *g_anim_particle_packet_buf;
-extern u8 *g_anim_particle_packet_ptr;
-extern struct HeapMgr g_particle_heap_mgr;
+extern void *g_ppp_packet_buf;
+extern void *g_anim_particle_packet_buf;
+extern void *g_anim_particle_packet_ptr;
+extern u8 g_particle_heap_mgr[];
 extern char g_msg_minigame_fail_effect_shutdown[];
 extern char g_msg_effect_terminate_time[];
+
+extern int effect_debug_log(const char *, ...);
+extern int timed_effect_ring_update(TtRing *);
+extern int timed_effect_ring_end(TtRing *);
 
 #define SHARED_FN timed_effect_ready_poll
 #define SHARED_S1 g_cue_done
@@ -38,7 +44,7 @@ int jecht_shot_effect_update(void)
     if (g_motion_ready == 0) {
         return 0;
     }
-    g_PppCurrentHeapMgr = &g_particle_heap_mgr;
+    g_PppCurrentHeapMgr = g_particle_heap_mgr;
     MsCopyScreenMatrix(g_pppScreenMatrix);
     MsCopyCameraMatrix(g_pppCameraMatrix);
     g_pppPacketPtr = g_ppp_packet_buf;

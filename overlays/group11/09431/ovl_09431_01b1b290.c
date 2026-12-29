@@ -5,7 +5,6 @@
 #include "p6_visit.h"
 #include "ego_init.h"
 #include "ovl_resident.h"
-#include "total_annihilation_steps.h"
 
 typedef float Vector[4];
 /* ShapeDrawParams, but the original clears its texture offset as one word. */
@@ -14,7 +13,7 @@ typedef struct {
     u8 color[4];
     u32 textureOffset;
     s16 orderIndex;
-    u16 depthBias;
+    u16 field0e;
     void *matrix, *packet;
     u8 field18, pad19[3];
     void *secondMatrix;
@@ -22,10 +21,8 @@ typedef struct {
 } TrailSpriteDraw;
 
 extern u8 g_ego_visit_mark;
-extern float g_ego_camera_mtx[4][4];
-extern float g_ego_screen_mtx[4][4];
-extern Vector g_root_world_mtx[4];
-extern u8 *g_ego_packet_ptr;
+extern Vector g_root_world_mtx[4], g_ego_camera_mtx[4], g_ego_screen_mtx[4];
+extern void *g_ego_packet_ptr;
 extern void sceVu0SubVector(void *, void *, void *), sceVu0DivVector(void *, void *, float);
 extern float KeVu0VecLen(void *);
 extern void *op_shape_draw(void *, TrailSpriteDraw *);
@@ -56,17 +53,17 @@ void total_annihilation_orb_trail_task(EgoTaskCall *task)
     update = work.visit.cur->klass->methods[EGO_NODE_VISIT].visit;
     update(&work.visit);
     switch (trail->state) {
-    case ANNIHILATION_TRAIL_START:
+    case 0:
         trail->state++;
         trail->frame = 0;
-    case ANNIHILATION_TRAIL_RUNS:
+    case 1:
         index = trail->frame % 4;
         index = 3 - index;
         firstSample = index;
         /* A negative frame can select slots 4..6 in the adjacent position node
          * before the signed frame check. The copy still lies within the trail. */
         sceVu0CopyVector(trail->history[index], &trail->source->mA0[3]);
-        trail->frame++;
+        trail->frame = (s32)((u32)trail->frame + 1u);
         if (trail->frame < 2)
             return;
         {
@@ -92,9 +89,9 @@ void total_annihilation_orb_trail_task(EgoTaskCall *task)
             work.draw.drawFlags = 0x80;
             work.draw.matrix = work.matrix;
             work.draw.textureOffset = 0;
-            work.draw.depthBias = work.draw.orderIndex = 0;
+            work.draw.field0e = work.draw.orderIndex = 0;
             work.draw.secondMatrix = 0;
-            image = (u8 *)trail->animation + trail->animation->frames[0].offset;
+            image = trail->animation + ((ShapeAnimation *)trail->animation)->frames[0].offset;
             sceVu0CopyMatrix(work.basis, g_root_world_mtx);
             work.basis[0][0] *= 0.2f;
             work.basis[1][1] *= 0.2f;
@@ -151,7 +148,7 @@ void total_annihilation_orb_trail_task(EgoTaskCall *task)
                 }
             }
         }
-    case ANNIHILATION_TRAIL_END:
+    case 0x1000:
         copies = trail->part.flags & 4;
         if (copies) {
             ego_vec_detach(&trail->position);
@@ -164,7 +161,7 @@ void total_annihilation_orb_trail_task(EgoTaskCall *task)
             ego_std_mat_free(&trail->transform);
             ego_task_unlink(task->task);
             ego_task_free(task->task);
-            trail->state = ANNIHILATION_EFFECT_FINISHED;
+            trail->state = 0x2000;
         }
         break;
     }

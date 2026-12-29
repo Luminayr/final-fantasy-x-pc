@@ -1,6 +1,4 @@
-/* Effect 09478 (Zanmato): scales a matrix, and moves an angle by a full turn so that it lies next to another one. */
 #include "common.h"
-#include "p8_math.h"
 
 extern void sceVu0ScaleVectorXYZ(void *, void *, float);
 
@@ -12,12 +10,12 @@ void mtx_scale_xyz(u8 *mtx, float scale) {
 
 float angle_unwrap_signed(float reference, float angle) {
     if (reference < 0.0f) {
-        if (angle > 0.0f && angle - reference > PI) {
-            angle = -PI - (PI - angle);
+        if (angle > 0.0f && angle - reference > 3.1415927410125732f) {
+            angle = -3.1415927410125732f - (3.1415927410125732f - angle);
         }
     } else if (angle < 0.0f) {
-        if (reference - angle > PI) {
-            angle = (angle + PI) + PI;
+        if (reference - angle > 3.1415927410125732f) {
+            angle = (angle + 3.1415927410125732f) + 3.1415927410125732f;
         }
     }
     return angle;
@@ -26,15 +24,15 @@ float angle_unwrap_signed(float reference, float angle) {
 float angle_unwrap_near(float reference, float angle) {
     if (angle < reference) {
         reference -= angle;
-        if (reference > PI) {
-            reference = angle + TWO_PI;
+        if (reference > 3.1415927410125732f) {
+            reference = angle + 6.2831854820251465f;
         } else {
             reference = angle;
         }
     } else {
         reference = angle - reference;
-        if (reference > PI) {
-            reference = angle - TWO_PI;
+        if (reference > 3.1415927410125732f) {
+            reference = angle - 6.2831854820251465f;
         } else {
             reference = angle;
         }

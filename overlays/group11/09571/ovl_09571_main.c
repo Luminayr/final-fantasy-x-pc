@@ -3,42 +3,47 @@
  * particle at frame 62, flag 1 ends the effect. The start function is in ovl_09571_init.c. */
 #include "particle_step.h"
 #include "p8_particle_setup.h"
+/* EE Battle-Effect Overlay: group 0x11, file 09571
+ * .text: 0x01B007E0..0x01B00D60 (12 functions: tt_scene main + ppp part + delay loop).
+ */
 #include "particle_runtime.h"
 
 #include "ovl_resident.h"
 #include "ovl_globals.h"
 #include "timed_effect.h"
-#include "p8_api.h"
-extern u8 *g_pppPacketPtr;
+extern void *g_pppPacketPtr;
 
-extern PppPropOps g_particle_prop_ops[];
+extern T6_PrOps g_particle_prop_ops[];
 extern TtEnt g_effect_timeline[];
 extern int g_cue_done;
 extern int g_ready_sent;
 extern int g_motion_ready;
 extern int g_effect_id;
 extern int g_effect_frame;
-extern struct Oef2Hdr *g_effect_oef2;
+extern void *g_effect_oef2;
 extern u8 *g_particle_heap_buf;
 extern u8 *g_ppp_packet_buf;
 extern HeapCfg *g_particle_cfg;
 extern HeapMgr g_particle_heap_mgr;
 extern Slot80 g_elec_part;
-extern struct Chr *g_tidus_chr;
+extern void *g_tidus_chr;
 extern TtRing g_tt_scene;
 extern char g_msg_s1_elec_close[];
 extern char g_msg_op_effect_init[];
 extern char g_msg_pc_tidus[];
 extern char g_msg_effect_terminate[];
-extern struct Oef2Hdr g_effect_oef2_data;
+extern u8 g_effect_oef2_data[];
 extern u8 g_work_mem[];
 
+extern int effect_debug_log(char *, ...);
+extern void effect_debug_error(char *, ...);
 extern void timed_effect_ring_init(TtRing *, TtEnt *, int);
+extern int timed_effect_ring_update(TtRing *);
 extern int timed_effect_ring_end_quiet(TtRing *);
 
 struct Chr;
 extern void Ch_ElemGetPos(struct Chr *chr, int bone, struct Vec4 *in, struct Vec4 *out);
-extern struct Chr *AtelGetCharHandleFromBindPC2(int);
+extern void *AtelGetCharHandleFromBindPC2(int);
 
 void celestial_sphere_busy_wait(void)
 {
@@ -58,15 +63,15 @@ void celestial_sphere_busy_wait(void)
 
 int celestial_sphere_part0_update(void)
 {
-    Vec4 pos;
+    float pos[4];
 
     g_PppCurrentHeapMgr = &g_particle_heap_mgr;
     MsCopyScreenMatrix(g_pppScreenMatrix);
     MsCopyCameraMatrix(g_pppCameraMatrix);
-    Ch_ElemGetPos(g_tidus_chr, 0x2B, 0, &pos);
-    g_elec_part.pose.position.x = pos.x;
-    g_elec_part.pose.position.y = pos.y;
-    g_elec_part.pose.position.z = pos.z;
+    Ch_ElemGetPos(g_tidus_chr, 0x2B, 0, (struct Vec4 *)pos);
+    g_elec_part.pose.position.x = pos[0];
+    g_elec_part.pose.position.y = pos[1];
+    g_elec_part.pose.position.z = pos[2];
     pppSetMatrix(&g_elec_part);
     sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
     sceVu0MulMatrix(g_pppWorldScreenMatrix, g_pppScreenMatrix, g_pppWorldViewMatrix);
@@ -89,17 +94,20 @@ int effect_unused_stub_return_1(void)
 
 int celestial_sphere_init(int id)
 {
+    HeapCfg *config;
+
     effect_debug_log(g_msg_op_effect_init);
     g_effect_id = id;
     g_particle_heap_buf = g_work_mem;
     g_ppp_packet_buf = g_particle_heap_buf + 0x100000;
-    g_effect_oef2 = &g_effect_oef2_data;
+    g_effect_oef2 = g_effect_oef2_data;
     op_oef2_set2(g_effect_oef2);
-    op_oef2_tex_clut_cue_multi(g_effect_oef2, 0, 0x3E8, OEF2_USER_TIMED_EFFECT);
+    op_oef2_tex_clut_cue_multi(g_effect_oef2, 0, 0x3E8, 0x2000);
     g_particle_cfg = P8ParticleConfig(g_effect_oef2, 0);
     _pppInitData(g_particle_cfg, g_particle_prop_ops);
     pppInitEnv(&g_particle_heap_mgr, g_particle_cfg, g_particle_heap_buf, 0x100000);
-    BindParticleResources(&g_particle_heap_mgr, g_particle_cfg);
+    config = g_particle_cfg;
+    BindParticleResources(&g_particle_heap_mgr, config);
     timed_effect_ring_init(&g_tt_scene, g_effect_timeline, 1);
     g_tidus_chr = AtelGetCharHandleFromBindPC2(0);
     if (g_tidus_chr == 0) {

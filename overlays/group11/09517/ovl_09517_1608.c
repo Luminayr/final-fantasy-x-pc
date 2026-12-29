@@ -1,26 +1,36 @@
 /* Effect 09517 (Giga-Graviton): init, the two tasks and the cleanup of the scene. The effect script starts a particle
- * 50 units in front of the caster, darkens the map, fades out all lights but one and draws a shell over the caster: a
- * copy of its model with two scrolling textures (ovl_09517_01b01920.c). After 150 frames the screen flashes, after 270
- * it fades to white, and at frame 370, behind the white, all targets take the damage. The steps are in
- * ovl_09517_1e40.c. */
-#include "ffx/types.h"
+ * at the caster, fades out all lights but one and draws a shell over the caster: a copy of its model with two
+ * scrolling textures (ovl_09517_01b01920.c). After 150 frames the screen flashes, after 270 it fades to white, and at
+ * frame 370, behind the white, all targets take the damage. The steps are in ovl_09517_1e40.c. */
 #include "p8_particle_setup.h"
 #include "p8_motion.h"
 #include "effect_script.h"
 #include "scene.h"
-#include "p8_api.h"
 
 extern u8 g_work_mem[];
-extern PppPropOps g_particle_prop_ops[];
+extern u8 g_particle_prop_ops[];
 extern EffectScriptWord g_scene_script_code[];
+extern void effect_task_terminate_after_delay(P8Task *);
 extern u8 *g_particle_heap_buf;
 extern u8 *g_ppp_packet_buf;
 extern EffectScript g_scene_script;
 extern P8Motion g_caster_motion_seq;
 extern int g_caster_motion_seq_done;
-extern struct Oef2Hdr g_effect_oef2_data;
+extern u8 g_effect_oef2_data[];
 
+extern void particle_mgr_init(void *, void *, void *, int);
+extern void effect_script_start(EffectScript *, EffectScriptWord *);
 extern void effect_build_target_mdc_vram_3c00(void);
+extern void effect_set_map_color_mod(int);
+extern P8Task *effect_task_alloc(P8TaskFn);
+extern void effect_task_enqueue(P8Task *);
+extern void effect_light_mgr_init(LightMgr *);
+extern int effect_script_run(EffectScript *);
+extern int effect_motion_seq_update(P8Motion *);
+extern void effect_task_free(void *);
+extern int particle_mgr_update(void *, void *);
+extern void effect_motion_seq_end(P8Motion *, int);
+extern void effect_light_mgr_restore(LightMgr *);
 
 void giga_graviton_script_task(P8Task *task);
 void giga_graviton_particles_task(P8Task *task);
@@ -38,7 +48,7 @@ int giga_graviton_scene_init(void)
     g_caster_mdc = (MdcHdr *)(base + 0x140000);
     g_scene_work = (GigaGravitonWork *)(base + 0x1A0000);
     mgr = &g_particle_mgr;
-    mgr->cfg = P8ParticleConfig(&g_effect_oef2_data, 0);
+    mgr->cfg = P8ParticleConfig(g_effect_oef2_data, 0);
     particle_mgr_init(mgr, g_particle_prop_ops, g_particle_heap_buf, 0x40000);
     giga_graviton_work_init();
     effect_script_start(&g_scene_script, g_scene_script_code);

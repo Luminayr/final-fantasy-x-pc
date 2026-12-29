@@ -1,11 +1,12 @@
 #include "scene.h"
-#include "p8_api.h"
-#include "ovl_resident.h"
 
 extern int g_effect_id;
 extern P8PppMgr g_particle_mgr;
-extern u8 *g_ppp_packet_buf;
+extern void *g_ppp_packet_buf;
 extern Scene9642 *g_scene_work;
+
+extern void MsEffectTerminate(int);
+extern int particle_mgr_update(void *, void *);
 
 void shiva_summon_particle_task(P8Task *task)
 {

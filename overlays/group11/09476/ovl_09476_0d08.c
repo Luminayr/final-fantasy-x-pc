@@ -1,10 +1,11 @@
-/* Effect 09476 (Wakizashi): the start values: place and direction of the caster, and whether there is more than one
- * target. */
 #include "wakizashi.h"
-#include "p8_api.h"
 
-extern P8Targets g_targets;
+extern int g_target_count;
 extern int g_caster_motion_seq_done;
+
+extern float effect_target_get_yaw(int);
+extern void effect_target_get_pos(int, void *, int);
+extern void vec3_dir_to_pitch_yaw(void *, void *, void *);
 
 void wakizashi_init_state(void)
 {
@@ -14,7 +15,7 @@ void wakizashi_init_state(void)
     int multipleTargets;
     WakizashiScene *scene;
 
-    if (g_targets.count == 1) {
+    if (g_target_count == 1) {
         multipleTargets = 0;
     } else {
         multipleTargets = 1;

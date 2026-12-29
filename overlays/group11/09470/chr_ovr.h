@@ -4,20 +4,20 @@
 #include "ego_init.h"
 #include "ffx/mdc_model.h"
 
-/* Second drawing of a character: the model again, with a texture that covers it below a height. */
+/* Second drawing of a character: the model again, with a texture that covers it from a height on. */
 typedef struct EgoChrOvr {
     EgoNode node;
     u8 pad1C[0x64];
     u32 tex0[2];                /* 0x80 GS TEX0 of the texture */
-    EgoChr *source;             /* 0x88 */
+    EgoNode *source;            /* 0x88 EgoChr */
     EgoStdMat *transform;       /* 0x8C */
     MdcHdr *model;              /* 0x90 */
-    float height;               /* 0x94 where the texture starts, in units of the model; y points down */
-    float blend;                /* 0x98 it fades in from there to this much lower */
+    float height;               /* 0x94 where the texture starts, in units of the model */
+    float blend;                /* 0x98 height over which it fades in */
     u8 pad9C[0x18];
     u16 flags;                  /* 0xB4 */
     u16 mode;                   /* 0xB6 */
-    u16 rampWidth;
+    u16 hB8;
     s16 delay;                  /* 0xBA frames before it is drawn */
     u8 padBC[4];
 } EgoChrOvr;
@@ -44,7 +44,7 @@ typedef struct {
     EgoChrOvr *ovr;
     MdcHdr *buffer;
     s32 size;                   /* of the buffer; receives the size of the model */
-    u32 imageBase, clutBase;    /* in video memory, in words of 32 bits */
+    u32 imageBase, clutBase;    /* bytes in video memory */
     s32 mode;
     s32 i18;                    /* EgoChrOvr_build_mdc does not read it */
     s32 deleteHidden;
@@ -61,53 +61,53 @@ extern void EgoChrMat_init(void *);
 /* The model itself stays hidden while the effect draws it. */
 static __inline__ void ego_chr_set_draw_en_effect(EgoChr *chr, int enable)
 {
-    struct { void *chr; int enable; } args; /* as EgoChr * EgoChrOvr_init differs in 9 instructions */
-    args.chr = chr;
-    args.enable = enable;
-    EgoChr_set_draw_en_effect(&args);
+    struct { EgoChr *chr; int enable; } m;
+    m.chr = chr;
+    m.enable = enable;
+    EgoChr_set_draw_en_effect(&m);
 }
 
 static __inline__ void ego_chr_ovr_init(EgoChrOvr *ovr, EgoNode *parent, EgoChr *source, EgoStdMat *transform)
 {
-    EgoChrOvrInit args;
-    args.ovr = ovr;
-    args.parent = parent;
-    args.source = source;
-    args.transform = transform;
-    EgoChrOvr_init(&args);
+    EgoChrOvrInit m;
+    m.ovr = ovr;
+    m.parent = parent;
+    m.source = source;
+    m.transform = transform;
+    EgoChrOvr_init(&m);
 }
 
 static __inline__ void ego_chr_ovr_build_mdc(EgoChrOvr *ovr, MdcHdr *buffer, s32 size, u32 imageBase, u32 clutBase,
                                              s32 mode, s32 i18, s32 deleteHidden)
 {
-    EgoChrOvrBuild args;
-    args.ovr = ovr;
-    args.buffer = buffer;
-    args.size = size;
-    args.imageBase = imageBase;
-    args.clutBase = clutBase;
-    args.mode = mode;
-    args.i18 = i18;
-    args.deleteHidden = deleteHidden;
-    EgoChrOvr_build_mdc(&args);
+    EgoChrOvrBuild m;
+    m.ovr = ovr;
+    m.buffer = buffer;
+    m.size = size;
+    m.imageBase = imageBase;
+    m.clutBase = clutBase;
+    m.mode = mode;
+    m.i18 = i18;
+    m.deleteHidden = deleteHidden;
+    EgoChrOvr_build_mdc(&m);
 }
 
 static __inline__ void ego_chr_ovr_enable(EgoChrOvr *ovr)
 {
-    EgoChrOvr *arg = ovr;
-    EgoChrOvr_enable(&arg);
+    EgoChrOvr *m = ovr;
+    EgoChrOvr_enable(&m);
 }
 
 static __inline__ void ego_chr_ovr_restore_chr(EgoChrOvr *ovr)
 {
-    EgoChrOvr *arg = ovr;
-    EgoChrOvr_restore_chr(&arg);
+    EgoChrOvr *m = ovr;
+    EgoChrOvr_restore_chr(&m);
 }
 
 static __inline__ void ego_chr_ovr_cleanup(EgoChrOvr *ovr)
 {
-    EgoChrOvr *arg = ovr;
-    EgoChrOvr_cleanup(&arg);
+    EgoChrOvr *m = ovr;
+    EgoChrOvr_cleanup(&m);
 }
 
 static __inline__ void ego_chr_mat_init(EgoChrMat *mat, EgoNode *parent, EgoStdMat *parentMat, EgoVec *position,
@@ -120,14 +120,14 @@ static __inline__ void ego_chr_mat_init(EgoChrMat *mat, EgoNode *parent, EgoStdM
         EgoVec *position;
         EgoIVec *rotation;
         EgoVec *scale;
-    } args;
-    args.mat = mat;
-    args.parent = parent;
-    args.parentMat = parentMat;
-    args.position = position;
-    args.rotation = rotation;
-    args.scale = scale;
-    EgoChrMat_init(&args);
+    } m;
+    m.mat = mat;
+    m.parent = parent;
+    m.parentMat = parentMat;
+    m.position = position;
+    m.rotation = rotation;
+    m.scale = scale;
+    EgoChrMat_init(&m);
 }
 
 #endif

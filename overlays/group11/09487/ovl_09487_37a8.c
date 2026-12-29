@@ -1,5 +1,3 @@
-/* Effect 09487 (Death Fury): the motion that ends the attack of the caster. It starts when the hits on all targets
- * but one have begun, with a single target when its hit has begun, and is watched until it is over. */
 #include "common.h"
 #include "ovl_resident.h"
 
@@ -13,14 +11,17 @@ extern int g_hit_started_count;
 int death_fury_end_motion_init(void)
 {
     g_end_motion_started = 0;
-    HOST_ONLY(return 0;)
 }
 
 int death_fury_end_motion_update(void)
 {
     if (g_end_motion_started == 0) {
         if ((g_hit_target_count == 1 && g_hit_started_count == 1) || (g_hit_target_count - 1 == g_hit_started_count)) {
+#ifdef FFX_EFFECT_JP
+            MsEffectSetMotion(g_caster_id, 114);
+#else
             MsEffectPlayEndMotion(g_effect_id);
+#endif
             g_end_motion_started++;
         }
     } else {

@@ -1,39 +1,52 @@
-/* Keeps the speed lines in front of the camera; they fade in over 8 frames and out over the last 6. */
 #include "common.h"
 
 #include "ovl_resident.h"
 #include "scene.h"
 
-static inline s32 channel_level(s32 frame, s32 frames)
-{
-    return (frame << 12) / frames;
-}
+extern void effect_copy_screen_camera_mtx(void *, void *);
+extern float effect_camera_get_depth_scale(void);
 
-void blitz_ace_speedlines_update(P8PObj *lines)
+void blitz_ace_speedlines_update(P8PObj *o)
 {
     float screen_mtx[4][4];
     float camera_mtx[4][4];
-    float offset[4];
-    s32 frame;
+    float v[4];
+    float sc;
+    s32 f;
 
     effect_copy_screen_camera_mtx(screen_mtx, camera_mtx);
-    sceVu0InversMatrix(lines->basis.matrix, camera_mtx);
-    offset[0] = 0.0f;
-    offset[1] = 0.0f;
-    offset[2] = 5.0f;
-    offset[3] = 1.0f;
-    sceVu0ApplyMatrix(&lines->trans, lines->basis.matrix, offset);
-    lines->trans.f[3] = 1.0f;
-    lines->scale.f[0] = lines->scale.f[1] = lines->scale.f[2] = lines->scale.f[3] = effect_camera_get_depth_scale() * 0.001f;
-
-    frame = lines->frame;
-    if (frame < 9) {
-        lines->channels[0] = lines->channels[1] = lines->channels[2] = lines->channels[3] = channel_level(frame, 8);
+    sceVu0InversMatrix(o->basis.matrix, camera_mtx);
+    v[0] = 0.0f;
+    v[1] = 0.0f;
+    v[2] = 5.0f;
+    v[3] = 1.0f;
+    sceVu0ApplyMatrix(&o->trans, o->basis.matrix, v);
+    o->trans.f[3] = 1.0f;
+    sc = effect_camera_get_depth_scale() * 0.001f;
+    o->scale.f[3] = sc;
+    o->scale.f[2] = sc;
+    o->scale.f[1] = sc;
+    o->scale.f[0] = sc;
+    f = o->frame;
+    if (f < 9) {
+        s32 d = 8;
+        s32 c = (f << 12) / d;
+        o->channels[3] = c;
+        o->channels[2] = c;
+        o->channels[1] = c;
+        o->channels[0] = c;
     }
-    if (frame >= 28) {
-        if (lines->param.countdown > 0) {
-            lines->param.countdown--;
+    if (f >= 0x1C) {
+        s32 n = o->param.countdown;
+        s32 c;
+        if (n > 0) {
+            n--;
+            o->param.countdown = n;
         }
-        lines->channels[0] = lines->channels[1] = lines->channels[2] = lines->channels[3] = channel_level(lines->param.countdown, 6);
+        c = (n << 12) / 6;
+        o->channels[3] = c;
+        o->channels[2] = c;
+        o->channels[1] = c;
+        o->channels[0] = c;
     }
 }

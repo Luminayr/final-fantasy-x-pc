@@ -7,10 +7,8 @@
 #include "total_annihilation.h"
 
 extern u8 g_laser_ribbon_omd[];
-extern u8 *g_ego_packet_ptr;
-extern void *g_SgPacketPtr;
-extern float g_ego_camera_mtx[4][4];
-extern Matrix g_root_world_mtx, g_ego_world_screen_mtx, g_ego_screen_mtx;
+extern void *g_ego_packet_ptr, *g_SgPacketPtr;
+extern Matrix g_root_world_mtx, g_ego_world_screen_mtx, g_ego_camera_mtx, g_ego_screen_mtx;
 extern void EgoRing_get_spans(PointSpans *);
 extern void *op1_md_draw(TrailHeader *, TrailDraw *);
 
@@ -72,7 +70,7 @@ void trail_draw_three_vertex_ribbon(void *data, int unused)
     u32 centerColor, edgeColor;
     TrailPrim *group;
     PointRing *ring = &beam->emitter->ring;
-    TrailHeader *mesh;
+    TrailHeader *h;
     Vec *vertices;
     int span;
     int left;
@@ -89,21 +87,21 @@ void trail_draw_three_vertex_ribbon(void *data, int unused)
     sceVu0MulMatrix(view, g_ego_camera_mtx, g_root_world_mtx);
 
     /* The model: the header, the vertices, then one group of quads. */
-    mesh = (TrailHeader *)g_laser_ribbon_omd;
-    vertices = (Vec *)(((uptr)(mesh + 1) + 15) & ~(uptr)15);
+    h = (TrailHeader *)g_laser_ribbon_omd;
+    vertices = (Vec *)(((uptr)(h + 1) + 15) & ~(uptr)15);
     vertexCount = ring->count * 3;
-    mesh->vc = vertexCount;
+    h->vc = vertexCount;
     firstVertex = vertices;
     group = (TrailPrim *)(vertices + (s16)vertexCount);
-    mesh->flag = 0;
-    mesh->pa = (u8 *)group - (u8 *)mesh;
-    mesh->va = (u8 *)vertices - (u8 *)mesh;
-    mesh->na = 0;
-    mesh->pc = 1;
-    mesh->nc = 0;
-    mesh->blend.b.alpha = 0x44;
-    mesh->blend.b.alphafix = 0;
-    mesh->vna = 0;
+    h->flag = 0;
+    h->pa = (u8 *)group - (u8 *)h;
+    h->va = (u8 *)vertices - (u8 *)h;
+    h->na = 0;
+    h->pc = 1;
+    h->nc = 0;
+    h->blend.b.alpha = 0x44;
+    h->blend.b.alphafix = 0;
+    h->vna = 0;
     faces = (QuadPair *)(group + 1);
     group->flag = 0;
     group->ptype = 4;
@@ -157,5 +155,5 @@ advance:
     end->ptype = -1; /* end of the groups */
 
     FILL_TRAIL_DRAW(0);
-    g_ego_packet_ptr = op1_md_draw(mesh, &draw);
+    g_ego_packet_ptr = op1_md_draw(h, &draw);
 }

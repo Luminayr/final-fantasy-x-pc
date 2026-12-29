@@ -7,7 +7,6 @@
 #include "scene.h"
 #include "../../vector_ops.h"
 #include "ovl_resident.h"
-HOST_ONLY(void EgoChr_play_motion_then_loop_thunk(void *args);) /* called without a prototype */
 
 /* 4-byte-aligned view of MeteorRock: 16-byte alignment from EgoVec drops 2 GCSE exprs
  * (367 -> 365 buckets) in case 10/11 and shifts 5 spill slots on the stack. */

@@ -1,7 +1,4 @@
-/* Effect 09647 (Energy Ray, short, also used underwater): starts the task for the camera, the blur and the darker light
- * of the map. */
 #include "energy_ray_short.h"
-#include "energy_ray_short_steps.h"
 
 extern EgoTask g_camera_task;
 extern EgoTaskTag g_precam_task_tag;
@@ -18,7 +15,7 @@ void energy_ray_short_camera_start(void)
 {
     ego_task_init(&g_camera_task, energy_ray_short_camera_task, 0);
     ego_task_push_back(&g_precam_task_tag, &g_camera_task);
-    g_step = RAY_CAMERA_START;
+    g_step = 0;
     ego_egd_blur_init(&g_screen_blur, &g_effect_root);
     g_screen_blur.alpha = 1;
     g_bg_light_restore_pending = 1;

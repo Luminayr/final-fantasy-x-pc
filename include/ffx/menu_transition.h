@@ -1,8 +1,6 @@
 #ifndef FFX_MENU_TRANSITION_H
 #define FFX_MENU_TRANSITION_H
 
-/* Two macros for the steps of a menu window. */
-
 /* Publish the new state only after the current state's action is complete. */
 #define MENU_CALL_AND_SET_STATE(action, state, next) { \
     action; \

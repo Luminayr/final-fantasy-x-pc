@@ -7,6 +7,8 @@ extern float g_reaper_light_offset[4];
 extern int g_reaper_light3_level;
 extern int g_reaper_fade_done;
 
+void Sg_PLightDefine(int idx, float x, float y, float z, float w, int a, int b, int c, int d);
+
 int reaper_plight_update(void)
 {
     sceVu0AddVector(g_reaper_light_pos, g_reaper_pos, g_reaper_light_offset);

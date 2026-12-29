@@ -1,4 +1,3 @@
-/* Effect 09431 (Total Annihilation): the position of the end of a beam. */
 #include "total_annihilation.h"
 #include "p6_visit.h"
 #include "ovl_resident.h"

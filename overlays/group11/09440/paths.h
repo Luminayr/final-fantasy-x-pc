@@ -8,7 +8,6 @@
 #include "color_track.h"
 #include "p8_hit_effect.h"
 #include "vu0_overlay.h"
-#include "p8_api.h"
 
 typedef float Vec[4];
 
@@ -75,23 +74,13 @@ typedef struct {
 
 extern EffectWork *g_scene_work;
 extern P8PppMgr g_particle_mgr;
+P8PObj *particle_mgr_start(P8PppMgr *, P8PObj *, int, float, int, int, P8PObjFn);
+void effect_screen_fade_gray_start(P8Fade *, float, float, int, int);
 void banishing_blade_path_task(P8Task *);
+extern void **particle_mgr_get_shape_anim(P8PppMgr *, int);
 extern void vec3_add_rotated_offset(void *, void *, void *), effect_target_get_pos(int, void *, int);
-
-/* Numbers of the particles and of their objects (names by role) */
-enum {
-    PARTICLE_PATH = 0,          /* along a path; the two arcs with a good input have their own */
-    PARTICLE_PATH_ARC_A = 1,
-    PARTICLE_PATH_ARC_B = 2,
-    PARTICLE_PATH_END_CENTER = 3,
-    PARTICLE_PATH_END_A = 4,
-    PARTICLE_PATH_END_B = 5,
-    PARTICLE_SAKE_SPRAY = 6,
-    PARTICLE_SWORD_GLOW = 7,
-    PARTICLE_SWORD_GLOW_LIMIT = 8,
-    PARTICLE_SLASH_WAVE = 9
-};
-
-enum { SPRITE_PATH_TRAIL = 3 };     /* in the particle file */
+extern void animated_trail_init(void *, void *, void *);
+extern P8Task *effect_task_alloc(P8TaskFn);
+extern void effect_task_enqueue(P8Task *);
 
 #endif

@@ -10,18 +10,18 @@ void total_annihilation_dual_laser_task(EgoTaskCall *call)
 
 again:
     switch (w->state) {
-    case ANNIHILATION_BURSTS_WAIT_LASERS:
-        if (w->lasers[0].state > ANNIHILATION_LASER_WAIT && w->lasers[1].state > ANNIHILATION_LASER_WAIT) {
-            w->state = ANNIHILATION_BURSTS_BEGIN;
+    case 0:
+        if (w->lasers[0].state > 0x10 && w->lasers[1].state > 0x10) {
+            w->state = 0x10;
         }
         break;
 
-    case ANNIHILATION_BURSTS_BEGIN:
+    case 0x10:
         w->index = 0;
         w->timer = g_laser_burst_delay_frames[0];
-        w->state = ANNIHILATION_BURSTS_START;
+        w->state = 0x11;
         /* fallthrough */
-    case ANNIHILATION_BURSTS_START:
+    case 0x11:
         if (w->timer > 0) {
             break;
         }
@@ -43,12 +43,11 @@ again:
         }
         ego_std_mat_init(&w->chargeMat[w->index], &g_scene_root, &g_root_mat, &w->chargePos[w->index], &g_root_rot,
                          &w->chargeScale[w->index]);
-        ego_part_init(&w->chargePart[w->index], &g_effect_root, &w->chargeMat[w->index], g_particle_cfg,
-                      &g_particle_heap_mgr, ANNIHILATION_PARTICLE_BURST);
+        ego_part_init(&w->chargePart[w->index], &g_effect_root, &w->chargeMat[w->index], g_particle_cfg, &g_particle_heap_mgr, 0);
         point.x = w->chargeScale[w->index].v.w;
         ego_shake_start(w->shake, point.x * 3.0f, point.x * 8.0f, point.x * 12.0f, point.x * 20.0f, 25.0f, 0);
         if (w->index == 0) {
-            ego_se_init(&w->se, &g_scene_root, &g_root_mat, &w->position, g_effect_oef2, ANNIHILATION_SE_LASERS);
+            ego_se_init(&w->se, &g_scene_root, &g_root_mat, &w->position, g_effect_oef2, 2);
             ego_se_start(&w->se, 0);
         }
         w->index++;
@@ -63,18 +62,18 @@ again:
         }
         break;
 
-    case ANNIHILATION_BURSTS_DAMAGE:
+    case 0x12:
         if (w->timer <= 0) {
             for (i = 0; i < w->targets->count; i++) {
                 MsSetDamage(g_caster_id, w->targets->chrs[i].id, 0);
             }
-            w->state = ANNIHILATION_BURSTS_END;
+            w->state = 0x1000;
             goto again; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
         }
         break;
 
-    case ANNIHILATION_BURSTS_END:
-        i = ANNIHILATION_EFFECT_FINISHED;
+    case 0x1000:
+        i = 0x2000;
         i &= w->lasers[0].state;
         i &= w->lasers[1].state;
         if (i) {
@@ -90,7 +89,7 @@ again:
             ego_ivec_free(&w->rotation);
             ego_task_unlink(call->task);
             ego_task_free(call->task);
-            w->state = ANNIHILATION_EFFECT_FINISHED;
+            w->state = 0x2000;
         }
         break;
     }

@@ -1,23 +1,28 @@
-/* The same in 83 overlays (units.json lists them), here for 09486 (Demi Fury): the first call for the effect. It
- * takes over the targets of the command, empties the pools and starts to load the textures and sounds. */
 #include "ovl_resident.h"
-#include "p8_api.h"
+/* Shared 09486-family overlay setup (128 B). */
 
 extern int g_effect_id;
 extern int g_ready_sent;
-extern struct Oef2Hdr g_effect_oef2_data;
+extern unsigned char g_ovl_res[];
 
-int effect_ovl_init(int effect_id)
+extern void effect_targets_init_battle(int);
+extern void effect_save_screen_color(void);
+extern void effect_task_pool_init(void);
+extern void effect_list_pool_init(void);
+extern void effect_tex_clut_cue_range(void *, unsigned short, unsigned short);
+extern void effect_sound_cue_range(void *, int, int);
+
+int effect_ovl_init(int arg)
 {
-    g_effect_id = effect_id;
-    effect_targets_init_battle(effect_id);
+    g_effect_id = arg;
+    effect_targets_init_battle(arg);
     effect_save_screen_color();
     effect_task_pool_init();
     effect_list_pool_init();
     op_vram_clear(0x3400, 0x800);
-    op_oef2_set2(&g_effect_oef2_data);
-    effect_tex_clut_cue_range(&g_effect_oef2_data, 0, 1000);
-    effect_sound_cue_range(&g_effect_oef2_data, 0, 1000);
+    op_oef2_set2(g_ovl_res);
+    effect_tex_clut_cue_range(g_ovl_res, 0, 1000);
+    effect_sound_cue_range(g_ovl_res, 0, 1000);
     g_ready_sent = 0;
     return 0;
 }

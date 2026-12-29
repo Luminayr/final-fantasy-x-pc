@@ -1,9 +1,10 @@
 #ifndef FFX_TYPES_BATTLE_SCENE_H
 #define FFX_TYPES_BATTLE_SCENE_H
 
-/* Part of types.h: the work of the battle (GameState), its scene, messages, encounters and rewards. */
+/* ======== types from the 0x1D1DF8-0x1F9938 battle actor helpers and event-script opcodes (w5) ======== */
 
-/* ---- the scene and its file ---- */
+/* Chunks c_1D1DF8..c_1F9938 (0x1D1DF8-0x1F9938): battle/field actor helpers (BtlChr accessors)
+   and the event-script opcode handlers (they fetch their argument via AtelPopStackInteger). */
 
 typedef struct GsEnt8 { /* 8-byte entry: id/sub pair */
     u8 id;
@@ -56,8 +57,6 @@ typedef struct BattleFieldEntry {
     u8 name[8];
 } BattleFieldEntry;
 
-/* ---- messages ---- */
-
 enum {
     BTL_MSG_COMMAND = 1,
     BTL_MSG_PREEMPTIVE = 2,
@@ -75,8 +74,13 @@ typedef struct BattleMessage {
     u8 skipBelow;
     u8 duration;
     u8 pad3;
+#ifdef FFX_BTL_LEGACY
+    u16 arg0;
+    s16 arg1;
+#else
     s32 arg0;
     s32 arg1;
+#endif
 } BattleMessage;
 
 typedef struct BattleMessageQueue {
@@ -88,15 +92,11 @@ typedef struct BattleMessageQueue {
     s8 skipBelow; /* Accept a new button press when remaining drops below this value. */
 } BattleMessageQueue;
 
-/* ---- turn order ---- */
-
 typedef struct CtbListEntry {
     s8 id; /* -1 for an empty slot */
     u8 pad1;
     u16 value;
 } CtbListEntry;
-
-/* ---- encounters ---- */
 
 /* Each field stores variable-length groups back to back with no alignment. */
 typedef struct BattleEncounterMember {
@@ -118,11 +118,11 @@ typedef struct BattleEncounterTable {
     BattleEncounterGroup groups[0]; /* Only the first group has a fixed offset. */
 } BattleEncounterTable;
 
-/* ---- running effects and the end of a battle ---- */
-
 /* Queue insertion rejects duplicates and stops at 31 character IDs. */
 enum { BATTLE_STONE_CAPACITY = 31, BATTLE_STONE_CONCURRENT = 3 };
 
+/* JP places both eight-byte flag groups on four-byte boundaries. The
+   surrounding battle state still needs eight-byte alignment for wide loads. */
 typedef union BattleEffectState {
     struct {
         s8 actorId;
@@ -134,7 +134,11 @@ typedef union BattleEffectState {
         u8 randomTargetCount;
         s8 cursorActive;
     } bytes;
+#ifdef FFX_TARGET_JP
+    u64 packed __attribute__((packed, aligned(4)));
+#else
     u64 packed;
+#endif
 } BattleEffectState;
 
 /* Command dispatch waits for both queued stone effects and stone motions. */
@@ -151,13 +155,15 @@ typedef union BattleEndState {
         s8 partyMoving;
         u8 f2127;
     } bytes;
+#ifdef FFX_TARGET_JP
+    u64 packed __attribute__((packed, aligned(4)));
+#else
     u64 packed;
+#endif
 } BattleEndState;
 
 /* Either end music path requires an extra transition. */
 #define BATTLE_END_MUSIC_MASK ((0xFFULL << 16) | (0xFFULL << 32))
-
-/* ---- lists for the menu ---- */
 
 /* The summon window reports ten entries but fills 31 slots, overlapping
  * the start of the character list. Only one window is built at a time. */
@@ -181,8 +187,6 @@ typedef struct BattleInventoryLists {
     u16 useItems[112];
 } BattleInventoryLists;
 
-/* ---- read requests ---- */
-
 /* File read request of a battle character (MsBtlReadCueRegist, MsBtlReadCueManage) */
 typedef struct BattleReadCue {
     u8 type;    /* 0 model, 2 motion group, 3 weapon */
@@ -195,17 +199,19 @@ typedef struct BattleReadCue {
     s32 w8;
 } BattleReadCue;
 
-/* ---- the work of the battle ---- */
-
 /* Game/system work area at btl (0x2148 bytes).
    About a hundred named globals between 0x3172F0 and 0x319438 (g_BtlCameraState, g_BtlDebugCameraSleepOn, ...) are
    members of it, and those members have their names.
    DEBT(NAME): the meaning of the members named by letter and offset is unknown: f25, f37 and f4F are never written,
-   f58, f5B, f151C and f151D are only cleared, p6C is only freed, f2103 and f2104 count numbers on the screen
-   (ms_1D8078.c: those of kind 1, and those of kind 1 or 2), and f2109
-   is the unexplained first argument of MsBattleExe. The other names follow the use. */
+   f58, f5B, f151C and f151D are only cleared, p6C is only freed, f2103 and f2104 count two unknown kinds of
+   numbers, and f2109 is the unexplained first argument of MsBattleExe. The other names follow the use. */
 typedef struct GameState {
-    float mapCenter[4]; /* set by a script (Native_70a5), used instead of yiGetBattleCenter while mapCenterOn is set */
+    /* Set by a script (Native_70a5), used instead of yiGetBattleCenter while mapCenterOn is set. */
+#ifdef FFX_TARGET_JP
+    float mapCenter[4] __attribute__((aligned(8)));
+#else
+    float mapCenter[4];
+#endif
     s8 battlePhase;
     u8 pad11[0x1];
     s8 encountRequest;
@@ -341,11 +347,13 @@ typedef struct GameState {
     u8 pendingOverdriveUnlocks;
     s32 commonSepIds[128];
     s32 effectCameras[8];
+#ifndef FFX_BTL_LEGACY
     s32 streamStandbyId;
     s32 lastMessage;
+#endif
     s16 battleMapNo;
     s16 fieldIndex;
-    s8 groupIndex; /* group in the encounter table; memberIndex is the place in it */
+    s8 groupIndex; /* scene indices set by MsBattleLabelExe */
     s8 memberIndex;
     char encounterName[0x1998 - 0x198A];
     BattleSelectionLists selection;
@@ -368,7 +376,9 @@ typedef struct GameState {
     s32 lastMagic2;
     s32 readEffectId;
     s32 voiceStreamId;
+#ifndef FFX_TARGET_JP
     s32 pendingSystemMessage;
+#endif
     s32 nextEffectCount;
     s32 debugFrameCounter;
     s32 framesSinceAction;
@@ -396,7 +406,7 @@ typedef struct GameState {
     s8 effectOverlayBusy;
     s8 f2109;
     s8 placeChrsOnRead;
-    s8 chrScriptsReady; /* set by Mon_LoadAll when monsters were registered; nothing reads it */
+    s8 chrScriptsReady; /* set by Mon_LoadAll when monsters were registered */
     s8 firstAttackMode; /* passed to MsSetFirstCTB */
     s8 useDeathPosition;
     s8 retargetDuringCommand;
@@ -441,8 +451,6 @@ typedef struct GameState {
     u8 pendingCameraRequest;
     u8 messageOff;
 } GameState;
-
-/* ---- rewards and bonuses ---- */
 
 typedef struct BattleRewards {
     s8 present[18];

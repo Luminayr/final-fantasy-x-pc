@@ -4,7 +4,10 @@
 #include "vu0.h"
 
 #include "ovl_resident.h"
-#include "p8_api.h"
+void effect_target_get_pos(int idx, void *pos, int mode);
+void effect_target_get_bone_pos(int idx, int bone, void *offset, void *out);
+EffectCamera *effect_camera_get_slot(int id);
+void effect_copy_screen_camera_mtx(void *screen, void *camera);
 void sceVu0RotTransPers(void *dst, void *matrix, void *src, int integerDepth);
 
 void effect_project_target_to_screen(ScreenProjection *proj)
@@ -14,39 +17,39 @@ void effect_project_target_to_screen(ScreenProjection *proj)
     float camera_mtx[16];
     float pos[4];
     int scr[4];
-    int hasPosition = 0;
+    int flag = 0;
 
     switch (proj->mode) {
-    case PROJECTION_OFF:
+    case 0:
         break;
-    case PROJECTION_TARGET:
+    case 1:
         effect_target_get_pos(proj->actor, pos, proj->target);
-        hasPosition = 1;
+        flag = 1;
         break;
-    case PROJECTION_BONE:
+    case 2:
         effect_target_get_bone_pos(proj->actor, proj->target, 0, pos);
-        hasPosition = 1;
+        flag = 1;
         break;
-    case PROJECTION_BONE_OFFSET:
+    case 3:
         effect_target_get_bone_pos(proj->actor, proj->target, proj->offset, pos);
-        hasPosition = 1;
+        flag = 1;
         break;
-    case PROJECTION_CAMERA_TARGET: {
-        EffectCamera *camera = effect_camera_get_slot(proj->target);
-        if (camera->useTransform == 0) {
-            MMI_COPY_VEC_A3(pos, &camera->target);
+    case 4: {
+        EffectCamera *p = effect_camera_get_slot(proj->target);
+        if (p->useTransform == 0) {
+            MMI_COPY_VEC_A3(pos, &p->target);
         } else {
-            sceVu0ApplyMatrix(pos, camera, &camera->target);
+            sceVu0ApplyMatrix(pos, p, &p->target);
         }
-        hasPosition = 1;
+        flag = 1;
         break;
     }
-    case PROJECTION_CALLBACK:
+    case 5:
         proj->project(proj);
         break;
     }
 
-    if (hasPosition == 1) {
+    if (flag == 1) {
         effect_copy_screen_camera_mtx(screen_mtx, camera_mtx);
         sceVu0MulMatrix(view_screen, screen_mtx, camera_mtx);
         sceVu0RotTransPers(scr, view_screen, pos, 0);

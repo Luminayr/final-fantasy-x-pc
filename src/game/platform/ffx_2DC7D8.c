@@ -95,8 +95,8 @@ int sceDevVu1PutCnd(Vu0State *st)
 void sceDevVif0Reset(void)
 {
     /* VIF1 FBRST and ERR hardware registers. */
-    *(volatile u32 *)EE_ADDR(0x10003810) = 1; /* volatile: VIF0_FBRST (HW MMIO) */
-    *(volatile u32 *)EE_ADDR(0x10003820) = 6; /* volatile: VIF0_ERR (HW MMIO) */
+    *(volatile u32 *)0x10003810 = 1; /* volatile: VIF0_FBRST (HW MMIO) */
+    *(volatile u32 *)0x10003820 = 6; /* volatile: VIF0_ERR (HW MMIO) */
 }
 
 int sceDevVif0Pause(int a)
@@ -110,9 +110,9 @@ int sceDevVif0Pause(int a)
         return 0;
     }
     if (a == 0) {
-        *(volatile u32 *)EE_ADDR(0x10003810) = 2; /* volatile: VIF0_FBRST (HW MMIO) */
+        *(volatile u32 *)0x10003810 = 2; /* volatile: VIF0_FBRST (HW MMIO) */
     } else if (a == 1) {
-        *(volatile u32 *)EE_ADDR(0x10003810) = 4; /* volatile: VIF0_FBRST (HW MMIO) */
+        *(volatile u32 *)0x10003810 = 4; /* volatile: VIF0_FBRST (HW MMIO) */
     }
     return 1;
 }
@@ -122,7 +122,7 @@ int sceDevVif0Continue(void)
     if (sceDevVif0Sync() != 1) {
         return 0;
     }
-    *(volatile u32 *)EE_ADDR(0x10003810) = 8; /* volatile: VIF0_FBRST (HW MMIO) */
+    *(volatile u32 *)0x10003810 = 8; /* volatile: VIF0_FBRST (HW MMIO) */
     return 1;
 }
 
@@ -131,18 +131,18 @@ u32 sceDevVif0PutErr(u32 a, u32 b, u32 c)
     /* VIF1 ERR mask: MII, ME0 and ME1. */
     u32 value = a | (b << 1) | (c << 2);
 
-    *(volatile u32 *)EE_ADDR(0x10003820) = value; /* volatile: VIF0_ERR (HW MMIO) */
+    *(volatile u32 *)0x10003820 = value; /* volatile: VIF0_ERR (HW MMIO) */
     return value;
 }
 
 u32 sceDevVif0GetErr(void)
 {
-    return *(volatile u32 *)EE_ADDR(0x10003820); /* volatile: VIF0_ERR (HW MMIO) */
+    return *(volatile u32 *)0x10003820; /* volatile: VIF0_ERR (HW MMIO) */
 }
 
 int sceDevVif0Sync(void)
 {
-    u32 s = *(volatile u32 *)EE_ADDR(0x10003800); /* volatile: VIF0_STAT (HW MMIO) */
+    u32 s = *(volatile u32 *)0x10003800; /* volatile: VIF0_STAT (HW MMIO) */
 
     if ((s & 3) == 0) {
         return 0;
@@ -180,30 +180,30 @@ typedef struct Vif1RegisterState {
 
 int sceDevVif0GetCnd(Vif1RegisterState *state)
 {
-    u32 cycle = *(volatile u32 *)EE_ADDR(0x10003840); /* volatile: VIF0_CYCLE (HW MMIO) */
+    u32 cycle = *(volatile u32 *)0x10003840; /* volatile: VIF0_CYCLE (HW MMIO) */
 
     if ((u32)sceDevVif0Sync() >= 2) {
         return 0;
     }
-    state->r0 = *(volatile u32 *)EE_ADDR(0x10003900); /* volatile: VIF0_R0 (HW MMIO) */
-    state->r1 = *(volatile u32 *)EE_ADDR(0x10003910); /* volatile: VIF0_R1 (HW MMIO) */
-    state->r2 = *(volatile u32 *)EE_ADDR(0x10003920); /* volatile: VIF0_R2 (HW MMIO) */
-    state->r3 = *(volatile u32 *)EE_ADDR(0x10003930); /* volatile: VIF0_R3 (HW MMIO) */
-    state->c0 = *(volatile u32 *)EE_ADDR(0x10003940); /* volatile: VIF0_C0 (HW MMIO) */
-    state->c1 = *(volatile u32 *)EE_ADDR(0x10003950); /* volatile: VIF0_C1 (HW MMIO) */
-    state->c2 = *(volatile u32 *)EE_ADDR(0x10003960); /* volatile: VIF0_C2 (HW MMIO) */
-    state->c3 = *(volatile u32 *)EE_ADDR(0x10003970); /* volatile: VIF0_C3 (HW MMIO) */
-    state->code = *(volatile u32 *)EE_ADDR(0x10003870); /* volatile: VIF0_MASK (HW MMIO) */
-    state->itops = *(volatile u32 *)EE_ADDR(0x10003880); /* volatile: VIF0_CODE (HW MMIO) */
-    state->stat = *(volatile u32 *)EE_ADDR(0x10003800); /* volatile: VIF0_STAT (HW MMIO) */
-    state->itop = *(volatile u32 *)EE_ADDR(0x100038D0); /* volatile: VIF0_ITOP (HW MMIO) */
-    state->tops = *(volatile u32 *)EE_ADDR(0x10003890); /* volatile: VIF0_ITOPS (HW MMIO) */
-    state->mark = *(volatile u32 *)EE_ADDR(0x10003830); /* volatile: VIF0_MARK (HW MMIO) */
-    state->num = *(volatile u32 *)EE_ADDR(0x10003860); /* volatile: VIF0_NUM (HW MMIO) */
-    state->err = *(volatile u32 *)EE_ADDR(0x10003820); /* volatile: VIF0_ERR (HW MMIO) */
+    state->r0 = *(volatile u32 *)0x10003900; /* volatile: VIF0_R0 (HW MMIO) */
+    state->r1 = *(volatile u32 *)0x10003910; /* volatile: VIF0_R1 (HW MMIO) */
+    state->r2 = *(volatile u32 *)0x10003920; /* volatile: VIF0_R2 (HW MMIO) */
+    state->r3 = *(volatile u32 *)0x10003930; /* volatile: VIF0_R3 (HW MMIO) */
+    state->c0 = *(volatile u32 *)0x10003940; /* volatile: VIF0_C0 (HW MMIO) */
+    state->c1 = *(volatile u32 *)0x10003950; /* volatile: VIF0_C1 (HW MMIO) */
+    state->c2 = *(volatile u32 *)0x10003960; /* volatile: VIF0_C2 (HW MMIO) */
+    state->c3 = *(volatile u32 *)0x10003970; /* volatile: VIF0_C3 (HW MMIO) */
+    state->code = *(volatile u32 *)0x10003870; /* volatile: VIF0_MASK (HW MMIO) */
+    state->itops = *(volatile u32 *)0x10003880; /* volatile: VIF0_CODE (HW MMIO) */
+    state->stat = *(volatile u32 *)0x10003800; /* volatile: VIF0_STAT (HW MMIO) */
+    state->itop = *(volatile u32 *)0x100038D0; /* volatile: VIF0_ITOP (HW MMIO) */
+    state->tops = *(volatile u32 *)0x10003890; /* volatile: VIF0_ITOPS (HW MMIO) */
+    state->mark = *(volatile u32 *)0x10003830; /* volatile: VIF0_MARK (HW MMIO) */
+    state->num = *(volatile u32 *)0x10003860; /* volatile: VIF0_NUM (HW MMIO) */
+    state->err = *(volatile u32 *)0x10003820; /* volatile: VIF0_ERR (HW MMIO) */
     state->cl = cycle;
     state->wl = cycle >> 8;
-    state->mode = *(volatile u32 *)EE_ADDR(0x10003850); /* volatile: VIF0_MODE (HW MMIO) */
+    state->mode = *(volatile u32 *)0x10003850; /* volatile: VIF0_MODE (HW MMIO) */
     return 1;
 }
 
@@ -212,10 +212,10 @@ int sceDevVif0PutFifo(u_long128 *src, int n)
     int i = 0;
 
     while (n-- != 0) {
-        if (*(volatile u32 *)EE_ADDR(0x10003800) & 0x10000000) { /* volatile: VIF0_STAT (HW MMIO) */
+        if (*(volatile u32 *)0x10003800 & 0x10000000) { /* volatile: VIF0_STAT (HW MMIO) */
             return i;
         }
-        *(volatile u_long128 *)EE_ADDR(0x10004000) = *src++; /* volatile: VIF0_FIFO (HW MMIO) */
+        *(volatile u_long128 *)0x10004000 = *src++; /* volatile: VIF0_FIFO (HW MMIO) */
         i++;
     }
     return i;

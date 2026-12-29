@@ -4,7 +4,7 @@
 #include "common.h"
 #include "ego_init.h"
 
-/* Shared by the tasks that set up a model and fade it. */
+/* Shared by the model setup and fade tasks in 09622 and 09693. */
 
 /* Second model drawn over a character (EgoChrOvr). */
 typedef struct {
@@ -15,7 +15,7 @@ typedef struct {
 } EgoFadeDraw;
 
 typedef struct {
-    EgoTask task;
+    u8 pad00[0x18];
     u32 state;
     u8 pad1C[0x14];
     s32 speed0, timer, speed1;
@@ -41,8 +41,7 @@ static __inline__ void ego_chr_set_shade_color(EgoChr *chr, float red, float gre
     EgoChr_set_shade_color_thunk(&m);
 }
 
-static __inline__ void ego_chr_ovr_init(EgoFadeDraw *draw, EgoNode *parent, EgoChr *chr, EgoStdMat *transform,
-                                        void *texture)
+static __inline__ void ego_chr_ovr_init(EgoFadeDraw *draw, EgoNode *parent, EgoChr *chr, EgoStdMat *transform, void *texture)
 {
     struct { EgoFadeDraw *draw; EgoNode *parent; EgoChr *chr; EgoStdMat *transform; void *texture; } m;
     m.draw = draw;
@@ -53,18 +52,17 @@ static __inline__ void ego_chr_ovr_init(EgoFadeDraw *draw, EgoNode *parent, EgoC
     EgoChrOvr_init(&m);
 }
 
-/* Builds the packets of the second model in `buffer`; `work` is scratch memory. The function does not read the two
- * bases. */
-static __inline__ void ego_chr_ovr_build_mdc(EgoFadeDraw *draw, void *buffer, int size, int imageBase, int clutBase,
-                                             int mode, void *work, int hidden)
+/* Builds the packets of the second model in `buffer`; `work` is scratch memory. */
+static __inline__ void ego_chr_ovr_build_mdc(EgoFadeDraw *draw, void *buffer, int size, int unk0C, int unk10, int unk14,
+                                             void *work, int hidden)
 {
-    struct { EgoFadeDraw *draw; void *buffer; int size, imageBase, clutBase, mode; void *work; int hidden; } m;
+    struct { EgoFadeDraw *draw; void *buffer; int size, unk0C, unk10, unk14; void *work; int hidden; } m;
     m.draw = draw;
     m.buffer = buffer;
     m.size = size;
-    m.imageBase = imageBase;
-    m.clutBase = clutBase;
-    m.mode = mode;
+    m.unk0C = unk0C;
+    m.unk10 = unk10;
+    m.unk14 = unk14;
     m.work = work;
     m.hidden = hidden;
     EgoChrOvr_build_mdc(&m);

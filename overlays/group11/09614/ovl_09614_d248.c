@@ -1,20 +1,39 @@
 /* Effect 09614 (Summon): the task that directs the scene, started by dark_ixion_summon_init. The caster is hidden at
  * the start; the task plays its motions and adds particles, sounds, white flashes, blur and pad vibration. It chooses
  * each camera shot by writing the state of the camera task in ovl_09614_b6f8.c. Most of the data is the same as in
- * 09114 and in Aerospark (09641). Dark Ixion is the caster, the visible character is the first target. */
+ * 09114 and in Aerospark (09641). */
 #include "../../ego_scene_calls.h"
 #include "../../ego_chr_draw.h"
 #include "../../directional_sprite_emitter.h"
-#include "ixion_summon_steps.h"
-#include "dark_ixion_work.h"
 #include "ovl_resident.h"
 #include "ffx/oef2.h"
 
+typedef struct SceneWork {
+    EgoTask task;
+    u32 state;                  /* 0x18 */
+    float speedZ;               /* 0x1C of the target */
+    float speedY;               /* 0x20 */
+    u8 pad24[4];
+    s32 totalFrames;            /* 0x28 */
+    s32 stateFrames;            /* 0x2C */
+} SceneWork;
+
+/* The work of dark_ixion_summon_camera_task, see ovl_09614_b6f8.c. */
+typedef struct CameraWork {
+    EgoTask task;
+    u32 state;                  /* 0x18 */
+    float speed;                /* 0x1C */
+    u8 pad20[0x14];
+    s32 totalFrames;            /* 0x34 */
+    s32 stateFrames;            /* 0x38 */
+    s32 angularStep;            /* 0x3C */
+} CameraWork;
+
 extern struct Oef2Hdr *g_effect_oef2;  /* resources of the effect */
 extern PartCallback g_debris_particle_callbacks[];
-extern int g_caster_part_bones[];        /* bones of Dark Ixion that get a particle */
-extern int g_caster_id;          /* Dark Ixion */
-extern u8 g_target_ids;           /* the visible character */
+extern int g_caster_part_bones[];        /* bones that are hit */
+extern int g_caster_id;          /* target */
+extern u8 g_target_ids;           /* caster */
 extern EgoVec g_root_pos;       /* position 0 */
 extern EgoVec g_ego_unit_scale;       /* scale 1 */
 extern EgoIVec g_root_rot;      /* rotation 0 */
@@ -27,7 +46,7 @@ extern EgoChrDraw g_caster_chr_draw;
 extern EgoBoneMat g_caster_bone_mat;
 extern ModelLight g_bg_light;
 extern ColorTransition g_scene_flash;
-extern EgoChr g_target_ego_chr[];     /* 0: the visible character, 1: Dark Ixion */
+extern EgoChr g_target_ego_chr[];     /* caster, target */
 extern SceneTranslation g_offset_positions[];
 extern EgoVec g_scene_vecs[];
 extern EgoIVec g_scene_rots[];
@@ -53,8 +72,8 @@ extern void EgoThTgt_clear_active(void *);
 
 static __inline__ void ego_blur_clear_active(BlurNode *blur)
 {
-    BlurNode *message = blur;
-    EgoThTgt_clear_active(&message);
+    BlurNode *m = blur;
+    EgoThTgt_clear_active(&m);
 }
 
 /* Sprites that leave `origin` along `velocity`. The library replaces storage, capacity and stride by its own. */
@@ -75,48 +94,35 @@ static __inline__ void ego_anc_bld_init_directional(EgoAncBldDirectional *sprite
 
 static __inline__ void ego_chr_get_center_pos(EgoChr *chr, EgoFloat4 *out)
 {
-    EgoChrQuery message;
-    message.chr = chr;
-    message.out = out;
-    EgoChr_get_center_pos(&message);
+    EgoChrQuery m;
+    m.chr = chr;
+    m.out = out;
+    EgoChr_get_center_pos(&m);
 }
 
 static __inline__ void ego_chr_set_gravity(EgoChr *chr, int gravity)
 {
-    struct { EgoChr *chr; int gravity; } message;
-    message.chr = chr;
-    message.gravity = gravity;
-    EgoChr_set_gravity(&message);
+    struct { EgoChr *chr; int gravity; } m;
+    m.chr = chr;
+    m.gravity = gravity;
+    EgoChr_set_gravity(&m);
 }
 
 static __inline__ void ego_part_set_active(EgoNdPart *part, int active)
 {
-    EgoPartControl message;
-    message.obj = part;
-    message.val = active;
-    EgoNdPart_set_active(&message);
+    EgoPartControl m;
+    m.obj = part;
+    m.val = active;
+    EgoNdPart_set_active(&m);
 }
 
 /* As ego_part_set_delay of ego_init.h, but here retail stores the value first. */
 static __inline__ void ego_part_delay(EgoNdPart *part, int delay)
 {
-    EgoPartControl message;
-    message.val = delay;
-    message.obj = part;
-    EgoNdPart_set_delay_thunk(&message);
-}
-
-/* The value that the light of the battle map fades to. */
-static __inline__ void set_scene_light(float value)
-{
-    g_bg_light.factors[0] = g_bg_light.factors[1] = g_bg_light.factors[2] = g_bg_light.factors[3] = value;
-    g_bg_light.color[0] = g_bg_light.color[1] = g_bg_light.color[2] = value;
-}
-
-static __inline__ void end_part(EgoNdPart *part)
-{
-    ego_part_free(part);
-    ego_part_stop(part);
+    EgoPartControl m;
+    m.val = delay;
+    m.obj = part;
+    EgoNdPart_set_delay_thunk(&m);
 }
 
 void dark_ixion_summon_scene_task(EgoTaskCall *call)
@@ -126,75 +132,76 @@ void dark_ixion_summon_scene_task(EgoTaskCall *call)
     EgoFloat4 vector;           /* DEBT(PADDING): nothing uses it, but the frame has its 16 bytes */
     s32 i;
     SceneWork *work = call->context;
-    EgoNdPart *targetPart = &g_scene_parts[1];
-    EgoChr *caster = &g_target_ego_chr[1];
+    EgoNdPart *casterPart = &g_scene_parts[1];
+    EgoChr *target = &g_target_ego_chr[1];
     EgoChrDraw *chrDraw = &g_caster_chr_draw;
     EgoVec *groundPosition = &g_scene_vecs[9];
-    EgoChr *target = &g_target_ego_chr[0];
-    EgoIVec *casterAngles = &g_scene_rots[3];
-    EgoNdPart *casterPart = &g_scene_parts[7];
-    EgoStdMat *targetMat = &g_scene_mats[3];
+    EgoChr *caster = &g_target_ego_chr[0];
+    EgoIVec *targetAngles = &g_scene_rots[3];
+    EgoNdPart *targetPart = &g_scene_parts[7];
+    EgoStdMat *casterMat = &g_scene_mats[3];
     SceneTranslation *focus = &g_offset_positions[1];
     EgoNdPart *trailPart = &g_scene_parts[3];
     ColorTransition *flash = &g_scene_flash;
-    EgoIVec *targetAngles = &g_scene_rots[0];
+    EgoIVec *casterAngles = &g_scene_rots[0];
     EgoStdMat *partMat = &g_scene_mats[0];
 
 loop:
     switch (work->state) {
-    case IXION_SCENE_START:
+    case 0:
         TkSetVibrateStream(7, 0, op_oef2_a_get(g_effect_oef2, OEF2_TABLE_VIBRATIONS, 0));
-        ego_rt_pos2_init(&g_offset_positions[0], &g_scene_root, targetMat);
+        ego_rt_pos2_init(&g_offset_positions[0], &g_scene_root, casterMat);
         g_offset_positions[0].translation[0] = 0.0f;
         g_offset_positions[0].translation[1] = -50.0f;
         g_offset_positions[0].translation[2] = 70.0f;
         {
-            EgoFloat4 unused; /* DEBT(PADDING): 16 bytes of the stack, nothing uses them */
+            EgoFloat4 unused;
 
             ego_se_init(&g_scene_ses[0], &g_scene_root, &g_root_mat, &g_root_pos, g_effect_oef2, 0);
         }
         g_scene_ses[0].flags |= 6;
         ego_se_start(&g_scene_ses[0], 0);
         ego_bg_val_init(&g_bg_light, &g_effect_root);
-        work->state = IXION_SCENE_DARKEN;
+        work->state = 10;
         /* fallthrough */
-    case IXION_SCENE_DARKEN:
-        set_scene_light(0.5f);
+    case 10:
+        g_bg_light.factors[0] = g_bg_light.factors[1] = g_bg_light.factors[2] = g_bg_light.factors[3] = 0.5f;
+        g_bg_light.color[0] = g_bg_light.color[1] = g_bg_light.color[2] = 0.5f;
         ego_bg_val_start_fade(&g_bg_light, 0, 0.02f);
         work->state++;
         break;
     case 11:
         work->stateFrames = 0;
-        work->state = IXION_SCENE_PLACE_CHR;
+        work->state = 12;
         break;
-    case IXION_SCENE_PLACE_CHR:
+    case 12:
         if (work->stateFrames >= 10) {
             {
-                EgoVec *casterPosition = &g_scene_vecs[9];
+                EgoVec *targetPosition = &g_scene_vecs[9];
                 EgoVec *scale = &g_scene_vecs[10];
                 EgoIVec *angles = &g_scene_rots[3];
                 EgoStdMat *mat = &g_scene_mats[4];
                 SceneTranslation *start = &g_offset_positions[0];
-                EgoFloat4 unused; /* DEBT(PADDING): 16 bytes of the stack, nothing uses them */
+                EgoFloat4 unused;
 
-                ego_vec_init(casterPosition, &g_scene_root);
-                casterPosition->v.x = start->translation[0];
-                casterPosition->v.y = start->translation[1] + 5.0f;
-                casterPosition->v.z = start->translation[2] + 45.0f;
-                casterPosition->v.w = 1.0f;
+                ego_vec_init(targetPosition, &g_scene_root);
+                targetPosition->v.x = start->translation[0];
+                targetPosition->v.y = start->translation[1] + 5.0f;
+                targetPosition->v.z = start->translation[2] + 45.0f;
+                targetPosition->v.w = 1.0f;
                 ego_ivec_init(angles, &g_scene_root);
                 angles->v.x = -0x1800;
                 angles->v.y = 0;
                 angles->v.z = 0;
                 ego_vec_init(scale, &g_scene_root);
-                ego_std_mat_init(mat, &g_scene_root, targetMat, casterPosition, angles, scale);
+                ego_std_mat_init(mat, &g_scene_root, casterMat, targetPosition, angles, scale);
 
-                ego_chr_init(caster, &g_scene_root, g_caster_id, 0);
-                ego_chr_set_org_mtx(caster, mat);
-                ego_chr_play_motion(caster, 176);
-                ego_chr_set_draw_situation(caster, 0xFF);
-                ego_chr_set_draw_en_effect(caster, 0);
-                ego_chr_get_scale(caster, &scale->v);
+                ego_chr_init(target, &g_scene_root, g_caster_id, 0);
+                ego_chr_set_org_mtx(target, mat);
+                ego_chr_play_motion(target, 176);
+                ego_chr_set_draw_situation(target, 0xFF);
+                ego_chr_set_draw_en_effect(target, 0);
+                ego_chr_get_scale(target, &scale->v);
             }
             {
                 EgoVec *center = &g_scene_vecs[0];
@@ -202,14 +209,14 @@ loop:
                 EgoNdPart *part = &g_scene_parts[0];
 
                 ego_vec_init(center, &g_scene_root);
-                ego_chr_get_center_pos(target, &center->v);
+                ego_chr_get_center_pos(caster, &center->v);
                 center->v.y -= 5.0f;
                 center->v.w = 1.0f;
                 position.x = 0.0f;
                 position.y = 0.0f;
                 position.z = 0.0f;
                 position.w = 1.0f;
-                sceVu0CopyMatrix(matrix, targetMat->mA0);
+                sceVu0CopyMatrix(matrix, casterMat->mA0);
                 sceVu0CopyVector(&matrix[3], &g_root_pos.v);
                 sceVu0ApplyMatrix(&position, matrix, &position);
                 center->v.x += position.x;
@@ -219,30 +226,30 @@ loop:
                 scale->v.y = 1.0f;
                 scale->v.z = 1.0f;
                 scale->v.w = 0.175f;
-                ego_std_mat_init(partMat, &g_scene_root, &g_root_mat, center, targetAngles, scale);
+                ego_std_mat_init(partMat, &g_scene_root, &g_root_mat, center, casterAngles, scale);
                 partMat->order = 1;
                 ego_part_init(part, &g_effect_root, partMat, g_particle_cfg, &g_particle_heap_mgr, 0);
             }
             work->stateFrames = 0;
-            work->state = IXION_SCENE_START_FLASH_SHOT;
+            work->state = 30;
         }
         break;
-    case IXION_SCENE_START_FLASH_SHOT:
+    case 30:
         if (work->stateFrames >= 80) {
-            EgoVec *targetPosition = &g_scene_vecs[2];
+            EgoVec *casterPosition = &g_scene_vecs[2];
             EgoVec *scale = &g_scene_vecs[3];
             EgoStdMat *mat = &g_scene_mats[1];
             EgoNdPart *part = &g_scene_parts[1];
 
-            g_camera_task.state = IXION_CAMERA_FLASH;
-            ego_vec_init(targetPosition, &g_scene_root);
-            ego_chr_get_pos(target, &targetPosition->v);
-            targetPosition->v.y -= 3.0f;
-            targetPosition->v.w = 1.0f;
+            g_camera_task.state = 160;
+            ego_vec_init(casterPosition, &g_scene_root);
+            ego_chr_get_pos(caster, &casterPosition->v);
+            casterPosition->v.y -= 3.0f;
+            casterPosition->v.w = 1.0f;
             ego_vec_init(scale, &g_scene_root);
             scale->v.x = scale->v.y = scale->v.z = 1.0f;
             scale->v.w = 0.35f;
-            ego_std_mat_init(mat, &g_scene_root, &g_root_mat, targetPosition, targetAngles, scale);
+            ego_std_mat_init(mat, &g_scene_root, &g_root_mat, casterPosition, casterAngles, scale);
             mat->order = 1;
             ego_part_init(part, &g_effect_root, mat, g_particle_cfg, &g_particle_heap_mgr, 1);
             ego_se_init(&g_scene_ses[1], &g_scene_root, mat, &g_root_pos, g_effect_oef2, 1);
@@ -253,10 +260,10 @@ loop:
         break;
     case 31:
         if (work->stateFrames >= 80) {
-            work->state = IXION_SCENE_START_BLUR;
+            work->state = 32;
         }
         break;
-    case IXION_SCENE_START_BLUR:
+    case 32:
         if (work->stateFrames >= 90) {
             EgoVec *center = &g_scene_vecs[0];
             BlurNode *blur = &g_target_blur;
@@ -264,10 +271,10 @@ loop:
             ego_blur_init(blur, &g_effect_root, center, &g_root_mat);
             initBlurFade(blur);
             ego_blur_start_fade(blur, 0, 0.05f, 0.05f);
-            work->state = IXION_SCENE_FLASH;
+            work->state = 60;
         }
         break;
-    case IXION_SCENE_FLASH:
+    case 60:
         if (work->stateFrames >= 117) {
             ego_flash_init(flash, &g_effect_root);
             flash->current.r = flash->current.g = flash->current.b = 0.0f;
@@ -285,8 +292,8 @@ loop:
                 EgoBoneMat *boneMat = &g_caster_bone_mat;
 
                 ego_bone_mat_init(boneMat, &g_scene_root, &g_root_pos, &g_root_rot, &g_ego_unit_scale);
-                boneMat->bone = IXION_FOCUS_BONE;
-                boneMat->chr = caster->chr;
+                boneMat->bone = 114;
+                boneMat->chr = target->chr;
                 ego_rt_pos2_init(focus, &g_scene_root, &boneMat->base);
                 focus->translation[0] = 0.5f;
                 focus->translation[1] = 5.0f;
@@ -322,16 +329,16 @@ loop:
                 part->partCallbacks = g_debris_particle_callbacks;
                 ego_part_delay(part, 33);
                 parentMat->n0 = &g_offset_positions[0].node;
-                parentMat->n1 = targetAngles;
+                parentMat->n1 = casterAngles;
                 parentMat->n2->v.w = 0.126f;
                 ego_std_mat_visit(parentMat, g_ego_visit_mark);
                 ego_part_init(lastPart, &g_effect_root, parentMat, g_particle_cfg, &g_particle_heap_mgr, 4);
             }
-            g_camera_task.state = IXION_CAMERA_BONE_SHOT;
+            g_camera_task.state = 700;
             work->state++;
         }
         break;
-    case IXION_SCENE_FLASH_FADES:
+    case 62:
         if (work->stateFrames >= 8) {
             flash->current.r = flash->current.g = flash->current.b = 255.0f;
             flash->current.a = 128.0f;
@@ -347,39 +354,39 @@ loop:
             ego_se_start(&g_scene_ses[2], 0);
             ego_part_free(&g_scene_parts[0]);
             work->stateFrames = 0;
-            work->state = IXION_SCENE_START_TURN_SHOT;
+            work->state = 50;
             goto loop; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
         }
         break;
-    case IXION_SCENE_START_TURN_SHOT:
+    case 50:
         work->state++;
         /* fallthrough */
-    case IXION_SCENE_LOAD_TEXTURES:
+    case 51:
         work->stateFrames = 0;
         work->state++;
         /* fallthrough */
-    case IXION_SCENE_START_ARC:
-        work->state = IXION_SCENE_WAIT_TEXTURES;
+    case 52:
+        work->state = 40;
         goto loop; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
-    case IXION_SCENE_WAIT_TEXTURES:
-        if (op_oef2_tex_clut_cue_check(OEF2_USER_EGO) == 0) {
+    case 40:
+        if (op_oef2_tex_clut_cue_check(2) == 0) {
             work->state++;
             goto loop; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
         }
         break;
     case 41:
         work->stateFrames = 0;
-        work->state = IXION_SCENE_BIND_EFFECT;
+        work->state = 70;
         goto loop; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
-    case IXION_SCENE_BIND_EFFECT:
+    case 70:
         if (work->stateFrames >= 34) {
-            op_et_bindeff((Chr *)caster->chr);
+            op_et_bindeff(target->chr);
             work->state++;
         }
         break;
-    case IXION_SCENE_SHOW_CHR:
-        ego_chr_set_hide(caster, 0);
-        ego_chr_set_draw_en_effect(caster, 1);
+    case 71:
+        ego_chr_set_hide(target, 0);
+        ego_chr_set_draw_en_effect(target, 1);
         work->speedZ = 1.0f;
         work->speedY = 0.01f;
         work->state++;
@@ -387,63 +394,63 @@ loop:
     case 72:
         work->state++;
         /* fallthrough */
-    case IXION_SCENE_CHR_SLOWS_DOWN: {
-        EgoVec *casterPosition = &g_scene_vecs[9];
+    case 73: {
+        EgoVec *targetPosition = &g_scene_vecs[9];
 
         work->speedZ *= 0.95f;
-        casterPosition->v.z -= work->speedZ;
+        targetPosition->v.z -= work->speedZ;
         if (work->stateFrames >= 116) {
             work->stateFrames = 0;
-            work->state = IXION_SCENE_RISE_SHOT;
+            work->state = 100;
         }
         break;
     }
-    case IXION_SCENE_SLIDE_SHOT:
-        ego_chr_play_motion(target, 222);
-        g_camera_task.state = IXION_CAMERA_SLIDE;
+    case 20:
+        ego_chr_play_motion(caster, 222);
+        g_camera_task.state = 170;
         work->stateFrames = 0;
         work->state++;
         break;
-    case IXION_SCENE_STOP_PARTICLES:
+    case 21:
         if (work->stateFrames >= 2) {
-            ego_part_set_active(targetPart, 0);
+            ego_part_set_active(casterPart, 0);
             ego_part_set_active(trailPart, 0);
             work->state++;
         }
         break;
-    case IXION_SCENE_SLIDE_SHOT_WAITS:
+    case 22:
         if (work->stateFrames >= 89) {
-            g_camera_task.state = IXION_CAMERA_RISE;
-            work->state = IXION_SCENE_RISE_SHOT;
+            g_camera_task.state = 1000;
+            work->state = 100;
         }
         break;
-    case IXION_SCENE_RISE_SHOT:
-        g_camera_task.state = IXION_CAMERA_RISE;
+    case 100:
+        g_camera_task.state = 1000;
         work->stateFrames = 0;
         work->state++;
         break;
-    case IXION_SCENE_RESUME_PARTICLES:
+    case 101:
         if (work->stateFrames >= 1) {
             position.x = 0.0f;  /* retail does not set y */
             position.z = -50.0f;
             position.w = 1.0f;
-            sceVu0ApplyMatrix(&position, targetMat->mA0, &position);
+            sceVu0ApplyMatrix(&position, casterMat->mA0, &position);
             position.y -= 50.0f;
-            ego_chr_set_gravity(target, 0);
-            ego_chr_set_pos(target, &position);
-            ego_part_set_active(targetPart, 1);
+            ego_chr_set_gravity(caster, 0);
+            ego_chr_set_pos(caster, &position);
+            ego_part_set_active(casterPart, 1);
             ego_part_set_active(trailPart, 1);
             MsEffectSetMotion(g_caster_id, 177);
             work->state++;
         }
         break;
-    case IXION_SCENE_SPRITE_BURST:
+    case 102:
         if (work->stateFrames >= 12) {
             SceneTranslation *start = &g_offset_positions[0];
 
-            ego_anc_bld_init_directional(&g_sprite_burst, &g_effect_root, 0, 0, 0, &start->node.v, &targetMat->mA0[2]);
-            g_sprite_burst.anims[0] = op_oef2_a_get(g_effect_oef2, OEF2_TABLE_DATA, 0);
-            g_sprite_burst.anims[1] = op_oef2_a_get(g_effect_oef2, OEF2_TABLE_DATA, 0);
+            ego_anc_bld_init_directional(&g_sprite_burst, &g_effect_root, 0, 0, 0, &start->node.v, &casterMat->mA0[2]);
+            g_sprite_burst.anims[0] = op_oef2_a_get(g_effect_oef2, 9, 0);
+            g_sprite_burst.anims[1] = op_oef2_a_get(g_effect_oef2, 9, 0);
             flash->current.r = flash->current.g = flash->current.b = 180.0f;
             flash->current.a = 128.0f;
             flash->target.r = flash->target.g = flash->target.b = 0.0f;
@@ -454,71 +461,74 @@ loop:
             work->state++;
         }
         break;
-    case IXION_SCENE_START_RISE:
+    case 103:
         if (work->stateFrames >= 12) {
             work->speedZ = 2.0f;
             work->speedY = -0.5f;
             work->stateFrames = 0;
-            work->state = IXION_SCENE_RISE;
+            work->state = 104;
         }
         break;
-    case IXION_SCENE_RISE: {
-        EgoVec *casterPosition = &g_scene_vecs[9];
+    case 104: {
+        EgoVec *targetPosition = &g_scene_vecs[9];
 
-        casterPosition->v.y += work->speedY;
-        casterPosition->v.z -= work->speedZ;
+        targetPosition->v.y += work->speedY;
+        targetPosition->v.z -= work->speedZ;
         if (work->stateFrames >= 30) {
-            work->state = IXION_SCENE_ARRIVAL;
+            work->state = 90;
             goto loop; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
         }
         break;
     }
-    case IXION_SCENE_PLACE_APPROACH:
-        ego_chr_get_ground_pos(target, &groundPosition->v);
-        g_camera_task.state = IXION_CAMERA_STOP;
+    case 80:
+        ego_chr_get_ground_pos(caster, &groundPosition->v);
+        g_camera_task.state = 800;
         groundPosition->v.y -= 60.0f;
         groundPosition->v.z += 160.0f;
-        casterAngles->v.x = 0;
+        targetAngles->v.x = 0;
         work->stateFrames = 0;
         work->state++;
         break;
-    case IXION_SCENE_APPROACH:
+    case 81:
         groundPosition->v.z -= 6.0f;
         if (MsEffectCheckMotion(g_target_ids) != 0) {
-            work->state = IXION_SCENE_ARRIVAL;
+            work->state = 90;
         }
         break;
-    case IXION_SCENE_ARRIVAL:
+    case 90:
         TkSetVibrateStream(7, 1, op_oef2_a_get(g_effect_oef2, OEF2_TABLE_VIBRATIONS, 0));
-        g_camera_task.state = IXION_CAMERA_ARRIVAL;
+        g_camera_task.state = 900;
         work->state++;
         break;
-    case IXION_SCENE_PLACE_ARRIVAL: {
-        EgoVec *casterPosition;
+    case 91: {
+        EgoVec *targetPosition;
 
-        end_part(targetPart);
-        end_part(casterPart);
-        end_part(&g_scene_parts[4]);
+        ego_part_free(casterPart);
+        ego_part_stop(casterPart);
+        ego_part_free(targetPart);
+        ego_part_stop(targetPart);
+        ego_part_free(&g_scene_parts[4]);
+        ego_part_stop(&g_scene_parts[4]);
         position.x = 0.0f;
         position.y = 0.0f;
         position.z = 30.0f;
         position.w = 1.0f;
-        sceVu0ApplyMatrix(&position, targetMat->mA0, &position);
-        ego_chr_set_pos(target, &position);
-        Ch_MotionSetHokan((Chr *)target->chr, 0);
-        casterPosition = &g_scene_vecs[9];
-        casterPosition->v.x = -10.0f;
-        casterPosition->v.y = 0.0f;
-        casterPosition->v.z = -60.0f;
-        casterPosition->v.w = 1.0f;
-        casterAngles->v.x = 0;
+        sceVu0ApplyMatrix(&position, casterMat->mA0, &position);
+        ego_chr_set_pos(caster, &position);
+        Ch_MotionSetHokan(caster->chr, 0);
+        targetPosition = &g_scene_vecs[9];
+        targetPosition->v.x = -10.0f;
+        targetPosition->v.y = 0.0f;
+        targetPosition->v.z = -60.0f;
+        targetPosition->v.w = 1.0f;
+        targetAngles->v.x = 0;
         MsEffectSetMotion(g_caster_id, 179);
-        Ch_MotionSetHokan((Chr *)caster->chr, 0);
+        Ch_MotionSetHokan(target->chr, 0);
         work->stateFrames = 0;
         work->state++;
         break;
     }
-    case IXION_SCENE_BONE_PARTICLES:
+    case 92:
         if (work->stateFrames >= 32) {
             EgoVec *scale = &g_scene_vecs[8];
 
@@ -531,7 +541,7 @@ loop:
                 EgoNdPart *part = &g_scene_parts[5 + i];
 
                 ego_vec_init(spark, &g_scene_root);
-                ego_chr_get_bone_pos(caster, g_caster_part_bones[i], &spark->v);
+                ego_chr_get_bone_pos(target, g_caster_part_bones[i], &spark->v);
                 spark->v.w = 1.0f;
                 ego_std_mat_init(mat, &g_scene_root, &g_root_mat, spark, &g_root_rot, scale);
                 mat->order = 1;
@@ -541,7 +551,7 @@ loop:
             work->state++;
         }
         break;
-    case IXION_SCENE_PLAY_SOUND_5:
+    case 93:
         if (work->stateFrames >= 53) {
             EgoStdMat *mat = &g_scene_mats[0];
 
@@ -550,7 +560,7 @@ loop:
             work->state++;
         }
         break;
-    case IXION_SCENE_LAST_PARTICLE:
+    case 94:
         if (work->stateFrames >= 60) {
             EgoNdPart *part = &g_scene_parts[0];
             EgoStdMat *mat = &g_scene_mats[0];
@@ -568,42 +578,44 @@ loop:
             work->state++;
         }
         break;
-    case IXION_SCENE_BRIGHTEN:
+    case 95:
         if (work->stateFrames >= 100) {
-            set_scene_light(1.0f);
+            g_bg_light.factors[0] = g_bg_light.factors[1] = g_bg_light.factors[2] = g_bg_light.factors[3] = 1.0f;
+            g_bg_light.color[0] = g_bg_light.color[1] = g_bg_light.color[2] = 1.0f;
             ego_bg_val_start_fade_with_threshold(&g_bg_light, 0, 0.05f, 1.0f);
             work->state++;
         }
         break;
-    case IXION_SCENE_WAIT_END:
+    case 96:
         if (work->stateFrames >= 125) {
-            work->state = IXION_SCENE_END;
+            work->state = 10000;
             goto loop; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
         }
         break;
-    case IXION_SCENE_END:
-        work->state = IXION_SCENE_END_CAMERA;
+    case 10000:
+        work->state = 10001;
         work->stateFrames = 0;
         /* fallthrough */
-    case IXION_SCENE_END_CAMERA:
-        g_camera_task.state = IXION_CAMERA_END;
+    case 10001:
+        g_camera_task.state = 10000;
         work->state++;
         break;
-    case IXION_SCENE_FREE:
-        end_part(&g_scene_parts[0]);
+    case 10002:
+        ego_part_free(&g_scene_parts[0]);
+        ego_part_stop(&g_scene_parts[0]);
         ego_chr_draw_detach(chrDraw);
         ego_chr_draw_free(chrDraw);
         ego_blur_detach(&g_target_blur);
         ego_blur_free(&g_target_blur);
-        ego_chr_get_btl_pos(target, &position);
-        ego_chr_set_pos(target, &position);
-        ego_chr_detach(target);
-        ego_chr_restore(target);
         ego_chr_get_btl_pos(caster, &position);
         ego_chr_set_pos(caster, &position);
-        caster->i6C = 0;
         ego_chr_detach(caster);
         ego_chr_restore(caster);
+        ego_chr_get_btl_pos(target, &position);
+        ego_chr_set_pos(target, &position);
+        target->i6C = 0;
+        ego_chr_detach(target);
+        ego_chr_restore(target);
         ego_task_unlink(call->task);
         break;
     }

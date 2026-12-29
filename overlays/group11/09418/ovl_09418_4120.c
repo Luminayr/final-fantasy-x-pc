@@ -1,13 +1,10 @@
-/* Effect 09418 (event scene, Tidus falls into the water): the task of the collapse. One particle starts at the origin
- * in the first frame, then seven more on the surface of the water, each at its own frame and place from tables. When
- * all seven are started and 35 frames have passed, the first particle is freed and the task ends. */
 #include "collapse_scene.h"
 
-extern int g_water_surface_part_indices[];            /* index of the particle, for each of the seven */
-extern u32 g_water_surface_start_frames[];            /* frame of each of the seven */
-extern u_long128 g_water_surface_pos_table[];      /* position of each of the seven */
-extern u_long128 g_water_surface_rot_table[];      /* rotation of each of the seven */
-extern u_long128 g_water_surface_scale_table[];      /* scale of each of the seven */
+extern int g_water_surface_part_indices[];            /* particle of each piece */
+extern u32 g_water_surface_start_frames[];            /* frame of each piece */
+extern u_long128 g_water_surface_pos_table[];      /* position of each piece */
+extern u_long128 g_water_surface_rot_table[];      /* rotation of each piece */
+extern u_long128 g_water_surface_scale_table[];      /* scale of each piece */
 extern EgoNdPart g_scene_start_part;
 extern EgoStdMat g_scene_start_mat;
 
@@ -52,7 +49,7 @@ void geosgano_collapse_scene_task(EgoTaskCall *call)
         }
         break;
     case 1001:
-        if (scene->frames >= 35) {
+        if ((int)scene->frames >= 35) {
             ego_part_free(&g_scene_start_part);
             ego_part_stop(&g_scene_start_part);
             scene->state = 10000;

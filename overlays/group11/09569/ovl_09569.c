@@ -1,12 +1,15 @@
 /* Effect 09569 (Megaton): attack on the first target, a chain of RCEF tasks. The caster moves to the target; then a
  * hit particle and the damage start on the target while the caster moves back to its battle position. If the damage
  * does not kill the target, it is also knocked down: it plays the motions 72 to 74 and gets up again as far as its HP
- * state allows. Nothing uses megaton_seq_delay13_to_wait. */
+ * state allows. */
+/* Overlay 09569, Megaton: the caster moves to the target, hits it and moves back. A target that survives plays motions of its own. */
 #include "rcef_overlay.h"
 #include "rcef_pose.h"
 
+extern void rcefSetMove(int chr_id, int a1, int a2, int a3, int t0, int t1, float f12, float f13, float f14, float f15, float f16);
 extern void rcefResetMotion(int chr_id);
-extern struct PppPropOps *g_particle_prop_ops_tbl[];
+extern int MsGetDamageStatus(int a, int b, u32 *o0, u32 *o1, u32 *o2, u32 *o3, u32 *o4, u32 *o5);
+extern int g_particle_prop_ops_tbl[];
 extern u8 g_particle_heap_mgr[0x38];
 extern u8 g_effect_oef2_packet[8];
 extern int g_target_will_die;
@@ -20,7 +23,7 @@ void megaton_seq_delay13_to_wait(W3Task *task);
 void rcef_seq_wait_only_task(W3Task *task);
 void rcef_seq_advance_finish(W3Task *task);
 void rcef_seq_task_finish(W3Task *task);
-void megaton_target_hit_par_task(RcefObj *obj);
+void megaton_target_hit_par_task(W3Task *task);
 void megaton_caster_motion_176_wait(W3Task *task);
 void megaton_caster_motion_177_delay(W3Task *task);
 void megaton_caster_motion_178_wait(W3Task *task);
@@ -101,8 +104,9 @@ void rcef_seq_task_finish(W3Task *task)
     task->flags |= RCEF_TASK_END;
 }
 
-void megaton_target_hit_par_task(RcefObj *obj)
+void megaton_target_hit_par_task(W3Task *task)
 {
+    RcefObj *obj = (RcefObj *)task;
     int chr = g_RcefMainCtx.targets[0];
 
     if (g_target_will_die != 0) {
@@ -114,8 +118,8 @@ void megaton_target_hit_par_task(RcefObj *obj)
     rcefObjSetMode(obj, RCEF_OBJ_CHR_YAW);
     rcef_obj_set_scale(obj, 0.05f);
     rcefMainKickPar(&g_RcefMainCtx, obj, 0, 0);
-    rcefTaskSetSeq(&obj->task, rcef_seq_task_finish);
-    rcefTaskCallSeq(&obj->task, rcefTaskWaitParEndSeq);
+    rcefTaskSetSeq(task, rcef_seq_task_finish);
+    rcefTaskCallSeq(task, rcefTaskWaitParEndSeq);
 }
 
 void megaton_caster_motion_176_wait(W3Task *task)

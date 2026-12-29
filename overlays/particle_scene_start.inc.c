@@ -1,10 +1,9 @@
 #include "effect_script.h"
 #include "model_particle_scene.h"
 #include "ffx/oef2.h"
-#include "p8_api.h"
 
-extern u8 g_sound_oef2_data[];
-/* The work memory, divided in the same way in both scenes of Hellfire (09607, 09656). */
+extern u8 g_se_oef2_data[];
+/* Both scenes use the same arena layout. units.json relocates the symbols per scene. */
 typedef struct {
     u8 heap[0x40000];
     u8 work[0x100000];
@@ -21,7 +20,7 @@ extern u8 g_particle_prop_ops[];
 extern EffectScriptWord g_scene_script_code[];
 extern EffectScriptWord g_camera_script_code[];
 extern P8PppMgr g_particle_mgr[];
-extern u8 *g_particle_heap_buf;
+extern u32 g_particle_heap_buf;
 extern void *g_ppp_packet_buf;
 extern EffectScript g_scene_script;
 extern EffectScript g_camera_script;
@@ -31,8 +30,14 @@ extern u8 *g_shape_packet_buf;
 
 void op_oef2_set2(void *a0);
 void *op_oef2_a_get(struct Oef2Hdr *a0, int a1, int a2);
+void particle_mgr_init(P8PppMgr *a0, void *a1, void *a2, int a3);
 void dark_hellfire_init_arena_layout(void);
 void hellfire_camera_init(void);
+void effect_set_map_color_mod(int a0);
+void effect_script_start(EffectScript *, EffectScriptWord *);
+P8Task *effect_task_alloc(P8TaskFn fn);
+void effect_task_enqueue(P8Task *task);
+void *animated_particle_pool_init(void *a0, int a1);
 void dark_hellfire_script_task(P8Task *task);
 void model_particle_scene_particles_task(P8Task *task);
 
@@ -42,7 +47,7 @@ int model_particle_scene_init(void)
     P8PppMgr *manager;
     P8Task *task;
 
-    op_oef2_set2(g_sound_oef2_data);
+    op_oef2_set2(g_se_oef2_data);
     arena = &g_work_mem;
     g_particle_heap_buf = 0;
     g_ppp_packet_buf = arena->work;

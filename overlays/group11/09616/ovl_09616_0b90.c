@@ -1,10 +1,15 @@
-/* Effect 09616 (Mighty Guard): lets the pad vibrate once for a particle. */
-#include "p8_api.h"
+/* 09616 sound/callback helper (56 B). */
 
-extern unsigned char g_effect_oef2_data[];
+typedef struct {
+    unsigned char pad00[0x104];
+    void *w104;
+} Ovl09616Ctx;
 
-void mighty_guard_vibrate_cb(P8PObj *particle)
+extern unsigned char g_ovl_res[];
+extern void effect_vibrate_stream_play(void *, int, int);
+
+void mighty_guard_vibrate_cb(Ovl09616Ctx *ctx)
 {
-    effect_vibrate_stream_play(g_effect_oef2_data, 0, 0);
-    particle->on_tick = 0;
+    effect_vibrate_stream_play(g_ovl_res, 0, 0);
+    ctx->w104 = 0;
 }

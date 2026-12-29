@@ -1,5 +1,4 @@
-/* Ends the particle of the charge and starts the flash of the throw. The includer declares P8PObj, ReelsScene, TrailGroup and
- * what else is used here. */
+/* Ends the particle of the charge and starts the flash of the throw. */
 void reels_elem_throw_flash_start_free_all(void)
 {
     ReelsScene *scene = g_scene;

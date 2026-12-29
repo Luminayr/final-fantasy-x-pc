@@ -17,12 +17,17 @@
 void yiPalette_TransformAll(YiRenderWork *sys);
 void yiColor_TransformMulAdd(u32 *dst, u32 *src, const float *mul, const float *add, int n);
 
+#ifdef FFX_TARGET_INTL
+/* Mode 16 dispatches to a no-op in the Korean release. */
+void op_map_mode16(YiRenderWork *ctx);
+#endif
+
 int yiPalette_Update(void *arg)
 {
     YiRenderWork *ctx = arg;
     int i;
 
-    switch (ctx->paletteMode) {
+    switch ((u32)ctx->paletteMode) {
     case 4:
         for (i = 0; i < YI_PALETTE_COUNT; i++) {
             EE_PROTO(void (*)(void *, const void *, int, double, double, double, double), op_map_hsv)(ctx->output[i].colors, ctx->source[i].colors, YI_PALETTE_COLORS,
@@ -32,10 +37,16 @@ int yiPalette_Update(void *arg)
     case 8:
         yiPalette_TransformAll(ctx);
         break;
+#ifdef FFX_TARGET_INTL
+    case 16:
+        op_map_mode16(ctx);
+        break;
+#endif
     }
     NO_RESULT;
 }
 
+#ifndef FFX_MSG_LEGACY
 void yiPalette_ApplyMulAddAll(YiRenderWork *sys, const float *mul, const float *add)
 {
     s32 i;
@@ -46,6 +57,7 @@ void yiPalette_ApplyMulAddAll(YiRenderWork *sys, const float *mul, const float *
         row += sizeof(YiPaletteRow);
     }
 }
+#endif
 
 typedef struct {
     int a[8];
@@ -86,11 +98,11 @@ void yiPalette_AddBlueBias(YiRenderWork *p)
     float add[4] = { 0.0f, 0.0f, 64.0f, 0.0f };
     int i;
 
-    *(volatile int *)EE_ADDR(0x10000000) = 0; /* EE T0_COUNT: the function measures its own time */
+    *(volatile int *)0x10000000 = 0; /* EE T0_COUNT: the function measures its own time */
     for (i = 0; i < YI_PALETTE_COUNT; i++) {
         yiColor_TransformMulAdd(p->source[i].colors, p->source[i].colors, mul, add, YI_PALETTE_COLORS);
     }
-    *(volatile int *)EE_ADDR(0x10000000);
+    *(volatile int *)0x10000000;
 }
 
 extern float g_YiColorHslVuConstVec[4];

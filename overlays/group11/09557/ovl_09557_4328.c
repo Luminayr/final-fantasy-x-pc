@@ -1,13 +1,13 @@
 #include "p6_attach.h"
 
-/* ScreenShake of ego_screen_shake.h. */
+/* ScreenShake of ego_screen_shake.h, with the current strength at 0x34. */
 typedef struct {
     EgoNode node;
     float x, xRange;            /* 0x1C */
     float y, yRange;            /* 0x24 */
     float timer, frames;        /* 0x2C */
     float level;                /* 0x34 */
-    float endStrength, strengthRange; /* 0x38 */
+    float strength, strengthRange; /* 0x38 */
     u8 flags;                   /* 0x40 bit 0: runs, bit 1: detach at the end */
 } EgoShake;
 
@@ -15,36 +15,36 @@ typedef struct {
     EgoShake *shake;
     float x, xEnd;
     float y, yEnd;
-    float strength, endStrength;
+    float endStrength, strength;
     float frames;
     int detach;
 } EgoShakeStart;
 
 extern EgoClass g_ego_shake_class; /* EgoShake */
 
-void EgoShake_start(EgoShakeStart *args)
+void EgoShake_start(EgoShakeStart *a)
 {
-    EgoShake *shake = args->shake;
+    EgoShake *shake = a->shake;
 
-    shake->x = args->x;
-    shake->xRange = args->xEnd - args->x;
-    shake->y = args->y;
-    shake->yRange = args->yEnd - args->y;
-    shake->frames = args->frames;
-    shake->timer = args->frames;
-    shake->endStrength = args->endStrength;
-    shake->strengthRange = args->endStrength - args->strength;
+    shake->x = a->x;
+    shake->xRange = a->xEnd - a->x;
+    shake->y = a->y;
+    shake->yRange = a->yEnd - a->y;
+    shake->frames = a->frames;
+    shake->timer = a->frames;
+    shake->strength = a->strength;
+    shake->strengthRange = a->strength - a->endStrength;
     shake->flags |= 1;
-    if (args->detach != 0) {
+    if (a->detach != 0) {
         shake->flags |= 2;
     }
 }
 
-void EgoShake_init(EgoAttachArg *args)
+void EgoShake_init(EgoAttachArg *a)
 {
-    EgoShake *shake = (EgoShake *)args->node;
+    EgoShake *shake = (EgoShake *)a->node;
 
-    EgoAttachNode(&shake->node, args->parent, &g_ego_shake_class);
+    EgoAttachNode(&shake->node, a->parent, &g_ego_shake_class);
     shake->flags = 0;
     shake->level = 0.0f;
 }

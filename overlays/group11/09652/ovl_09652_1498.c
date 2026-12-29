@@ -6,29 +6,29 @@
 
 extern Oef2Hdr g_effect_oef2;
 extern u8 g_work_mem[];
-extern struct Oef2Hdr g_tex_data_oef2;
+extern u8 g_tex_data_oef2[];
 
 OvlR6Obj *opu_init(int a, void *b, Oef2Hdr *c, void *d, int e, int f, int g);
 void opus_ovl_init(OvlR6Obj *);
 void op_oef2_set(Oef2Hdr *, void *);
 
-void opus_ovl_boot_with_bank_late(int effectKey)
+void opus_ovl_boot_with_bank_late(int a)
 {
-    V6DebugState *debug = &g_OpDebugControls;
+    V6DebugState *hw = &g_OpDebugControls;
     void *end = g_work_mem;
-    Oef2Hdr *effect;
-    void *script;
+    Oef2Hdr *h;
+    void *p;
 
     if (g_OpDebugMode == 0) {
         (&g_OpusHandlePool)->ovl = &g_effect_oef2;
-    } else if (debug->h40 & 0x10) {
-        (&g_OpusHandlePool)->ovl = debug->wA8;
+    } else if (hw->h40 & 0x10) {
+        (&g_OpusHandlePool)->ovl = hw->wA8;
     } else {
         (&g_OpusHandlePool)->ovl = &g_effect_oef2;
     }
-    effect = (&g_OpusHandlePool)->ovl;
-    op_oef2_set2(effect);
-    script = op_oef2_a_get(effect, OEF2_TABLE_SCRIPTS, 0);
-    op_oef2_set(effect, &g_tex_data_oef2);
-    opus_ovl_init(opu_init(1, script, effect, end, 0x200, 0, effectKey));
+    h = (&g_OpusHandlePool)->ovl;
+    op_oef2_set2(h);
+    p = op_oef2_a_get(h, OEF2_TABLE_SCRIPTS, 0);
+    op_oef2_set(h, g_tex_data_oef2);
+    opus_ovl_init(opu_init(1, p, h, end, 0x200, 0, a));
 }

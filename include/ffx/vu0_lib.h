@@ -3,13 +3,9 @@
 
 /* The bodies of the libvu0 functions (src/game/platform/ffx_2DCE38.c, sceVu0ApplyMatrix in ffx_2DC7D8.c): one helper per
  * function, because the original library functions are asm as a whole (docs/ASM_POLICY.md section 5).
- * In the order of the file: matrix products, cross and dot product, normalising, transposing, inverse of a rotation and
- * translation, quotient, blend, sums and products, copies, float <-> integer, unit matrix, limits, projection to the screen,
- * screen and clip tests.
  * A matrix is four rows of four floats and m * v is m[0] * v.x + m[1] * v.y + m[2] * v.z + m[3] * v.w. */
 
 #include "vu0.h"
-#include "ffx/int64.h"
 
 /* dst = m * v */
 static inline void libvu0_apply_matrix(void *dst, const void *matrix, const void *src)
@@ -218,8 +214,7 @@ static inline void libvu0_m_project(void *dst, const Vu0Vec *m, const void *src,
     vu0m_store(dst, v);
 }
 
-/* INLINE_ASM: projects `count` (> 0) points: with c = matrix * src[i], dst[i] = (c.xyz / c.w, c.w) as integers with 4 fraction
- * bits; z and w without fraction bits if integerDepth is set. Evidence: trapping addi, loop inside the block */
+/* INLINE_ASM: projects `count` (> 0) points to screen coordinates. Evidence: trapping addi, loop inside the block */
 static inline void libvu0_project_points(void *dst, const void *matrix, const void *src, int count, int integerDepth)
 {
     Vu0Vec row[4];
@@ -232,7 +227,7 @@ static inline void libvu0_project_points(void *dst, const void *matrix, const vo
     } while (--count != 0);
 }
 
-/* the same for one point */
+/* projects one point */
 static inline void libvu0_project_point(void *dst, const void *matrix, const void *src, int integerDepth)
 {
     Vu0Vec row[4];
@@ -255,8 +250,7 @@ static inline int libvu0_m_screen_flags(const void *p)
            libvu0_m_sticky(4096.0f - v.f[0]) | libvu0_m_sticky(4096.0f - v.f[1]);
 }
 
-/* Screen test: 0 if 0 < x < 4096, 0 < y < 4096 and w > 0, otherwise bit 6 (one of x, y, w, 4096 - x,
- * 4096 - y is 0), bit 7 (one is negative) or both */
+/* Screen test: 0 if 0 < x < 4096, 0 < y < 4096 and w > 0, otherwise bit 6 (one of the differences is 0) or bit 7 (negative) */
 static inline int libvu0_clip_screen(const void *a)
 {
     return libvu0_m_screen_flags(a);

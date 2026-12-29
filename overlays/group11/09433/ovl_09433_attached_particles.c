@@ -1,6 +1,6 @@
-/* One frame of the sprites round the actor. Until the scene sets `finished`, two to five new ones appear every two to
- * five frames, ten units away from bone 50 in a random direction. After that the last ones run out, and the node leaves
- * the tree. The emitter state is block-scoped, which numbers its pseudo so that
+/* Attached particle update at 0x01B04380. Emission samples joint 50, rotates a
+ * ten-unit offset by a random Z/Y rotation, and draws particles until both animation
+ * batches finish. The emitter state is block-scoped, which numbers its pseudo so that
  * GCSE hoists the ring and spawn addresses in retail's spill-slot order.
  */
 #include "p6_visit.h"
@@ -9,8 +9,9 @@
 
 #include "ovl_resident.h"
 #include "vu0_overlay.h"
+#include "ego_mtx_mul.h"
 
-extern u8 *g_ego_packet_ptr;
+extern void *g_ego_packet_ptr;
 extern float g_ego_camera_mtx[16];
 extern float g_ego_screen_mtx[16];
 extern float eff_sin_t[4096];
@@ -18,14 +19,13 @@ extern float eff_sin_t[4096];
 extern void EgoRing_reserve(EgoReservation *arg);
 extern void EgoNode_detach(EgoNode **arg);
 
-/* Arguments of EgoChr_get_bone_pos_thunk: `out` gets the position of a bone of the character. */
+/* 05AB8 forwards this record to 07D88, which requests the joint origin from character->chr. */
 typedef struct {
     EgoChr *character;
     int joint;
     P5Vec *out;
 } JointPosition;
 extern void EgoChr_get_bone_pos_thunk(JointPosition *);
-extern void ego_mtx_mul(float dst[][4], float left[][4], float right[][4]);
 
 static inline void place(float *pos, float m[4][4], float *offset, P5Vec *origin)
 {

@@ -6,7 +6,7 @@ extern void *g_effect_oef2;
 extern void *g_model_draw_work_buf;
 extern MdcHdr *g_reaper_mdc;
 
-sptr op1_mdc_ref_nolight(MdcHdr *mdc, OpMdDrawReq *req, void *m2, void *m3, void *m4, void *a5, float scale, void *m6);
+int op1_mdc_ref_nolight(MdcHdr *mdc, OpMdDrawReq *req, void *m2, void *m3, void *m4, void *a5, float scale, void *m6);
 
 void doom_draw_glow_model(float opacity)
 {
@@ -34,14 +34,14 @@ void doom_draw_glow_model(float opacity)
     draw.lightPositions = mat1;
     draw.lightColors = mat1;
     draw.baseLevel = 0x80;
-    draw.blend.alpha = 0x44;
-    draw.specular[3] = 0;
-    draw.specular[2] = 0;
-    draw.specular[1] = 0;
-    draw.specular[0] = 0;
+    draw.drawIdLo = 0x44;
+    draw.x1F = 0;
+    draw.x1E = 0;
+    draw.x1D = 0;
+    draw.x1C = 0;
     draw.lightLevel = 0;
-    draw.blend.fix = 0;
-    draw.workBuffer = g_model_draw_work_buf;
+    draw.drawIdHi = 0;
+    draw.packetStart = g_model_draw_work_buf;
     draw.v = g_glow_uv_offset_v;
     draw.u = g_glow_uv_offset_u;
     g_glow_uv_offset_u = g_glow_uv_offset_u + g_glow_uv_step_1 + g_glow_uv_step_2;

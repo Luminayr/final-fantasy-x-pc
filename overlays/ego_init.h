@@ -10,7 +10,7 @@
  * each EgoX_y that it calls.
  *
  * The members have their real pointer types on purpose: the compiler may then reorder their stores, as retail does.
- * For the same reason pass a symbol directly (&g_effect_root), not through a local variable. */
+ * For the same reason pass a symbol directly (&D_01B008E8), not through a local variable. */
 
 /* --- tasks --- */
 
@@ -22,37 +22,37 @@ extern void EgoTask_free(void *);
 
 static __inline__ void ego_task_tag_init(EgoTaskTag *tag)
 {
-    EgoTaskTag *arg = tag;
-    EgoTaskTag_init(&arg);
+    EgoTaskTag *m = tag;
+    EgoTaskTag_init(&m);
 }
 
 static __inline__ void ego_task_init(EgoTask *task, void (*func)(EgoTaskCall *), void *context)
 {
-    EgoTaskInit args;
-    args.obj = task;
-    args.func = func;
-    args.context = context;
-    EgoTask_init(&args);
+    EgoTaskInit m;
+    m.obj = task;
+    m.func = func;
+    m.context = context;
+    EgoTask_init(&m);
 }
 
 static __inline__ void ego_task_push_back(EgoTaskTag *tag, EgoTask *task)
 {
-    EgoTaskArg args;
-    args.task = tag;
-    args.link = &task->link;
-    EgoTaskTag_push_back(&args);
+    EgoTaskArg m;
+    m.task = tag;
+    m.link = &task->link;
+    EgoTaskTag_push_back(&m);
 }
 
 static __inline__ void ego_task_unlink(EgoTask *task)
 {
-    EgoTask *arg = task;
-    EgoListItm_unlink(&arg);
+    EgoTask *m = task;
+    EgoListItm_unlink(&m);
 }
 
 static __inline__ void ego_task_free(EgoTask *task)
 {
-    EgoTask *arg = task;
-    EgoTask_free(&arg);
+    EgoTask *m = task;
+    EgoTask_free(&m);
 }
 
 /* --- transforms; `parent` is the node whose ring the object joins --- */
@@ -99,84 +99,84 @@ extern void EgoBoneMat_init(void *);
 /* Node that only holds others. */
 static __inline__ void ego_ctrl_init(EgoNode *node, EgoNode *parent)
 {
-    struct { EgoNode *node; EgoNode *parent; } args;
-    args.node = node;
-    args.parent = parent;
-    EgoCtrl_init(&args);
+    struct { EgoNode *node; EgoNode *parent; } m;
+    m.node = node;
+    m.parent = parent;
+    EgoCtrl_init(&m);
 }
 
 static __inline__ void ego_chr_pos_init(EgoChrPos *position, EgoNode *parent)
 {
-    struct { EgoChrPos *position; EgoNode *parent; } args;
-    args.position = position;
-    args.parent = parent;
-    EgoChrPos_init(&args);
+    struct { EgoChrPos *position; EgoNode *parent; } m;
+    m.position = position;
+    m.parent = parent;
+    EgoChrPos_init(&m);
 }
 
 static __inline__ void ego_chr_ang_init(EgoChrAng *rotation, EgoNode *parent)
 {
-    struct { EgoChrAng *rotation; EgoNode *parent; } args;
-    args.rotation = rotation;
-    args.parent = parent;
-    EgoChrAng_init(&args);
+    struct { EgoChrAng *rotation; EgoNode *parent; } m;
+    m.rotation = rotation;
+    m.parent = parent;
+    EgoChrAng_init(&m);
 }
 
 static __inline__ void ego_chr_scl_init(EgoChrScl *scale, EgoNode *parent)
 {
-    struct { EgoChrScl *scale; EgoNode *parent; } args;
-    args.scale = scale;
-    args.parent = parent;
-    EgoChrScl_init(&args);
+    struct { EgoChrScl *scale; EgoNode *parent; } m;
+    m.scale = scale;
+    m.parent = parent;
+    EgoChrScl_init(&m);
 }
 
 static __inline__ void ego_vec_init(EgoVec *vec, EgoNode *parent)
 {
-    struct { EgoVec *vec; EgoNode *parent; } args;
-    args.vec = vec;
-    args.parent = parent;
-    EgoVec_init(&args);
+    struct { EgoVec *vec; EgoNode *parent; } m;
+    m.vec = vec;
+    m.parent = parent;
+    EgoVec_init(&m);
 }
 
 static __inline__ void ego_ivec_init(EgoIVec *vec, EgoNode *parent)
 {
-    struct { EgoIVec *vec; EgoNode *parent; } args;
-    args.vec = vec;
-    args.parent = parent;
-    EgoIVec_init(&args);
+    struct { EgoIVec *vec; EgoNode *parent; } m;
+    m.vec = vec;
+    m.parent = parent;
+    EgoIVec_init(&m);
 }
 
 static __inline__ void ego_std_mat_init(EgoStdMat *mat, EgoNode *parent, EgoStdMat *parentMat, EgoVec *position,
                                         EgoIVec *rotation, EgoVec *scale)
 {
-    EgoStdMatInit args;
-    args.obj = mat;
-    args.ringParent = parent;
-    args.parent = parentMat;
-    args.n0 = position;
-    args.n1 = rotation;
-    args.n2 = scale;
-    EgoStdMat_init(&args);
+    EgoStdMatInit m;
+    m.obj = mat;
+    m.ringParent = parent;
+    m.parent = parentMat;
+    m.n0 = position;
+    m.n1 = rotation;
+    m.n2 = scale;
+    EgoStdMat_init(&m);
 }
 
 /* Computes the matrix now; objects that carry `mark` were visited already. */
 static __inline__ void ego_std_mat_visit(EgoStdMat *mat, u8 mark)
 {
-    struct { EgoStdMat *mat; u8 done, mark; } args;
-    args.mat = mat;
-    args.mark = mark;
-    EgoStdMat_visit_thunk(&args);
+    struct { EgoStdMat *mat; u8 done, mark; } m;
+    m.mat = mat;
+    m.mark = mark;
+    EgoStdMat_visit_thunk(&m);
 }
 
 static __inline__ void ego_bone_mat_init(EgoBoneMat *mat, EgoNode *parent, EgoVec *position, EgoIVec *rotation,
                                          EgoVec *scale)
 {
-    struct { EgoBoneMat *mat; EgoNode *parent; EgoVec *position; EgoIVec *rotation; EgoVec *scale; } args;
-    args.mat = mat;
-    args.parent = parent;
-    args.position = position;
-    args.rotation = rotation;
-    args.scale = scale;
-    EgoBoneMat_init(&args);
+    struct { EgoBoneMat *mat; EgoNode *parent; EgoVec *position; EgoIVec *rotation; EgoVec *scale; } m;
+    m.mat = mat;
+    m.parent = parent;
+    m.position = position;
+    m.rotation = rotation;
+    m.scale = scale;
+    EgoBoneMat_init(&m);
 }
 
 /* --- end of an object: leave the ring of the parent, then free --- */
@@ -192,50 +192,50 @@ extern void EgoStdMat_free_thunk(void *);
 
 static __inline__ void ego_node_detach(EgoNode *node)
 {
-    EgoNode *arg = node;
-    EgoNode_detach(&arg);
+    EgoNode *m = node;
+    EgoNode_detach(&m);
 }
 
 static __inline__ void ego_node_free(EgoNode *node)
 {
-    EgoNode *arg = node;
-    EgoNode_free(&arg);
+    EgoNode *m = node;
+    EgoNode_free(&m);
 }
 
 static __inline__ void ego_vec_detach(EgoVec *vec)
 {
-    EgoVec *arg = vec;
-    EgoVec_detach_thunk(&arg);
+    EgoVec *m = vec;
+    EgoVec_detach_thunk(&m);
 }
 
 static __inline__ void ego_vec_free(EgoVec *vec)
 {
-    EgoVec *arg = vec;
-    EgoVec_free(&arg);
+    EgoVec *m = vec;
+    EgoVec_free(&m);
 }
 
 static __inline__ void ego_ivec_detach(EgoIVec *vec)
 {
-    EgoIVec *arg = vec;
-    EgoIVec_detach_thunk(&arg);
+    EgoIVec *m = vec;
+    EgoIVec_detach_thunk(&m);
 }
 
 static __inline__ void ego_ivec_free(EgoIVec *vec)
 {
-    EgoIVec *arg = vec;
-    EgoIVec_free_thunk(&arg);
+    EgoIVec *m = vec;
+    EgoIVec_free_thunk(&m);
 }
 
 static __inline__ void ego_std_mat_detach(EgoStdMat *mat)
 {
-    EgoStdMat *arg = mat;
-    EgoStdMat_detach_thunk(&arg);
+    EgoStdMat *m = mat;
+    EgoStdMat_detach_thunk(&m);
 }
 
 static __inline__ void ego_std_mat_free(EgoStdMat *mat)
 {
-    EgoStdMat *arg = mat;
-    EgoStdMat_free_thunk(&arg);
+    EgoStdMat *m = mat;
+    EgoStdMat_free_thunk(&m);
 }
 
 /* --- particles --- */
@@ -249,43 +249,43 @@ extern void EgoNdPart_stop_thunk(void *);
 static __inline__ void ego_part_init(EgoNdPart *part, EgoNode *parent, EgoStdMat *transform, EgoPartRes *res,
                                      struct HeapMgr *heap, int index)
 {
-    EgoPartArg args;
-    args.obj = part;
-    args.parent = parent;
-    args.transform = transform;
-    args.res = res;
-    args.heap = heap;
-    args.idx = index;
-    EgoNdPart_init(&args);
+    EgoPartArg m;
+    m.obj = part;
+    m.parent = parent;
+    m.transform = transform;
+    m.res = res;
+    m.heap = heap;
+    m.idx = index;
+    EgoNdPart_init(&m);
 }
 
 static __inline__ void ego_part_start_color_fade(EgoNdPart *part, EgoFloat4 *color, s16 duration)
 {
-    struct { EgoNdPart *part; EgoFloat4 *color; s16 duration; } args;
-    args.part = part;
-    args.color = color;
-    args.duration = duration;
-    EgoNdPart_start_color_fade_thunk(&args);
+    struct { EgoNdPart *part; EgoFloat4 *color; s16 duration; } m;
+    m.part = part;
+    m.color = color;
+    m.duration = duration;
+    EgoNdPart_start_color_fade_thunk(&m);
 }
 
 static __inline__ void ego_part_set_delay(EgoNdPart *part, int delay)
 {
-    EgoPartControl args;
-    args.obj = part;
-    args.val = delay;
-    EgoNdPart_set_delay_thunk(&args);
+    EgoPartControl m;
+    m.obj = part;
+    m.val = delay;
+    EgoNdPart_set_delay_thunk(&m);
 }
 
 static __inline__ void ego_part_free(EgoNdPart *part)
 {
-    EgoNdPart *arg = part;
-    EgoNdPart_free(&arg);
+    EgoNdPart *m = part;
+    EgoNdPart_free(&m);
 }
 
 static __inline__ void ego_part_stop(EgoNdPart *part)
 {
-    EgoNdPart *arg = part;
-    EgoNdPart_stop_thunk(&arg);
+    EgoNdPart *m = part;
+    EgoNdPart_stop_thunk(&m);
 }
 
 /* --- meshes --- */
@@ -305,57 +305,56 @@ extern void EgoOmd_free(void *);
 
 static __inline__ void ego_omd_init(EgoOmd *omd, EgoNode *parent, EgoStdMat *transform, void *mesh)
 {
-    struct { EgoOmd *omd; EgoNode *parent; EgoStdMat *transform; void *mesh; } args;
-    args.omd = omd;
-    args.parent = parent;
-    args.transform = transform;
-    args.mesh = mesh;
-    EgoOmd_init(&args);
+    struct { EgoOmd *omd; EgoNode *parent; EgoStdMat *transform; void *mesh; } m;
+    m.omd = omd;
+    m.parent = parent;
+    m.transform = transform;
+    m.mesh = mesh;
+    EgoOmd_init(&m);
 }
 
 static __inline__ void ego_omd_detach(EgoOmd *omd)
 {
-    EgoOmd *arg = omd;
-    EgoOmd_detach(&arg);
+    EgoOmd *m = omd;
+    EgoOmd_detach(&m);
 }
 
 static __inline__ void ego_omd_detach_thunk(EgoOmd *omd)
 {
-    EgoOmd *arg = omd;
-    EgoOmd_detach_thunk(&arg);
+    EgoOmd *m = omd;
+    EgoOmd_detach_thunk(&m);
 }
 
 static __inline__ void ego_omd_free(EgoOmd *omd)
 {
-    EgoOmd *arg = omd;
-    EgoOmd_free(&arg);
+    EgoOmd *m = omd;
+    EgoOmd_free(&m);
 }
 
 /* --- sounds --- */
 
-struct Oef2Hdr;
 extern void EgoSe_init(void *);
 extern void EgoSe_start_thunk(void *);
 
 static __inline__ void ego_se_init(EgoSe *se, EgoNode *parent, EgoStdMat *frame, EgoVec *position, struct Oef2Hdr *res,
                                    int index)
 {
-    struct { EgoSe *se; EgoNode *parent; EgoStdMat *frame; EgoVec *position; struct Oef2Hdr *res; int index; } args;
-    args.se = se;
-    args.parent = parent;
-    args.frame = frame;
-    args.position = position;
-    args.res = res;
-    args.index = index;
-    EgoSe_init(&args);
+    struct { EgoSe *se; EgoNode *parent; EgoStdMat *frame; EgoVec *position; struct Oef2Hdr *res; int index; } m;
+    m.se = se;
+    m.parent = parent;
+    m.frame = frame;
+    m.position = position;
+    m.res = res;
+    m.index = index;
+    EgoSe_init(&m);
 }
 
 static __inline__ void ego_se_start(EgoSe *se, int delay)
 {
-    struct { EgoSe *se; int delay; } args;
-    args.se = se;
-    args.delay = delay;
-    EgoSe_start_thunk(&args);
+    struct { EgoSe *se; int delay; } m;
+    m.se = se;
+    m.delay = delay;
+    EgoSe_start_thunk(&m);
 }
 
 /* --- characters --- */
@@ -390,179 +389,179 @@ typedef struct EgoChrQuery {
 
 static __inline__ void ego_chr_init(EgoChr *chr, EgoNode *parent, int id, u8 flags)
 {
-    struct { EgoChr *chr; EgoNode *parent; int id; u8 flags; } args;
-    args.chr = chr;
-    args.parent = parent;
-    args.id = id;
-    args.flags = flags;
-    EgoChr_init(&args);
+    struct { EgoChr *chr; EgoNode *parent; int id; u8 flags; } m;
+    m.chr = chr;
+    m.parent = parent;
+    m.id = id;
+    m.flags = flags;
+    EgoChr_init(&m);
 }
 
 /* The same for a model that is allocated already. */
 static __inline__ void ego_chr_init_from_handle(EgoChr *chr, EgoNode *parent, Chr *handle, u8 flags)
 {
-    struct { EgoChr *chr; EgoNode *parent; Chr *handle; u8 flags; } args;
-    args.chr = chr;
-    args.parent = parent;
-    args.handle = handle;
-    args.flags = flags;
-    EgoChr_init_from_handle(&args);
+    struct { EgoChr *chr; EgoNode *parent; Chr *handle; u8 flags; } m;
+    m.chr = chr;
+    m.parent = parent;
+    m.handle = handle;
+    m.flags = flags;
+    EgoChr_init_from_handle(&m);
 }
 
 static __inline__ void ego_chr_restore(EgoChr *chr)
 {
-    EgoChr *arg = chr;
-    EgoChr_restore_thunk(&arg);
+    EgoChr *m = chr;
+    EgoChr_restore_thunk(&m);
 }
 
 static __inline__ void ego_chr_detach(EgoChr *chr)
 {
-    EgoChr *arg = chr;
-    EgoChr_detach_thunk(&arg);
+    EgoChr *m = chr;
+    EgoChr_detach_thunk(&m);
 }
 
 static __inline__ void ego_chr_get_pos(EgoChr *chr, EgoFloat4 *out)
 {
-    EgoChrQuery args;
-    args.chr = chr;
-    args.out = out;
-    EgoChr_get_pos_thunk(&args);
+    EgoChrQuery m;
+    m.chr = chr;
+    m.out = out;
+    EgoChr_get_pos_thunk(&m);
 }
 
 static __inline__ void ego_chr_get_ground_pos(EgoChr *chr, EgoFloat4 *out)
 {
-    EgoChrQuery args;
-    args.chr = chr;
-    args.out = out;
-    EgoChr_get_ground_pos_thunk(&args);
+    EgoChrQuery m;
+    m.chr = chr;
+    m.out = out;
+    EgoChr_get_ground_pos_thunk(&m);
 }
 
 static __inline__ void ego_chr_get_btl_pos(EgoChr *chr, EgoFloat4 *out)
 {
-    EgoChrQuery args;
-    args.chr = chr;
-    args.out = out;
-    EgoChr_get_btl_pos_thunk(&args);
+    EgoChrQuery m;
+    m.chr = chr;
+    m.out = out;
+    EgoChr_get_btl_pos_thunk(&m);
 }
 
 /* Position of the point that is aimed at. */
 static __inline__ void ego_chr_get_optpos17(EgoChr *chr, EgoFloat4 *out)
 {
-    EgoChrQuery args;
-    args.chr = chr;
-    args.out = out;
-    EgoChr_get_optpos17_thunk(&args);
+    EgoChrQuery m;
+    m.chr = chr;
+    m.out = out;
+    EgoChr_get_optpos17_thunk(&m);
 }
 
 /* Position of the point that is aimed at, or the ground below it. */
 static __inline__ void ego_chr_get_optpos17_grounded(EgoChr *chr, EgoFloat4 *out, int ground)
 {
-    struct { EgoChr *chr; EgoFloat4 *out; int ground; } args;
-    args.chr = chr;
-    args.out = out;
-    args.ground = ground;
-    EgoChr_get_optpos17_grounded_thunk(&args);
+    struct { EgoChr *chr; EgoFloat4 *out; int ground; } m;
+    m.chr = chr;
+    m.out = out;
+    m.ground = ground;
+    EgoChr_get_optpos17_grounded_thunk(&m);
 }
 
 static __inline__ void ego_chr_get_bone_pos(EgoChr *chr, int bone, EgoFloat4 *out)
 {
-    struct { EgoChr *chr; int bone; EgoFloat4 *out; } args;
-    args.chr = chr;
-    args.bone = bone;
-    args.out = out;
-    EgoChr_get_bone_pos_thunk(&args);
+    struct { EgoChr *chr; int bone; EgoFloat4 *out; } m;
+    m.chr = chr;
+    m.bone = bone;
+    m.out = out;
+    EgoChr_get_bone_pos_thunk(&m);
 }
 
 static __inline__ void ego_chr_get_scale(EgoChr *chr, EgoFloat4 *out)
 {
-    EgoChrQuery args;
-    args.chr = chr;
-    args.out = out;
-    EgoChr_get_scale_thunk(&args);
+    EgoChrQuery m;
+    m.chr = chr;
+    m.out = out;
+    EgoChr_get_scale_thunk(&m);
 }
 
 /* Scale 1 with the width of the character, held between `min` and `max`, as the uniform factor w. */
 static __inline__ void ego_chr_get_clamped_width(EgoChr *chr, EgoFloat4 *out, float min, float max)
 {
-    struct { EgoChr *chr; EgoFloat4 *out; float min, max; } args;
-    args.chr = chr;
-    args.out = out;
-    args.min = min;
-    args.max = max;
-    EgoChr_get_clamped_width_thunk(&args);
+    struct { EgoChr *chr; EgoFloat4 *out; float min, max; } m;
+    m.chr = chr;
+    m.out = out;
+    m.min = min;
+    m.max = max;
+    EgoChr_get_clamped_width_thunk(&m);
 }
 
 static __inline__ void ego_chr_get_yaw16(EgoChr *chr, EgoInt4 *out)
 {
-    struct { EgoChr *chr; EgoInt4 *out; } args;
-    args.chr = chr;
-    args.out = out;
-    EgoChr_get_yaw16_thunk(&args);
+    struct { EgoChr *chr; EgoInt4 *out; } m;
+    m.chr = chr;
+    m.out = out;
+    EgoChr_get_yaw16_thunk(&m);
 }
 
 static __inline__ void ego_chr_get_root_mtx(EgoChr *chr, EgoFloat4 *matrix)
 {
-    EgoChrQuery args;
-    args.chr = chr;
-    args.out = matrix;
-    EgoChr_get_root_mtx_thunk(&args);
+    EgoChrQuery m;
+    m.chr = chr;
+    m.out = matrix;
+    EgoChr_get_root_mtx_thunk(&m);
 }
 
 static __inline__ void ego_chr_get_bone_mtx(EgoChr *chr, int bone, EgoFloat4 *matrix)
 {
-    struct { EgoChr *chr; int bone; EgoFloat4 *matrix; } args;
-    args.chr = chr;
-    args.bone = bone;
-    args.matrix = matrix;
-    EgoChr_get_bone_mtx(&args);
+    struct { EgoChr *chr; int bone; EgoFloat4 *matrix; } m;
+    m.chr = chr;
+    m.bone = bone;
+    m.matrix = matrix;
+    EgoChr_get_bone_mtx(&m);
 }
 
 static __inline__ void ego_chr_set_hide(EgoChr *chr, int hide)
 {
-    struct { EgoChr *chr; int hide; } args;
-    args.chr = chr;
-    args.hide = hide;
-    EgoChr_set_hide(&args);
+    struct { EgoChr *chr; int hide; } m;
+    m.chr = chr;
+    m.hide = hide;
+    EgoChr_set_hide(&m);
 }
 
 static __inline__ void ego_chr_set_clip(EgoChr *chr, int clip)
 {
-    struct { EgoChr *chr; int clip; } args;
-    args.chr = chr;
-    args.clip = clip;
-    EgoChr_set_clip(&args);
+    struct { EgoChr *chr; int clip; } m;
+    m.chr = chr;
+    m.clip = clip;
+    EgoChr_set_clip(&m);
 }
 
 /* Lets the character follow a matrix. */
 static __inline__ void ego_chr_set_org_mtx(EgoChr *chr, EgoStdMat *mat)
 {
-    struct { EgoChr *chr; EgoStdMat *mat; } args;
-    args.chr = chr;
-    args.mat = mat;
-    EgoChr_set_org_mtx_thunk(&args);
+    struct { EgoChr *chr; EgoStdMat *mat; } m;
+    m.chr = chr;
+    m.mat = mat;
+    EgoChr_set_org_mtx_thunk(&m);
 }
 
 static __inline__ void ego_chr_clear_org_mtx(EgoChr *chr)
 {
-    EgoChr *arg = chr;
-    EgoChr_clear_org_mtx_thunk(&arg);
+    EgoChr *m = chr;
+    EgoChr_clear_org_mtx_thunk(&m);
 }
 
 static __inline__ void ego_chr_set_transparent(EgoChr *chr, float level, int frames)
 {
-    struct { EgoChr *chr; float level; int frames; } args;
-    args.chr = chr;
-    args.level = level;
-    args.frames = frames;
-    EgoChr_set_transparent_thunk(&args);
+    struct { EgoChr *chr; float level; int frames; } m;
+    m.chr = chr;
+    m.level = level;
+    m.frames = frames;
+    EgoChr_set_transparent_thunk(&m);
 }
 
 static __inline__ void ego_chr_set_draw_situation(EgoChr *chr, u8 situation)
 {
-    struct { EgoChr *chr; u8 situation; } args;
-    args.chr = chr;
-    args.situation = situation;
-    EgoChr_set_draw_situation_thunk(&args);
+    struct { EgoChr *chr; u8 situation; } m;
+    m.chr = chr;
+    m.situation = situation;
+    EgoChr_set_draw_situation_thunk(&m);
 }
 
 #endif

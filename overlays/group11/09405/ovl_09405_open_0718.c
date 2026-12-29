@@ -1,9 +1,11 @@
-/* Effect 09405 (Munch, Chow Time): the caster walks up to the target in 30 frames. It stops 5 units in front of it,
- * model 0x1041 stops 9 units in front of it, and 4 units more if MsGetChrStatWeak says that the target is weak. */
+/* EE Battle-Effect Overlay: group 0x11, file 09405
+ * .text: 0x01B00718..0x01B00848 (1 function).
+ */
 #include "rcef_overlay.h"
 
 extern int g_use_long_approach_dist;
 
+extern void rcefSetMove(int chr_id, int mode, int target, int frames, int d0, int d1, float speed, float offset, float scale, float z, float accel);
 extern void munch_swallow_motion_seq(W3Task *task);
 
 void munch_approach_target_seq(W3Task *task)

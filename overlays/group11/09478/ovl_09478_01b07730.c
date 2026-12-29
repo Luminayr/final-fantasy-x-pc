@@ -1,10 +1,10 @@
 #include "paired_scene.h"
 #include "externs.h"
-#include "p8_api.h"
-#include "zanmato_particles.h"
 
 extern Scene9478 *g_scene;
 extern void zanmato_screen_slash_sync_cam(P8PObj *);
+
+extern void particle_mgr_start(void *, void *, s32, float, s32, s32, s32);
 
 void zanmato_screen_slash_blur_start(void)
 {
@@ -13,7 +13,7 @@ void zanmato_screen_slash_blur_start(void)
     ScreenProjection *zoom_blur;
     float scale = effect_camera_get_depth_scale() * 0.0018f;
 
-    particle_mgr_start(&g_particle_mgr, particle, ZANMATO_PARTICLE_SCREEN_SLASH, scale, 0, 0, 0);
+    particle_mgr_start(g_particle_mgr, particle, 7, scale, 0, 0, 0);
     particle->on_tick = zanmato_screen_slash_sync_cam;
     particle->mode = 2;
 

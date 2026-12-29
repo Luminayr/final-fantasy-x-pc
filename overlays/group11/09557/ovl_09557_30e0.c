@@ -1,5 +1,4 @@
 #include "camisade.h"
-#include "camisade_steps.h"
 #include "ovl_resident.h"
 
 void camisade_charge_burst_start(Burst *burst, EgoFloat4 *position, EgoIVec *rotation)
@@ -21,5 +20,5 @@ void camisade_charge_burst_start(Burst *burst, EgoFloat4 *position, EgoIVec *rot
     burst->scale.v.z = 1.0f;
     burst->scale.v.w = 1.0f;
     ego_std_mat_init(&burst->mat, &g_scene_root, &g_root_mat, &burst->position, &burst->rotation, &burst->scale);
-    burst->state = CAMISADE_BURST_START;
+    burst->state = 0;
 }

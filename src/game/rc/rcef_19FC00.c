@@ -59,7 +59,7 @@ void rcefMainInit(RcefMainCtx *o, int a1, u8 *a2, sptr a3, int t0, u8 *t1, int t
         _pppInitData(&d->header, t3[i]);
     }
     if (FFXIsDebug() != 0 && FFXIsPC() != 0) {
-        *(RcefMainCtx **)EE_ADDR(0x01B0003C) = o;
+        *(RcefMainCtx **)0x01B0003C = o;
     }
     op_oef2_tex_clut_cue_multi(o->res, 0, 1000, 2048);
     op_oef2_sound_cue_multi(o->res, 0, 1000, 2048);

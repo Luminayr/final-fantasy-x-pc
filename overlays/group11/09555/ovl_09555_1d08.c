@@ -1,5 +1,3 @@
-/* Overlay 09555: Magus Sisters, small effects that the scripts call: the models of the sisters, white flashes, the
- * growing dome particle, and the glow and trail at the tip of the staff. */
 #include "animated_particle_slot.h"
 #include "effect_script.h"
 #include "p8_math.h"
@@ -7,6 +5,24 @@
 #include "ovl_resident.h"
 #include "externs.h"
 #include "scene.h"
+
+extern void *effect_target_get_handle(s32);
+extern void *effect_target_get_weapon_handle(s32, s32);
+extern void effect_target_set_org_mtx(s32, void *);
+extern void effect_chr_load_start(s32);
+extern struct Chr *effect_chr_alloc_with_mgrp(s32);
+extern void effect_chr_dispose_with_mgrp(s32);
+extern void effect_target_set_org_mtx_scale(s32, float);
+extern void effect_target_make_scale_rot_mtx(s32, void *, void *);
+extern void effect_get_saved_back_color(s32 *);
+extern void effect_set_map_render(s32);
+extern void effect_task_free(P8Task *);
+extern ShapeAnimation **particle_mgr_get_shape_anim(void *, s32);
+extern void mtx_scale_xyz(void *, float);
+extern void shape_player_init(ShapePlayer *, ShapeAnimation *);
+extern void animated_trail_draw(AnimatedTrail *, void *, void *);
+extern void effect_camera_free(void);
+extern AnimatedParticleSlot *animated_particle_pool_alloc(void);
 
 void magus_summon_clear_zbuf_cb(MagusParticle *particle);
 void magus_summon_set_back_color(s32 r, s32 g, s32 b);
@@ -19,7 +35,7 @@ void magus_summon_staff_trail_task(P8Task *task);
 
 void magus_summon_brighten_screen(void)
 {
-    effect_screen_fade_gray_start(&g_scene_work->fades[0], 1.0f, 1.2f, 0x1E, 0);
+    effect_screen_fade_gray_start(&g_scene_work->fades[0], 0x1E, 0, 1.0f, 1.2f);
 }
 
 void magus_summon_clear_zbuf_cb(MagusParticle *particle)
@@ -32,7 +48,7 @@ void magus_summon_start_dome_particle(void)
     MagusSummonWork *work = g_scene_work;
     MagusParticle *particle = &work->particles[12];
 
-    particle_mgr_start(&g_particle_mgr, particle, MAGUS_PARTICLE_RUSH, 0.0055f, 0, 0, 0);
+    particle_mgr_start(&g_particle_mgr, particle, 0xC, 0.0055f, 0, 0, 0);
     copy_vec(particle->trans, &work->origin);
     particle->on_tick = magus_summon_clear_zbuf_cb;
     work->domeFrames = 40;
@@ -112,7 +128,7 @@ void magus_summon_start_staff_glow(void)
     MagusSummonWork *work = g_scene_work;
     MagusParticle *particle = &work->particles[5];
 
-    particle_mgr_start(&g_particle_mgr, particle, MAGUS_PARTICLE_STAFF_GLOW, 0.007f, 0, 0, 0);
+    particle_mgr_start(&g_particle_mgr, particle, 5, 0.007f, 0, 0, 0);
     particle->rot[1] = work->yaw;
     particle->on_tick = magus_summon_follow_staff_tip_cb;
 }
@@ -128,7 +144,6 @@ void magus_summon_staff_trail_task(P8Task *task)
     if (work->trailFrames > 0) {
         work->trailFrames--;
     }
-    /* then the trail is drawn in, 8 steps a frame */
     if (work->trailFrames <= 0) {
         if (work->staffTrail.steps <= 8) {
             effect_task_free(task);
@@ -143,7 +158,6 @@ void magus_summon_staff_trail_task(P8Task *task)
     matrix[0][0] = 0.04f;
     magus_summon_get_staff_tip_pos(pos);
     animated_trail_draw(&work->staffTrail, matrix, pos);
-    /* two sparks a frame; until 9 frames before the end two more with another picture, which live longer */
     if (work->sparkFrames > 0) {
         work->sparkFrames--;
         for (i = 0; i < 2; i++) {
@@ -151,7 +165,7 @@ void magus_summon_staff_trail_task(P8Task *task)
             if (spark == 0) {
                 return;
             }
-            shape_player_init(&spark->animation, *particle_mgr_get_shape_anim(&g_particle_mgr, MAGUS_SPRITE_SPARK));
+            shape_player_init(&spark->animation, *particle_mgr_get_shape_anim(&g_particle_mgr, 2));
             copy_vec(spark->pos, pos);
             spark->pos[0] += op_random(1.0f);
             spark->pos[1] += op_random(1.0f);
@@ -174,7 +188,7 @@ void magus_summon_staff_trail_task(P8Task *task)
                 if (spark == 0) {
                     return;
                 }
-                shape_player_init(&spark->animation, op_oef2_a_get(&g_effect_oef2_data, OEF2_TABLE_DATA, MAGUS_SPRITE_GLOW));
+                shape_player_init(&spark->animation, op_oef2_a_get(g_effect_oef2_data, 9, 0));
                 copy_vec(spark->pos, pos);
                 spark->pos[0] += op_random(1.0f);
                 spark->pos[1] += op_random(1.0f);

@@ -7,7 +7,7 @@
 #include "ovl_resident.h"
 #include "ego_api.h"
 
-#define GIF_CHCR (*(volatile u32 *)EE_ADDR(0x1000A000)) /* volatile: DMA D2_CHCR (GIF) (HW MMIO) */
+#define GIF_CHCR (*(volatile u32 *)0x1000A000) /* volatile: DMA D2_CHCR (GIF) (HW MMIO) */
 #define GIF_CHANNEL_BUSY 0x100
 
 /* Starts the GIF channel on the packet from `start` to `end` in the scratchpad. */

@@ -2,11 +2,14 @@
  * blows 60 cloud puffs in 20 frames from bone 11 towards the middle of all targets; the puffs move up and down in
  * waves, grow and fade. After the breath all targets get their damage at once, each with a hit particle. The tasks
  * that start a puff and a hit particle are shared with 09237 (Bad Breath, Putrid Breath). */
+/* EE Battle-Effect Overlay: group 0x11, file 09460
+ * Load base: 0x01B00000, .text: 0x01B004B8..0x01B014B8 (27 functions)
+ */
 #include "rcef_overlay.h"
 #include "rcef_pose.h"
 #include "vu0.h"
 
-extern struct PppPropOps *g_particle_prop_ops_tbl[];
+extern int g_particle_prop_ops_tbl[];
 extern u8 g_particle_heap_mgr[0x38];
 extern int g_emit_frame;
 extern int g_cloud_life_frames;
@@ -35,6 +38,12 @@ enum { MOTION_INHALE = 184, MOTION_EXHALE = 185, MOTION_RECOVER = 186 };
 
 #define VEC3_COPY(d, s) RC_VEC4_COPY(d, s)
 
+float rcVec3fLength(Vec4 *v);
+void rcefGetChrPosOpt(int chr, int idx, float *out);
+void rcefPlayStream(int id, int cue);
+void rcefSetVibrate(int id, int pattern);
+void MsEffectEndMotion(int chr, int motion);
+
 void rcef_seq_ready0_wait_motion(W3Task *task);
 void bad_breath_seq_start_inhale_delay25(W3Task *task);
 void bad_breath_seq_set_exhale_motion(W3Task *task);
@@ -44,9 +53,9 @@ void bad_breath_seq_emit_clouds_loop(W3Task *task);
 void bad_breath_seq_apply_all_damage_wait(W3Task *task);
 void rcef_seq_reset_caster_wait_sound(W3Task *task);
 void rcef_seq_task_finish(W3Task *task);
-void bad_breath_mouth_par_task(RcefObj *obj);
+void bad_breath_mouth_par_task(W3Task *task);
 void bad_breath_cloud_puff_spawn_task(W3Task *task);
-void bad_breath_cloud_puff_wave_tick(RcefObj *obj);
+void bad_breath_cloud_puff_wave_tick(W3Task *task);
 void bad_breath_target_hit_par_task(W3Task *task);
 void bad_breath_caster_motion_b8_wait(W3Task *task);
 void bad_breath_caster_motion_b9_finish(W3Task *task);
@@ -116,7 +125,7 @@ void bad_breath_seq_setup_cloud_path(W3Task *task)
     if (waveFrames < 1.0f) {
         g_cloud_small_wave_frames = 1.0f;
     }
-    g_cloud_big_wave_start_frame = g_cloud_small_wave_frames * 2;
+    g_cloud_big_wave_start_frame = g_cloud_small_wave_frames + g_cloud_small_wave_frames;
     VEC3_SCALE(g_cloud_velocity, offset, 1.0f / (float)pathFrames);
     VEC3_SCALE(g_cloud_brake_accel, g_cloud_velocity, 1.0f / (float)(g_cloud_decel_start_frame - g_cloud_life_frames));
     g_cloud_side_accel_range = 400.0f / (float)((g_cloud_life_frames * g_cloud_life_frames + g_cloud_life_frames) / 2);
@@ -175,21 +184,34 @@ void rcef_seq_task_finish(W3Task *task)
     task->flags |= RCEF_TASK_END;
 }
 
-void bad_breath_mouth_par_task(RcefObj *obj)
+void bad_breath_mouth_par_task(W3Task *task)
 {
+    RcefObj *obj = (RcefObj *)task;
+
     rcefObjAttachChr(obj, g_RcefMainCtx.caster, MOUTH_ELEMENT);
     rcefObjSetMode(obj, RCEF_OBJ_CHR_YAW);
     rcef_obj_set_pos(obj, 0, 0, -10.0f);
     rcef_obj_set_scale(obj, 0.5f);
     rcefMainKickPar(&g_RcefMainCtx, obj, 0, 1);
-    rcefTaskSetSeq(&obj->task, rcef_seq_task_finish);
-    rcefTaskCallSeq(&obj->task, rcefTaskWaitParEndSeq);
+    rcefTaskSetSeq(task, rcef_seq_task_finish);
+    rcefTaskCallSeq(task, rcefTaskWaitParEndSeq);
 }
 
+#define SHARED_FN bad_breath_cloud_puff_spawn_task
+#define SHARED_S1 g_cloud_life_frames
+#define SHARED_S2 g_breath_start_pos
+#define SHARED_S3 g_cloud_velocity
+#define SHARED_S4 bad_breath_cloud_puff_wave_tick
 #include "shared/func_01B00BB8_09237.inc.c"
+#undef SHARED_FN
+#undef SHARED_S1
+#undef SHARED_S2
+#undef SHARED_S3
+#undef SHARED_S4
 
-void bad_breath_cloud_puff_wave_tick(RcefObj *obj)
+void bad_breath_cloud_puff_wave_tick(W3Task *task)
 {
+    RcefObj *obj = (RcefObj *)task;
     float pos[4];
     float sideAccel[4];
     float waveFrame;
@@ -199,8 +221,8 @@ void bad_breath_cloud_puff_wave_tick(RcefObj *obj)
     int frame;
     int angle;
 
-    frame = obj->task.frame[obj->task.sp].count;
-    value = g_cloud_side_accel_min + g_cloud_side_accel_range * (float)obj->task.frame[obj->task.sp].arg1 / 255.0f;
+    frame = task->frame[task->sp].count;
+    value = g_cloud_side_accel_min + g_cloud_side_accel_range * (float)task->frame[task->sp].arg1 / 255.0f;
     VEC3_SCALE(sideAccel, g_caster_mtx[0], value);
     if (frame == 0) {
         obj->acc[0] = sideAccel[0];
@@ -226,29 +248,33 @@ void bad_breath_cloud_puff_wave_tick(RcefObj *obj)
     if (waveFrame < smallWaveFrames) {
         angle = (int)(waveFrame * 32768.0f / smallWaveFrames);
         waveHeight = -eff_sin_t[(angle & 0xFFFF) >> 4];
-        waveHeight *= 2.0f;
+        waveHeight = waveHeight + waveHeight;
     } else if (waveFrame < g_cloud_big_wave_start_frame) {
         angle = (int)((waveFrame - smallWaveFrames) * 32768.0f / smallWaveFrames);
         waveHeight = eff_sin_t[(angle & 0xFFFF) >> 4];
-        waveHeight *= 2.0f;
+        waveHeight = waveHeight + waveHeight;
     } else {
         angle = (int)((waveFrame - g_cloud_big_wave_start_frame) * 32768.0f / ((float)g_cloud_path_frames - g_cloud_big_wave_start_frame));
         waveHeight = -eff_sin_t[(angle & 0xFFFF) >> 4] * 10.0f;
     }
-    value = *(float *)&obj->task.frame[obj->task.sp].arg2;
-    *(float *)&obj->task.frame[obj->task.sp].arg2 = waveHeight;
+    value = *(float *)&task->frame[task->sp].arg2;
+    *(float *)&task->frame[task->sp].arg2 = waveHeight;
     VEC3_COPY(pos, obj->pos);
     pos[1] += waveHeight - value;
     rcef_obj_set_pos(obj, pos[0], pos[1], pos[2]);
     frame++;
     if (frame >= g_cloud_life_frames) {
-        obj->task.flags |= RCEF_TASK_END;
+        task->flags |= RCEF_TASK_END;
     } else {
-        obj->task.frame[obj->task.sp].count = frame;
+        task->frame[task->sp].count = frame;
     }
 }
 
+#define SHARED_FN bad_breath_target_hit_par_task
+#define SHARED_S1 rcef_seq_task_finish
 #include "shared/func_01B010F0_09237.inc.c"
+#undef SHARED_FN
+#undef SHARED_S1
 
 void bad_breath_caster_motion_b8_wait(W3Task *task)
 {

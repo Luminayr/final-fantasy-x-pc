@@ -1,7 +1,5 @@
-/* Effect 09654 (Zanmato, short): the slash in front of the camera and a white flash that comes and goes. */
 #include "common.h"
 #include "externs.h"
-#include "zanmato_particles.h"
 
 extern PairedScene *g_scene;
 extern void zanmato_screen_slash_diag_sync_cam(P8PObj *);
@@ -13,7 +11,7 @@ void zanmato_slash_flash_start(void)
     ColorTrack *flash;
     float scale = effect_camera_get_depth_scale() * 0.0018f;
 
-    particle_mgr_start(&g_particle_mgr, slash, ZANMATO_PARTICLE_SHORT_SCREEN_SLASH, scale, 0, 0, 0);
+    particle_mgr_start(g_particle_mgr, slash, 6, scale, 0, 0, 0);
     slash->mode = 2;
     slash->on_tick = zanmato_screen_slash_diag_sync_cam;
 
@@ -29,7 +27,7 @@ void zanmato_slash_flash_start(void)
     flash->start[0] = 0;
     flash->fix = 0;
     flash->delay = 4;
-    effect_color_flash_start(flash, 20);
+    effect_color_flash_start(flash, 0x14);
     flash->hold = 1;
 
     flash = &scene->effects.screen.flashes[1];
@@ -43,6 +41,6 @@ void zanmato_slash_flash_start(void)
     flash->end[1] = 0;
     flash->end[0] = 0;
     flash->fix = 0;
-    flash->delay = 25;
-    effect_color_flash_start(flash, 20);
+    flash->delay = 0x19;
+    effect_color_flash_start(flash, 0x14);
 }

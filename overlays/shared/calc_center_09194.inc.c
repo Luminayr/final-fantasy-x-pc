@@ -1,5 +1,4 @@
-/* The middle of the targets that the effect hits, reckoned from the start position of the caster. The includer defines SHARED_FN
- * and declares what is used here. */
+/* One function shared by containers 09194, 09647: the includer defines SHARED_FN and declares the types and externs. */
 static __inline__ void SHARED_FN(float *dst)
 {
     float pos[4];

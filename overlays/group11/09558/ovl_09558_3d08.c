@@ -1,49 +1,49 @@
-/* Effect 09558 (Passado): the motions of Mindy, 184 to 187. The third one is held for 96 frames. */
 #include "scene.h"
-#include "passado_steps.h"
 #include "ovl_resident.h"
+
+extern void MsEffectEndMotion(s32, s32);
 
 void passado_mindy_anim_task(EgoTaskCall *call)
 {
-    Animation *animation = call->context;
-    EgoChr *source = animation->source;
+    Animation *w = call->context;
+    EgoChr *source = w->source;
 
     for (;;) {
-        switch (animation->state) {
-        case PASSADO_CASTER_MOTION_184:
+        switch (w->state) {
+        case 0:
             MsEffectSetMotion(source->id, 184);
-            animation->state++;
+            w->state++;
             break;
-        case PASSADO_CASTER_MOTION_185:
+        case 1:
             if (MsEffectCheckMotion(source->id) != 0) {
                 MsEffectSetMotion(source->id, 185);
-                animation->state++;
+                w->state++;
             }
             break;
-        case PASSADO_CASTER_MOTION_186:
+        case 10:
             MsEffectSetMotion(source->id, 186);
-            animation->timer = 96;
-            animation->state++;
+            w->timer = 96;
+            w->state++;
             break;
-        case PASSADO_CASTER_MOTION_186_WAITS:
-            if (animation->timer <= 0) {
-                animation->state = PASSADO_CASTER_MOTION_187;
+        case 11:
+            if (w->timer <= 0) {
+                w->state = 20;
                 continue;
             }
             break;
-        case PASSADO_CASTER_MOTION_187:
+        case 20:
             MsEffectSetMotion(source->id, 187);
-            animation->state++;
+            w->state++;
             break;
-        case PASSADO_CASTER_MOTION_187_ENDS:
+        case 21:
             if (MsEffectCheckMotion(source->id) != 0) {
                 MsEffectEndMotion(source->id, 0);
                 ego_task_unlink(call->task);
-                animation->state = PASSADO_DONE;
+                w->state = 20000;
             }
             break;
         }
-        animation->timer--;
+        w->timer--;
         break;
     }
 }

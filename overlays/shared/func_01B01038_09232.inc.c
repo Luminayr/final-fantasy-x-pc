@@ -1,6 +1,6 @@
-/* The place of the reaper in front of the target, on the line from the target to the caster, or along the target's
- * own axis when both stand on the same side. Camera scripts read the distances and the place. */
-void doom_compute_anchor_pos(float *anchor, void *target) {
+/* The place of the reaper in front of the target, on the line from the target to the caster, or along the target's own axis
+ * when both stand on the same side. Camera scripts read the distances and the place. Shared by 09232 and 09734: the includer defines SHARED_FN and SHARED_S*, the overlay symbols it uses, and declares the types and externs. */
+void SHARED_FN(float *anchor, void *target) {
     float root[16];
     float rootPosition[4];
     float direction[4];
@@ -14,8 +14,8 @@ void doom_compute_anchor_pos(float *anchor, void *target) {
 
     Ch_GetRootGlobalMatrix(target, root);
     sceVu0CopyVector(rootPosition, &root[12]);
-    side[0] = effect_chr_get_team_side(g_caster_id);
-    side[1] = effect_chr_get_team_side(g_target_id);
+    side[0] = SHARED_S1(SHARED_S2);
+    side[1] = SHARED_S1(SHARED_S3);
     if (side[0] == 1 && side[1] == 1) {
         sceVu0CopyVector(direction, &root[8]);
         sceVu0Normalize(direction, direction);
@@ -25,12 +25,12 @@ void doom_compute_anchor_pos(float *anchor, void *target) {
         sceVu0Normalize(direction, direction);
         sceVu0ScaleVectorXYZ(direction, direction, -1.0f);
     } else {
-        MsGetChrPos(g_target_id, targetPosition);
-        MsGetChrPos(g_caster_id, casterPosition);
+        MsGetChrPos(SHARED_S3, targetPosition);
+        MsGetChrPos(SHARED_S2, casterPosition);
         sceVu0SubVector(direction, casterPosition, targetPosition);
         sceVu0Normalize(direction, direction);
     }
-    thickness = doom_get_target_thickness(g_target_id) + g_target_thickness_bias;
+    thickness = SHARED_S4(SHARED_S3) + g_target_thickness_bias;
     Ch_GetFixHeight(target);
     Ch_OptposGet(target, 16, optPosition);
     sceVu0ScaleVectorXYZ(offset, direction, thickness + g_reaper_target_distance);

@@ -2,7 +2,6 @@
 #include "p6_beam.h"
 #include "ovl_resident.h"
 #include "externs.h"
-#include "power_wave_steps.h"
 
 extern s32 g_beam_origin_particle_ids[];
 
@@ -12,15 +11,13 @@ enum { POWER_WAVE_LEAD_BONE = 6 };
 void power_wave_dual_beam_start(PairedEffect *effect, EgoPairActor *lead, EgoPairActor *actor, s32 side, EgoVec *anchor) {
     float sign;
 
-    ego_task_init(&effect->task, power_wave_dual_beam_task, effect);
-    ego_task_push_back(&g_task_tag, &effect->task);
+    ego_task_init((EgoTask *)effect, power_wave_dual_beam_task, effect);
+    ego_task_push_back(&g_task_tag, (EgoTask *)effect);
 
     ego_bone_mat_init(&effect->root, &g_scene_root, &g_root_pos, &g_root_rot, &g_ego_unit_scale);
     effect->root.chr = lead->chr;
     effect->root.bone = POWER_WAVE_LEAD_BONE;
 
-    /* two starting points at a bone of `lead`, for the two sides (almost) mirrored, with a particle each, turned by
-     * 90 and by 135 degrees */
     ego_rt_pos2_init(&effect->origin[0], &g_scene_root, &effect->root.base);
     sign = (float)side * 2.0f + -1.0f;
     effect->origin[0].offset.x = 12.0f;
@@ -56,11 +53,10 @@ void power_wave_dual_beam_start(PairedEffect *effect, EgoPairActor *lead, EgoPai
     effect->transform[1].order = 1;
     ego_part_init(&effect->effect[1], &g_effect_root, &effect->transform[1], g_particle_cfg, &g_particle_heap_mgr, g_beam_origin_particle_ids[side]);
 
-    /* both beams end at `anchor` */
     ego_th_tgt_init(&effect->shared, &g_scene_root, anchor, 0);
-    effect->shared.homingRadius = 100.0f;
-    effect->shared.homingGain = 1.0f;
-    effect->shared.arrivalRadius = 5.0f;
+    effect->shared.offset.x = 100.0f;
+    effect->shared.offset.y = 1.0f;
+    effect->shared.offset.z = 5.0f;
 
     KeThResHd_Init(effect->buffer0, 2, 0x40);
     ego_th_cst_init(&effect->emitter[0], &g_effect_root, &effect->shared, &effect->origin[0].position, effect->buffer0,
@@ -76,5 +72,5 @@ void power_wave_dual_beam_start(PairedEffect *effect, EgoPairActor *lead, EgoPai
     effect->side = side;
     effect->lead = lead;
     effect->actor = actor;
-    effect->state = POWER_WAVE_BEAM_RAMP;
+    effect->state = 0;
 }

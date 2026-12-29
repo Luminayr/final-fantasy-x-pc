@@ -11,23 +11,23 @@ void ego_death_cluster_task(EgoTaskCall *call) {
 
 retry:
     switch (cluster->state) {
-    case DEATH_FALL_SET_DELAY:
+    case 0:
         cluster->timer = 30;
-        cluster->state = DEATH_FALL_WAITS;
+        cluster->state = 1;
         break;
-    case DEATH_FALL_WAITS:
+    case 1:
         if (cluster->timer <= 0) {
-            cluster->state = DEATH_FALL_START;
+            cluster->state = 20;
             goto retry; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
         }
         break;
-    case DEATH_FALL_START:
+    case 20:
         cluster->fallAcceleration = 0.005f;
         cluster->fallSpeed = 0.05f;
         cluster->timer = 180;
-        cluster->state = DEATH_FALL_START_FADE;
+        cluster->state = 21;
         /* fallthrough */
-    case DEATH_FALL_START_FADE:
+    case 21:
         if (cluster->timer <= 0) {
             ego_chr_set_transparent(cluster->source, 0.0f, 64);
             cluster->sprites.fading = 1;
@@ -35,19 +35,19 @@ retry:
             cluster->state++;
         }
         /* fallthrough */
-    case DEATH_FALL_FADES:
+    case 22:
         cluster->fallSpeed += cluster->fallAcceleration;
         cluster->position.v.y += cluster->fallSpeed;
         cluster->rotation.v.z += 0x20;
         if (cluster->timer <= 0) {
-            cluster->state = DEATH_FALL_END;
+            cluster->state = 10000;
             goto retry; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
         }
         break;
-    case DEATH_FALL_END:
+    case 10000:
         ego_task_unlink(call->task);
         ego_task_free(call->task);
-        cluster->state = DEATH_FINISHED;
+        cluster->state = 20000;
         break;
     }
     cluster->timer--;

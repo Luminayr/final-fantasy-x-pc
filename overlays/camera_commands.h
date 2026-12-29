@@ -19,8 +19,7 @@ typedef struct {
     const float *position;
 } CameraPosition;
 
-/* The two sources of an EgoCam (ego_cam_type.h): EgoCam_visit copies the vectors of these nodes to eyeGoal (0x30) and
- * targetGoal (0x50) every frame. */
+/* The update callback copies the attached nodes' vectors to offsets 0x30 and 0x50. */
 typedef struct {
     u8 pad00[0x128];
     void *vector30Source;
@@ -62,11 +61,10 @@ typedef struct {
     u32 set;
 } CameraFlag;
 
-/* How the camera turns to the angles (angleMode of EgoCam). 0: the rest is multiplied by the rate every frame, 1: the
- * rate is taken off it. An enum, as its store is not kept in order with those of the s32 angles. */
+/* Mode selects the camera's interpolation behavior (enum type, distinct from s32 angles). Both callbacks traverse all three axes. */
 enum CameraOrbitMode {
-    CAMERA_ORBIT_DAMPED = 0,
-    CAMERA_ORBIT_STEADY = 1
+    CAMERA_ORBIT_START = 0,
+    CAMERA_ORBIT_CHANGE = 1
 };
 
 typedef struct {

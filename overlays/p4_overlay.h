@@ -3,7 +3,8 @@
 
 #include "ffx/oef2.h"
 
-/* Package p4: oef polygon-shard effect library shared by about 130 group 0x11 containers. */
+/* Package p4: oef polygon-shard effect library shared by ~130 group 0x11 containers
+ * (TU families F6, F10, F12 in docs/overlay-families.tsv). */
 
 #include "common.h"
 #include "ffx/dma_channel.h"

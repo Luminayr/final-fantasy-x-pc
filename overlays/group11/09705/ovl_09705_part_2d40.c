@@ -1,16 +1,16 @@
 #include "looping_particle.h"
-#include "p8_api.h"
-/* Effect 09705: one frame and the end of the flash, for the weapons with even numbers. */
+/* Overlay 09705: particle update and cleanup callbacks. */
 extern int g_effect_frame;
 extern char g_msg_s1_flash_close[];
+int effect_debug_log(char *, ...);
 
-int celestial_mirror_flash_update(Slot80 *part)
+int celestial_mirror_flash_update(Slot80 *p)
 {
-    return RunPart(part);
+    return RunPart(p);
 }
 
-int celestial_mirror_flash_close(Slot80 *part)
+int celestial_mirror_flash_close(Slot80 *p)
 {
     effect_debug_log(g_msg_s1_flash_close, g_effect_frame);
-    return FreePart(part);
+    return FreePart(p);
 }

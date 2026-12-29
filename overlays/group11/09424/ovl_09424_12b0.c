@@ -1,26 +1,25 @@
-/* Effect 09424 (Desperado): the muzzle of the gun, half a unit along bone 6 of the caster (its offsets count in
- * thousandths), and a particle that is tied to it. With each impact the blur starts again at 80 and is gone after 16
- * frames, and the screen shakes for 10. */
 #include "p8_types.h"
 #include "blur_track.h"
 #include "ovl_vec.h"
 #include "particle_shake.h"
 #include "ovl_resident.h"
-#include "p8_api.h"
 extern BlurTrack g_screen_blur;
 extern ParticleShake g_screen_shake;
 
-void desperado_get_muzzle_pos(float *out);
-void desperado_get_muzzle_mtx(float (*out)[4]);
+extern void effect_target_get_bone_pos(s32, s32, void *, void *);
+extern void effect_target_get_bone_mtx_unscaled(s32, s32, void *);
+
+void desperado_get_muzzle_pos(void *a0);
+void desperado_get_muzzle_mtx(void *a0);
 
 void desperado_muzzle_attach_cb(P8PObj *muzzle)
 {
     desperado_get_muzzle_mtx(muzzle->basis.matrix);
-    desperado_get_muzzle_pos(muzzle->trans.f);
+    desperado_get_muzzle_pos(&muzzle->trans);
     muzzle->mode = 2;
 }
 
-void desperado_blur_shake_start(P8PObj *particle)
+void desperado_blur_shake_reset(P8PObj *particle)
 {
     g_screen_blur.start = 80;
     g_screen_blur.end = 0;
@@ -36,24 +35,24 @@ void *desperado_get_actor_handle(void)
     return MsGetChrHandle(20);
 }
 
-void desperado_get_muzzle_pos(float *out)
+void desperado_get_muzzle_pos(void *a0)
 {
-    Vec4 offset;
+    Vec4 v;
 
-    offset.x = 500.0f;
-    offset.y = 0.0f;
-    offset.z = 0.0f;
-    offset.w = 1.0f;
-    effect_target_get_bone_pos(-1, 6, &offset, out);
+    v.x = 500.0f;
+    v.y = 0.0f;
+    v.z = 0.0f;
+    v.w = 1.0f;
+    effect_target_get_bone_pos(-1, 6, &v, a0);
 }
 
-void desperado_get_muzzle_mtx(float (*out)[4])
+void desperado_get_muzzle_mtx(void *a0)
 {
-    float turn[16];
-    float bone_mtx[16];
+    float m0[16];
+    float m1[16];
 
-    effect_target_get_bone_mtx_unscaled(-1, 6, bone_mtx);
-    sceVu0UnitMatrix(turn);
-    sceVu0RotMatrixY(turn, turn, -1.5707964f);
-    sceVu0MulMatrix(out, bone_mtx, turn);
+    effect_target_get_bone_mtx_unscaled(-1, 6, m1);
+    sceVu0UnitMatrix(m0);
+    sceVu0RotMatrixY(m0, m0, -1.5707964f);
+    sceVu0MulMatrix(a0, m1, m0);
 }

@@ -1,5 +1,3 @@
-/* Starts the beam of Energy Ray. The includer defines SCENE_54A0_FUNC, the function, and SCENE_54A0_SUB29E0_SIZE, the
- * size of the beam: 0x150 for the short one, else the long one. */
 #include "energy_ray_beam.h"
 #include "ffx/oef2.h"
 
@@ -29,9 +27,9 @@ extern void *op_oef2_a_get(struct Oef2Hdr *, int, int);
 extern int MsRnd(void);
 
 /* Emitter that leaves its points in a ring buffer of `capacity` entries. */
-static __inline__ void ego_lzr_mv_init_with_mdc(TrailAttachment *emitter, EgoNode *parent, EgoFloat4 *points,
-                                                u16 capacity, u16 stride, EgoStdMat *source, EgoStdMat *target,
-                                                EgoChr *chr, void *mdc)
+static __inline__ void ego_lzr_mv_init_with_mdc(TrailAttachment *emitter, EgoNode *parent, EgoFloat4 *points, u16 capacity,
+                                                u16 stride, EgoStdMat *source, EgoStdMat *target, EgoChr *chr,
+                                                void *mdc)
 {
     struct {
         TrailAttachment *emitter;
@@ -55,8 +53,8 @@ static __inline__ void ego_lzr_mv_init_with_mdc(TrailAttachment *emitter, EgoNod
     EgoLzrMv_init_with_mdc(&m);
 }
 
-static __inline__ void ego_lzr_init(TrailEffect *laser, EgoNode *parent, EgoStdMat *root, TrailAttachment *emitter,
-                                    EgoStdMat *tip, ShapeAnimation *sprite, TrailModel *model, int projected)
+static __inline__ void ego_lzr_init(TrailEffect *laser, EgoNode *parent, EgoStdMat *root, TrailAttachment *emitter, EgoStdMat *tip,
+                                    ShapeAnimation *sprite, TrailModel *model, int projected)
 {
     struct {
         TrailEffect *laser;
@@ -89,7 +87,7 @@ void SCENE_54A0_FUNC(SceneBeam *beam, EgoStdMat *target)
     beam->damageState = 1;
     ego_task_init(&beam->motionTask, energy_ray_beam_motion_task, beam);
     ego_task_push_back(&g_task_tag, &beam->motionTask);
-    beam->state = ENERGY_BEAM_SWEEPS;
+    beam->state = 0;
 
     ego_vec_init(&beam->scale, &g_scene_root);
     beam->scale.v.x = 1.0f;
@@ -106,9 +104,8 @@ void SCENE_54A0_FUNC(SceneBeam *beam, EgoStdMat *target)
     } else {
         projected = 0;
     }
-    ego_lzr_init(&beam->laser, &g_effect_root, &g_root_mat, &beam->emitter, target,
-                 op_oef2_a_get(g_effect_oef2, OEF2_TABLE_DATA, 0), op_oef2_a_get(g_effect_oef2, OEF2_TABLE_MODELS, 0),
-                 projected);
+    ego_lzr_init(&beam->laser, &g_effect_root, &g_root_mat, &beam->emitter, target, op_oef2_a_get(g_effect_oef2, 9, 0),
+                 op_oef2_a_get(g_effect_oef2, OEF2_TABLE_MODELS, 0), projected);
 
     beam->spin[0] = ((MsRnd() % 20) << 14) / 90;
     beam->spin[1] = ((MsRnd() % 20) << 14) / 90;

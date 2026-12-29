@@ -8,24 +8,12 @@
 #include "vu0.h"
 #include "ffx/model_draw.h"
 
-/* ---- units of the script data ---- */
-
-#define OPU_POS_UNITS 16.0f    /* params[1] counts sixteenths of a unit of length, pos counts whole ones */
-#define OPU_FACTOR_ONE 256.0f  /* a factor of 256 is 1.0 */
-#define OPU_FULL_TURN 4096.0f  /* angles */
-#define OPU_HALF_TURN 2048.0f
-#define OPU_ANGLE_MASK 0xFFF   /* the same for an index in eff_sin_t */
-#define OPU_QUARTER_TURN 0x400
-#define OPU_BONE_POINT 0x8000  /* with a bone number: one of the named points of the character, see opus_get_bone_matrix */
-#define OPU_ALPHA_ADD 0x48     /* ALPHA register: the colour times its alpha, added to the picture */
-
 /* ---- positions ---- */
 
 /*   OPU_POS_DELTA(dst, a, b)              dst.xyz = b->pos - a->pos, dst.w = 1
- *                                         DEBT(REG): clobbers beyond the text: $3 (opu_local_etc, 2 instructions off without it)
+ *                                         DEBT(REG): clobbers beyond the text: $3 (opu_local_etc)
  *   OPU_SET_TRANSLATION(m, sub)           fourth row of m = (sub->pos.xyz, 1)
- *   OPU_LERP_BONES(sub, th, t, tmp)       sub->params[1].xyz = (th->drawMatrix[0] + (th->drawMatrix[1] - th->drawMatrix[0]) * t) * 16;
- *                                         params[1].w is left over on the PS2, the C version keeps it
+ *   OPU_LERP_BONES(sub, th, t, tmp)       sub->params[1].xyz = (th->drawMatrix[0] + (th->drawMatrix[1] - th->drawMatrix[0]) * t) * 16
  *   OPU_VELOCITY_FROM_POINT(sub, p)       sub->velocity[1].xyz = (sub->pos - p) * 16
  *   OPU_LENGTH_XYZ(th)                    result vector 1 .x = length of result vector 0 .xyz; y, z, w hold no useful value
  *   OPU_NORMALIZE_BASIS(m)                the xyz of rows 0-2 of m are divided by their length; their w is left over
@@ -76,9 +64,7 @@ static inline void vu0m_normalize_basis(void *m)
  *   OPU_ZERO_MOTION(sub)                  both velocities and both accelerations of sub = 0
  *   OPU_COPY_PARAM_TO_PART(part, sub, q)  part->pos = sub->params[0], q is a 128-bit variable
  *   OPU_STORE_TRAIL_PAIR(pair, a, b)      the two vectors of a trail sample = *a, *b
- *   OPU_COPY_TRAIL_POINT(dst, src, off)   dst = the vector at src + off. Two statements: $v0 goes from the lq to the sq, which
- *                                         cannot say so; nothing may be put between them. As one statement op_2point_shadow is
- *                                         58 instructions off, 29 without the "memory" clobber
+ *   OPU_COPY_TRAIL_POINT(dst, src, off)   dst = the vector at src + off ($v0)
  *   OPU_CLEAR_ANIM_HEAD(e), _TAIL(e)      the fields of an AnimWork before position = 0, and those from finishArgs on = 0
  *   MMI_ZERO_3Q(a, b, c)                  three vectors = 0
  *   MIPS_FILL_4W(p, v)                    p[0..3] = the low word of v; no "memory" clobber, because
@@ -114,8 +100,8 @@ static inline void vu0m_fill_4w(void *p, u32 v)
  *   OPU_COLOR_PACK(rgba)                  rgba = $vf31 limited to 0..255 as four bytes
  *   OPU_COLOR_PACK_RESULT(th, sub)        colour of sub = result vector 0 of th limited to 0..255 as four bytes. The block loads and
  *                                         stores itself.
- *                                         DEBT(REG): clobbers beyond the text: $3 (opp_mimic, 13 instructions off without it)
- *   OPU_COLOR_PACK_IN_PLACE(v)            OPU_COLOR_PACK in two statements: v comes in with the bits of 255.0f and becomes rgba
+ *                                         DEBT(REG): clobbers beyond the text: $3 (opp_mimic)
+ *   OPU_COLOR_PACK_IN_PLACE(v)            the same in two statements, v comes in with the bits of 255.0f
  *   OPU_COLOR_STORE_UNIT(th)              result vector 0 of th = $vf31 / 128 limited to 0..1
  *   OPU_PACK_COLOR(rgba, sub)             rgba = sub->params[1] limited to 0..255 as four bytes, in single statements.
  *                                         DEBT(REG): rgba is an in/out operand ("+r") although it is written first; this false
@@ -144,13 +130,11 @@ static inline void vu0m_color_shade(const void *color)
 /*   OPU_BREAK_SET_CENTER(center)          $vf12 = the centre of the break
  *   OPU_BREAK_SET_MATRIX(m)               $vf16-$vf19 = the matrix that places the model
  *   OPU_BREAK_UNPACK_UV(e, t)             e->uv0, uv1, uv2 = the pairs of 4.12 numbers in uv[0..2] of the MdcTriangle t; the lanes
- *                                         behind each pair become 0, or 65535 / 4096 on the PS2 if the second number has its top bit
- *                                         set (lw extends it). They are tex0, framesLeft, color, which the caller sets later, and padding
+ *                                         behind each pair become 0
  *   OPU_BREAK_PLACE_PIECE(e)              centroid = m * (centroid, 1); vertices[0..2].xyz turned by m; direction = unit vector from the
  *                                         centre to the centroid, distance = how far that is; rotation and the last four fields = 0
  *   OPU_BREAK_SPIN(e)                     rotation.xyz += spin
- *   OPU_BREAK_MOVE(e, work)               centroid = centre + direction * distance, centroid.y += verticalOffset; centroid.w is
- *                                         left over on the PS2, the C version keeps it */
+ *   OPU_BREAK_MOVE(e, work)               centroid = centre + direction * distance, centroid.y += verticalOffset */
 static inline void vu0m_unpack_uv(void *dst, u32 uv)
 {
     vu0m_store(dst, vu0m_vec((uv & 0xFFFF) * (1.0f / 4096.0f), (uv >> 16) * (1.0f / 4096.0f), 0.0f, 0.0f));

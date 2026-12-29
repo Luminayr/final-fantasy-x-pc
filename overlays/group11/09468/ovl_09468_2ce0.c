@@ -1,11 +1,11 @@
 #include "ovl_09468_node.h"
 
-void EgoWotPart_cleanup(EgoWotPartRef *args) {
+void EgoWotPart_cleanup(EgoWotPartRef *m) {
     EgoNode *node;
     EgoNode *parent;
 
-    op_func_before_wot_free((u32)args->part->callbackId);
-    node = &args->part->node;
+    op_func_before_wot_free((u32)m->part->callbackId);
+    node = &m->part->node;
     parent = node->parent;
     if (parent != 0) {
         parent->count--;

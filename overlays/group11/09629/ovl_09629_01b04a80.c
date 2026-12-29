@@ -34,8 +34,8 @@ extern void EgoChrOvr_free(void *);
 
 static __inline__ void ego_chr_ovr_free(EgoChrOvr *overlay)
 {
-    EgoChrOvr *object = overlay;
-    EgoChrOvr_free(&object);
+    EgoChrOvr *m = overlay;
+    EgoChrOvr_free(&m);
 }
 
 /* Version of the class that takes the world matrix for the reflection too, see 09622_01b0d1c8. */

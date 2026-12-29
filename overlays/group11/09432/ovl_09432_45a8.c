@@ -1,5 +1,3 @@
-/* Overlay 09432: event scene of one actor, the sparks round its bone 0x70: four at once, then two more, each time
- * with a flash of the screen, then one every 1 to 8 frames in a ring of twelve until the scene sets state 10000. */
 #include "ego_spark.h"
 #include "ovl_resident.h"
 
@@ -12,11 +10,10 @@ void ego_spark_shower_task(EgoTaskCall *call)
     EgoSparkShower *shower = call->context;
 
     switch (shower->state) {
-    case EGO_SPARK_SHOWER_FIRST:
-        ego_chr_get_bone_pos(shower->chr, EGO_SPARK_BONE, &center);
+    case 0:
+        ego_chr_get_bone_pos(shower->chr, 0x70, &center);
         position.w = 1.0f;
 
-        /* one in each quarter round the bone (x, y); frnd() is 1 to 2 */
         position.x = center.x + (frnd() - 0.99f) * 50.0f;
         position.y = center.y + (frnd() - 0.99f) * 50.0f;
         position.z = center.z + (-60.0f) + frnd() * 40.0f;
@@ -44,7 +41,7 @@ void ego_spark_shower_task(EgoTaskCall *call)
         shower->flash.target.a = 128.0f;
         ego_flash_start_fade(&shower->flash, 0.1f, 1);
 
-        ego_se_init(&shower->se, &g_scene_root, &g_root_mat, &g_root_pos, g_effect_oef2, SPARK_DEATH_SE_SPARKS);
+        ego_se_init(&shower->se, &g_scene_root, &g_root_mat, &g_root_pos, g_effect_oef2, 0);
         shower->se.flags |= 6;
         ego_se_start(&shower->se, 0);
 
@@ -53,13 +50,13 @@ void ego_spark_shower_task(EgoTaskCall *call)
         shower->state++;
         break;
 
-    case EGO_SPARK_SHOWER_SECOND:
+    case 1:
         if (shower->timer <= 0) {
-            ego_chr_get_bone_pos(shower->chr, EGO_SPARK_BONE, &center);
+            ego_chr_get_bone_pos(shower->chr, 0x70, &center);
             center.x += frnd() * 50.0f + (-75.0f);
             center.y += frnd() * 50.0f + (-75.0f);
             center.z += frnd() * 50.0f + (-75.0f);
-            position.x = 1.0f; /* sic: `center` is used from here on */
+            position.x = 1.0f;
             ego_spark_spawn(&shower->sparks[shower->count], &center, frnd() + 0.3f);
 
             shower->flash.current.r = shower->flash.current.g = shower->flash.current.b = 96.0f;
@@ -74,9 +71,9 @@ void ego_spark_shower_task(EgoTaskCall *call)
         }
         break;
 
-    case EGO_SPARK_SHOWER_THIRD:
+    case 2:
         if (shower->timer <= 0) {
-            ego_chr_get_bone_pos(shower->chr, EGO_SPARK_BONE, &center);
+            ego_chr_get_bone_pos(shower->chr, 0x70, &center);
             center.x += frnd() * 50.0f + (-75.0f);
             center.y += frnd() * 50.0f + (-75.0f);
             center.z += frnd() * 50.0f + (-75.0f);
@@ -89,17 +86,17 @@ void ego_spark_shower_task(EgoTaskCall *call)
             shower->flash.target.a = 128.0f;
             ego_flash_start_fade_and_detach(&shower->flash, 0.1f, 1);
 
-            shower->state = EGO_SPARK_SHOWER_RUNS;
+            shower->state = 10;
             shower->timer = MsRnd() % 8 + 8;
         }
         break;
 
-    case EGO_SPARK_SHOWER_RUNS:
+    case 10:
         if (shower->timer <= 0) {
             int slot = shower->count % 12;
 
-            if (shower->sparks[slot].state == EGO_SPARK_FINISHED) {
-                ego_chr_get_bone_pos(shower->chr, EGO_SPARK_BONE, &center);
+            if (shower->sparks[slot].state == 20000) {
+                ego_chr_get_bone_pos(shower->chr, 0x70, &center);
                 center.x += frnd() * 50.0f + (-75.0f);
                 center.y += frnd() * 50.0f + (-75.0f);
                 center.z += frnd() * 50.0f + (-75.0f);
@@ -111,10 +108,10 @@ void ego_spark_shower_task(EgoTaskCall *call)
         }
         break;
 
-    case EGO_SPARK_SHOWER_END:
+    case 10000:
         ego_task_unlink(call->task);
         ego_task_free(call->task);
-        shower->state = EGO_SPARK_FINISHED;
+        shower->state = 20000;
         break;
     }
 

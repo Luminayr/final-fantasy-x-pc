@@ -10,31 +10,31 @@ void total_annihilation_arc_task(EgoTaskCall *call)
 
 loop:
     switch (arc->state) {
-    case ANNIHILATION_ARC_START:
-        arc->state = ANNIHILATION_ARC_RUNS;
+    case 0:
+        arc->state = 0x10;
         goto loop; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
 
-    case ANNIHILATION_ARC_RUNS:
+    case 0x10:
         query.path = &arc->path;
         EgoThCst_get_flag_800(&query);
         if (query.arrived) {
-            arc->state = ANNIHILATION_ARC_ARRIVED;
+            arc->state = 0x50;
             goto loop; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
         }
         break;
 
-    case ANNIHILATION_ARC_ARRIVED:
-        arc->state = ANNIHILATION_ARC_HOLDS;
+    case 0x50:
+        arc->state = 0x51;
         arc->timer = 10;
         /* fallthrough */
-    case ANNIHILATION_ARC_HOLDS:
+    case 0x51:
         if (arc->timer <= 0) {
-            arc->state = ANNIHILATION_ARC_FADE;
+            arc->state = 0x80;
             goto loop; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
         }
         break;
 
-    case ANNIHILATION_ARC_FADE:
+    case 0x80:
         arc->timer = 8;
         color.x = 1.0f;
         color.y = 1.0f;
@@ -43,15 +43,15 @@ loop:
         ego_part_start_color_fade(&arc->part, &color, arc->timer);
         arc->state++;
         /* fallthrough */
-    case ANNIHILATION_ARC_FADES:
+    case 0x81:
         arc->path.f2C -= 0.125f;
         if (arc->timer <= 0) {
-            arc->state = ANNIHILATION_ARC_END;
+            arc->state = 0x1000;
             goto loop; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
         }
         break;
 
-    case ANNIHILATION_ARC_END:
+    case 0x1000:
         if (arc->part.flags & 4) {
             ego_th_cst_detach(&arc->path);
             ego_th_cst_free(&arc->path);
@@ -67,7 +67,7 @@ loop:
             ego_th_tgt_free(&arc->end);
             ego_task_unlink(call->task);
             ego_task_free(call->task);
-            arc->state = ANNIHILATION_EFFECT_FINISHED;
+            arc->state = 0x2000;
         }
         break;
     }

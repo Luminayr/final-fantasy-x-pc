@@ -5,7 +5,6 @@
 #include "p8_effects.h"
 #include "p8_types.h"
 #include "externs.h"
-#include "blitz_ace_particles.h"
 
 struct Chr;
 
@@ -40,5 +39,12 @@ typedef struct {
 
 extern BlitzAceWork *g_scene_work;
 extern P8PppMgr g_particle_mgr;
+
+extern P8PObj *particle_mgr_start(P8PppMgr *, P8PObj *, int, float, int, int, P8PObjFn);
+extern struct Chr *effect_target_get_handle(int);
+extern void effect_target_get_pos(int, void *, int);
+extern void effect_target_get_opt_pos(int, int, void *);
+extern void vec3_add_rotated_offset(void *rotation, void *position, void *offset);
+extern void effect_apply_damage_all(P8PObj *);
 
 #endif

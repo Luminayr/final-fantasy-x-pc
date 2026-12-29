@@ -31,6 +31,6 @@ typedef struct {
 } IxionScene;
 
 
-extern IxionScene g_scene_tasks;
+extern IxionScene D_01B0ACA8;
 
 #endif

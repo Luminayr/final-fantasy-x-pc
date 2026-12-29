@@ -1,5 +1,5 @@
 #include "ffx/dma_channel.h"
-#include "ovl_resident.h"
+int sceGsSyncPath(int, int);
 
 void effect_gif_dma_send_scratchpad(void *p)
 {

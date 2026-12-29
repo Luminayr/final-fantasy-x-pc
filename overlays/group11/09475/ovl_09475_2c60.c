@@ -1,10 +1,19 @@
-/* Overlay 09475: Kozuka, the three knives that stay in the target, each turned with the triangle that it hit. */
 #include "triangle_scene.h"
-#include "p8_math.h"
 
 #include "ovl_resident.h"
-#include "p8_api.h"
+extern void effect_target_get_root_mtx(s32, float (*)[4]);
+extern void *effect_target_get_handle(s32);
 extern void tri_calc_normal(float *, float *, float *, float *);
+extern void vec3_dir_to_pitch_yaw(float *, float *, float *);
+
+static inline float wrap_angle(float a) {
+    if (a > 3.1415927f) {
+        a -= 6.2831855f;
+    } else if (a < -3.1415927f) {
+        a += 6.2831855f;
+    }
+    return a;
+}
 
 void kozuka_embedded_knives_task(P8Task *task) {
     float knife_mtx[4][4];
@@ -40,13 +49,12 @@ void kozuka_embedded_knives_task(P8Task *task) {
 
         sceVu0UnitMatrix(base_rot_mtx);
         sceVu0RotMatrixY(base_rot_mtx, base_rot_mtx, hit->rotation[2]);
-        sceVu0RotMatrixX(base_rot_mtx, base_rot_mtx, -HALF_PI);
+        sceVu0RotMatrixX(base_rot_mtx, base_rot_mtx, -1.5707964f);
         sceVu0UnitMatrix(knife_mtx);
         sceVu0RotMatrixX(knife_mtx, knife_mtx, hit->rotation[0]);
         sceVu0RotMatrixY(knife_mtx, knife_mtx, hit->rotation[1]);
         sceVu0MulMatrix(knife_mtx, knife_mtx, base_rot_mtx);
 
-        /* the triangle as it stands now; the knife turns as far as its normal has turned since the hit */
         sceVu0MulMatrix(part_mtx, root_mtx, *hit->matrix);
         sceVu0ApplyMatrix(corner0, part_mtx, (*hit->points[0]));
         sceVu0ApplyMatrix(corner1, part_mtx, (*hit->points[1]));
@@ -63,7 +71,6 @@ void kozuka_embedded_knives_task(P8Task *task) {
         vec3_dir_to_pitch_yaw(angles, offset, normal);
 
         offset[0] = 0.0f;
-        /* 6 units along the axis of the knife */
         offset[1] = -6.0f;
         offset[2] = 0.0f;
         offset[3] = 1.0f;
@@ -73,11 +80,10 @@ void kozuka_embedded_knives_task(P8Task *task) {
         knife_mtx[3][2] += offset[2];
 
         sceVu0UnitMatrix(align_mtx);
-        sceVu0RotMatrixX(align_mtx, align_mtx, wrapped_angle(angles[0] - hit->direction[0]));
-        sceVu0RotMatrixY(align_mtx, align_mtx, wrapped_angle(angles[1] - hit->direction[1]));
+        sceVu0RotMatrixX(align_mtx, align_mtx, wrap_angle(angles[0] - hit->direction[0]));
+        sceVu0RotMatrixY(align_mtx, align_mtx, wrap_angle(angles[1] - hit->direction[1]));
         sceVu0MulMatrix(knife_mtx, align_mtx, knife_mtx);
 
-        /* the place is the middle of the triangle */
         offset[0] = ((*hit->points[0])[0] + (*hit->points[1])[0] + (*hit->points[2])[0]) / 3.0f;
         offset[1] = ((*hit->points[0])[1] + (*hit->points[1])[1] + (*hit->points[2])[1]) / 3.0f;
         offset[2] = ((*hit->points[0])[2] + (*hit->points[1])[2] + (*hit->points[2])[2]) / 3.0f;

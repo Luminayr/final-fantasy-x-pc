@@ -1,7 +1,6 @@
 /* Draws the ball of Wakka away from his hand. The including file defines
  *   BLITZ_WEAPON_DRAW         the function
- *   BLITZ_WEAPON_DRAW_FLAGS   flags of the model request (0x200 is set under water)
- * The includer declares Chr, OverlayDraw and what else is used here. */
+ *   BLITZ_WEAPON_DRAW_FLAGS   flags of the model request (0x200 is set under water) */
 void BLITZ_WEAPON_DRAW(float *angles, float *position, s32 alpha) {
     OverlayDraw draw;
     float world[4][4];
@@ -14,30 +13,30 @@ void BLITZ_WEAPON_DRAW(float *angles, float *position, s32 alpha) {
     float scale;
 
     draw.flags = BLITZ_WEAPON_DRAW_FLAGS;
-    draw.workBuffer = Sg_PacketGetPtr();
-    draw.blend.alpha = 0x44;
+    draw.packetStart = Sg_PacketGetPtr();
+    draw.drawIdLo = 0x44;
     draw.alpha = alpha;
-    draw.blend.fix = 0x80;
+    draw.drawIdHi = 0x80;
     draw.red = 0x80;
     draw.green = 0x80;
     draw.blue = 0x80;
     draw.baseLevel = 0x80;
     draw.x0A = 0;
-    draw.textureOffsets.texture = 0;
-    draw.textureOffsets.palette = 0;
+    draw.x0C = 0;
+    draw.x0E = 0;
     draw.u = 0;
     draw.v = 0;
-    draw.specular[0] = 0;
-    draw.specular[1] = 0;
-    draw.specular[2] = 0;
-    draw.specular[3] = 0;
-    draw.packet = 0;
-    draw.points = 0;
-    draw.normals = 0;
-    draw.x40[0] = 0;
-    draw.x40[1] = 0;
-    draw.secondMatrix = 0;
-    draw.x48 = 0;
+    draw.x1C = 0;
+    draw.x1D = 0;
+    draw.x1E = 0;
+    draw.x1F = 0;
+    draw.clearPacket = 0.0f;
+    draw.clearPoints = 0.0f;
+    draw.clear3C = 0.0f;
+    draw.x40 = 0;
+    draw.x42 = 0;
+    draw.clear44 = 0.0f;
+    draw.clear48 = 0.0f;
     draw.lightLevel = 0;
 
     chr = effect_caster_weapon_get_handle();

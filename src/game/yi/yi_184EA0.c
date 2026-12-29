@@ -18,10 +18,10 @@ void yiDrawAcc_SendPacket(void *arg0, s32 arg1) {
     sceGsSyncPath(0, 0);
     temp_2 = sceDmaGetChan(2);
     sceDmaSync(temp_2, 0, 0x100);
-    temp_2->chcr.bits.direction = 1;
-    temp_2->chcr.bits.tagTransfer = 1;
-    temp_2->chcr.bits.tagInterrupt = 0;
-    temp_2->chcr.bits.mode = 0; /* normal */
+    temp_2->chcr.bytes[0] |= 1;
+    temp_2->chcr.bytes[0] |= 0x40;
+    temp_2->chcr.bytes[0] &= 0x7F;
+    DMA_SET_NORMAL_MODE(temp_2);
     FlushCache(0);
     sceDmaSendN(temp_2, arg0, arg1);
     sceGsSyncPath(0, 0);
@@ -530,7 +530,7 @@ extern char g_YiGuiFogColorFmt[];
 extern char g_YiGuiFogRangeValueFmt[];
 
 extern void *Sg_MemGetTmp(int size);
-extern void *memset(void *dst, int value, LIBC_SIZE(int) count);
+extern void *memset(void *dst, int value, int count);
 extern void yiRender_setfogparam(void *p);
 extern void yiRender_setupparamGS(void *p);
 extern void *func_202F3B0(void *w);
@@ -819,8 +819,13 @@ int yiGui_setfogparam_proc(void *win, int msg, int param)
 }
 
 TEXT_PADDING(0xAC);
+#ifdef FFX_TARGET_JP
+#define YI_FONT_ALIGN 16
+#else
+#define YI_FONT_ALIGN 8
+#endif
 /* 8x16 ASCII bitmap font (102 glyphs x 16 bytes, embedded in .text). */
-const u8 g_YiAsciiFont8x16[0x660] TEXT_SECTION __attribute__((aligned(8))) = {
+const u8 g_YiAsciiFont8x16[0x660] TEXT_SECTION __attribute__((aligned(YI_FONT_ALIGN))) = {
     0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, /*   */
     0x00, 0x38, 0x38, 0x38, 0x38, 0x38, 0x38, 0x10, 0x10, 0x10, 0x10, 0x00, 0x00, 0x10, 0x38, 0x10, /* ! */
     0x6C, 0x6C, 0x24, 0x24, 0x48, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, /* " */

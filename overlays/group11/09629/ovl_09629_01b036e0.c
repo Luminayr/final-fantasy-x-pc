@@ -22,31 +22,31 @@ void draws_sword_light_pulse_task(EgoTaskCall *call)
 
 retry:
     switch (pulse->state) {
-    case LIGHT_PULSE_START:
+    case 0:
         pulse->pulses = 2;
         pulse->state++;
-    case LIGHT_PULSE_RISES:
+    case 1:
         pulse->ambientBlend += 0.2f;
         if (pulse->ambientBlend >= 1.0f) {
             pulse->ambientBlend = 1.0f;
             pulse->state++;
         }
         break;
-    case LIGHT_PULSE_FALLS:
+    case 2:
         pulse->ambientBlend -= 0.05f;
         if (pulse->ambientBlend <= 0.0f) {
             pulse->ambientBlend = 0.0f;
             if (pulse->pulses-- != 0) {
-                pulse->state = LIGHT_PULSE_RISES;
+                pulse->state = 1;
             } else {
-                pulse->state = LIGHT_PULSE_CHANGE;
+                pulse->state = 50;
                 goto retry; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
             }
         }
         break;
-    case LIGHT_PULSE_CHANGE:
-        pulse->state = LIGHT_PULSE_CHANGES;
-    case LIGHT_PULSE_CHANGES:
+    case 50:
+        pulse->state = 51;
+    case 51:
         {
             float step = 0.02f;
             pulse->lightBlend += step;
@@ -54,21 +54,21 @@ retry:
             if (pulse->lightBlend >= 1.0f) {
                 pulse->ambientBlend = 1.0f;
                 pulse->lightBlend = 1.0f;
-                pulse->state = LIGHT_PULSE_HOLD;
+                pulse->state = 10;
                 goto retry; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
             }
         }
         break;
-    case LIGHT_PULSE_HOLD:
+    case 10:
         pulse->timer = 240;
-        pulse->state = LIGHT_PULSE_HOLDS;
-    case LIGHT_PULSE_HOLDS:
+        pulse->state = 11;
+    case 11:
         if (pulse->timer <= 0) {
-            pulse->state = LIGHT_PULSE_RESTORES;
+            pulse->state = 10000;
             goto retry; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
         }
         break;
-    case LIGHT_PULSE_RESTORES:
+    case 10000:
         {
             float step = 0.02f;
             pulse->lightBlend -= step;
@@ -76,7 +76,7 @@ retry:
             if (pulse->lightBlend <= 0.0f) {
                 pulse->lightBlend = pulse->ambientBlend = 0.0f;
                 unlink_task(call->task);
-                pulse->state = LIGHT_PULSE_FINISHED;
+                pulse->state = 20000;
             }
         }
         break;

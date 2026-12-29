@@ -1,15 +1,13 @@
 #ifndef FFX_R0_H
 #define FFX_R0_H
 
-/* Records of the memory heap, the motion groups and the DMA chain of the Sg library, and functions of main, chr, tk,
- * the SDK libraries and atel. */
-
 #include "common.h"
 #include "ffx/types.h"
 #include "ffx/globals.h"
 #include "ffx/funcs.h"
 
-/* DEBT(TYPE): func_2031678 and func_2064640 are outside the image, their prototypes come from the callers. */
+/* r0 range (0x1008D8..0x1402F8): callees not declared elsewhere.
+   DEBT(TYPE): func_2031678 and func_2064640 are outside the image, their prototypes come from the callers. */
 void Sg_MFIFOReset(void);
 void Ch_DrawMain(void);
 void Sg_DbReport(void);

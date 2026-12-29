@@ -6,16 +6,17 @@
 #include "ovl_resident.h"
 #include "ovl_globals.h"
 #include "externs.h"
-#include "p8_api.h"
-#include "timed_effect.h"
 extern int g_motion_ready;
-extern struct HeapMgr g_particle_heap_mgr;
-extern TtRing g_tt_scene;
+extern u8 g_particle_heap_mgr;
+extern u8 g_tt_scene;
 extern char g_msg_effect_terminate_time[];
 
-extern struct HeapMgr *g_PppCurrentHeapMgr;
-extern u8 *g_pppPacketPtr;
+extern void *g_PppCurrentHeapMgr;
+extern void *g_pppPacketPtr;
 
+extern int effect_debug_log(char *, ...);
+extern int timed_effect_ring_update(void *);
+extern int timed_effect_ring_end(void *);
 int macalania_spring1_effect_update(void)
 {
     if (g_motion_ready == 0) {

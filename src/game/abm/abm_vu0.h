@@ -13,11 +13,13 @@
 
 /*   VU0_ABM_LOAD_PRODUCT(m, a)             $vf28-$vf31 = m * a, the matrix of VU0_ABM_XFORM_XY4
  *   VU0_ABM_MUL_MATRIX_SPLIT(dst, m, a)    dst = m * a, VU0_ABM_MUL_MATRIX in seven blocks: both loads, four rows, the store
+ *   VU0_ABM_MUL_MATRIX_PAIRED_XY(dst,m,a) same product with the first two rows in one block for early Sphere Grid labels
  *   VU0_ABM_PERSP_DIV_TO(dst, src, w)      dst = (src.xyz / w, src.w), w a float or its raw bits
  *   VU0_ABM_PERSP_DIV_Q(p, w, q)           p.xyzw /= w and q = 1 / w, each a float or its raw bits
  *   VU0_ABM_FTOI4_XY(dst, src), _SRC_FIRST dst.xy = 28.4 fixed point of src.xy; dst.zw is left over and nobody reads it
  *   VU0_ABM_SCALE_ST(dst, src, k)          dst.xyz = src.xyz * k, dst.w = src.w, k a float or its raw bits */
 #define VU0_ABM_MUL_MATRIX_SPLIT(dst, m, a) vu0m_mul_matrix(dst, m, a)
+#define VU0_ABM_MUL_MATRIX_PAIRED_XY(dst, m, a) vu0m_mul_matrix(dst, m, a)
 #define VU0_ABM_LOAD_PRODUCT(m, a) vu0m_mul_matrix(&vu0_regs.vf[28], m, a)
 #define VU0_ABM_PERSP_DIV_TO(dst, src, w) vu0m_scale(dst, src, vu0m_div(1.0f, VU0M_RAW(w)), 3)
 #define VU0_ABM_PERSP_DIV_Q(p, w, q) (VU0M_SET_RAW(q, vu0m_div(1.0f, VU0M_RAW(w))), vu0m_scale(p, p, VU0M_RAW(q), 4))

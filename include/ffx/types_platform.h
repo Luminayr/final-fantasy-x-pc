@@ -1,9 +1,9 @@
 #ifndef FFX_TYPES_PLATFORM_H
 #define FFX_TYPES_PLATFORM_H
 
-/* Part of types.h: sound, controller, kernel, soft floating point, GS packets and message windows. */
+/* ======== types from the 0x2A1778-0x2D6260 (w10) ======== */
 
-/* ---- footsteps and streams ---- */
+/* Globals and prototypes for chunks c_2A1778 .. c_2D6260 (worker 10). */
 
 /* bit per character, set by SndSetFootStatus and its siblings; SndPushFootStatus saves it */
 typedef struct SndFootStatus {
@@ -18,8 +18,6 @@ typedef struct SndStreamState {
     u32 w8;     /* only cleared, by SndInitWork */
 } SndStreamState;
 
-/* ---- controllers ---- */
-
 /* One sample of a controller, see TkGetControlerHist and its siblings. Button words are active high. */
 typedef struct TkControlerHist {
     u8 id;          /* high nibble of the libpad mode byte, 0xFF: no controller */
@@ -30,8 +28,10 @@ typedef struct TkControlerHist {
     u16 trigR;      /* released */
     u16 rept;       /* pressed or repeated */
     u8 analog[16];  /* 0-3: sticks, 4-11: pressure, 12-13: direction keys as axes; neutral is 0x80, for the pressure 0 */
+#ifndef FFX_TARGET_JP
     u16 rept2;      /* rept for buttonsStick */
     u16 buttonsStick;
+#endif
 } TkControlerHist;
 
 typedef struct TkControler {
@@ -44,19 +44,28 @@ typedef struct TkControler {
     s16 repDelay;   /* frames before a held button starts repeating */
     s16 repRate;    /* frames between repeats */
     u16 buttons;
+#ifdef FFX_TARGET_JP
+    u8 pad8A;
+#else
     u16 buttonsStick; /* buttons plus direction bits derived from the left stick */
+#endif
     u8 head;        /* index of newest ring entry */
     u8 actuatorMode; /* 0: the actuators stay off */
     u8 enabled;     /* 0: every sample is reset */
     u8 state;       /* of the libpad set-up in Pad_ScanPort, 5: ready */
-    u16 repCnt[2][4]; /* repeat counters for buttons and buttonsStick, one for each mask of g_PadRepeatMasks */
+#ifdef FFX_TARGET_JP
+    u16 repCnt[4]; /* one counter per button group */
+#else
+    u16 repCnt[2][4]; /* per-button repeat counters, for buttons and buttonsStick */
+#endif
     u8 actAlign[6];  /* argument of scePadSetActAlign */
     u8 actShift[2];  /* 8: the controller has no such actuator */
     u8 actDirect[6]; /* argument of scePadSetActDirect */
     u8 actuator[2];  /* requested strength */
 } TkControler;
 
-/* ---- delayed stops of sounds ---- */
+/* ---- c_2D5180: event flag sets / command queue (module name unknown) ---- */
+
 
 /* Delayed stop of a music or a SEP, see SndExecMusicClearQue. */
 typedef struct SndClearQueEntry {
@@ -64,8 +73,6 @@ typedef struct SndClearQueEntry {
     s16 frames;     /* counted down once per call, 0 when done */
     s32 sep;        /* for SndSepStop */
 } SndClearQueEntry;
-
-/* ---- disc and kernel ---- */
 
 /* libcdvd read mode, the last argument of sceCdRead */
 typedef struct sceCdRMode {
@@ -98,8 +105,7 @@ typedef struct SemaParam {      /* EE kernel SemaParam (sceSemaParam layout) */
     s32 option;
 } SemaParam;
 
-/* ---- callbacks that op calls at a point of the frame: 4 banks of 32 ---- */
-
+/* ---- c_2B24F8: timed callback queue (4 banks of 0x20 entries) + DMA helpers ---- */
 /* Dispatch and removal take a flat bank offset. IDs are local to a bank. */
 enum {
     OP_TIMED_BANK_SIZE = 32,
@@ -118,7 +124,7 @@ typedef struct OpTimedCallback {
     u16 pad;
 } OpTimedCallback;
 
-/* ---- soft floating point (libgcc fp-bit.c) ---- */
+/* ======== types from the 0x2D5000-0x2FFFFF sound wrappers, soft float and libc (w11) ======== */
 
 /*
  * Soft-float support (libgcc fp-bit.c, double flavour) linked into the game.
@@ -174,8 +180,6 @@ typedef struct {
     } fraction;
 } fp_number_sf;
 
-/* ---- newlib and TTY ---- */
-
 /* newlib's own headers are in src/sdk/newlib/libc/include. The game needs only this much of them. */
 typedef struct __sFILE FILE;
 
@@ -193,12 +197,9 @@ typedef struct W11Ring {
     char data[1];
 } W11Ring;
 
-/* ---- sound banks ---- */
-
 /* Bank header prefix. SQS rounds the word table up to four entries for DMA. */
 typedef struct SqsBankHdr {
-    s16 h0;
-    s16 h2; /* func_002943E0 returns it, as op_oef2_sep_number_get returns the ID of a SEP; no other use */
+    int w0;
     int dataBytes;
     int wordCount;
     int recordCount;
@@ -210,8 +211,6 @@ typedef struct SepHeader {
     int id;
     int size;
 } SepHeader;
-
-/* ---- data of the pad library ---- */
 
 typedef struct PadFrame {
     u8 data[32];
@@ -243,24 +242,20 @@ typedef struct PadBuffer {
     PadFrame frames[2];
 } PadBuffer;
 
-/* ---- end screen and cursors of the battle ---- */
-
-typedef struct BtlEndListEntry {
+typedef struct Rec0E {
     s16 y;          /* names guessed from the end screen of a battle, tk_220F30.c */
-    s16 slide;      /* 0..0x1000 */
+    u16 slide;      /* 0..0x1000 */
     s16 state;
     s16 chr;
     s8 damageColor; /* of the name */
     u8 inParty;
     s8 flashFrames; /* left */
     u8 pad0B[3];
-} BtlEndListEntry;
-extern BtlEndListEntry g_BtlEndListEntries[];
+} Rec0E;
+extern Rec0E g_BtlEndListEntries[];
 
 /* cursor queued by TOBtlAddCursorQueue: the arguments of TOMakePktShapeCursor */
 typedef struct TOBtlCursor { s16 kind; s16 h2; s16 x; s16 y; } TOBtlCursor;
-
-/* ---- GS and DMA packets ---- */
 
 /* One 16-byte GS/DMA packet quadword. It is a union because the display-list code writes it through the union
  * members, which keeps the stores ordered against the g_TOPktCursor cursor updates (alias set 0 in ee-gcc 2.9). */
@@ -280,7 +275,7 @@ typedef struct ParticleGifPacket {
 
 typedef struct OpChain10 {
     u32 tag;
-    struct OpChain10 *next;
+    void *next;
     struct OpChain10 *last;
     u32 padC;
 } OpChain10;
@@ -291,7 +286,17 @@ typedef struct {
 } GifTag15;
 
 typedef struct {
-    SgFrameBits f;
+    u64 FBP : 9;
+    u64 pad09 : 7;
+    u64 FBW : 6;
+    u64 pad22 : 2;
+    u64 PSM : 6;
+    u64 pad30 : 2;
+    u64 FBMSK : 32;
+} GsFrameReg;
+
+typedef struct {
+    GsFrameReg f;
     union {
         s64 d;
         s32 w[2];
@@ -306,51 +311,51 @@ typedef union {
     GsFramePkt frame;
 } GsDmaPkt;
 
-/* ---- message windows ---- */
-
 /* Message window, one per slot of g_TOMsgWindows (state machine driven through the
-   handlers in fn[]: 0-4 are init, reveal, wait, close and clear of the message type, 5 is the one
-   that TOControlMessage calls, 6-9 the last init, reveal, wait and close that ran, see MESSAGE_FN_...). */
+   handlers in fn[]: 0-4 are init, opening, scroll, close and clear of the message type, 5 is the one
+   that TOControlMessage calls, 6-9 the last init, scroll, wait and close that ran). */
 struct TOMsgWindow;
 typedef s32 (*MessageHandler)(struct TOMsgWindow *window);
 typedef void (*MessagePadHandler)(int id);
 enum { MESSAGE_INPUT_CHOICE = 1, MESSAGE_INPUT_NUMBER = 2 };
 
-/* TOMsgWindow.state: what the window does. TOMsgWindow.status: how far the text is, asked by TOGetMessageStatus. */
-enum { MESSAGE_STATE_NONE = 0, MESSAGE_STATE_REVEAL = 1, MESSAGE_STATE_WAIT = 2, MESSAGE_STATE_END = 3 /* TOCloseMessage */,
-       MESSAGE_STATE_CLOSE = 4 };
-enum { MESSAGE_STATUS_NONE = 0, MESSAGE_STATUS_REVEAL = 1, MESSAGE_STATUS_PAGE = 2 /* whole page shown */,
-       MESSAGE_STATUS_LAST_PAGE = 3 /* and none follows */ };
-
-/* Index of TOMsgWindow.fn */
-enum { MESSAGE_FN_INIT = 0, MESSAGE_FN_REVEAL = 1, MESSAGE_FN_WAIT = 2, MESSAGE_FN_CLOSE = 3, MESSAGE_FN_CLEAR = 4,
-       MESSAGE_FN_CURRENT = 5,
-       MESSAGE_FN_LAST_INIT = 6, MESSAGE_FN_LAST_REVEAL = 7, MESSAGE_FN_LAST_WAIT = 8, MESSAGE_FN_LAST_CLOSE = 9 };
-
-/* TOMsgWindow.albhed, also a flag of the window type and of the scan mode of _TOGetMessageWH */
-#define MESSAGE_ALBHED 0x4000
+/* Offsets below refer to PAL. The US builds keep both languages' page
+ * pointers, while the early windows keep only the selected text. */
+#if defined(FFX_MSG_US) || defined(FFX_MSG_EARLY)
+#define FFX_MSG_LEGACY
+#endif
 
 typedef struct TOMsgWindow {
     /* 0x00 */ s16 open; /* set by TOOpenMessage */
+#ifndef FFX_MSG_LEGACY
     /* 0x02 */ s16 hidden; /* 1: the page has only the speaker name, nothing is drawn */
+#endif
     /* 0x04 */ s16 id;
+#ifndef FFX_MSG_LEGACY
     /* 0x06 */ u8 pad06[0x08 - 0x06];
+#endif
     /* 0x08 */ s32 type; /* row of g_TOMessageCallbackTable */
     /* 0x0C */ s16 alwaysDraw; /* 1: drawn in any case, see TODrawMessageWindow */
     /* 0x0E */ s16 centered; /* 1: a new line is centered */
-    /* 0x10 */ u16 albhed; /* MESSAGE_ALBHED: letters go through TOConvAlbhedWord */
+    /* 0x10 */ u16 albhed; /* 0x4000: letters go through TOConvAlbhedWord */
+#ifndef FFX_MSG_LEGACY
     /* 0x12 */ s16 autoPage; /* 1: the next page comes without input */
+#endif
+#ifndef FFX_MSG_EARLY
     /* 0x14 */ s16 posX; /* position and align as given to TOSetMessageWindowPosition */
     /* 0x16 */ s16 posY;
     /* 0x18 */ s16 align;
-    /* 0x1A */ s16 fontMode; /* FONT_MODE_..., as in TextItem.fontMode */
+#endif
+    /* 0x1A */ s16 fontMode; /* mode of _TOGetMessageWH and TextItem.f12, 0, 1 or 3 */
     /* 0x1C */ s16 inputMode;
     /* 0x1E */ s16 hasInput; /* 1: the text has a selection or a number to enter */
-    /* 0x20 */ s16 macroColumn; /* which of the two offsets of a macro table entry is used, only set to 0 */
+    /* 0x20 */ s16 macroColumn; /* index of the selected offset in each macro table entry */
     /* 0x22 */ s16 creditName;
     /* 0x24 */ s16 prefixWords;
+#ifndef FFX_MSG_LEGACY
     /* 0x26 */ s16 h26; /* not used */
     /* 0x28 */ s16 totalWords;
+#endif
     /* 0x2A */ s16 prefixWidth;
     /* 0x2C */ s16 state;
     /* 0x2E */ s16 status;
@@ -364,6 +369,24 @@ typedef struct TOMsgWindow {
     /* 0x3E */ s16 textH;
     /* 0x40 */ U3Rect box;
     /* 0x48 */ V4Rgba4 color;
+#ifdef FFX_MSG_EARLY
+    u8 pad3C[4];
+    V4Rgba4 drawColor;
+    s32 draw44; /* cleared at the beginning of each draw */
+    s32 speed;
+    s32 revealTime;
+    s32 wait;
+    s32 wordIndex;
+    s32 shownWords;
+    s32 drawnWords;
+    s32 pageWords;
+    u8 pad64[4];
+    u8 *cursor;
+    u8 *pageStart;
+    u8 *revealStart;
+    u8 *text;
+    u8 pad78[4];
+#else
     /* 0x4C */ u8 *primaryText;
     /* 0x50 */ u8 *primaryPage;
     /* 0x54 */ u8 *primaryEnd;
@@ -373,7 +396,9 @@ typedef struct TOMsgWindow {
     /* 0x6C */ u8 *alternateEnd;
     /* 0x70 */ u8 pad70[0xC];
     /* 0x7C */ u8 *cursor;
+#ifndef FFX_MSG_LEGACY
     /* 0x80 */ u8 *messageStart;
+#endif
     /* 0x84 */ u8 *pageStart;
     /* 0x88 */ u8 *text;
     /* 0x8C */ s32 wordIndex; /* counts while the page is drawn */
@@ -383,6 +408,7 @@ typedef struct TOMsgWindow {
     /* 0x9C */ s32 speed; /* of the reveal, TOTextScrollTick; 0: the whole page at once */
     /* 0xA0 */ s32 revealTime; /* accumulated message reveal time */
     /* 0xA4 */ s32 wait; /* frames to wait, code 9 */
+#endif
     /* 0xA8 */ TextItem pageItem;
     /* 0xBC */ TextItem nextItem;
     /* 0xD0 */ struct MessageInput *slot;
@@ -393,9 +419,6 @@ typedef struct TOMsgWindow {
     /* 0x108 */ MessageHandler f108; /* not used */
     /* 0x10C */ MessageHandler draw;
 } TOMsgWindow;
-
-/* MessageInput.state: the cursor comes when the whole page is shown */
-enum { MESSAGE_CHOICE_NONE = 0, MESSAGE_CHOICE_OPEN = 1, MESSAGE_CHOICE_DONE = 2 };
 
 typedef struct MessageInputEntry {
     s16 flag;
@@ -425,7 +448,7 @@ typedef struct MessageInput {
     MessageInputEntry entries[32];
 } MessageInput;
 
-typedef struct MessageWindowSet {
+typedef struct R4Ptrs {
     s16 active;
     u8 pad02[2];
     s16 priority; /* names guessed from to_209460.c */
@@ -437,9 +460,7 @@ typedef struct MessageWindowSet {
     MenuSlot *window;
     TOMsgWindow *message;
     MessageInput *input;
-} MessageWindowSet;
-
-/* ---- disc callback, and command windows of the battle ---- */
+} R4Ptrs;
 
 typedef void (*CdCallback)(int); /* libcdvd completion handler (sceCdCallback) */
 

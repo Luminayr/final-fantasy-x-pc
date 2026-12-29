@@ -1,5 +1,4 @@
-/* Effect 09559 (Delta Attack): starts one view of the camera script: the tracks of the eye, the point it looks at,
- * the depth and the roll. */
+/* Overlay 09559: rank 512 camera keyframe setter (0x01B06878..0x01B06918). */
 #include "scene.h"
 
 void scene_camera_set_eye_table_until(CameraPoint *, int, int);

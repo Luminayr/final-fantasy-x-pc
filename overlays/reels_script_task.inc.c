@@ -1,10 +1,9 @@
-/* Task of the Reels overdrives: the window with the reels, then one script for every symbol that was won. The
- * includer declares FlightSlot, P8Task, ReelsScene and what else is used here. */
+/* Task of the Reels overdrives: the window with the reels, then one script for every symbol that was won. */
 void reels_overdrive_script_task(P8Task *task) {
     ReelsScene *work = g_scene;
 
     shape_draw_work_reset();
-    g_shape_draw_work.draw.packet = g_shape_packet_buf;
+    g_shape_packet_ptr = g_shape_packet_buf;
 
     switch (work->state) {
     case 0:

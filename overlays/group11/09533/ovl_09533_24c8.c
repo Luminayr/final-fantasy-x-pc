@@ -1,6 +1,3 @@
-/* Overlay 09533: event Ss Liki battle start, start of the effect: divides the work memory, sets up particles and the
- * time lines of the five scenes, and looks up the models of Tidus and of the six monsters. A missing model is only
- * reported. */
 #include "common.h"
 #include "ffx/oef2.h"
 #include "p8_particle_setup.h"
@@ -9,9 +6,8 @@
 
 #include "ovl_resident.h"
 #include "externs.h"
-#include "p8_api.h"
 
-extern PppPropOps g_particle_prop_ops[];
+extern T6_PrOps g_particle_prop_ops[];
 extern TtEnt g_s0_effect_timeline[];
 extern TtEnt g_s1_effect_timeline[];
 extern TtEnt g_s2_effect_timeline[];
@@ -48,6 +44,8 @@ extern char g_msg_monster4[];
 extern Oef2Hdr g_effect_oef2_data[];
 extern u8 g_work_mem[];
 
+extern void effect_debug_error(char *, ...);
+extern void timed_effect_ring_init(TtRing *, TtEnt *, s32);
 extern struct Chr *AtelGetCharHandleFromBindPC2(s32);
 
 int ss_liki_effect_init(s32 effect_id)
@@ -73,7 +71,7 @@ int ss_liki_effect_init(s32 effect_id)
     g_particle_heap_buf = ppp_heap;
 
     op_oef2_set2(g_effect_oef2_data);
-    op_oef2_tex_clut_cue_multi(g_effect_oef2, 0, 1000, OEF2_USER_TIMED_EFFECT);
+    op_oef2_tex_clut_cue_multi(g_effect_oef2, 0, 1000, 0x2000);
     g_particle_cfg = op_oef2_a_get(g_effect_oef2, OEF2_TABLE_PARTICLES, 0);
     _pppInitData(g_particle_cfg, g_particle_prop_ops);
     pppInitEnv(&g_particle_heap_mgr, g_particle_cfg, g_particle_heap_buf, 0x80000);

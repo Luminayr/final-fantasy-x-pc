@@ -1,27 +1,24 @@
-/* Effect 09629 (Draws sword.): init. It loads the particles, textures and sounds, stops ten particle effects that may
- * still run (ids 21, 22 and 31 to 38) and starts the task that directs the scene. */
 #include "p8_particle_setup.h"
 #include "particle_runtime.h"
 #include "ego_init.h"
 
 #include "ovl_resident.h"
 #include "externs.h"
-#include "ego_targets_init.h"
-#include "draws_sword_scene.h"
-extern u8 *g_packet_buf_start;
+extern void *g_packet_buf_start;
 extern u8 g_packet_buf[];
 extern u8 g_work_mem[];
 extern HeapCfg *g_particle_cfg;
-extern PppPropOps g_particle_prop_ops;
+extern T6_PrOps g_particle_prop_ops;
 extern HeapMgr g_particle_heap_mgr;
-extern SceneWork g_scene_task;
+extern u8 g_scene_task[];
 extern struct Oef2Hdr *g_effect_oef2;
 extern EgoTaskTag g_task_tag;
 extern EgoNode g_scene_root;
 extern EgoNode g_effect_root;
 
+extern void ego_targets_init_battle(int id);
 extern void pppFpIDoff(u16);
-extern void ego_effect_start_task_clear_frame(SceneWork *);
+extern void ego_effect_start_task_clear_frame(void *);
 
 int draws_sword_init(int effect_id)
 {
@@ -38,8 +35,8 @@ int draws_sword_init(int effect_id)
     g_particle_cfg = cfg;
     _pppInitData(cfg, &g_particle_prop_ops);
     pppInitEnv(&g_particle_heap_mgr, g_particle_cfg, g_work_mem, 0x00100000);
-    op_oef2_tex_clut_cue_multi(g_effect_oef2, 0, 1000, OEF2_USER_EGO);
-    op_oef2_sound_cue_multi(g_effect_oef2, 0, 1000, OEF2_USER_EGO);
+    op_oef2_tex_clut_cue_multi(g_effect_oef2, 0, 1000, 2);
+    op_oef2_sound_cue_multi(g_effect_oef2, 0, 1000, 2);
     pppFpIDoff(21);
     pppFpIDoff(22);
     pppFpIDoff(31);
@@ -50,6 +47,6 @@ int draws_sword_init(int effect_id)
     pppFpIDoff(36);
     pppFpIDoff(37);
     pppFpIDoff(38);
-    ego_effect_start_task_clear_frame(&g_scene_task);
+    ego_effect_start_task_clear_frame(g_scene_task);
     return 0;
 }

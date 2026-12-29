@@ -1,12 +1,10 @@
 #ifndef FFX_HAZE_H
 #define FFX_HAZE_H
 
-/* What the script and the particle code pass to the drawing of haze, and the functions of that drawing. */
-
 #include "ffx/types.h"
 
-/* Filled by the effect scripts, the particles and overlay 09315. offset[3] is not a float but holds flags: with bit 0 the rim
- * keeps the alpha of color (else 0), with bit 2 the haze passes every depth test. */
+/* Shared by the script and particle haze renderers. The setup pass loads
+ * the vector into VU0 after its fourth lane has been reused for flags. */
 typedef struct KeHazeArg {
     float pos[4];
     float color[4];

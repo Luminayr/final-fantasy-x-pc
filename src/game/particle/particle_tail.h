@@ -98,15 +98,6 @@ extern float eff_sin_t[];
     *(u_long128 *)&(rows)[3] = ((u_long128 *)(source))[3]; \
 }
 
-/* The view and projection matrices and the VU0 registers for the tail drawers; the body of their nested function setup() */
-#define TAIL_SETUP(buf, base, mng) { \
-    TAIL_COPY_MATRIX((buf)->view, g_pppWorldViewMatrix); \
-    TAIL_COPY_MATRIX((buf)->proj, g_pppScreenMatrix); \
-    (buf)->out[0].w = 0.0f; \
-    (buf)->out[1].w = 0.0f; \
-    VU0_TAIL_SETUP(buf, (base)->m10, (mng)->pose.scale); \
-}
-
 static inline void tailClearColors(TailStorage *w)
 {
     w->colorGroups[0] = 0;

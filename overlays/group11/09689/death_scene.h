@@ -1,63 +1,11 @@
 #ifndef OVL_09689_DEATH_SCENE_H
 #define OVL_09689_DEATH_SCENE_H
 
-#include "color_transition.h"
 #include "effect_character.h"
 #include "ego_init.h"
 #include "sprite_animation.h"
 
-/* The parts of the boss death scene. Every part contains the task that updates it. */
-
-/* A task that has unlinked itself, and a burst whose slot is free. */
-enum { DEATH_FINISHED = 20000 };
-
-/* Steps of the scene, in the order in which they run. */
-enum DeathSceneStep {
-    DEATH_SCENE_SETUP = 0,
-    DEATH_SCENE_WAIT = 20,
-    DEATH_SCENE_START_BLAST = 10,           /* ends the bursts and the motion of the boss */
-    DEATH_SCENE_FADE_OUT = 11,
-    DEATH_SCENE_STOP_BLAST = 12,
-    DEATH_SCENE_END = 10000
-};
-
-/* Steps of DeathCluster and DeathSubpart; both shake all the time. */
-enum DeathFallStep {
-    DEATH_FALL_SET_DELAY = 0,
-    DEATH_FALL_WAITS = 1,
-    DEATH_FALL_START = 20,
-    DEATH_FALL_START_FADE = 21,
-    DEATH_FALL_FADES = 22,
-    DEATH_FALL_END = 10000
-};
-
-/* Steps of DeathBurstSpawner. */
-enum DeathSpawnerStep {
-    DEATH_SPAWNER_START = 0,
-    DEATH_SPAWNER_RUNS = 10,
-    DEATH_SPAWNER_END = 10000               /* set by the scene */
-};
-
-/* Steps of DeathMotion. */
-enum DeathMotionStep {
-    DEATH_MOTION_PLAY_4B = 0,               /* when motion 4A has ended */
-    DEATH_MOTION_HOLDS_4B = 1,
-    DEATH_MOTION_END = 10000                /* set by the scene */
-};
-
-/* Steps of DeathSprites. */
-enum DeathSpritesStep {
-    DEATH_SPRITES_SET_DELAY = 0,
-    DEATH_SPRITES_WAITS = 1,
-    DEATH_SPRITES_SPAWN = 10,               /* one sprite each frame, then draws */
-    DEATH_SPRITES_DRAW = 11,                /* only draws; no task selects it */
-    DEATH_SPRITES_END = 10000               /* when they have faded out */
-};
-
-/* Steps of DeathBurst. */
-enum DeathBurstStep {
-    DEATH_BURST_RUNS = 0                    /* until its particle has ended */
-};
+/* The parts of the boss death scene. Every part starts with the task that updates it. */
 
 /* Sprites that fly from one body part. */
 #define DEATH_SPRITES 96
@@ -94,7 +42,7 @@ typedef struct {
     u8 pad10A4[0x0C];
 } DeathSubpart;
 
-/* The four parts together: the point between them, which shakes, falls and turns, and moves them with it. */
+/* The body in the middle of its four parts. */
 typedef struct {
     EgoTask task;
     u32 state;
@@ -131,7 +79,7 @@ typedef struct {
     DeathBurst bursts[2];       /* 0x40 */
 } DeathBurstSpawner;
 
-/* Plays the last two motions of the boss, 4A and 4B. */
+/* Plays the last motion of the boss. */
 typedef struct {
     EgoTask task;
     u32 state;
@@ -139,6 +87,15 @@ typedef struct {
     EgoChr *character;
     u8 pad24[0x0C];
 } DeathMotion;
+
+/* Full-screen flash. */
+typedef struct {
+    EgoNode node;
+    u8 pad1C[4];
+    EgoFloat4 color;            /* 0x20 */
+    EgoFloat4 targetColor;      /* 0x30 */
+    u8 pad40[0x20];
+} DeathFlash;
 
 typedef struct {
     EgoTask task;
@@ -156,7 +113,7 @@ typedef struct {
     u8 pad6320[0x100];
     EgoNdPart blast;            /* 0x6420 */
     u8 pad6520[0x150];
-    ColorTransition flash;      /* 0x6670 */
+    DeathFlash flash;           /* 0x6670 */
     EgoSe sound;                /* 0x66D0 */
 } DeathScene;
 

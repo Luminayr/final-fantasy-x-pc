@@ -1,6 +1,4 @@
-/* Summoning Bahamut: two particles of the ascent fade out in 10 steps and are freed. Used by 09212 and 09631; the
- * includer defines SHARED_FN and SHARED_S1 to SHARED_S4, and declares EFFECT_SCRIPT_RUNNING, EffectScript and
- * FadeActor. */
+/* One function shared by containers 09212, 09631: the includer defines SHARED_FN and SHARED_S*, the overlay symbols and the scene type it uses, and declares the types and externs. */
 #ifndef SHARED_S4
 #define SHARED_S4 FadeScene      /* the scene type */
 #endif

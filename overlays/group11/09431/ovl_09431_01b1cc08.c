@@ -1,26 +1,26 @@
 #include "total_annihilation.h"
 #include "ovl_resident.h"
 
-void total_annihilation_damage_seq_start(DamageSequence *sequence, EgoTgts *targets)
+void total_annihilation_damage_seq_start(DamageSequence *w, EgoTgts *targets)
 {
     int unused;
     int i;
     float total;
 
-    ego_task_init(&sequence->task, total_annihilation_damage_seq_task, sequence);
-    ego_task_push_back(&g_task_tag, &sequence->task);
+    ego_task_init(&w->task, total_annihilation_damage_seq_task, w);
+    ego_task_push_back(&g_task_tag, &w->task);
 
-    sequence->pending = 0;
+    w->pending = 0;
     for (i = 0; i < targets->count; i++) {
         EgoChr *target = &targets->chrs[i];
 
-        sequence->weights[i] = MsGetDamageInfo(g_caster_id, target->id, &unused, &unused, &unused) - 2;
-        sequence->pending += sequence->weights[i];
+        w->weights[i] = MsGetDamageInfo(g_caster_id, target->id, &unused, &unused, &unused) - 2;
+        w->pending += w->weights[i];
     }
-    total = sequence->pending;
+    total = w->pending;
     for (i = 0; i < targets->count; i++) {
-        sequence->probs[i] = (float)sequence->weights[i] / total;
+        w->probs[i] = (float)w->weights[i] / total;
     }
-    sequence->targets = targets;
-    sequence->state = ANNIHILATION_DAMAGE_SET_DELAY;
+    w->targets = targets;
+    w->state = 0;
 }

@@ -1,5 +1,3 @@
-/* Effect 09475 (Kozuka): finds the triangles of the target's model where a knife can stick. The conditions get
- * looser until at least three are found. */
 #include "triangle_selection.h"
 
 extern void *Sg_PacketGetPtr(void);

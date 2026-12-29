@@ -1,5 +1,4 @@
-/* One frame of the ring of timed effects. The particles stand still while the game does; the effect ends with the
- * last entry of the ring. The includer defines SHARED_FN and SHARED_S1 to SHARED_S4, and declares what is used here. */
+/* One function shared by containers 09232, 09734: the includer defines SHARED_FN and SHARED_S*, the overlay symbols it uses, and declares the types and externs. */
 int SHARED_FN(void)
 {
     if (g_motion_ready == 0) {

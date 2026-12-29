@@ -2,12 +2,11 @@
 #define FFX_09633_SCENE_H
 
 #include "../../magus_scene.h"
-#include "mesh_pose.h"
 
 typedef struct {
     MagusParticle particles[20];
     P8Mtx chrMatrices[6];       /* 0x17C0 in the order of poses */
-    MeshPose poses[6];          /* 0x1940 0 to 2: targets -1, 1 and 2 (places of the left, center and right sister),
+    MagusPose poses[6];         /* 0x1940 0 to 2: targets -1, 1 and 2 (places of the left, center and right sister),
                                  * 3 to 5: the models of the sisters */
     P8Vec origin;               /* 0x1A00 */
     P8Vec glideStart[3];        /* 0x1A10 left, center, right */

@@ -1,8 +1,6 @@
 #ifndef FFX_S5_H
 #define FFX_S5_H
 
-/* Globals of the main menu (save, option, shop), and functions of menu, atel, tk and chr. */
-
 #include "ffx/types.h"
 #include "ffx/text.h"
 
@@ -31,6 +29,7 @@ void MenuStatus_WindowDraw(Task *window);
 Task *TOMenuGetYesNoWindow(void);
 int TkMenuGetYesNoWindowHeight(Task *window);
 extern char g_TkMenuWShopSellNameBuf[];
+extern s16 g_TkMn2WShopPanelPosY;
 
 extern s16 g_TkMenuListFirstUsable;
 extern s32 g_TkMenuWShopBoughtSlot;

@@ -8,6 +8,8 @@
 #include "multi_hit.h"
 #include "ovl_resident.h"
 
+enum { STRIKE_FREE = 255 };     /* state of a slot */
+
 typedef struct {
     EgoTask task;
     u32 state;                  /* 0x18 */
@@ -41,22 +43,22 @@ void DIRECTOR_TASK(EgoTaskCall *call)
     int dummy;                  /* also the number of the chosen target */
 
     switch (work->state) {
-    case MULTI_HIT_SETUP:
+    case 0:
         ego_tgts_init(targets, &g_scene_root, g_effect_id, 0, 1);
 #ifdef LIGHT_LEVEL
         ego_bg_val_init(light, &g_effect_root);
-        ego_bg_val_set_level(light, LIGHT_LEVEL);
+        SET_LIGHT_LEVEL(light, LIGHT_LEVEL);
         ego_bg_val_start_fade(light, 0, 0.1f);
 #endif
-        work->state = MULTI_HIT_SHARE_OUT;
+        work->state = 10;
         /* fallthrough */
-    case MULTI_HIT_SHARE_OUT:
+    case 10:
         work->hitsLeft = 0;
         for (i = 0; i < targets->count; i++) {
             EgoChr *target = &targets->chrs[i];
-            int hits = MsGetDamageInfo(g_caster_id, target->id, &dummy, &dummy, &dummy);
-            work->targetHitsLeft[i] = hits;
-            work->hitsLeft += hits;
+            int n = MsGetDamageInfo(g_caster_id, target->id, &dummy, &dummy, &dummy);
+            work->targetHitsLeft[i] = n;
+            work->hitsLeft += n;
         }
         {
             float total = (float)work->hitsLeft;
@@ -65,12 +67,13 @@ void DIRECTOR_TASK(EgoTaskCall *call)
             }
         }
         for (i = 0; i < 6; i++) {
-            work->slots[i].state = STRIKE_FREE;
+            STRIKE_TYPE *slot = &work->slots[i];
+            slot->state = STRIKE_FREE;
         }
         work->delay = 0;
         work->state++;
         /* fallthrough */
-    case MULTI_HIT_STRIKES:
+    case 11:
         if (work->delay-- > 0) {
             break;
         }
@@ -94,7 +97,7 @@ void DIRECTOR_TASK(EgoTaskCall *call)
                 work->frame = 0;
                 work->state++;
 #else
-                work->state = MULTI_HIT_END;
+                work->state = 10000;
 #endif
                 break;
             }
@@ -106,16 +109,16 @@ void DIRECTOR_TASK(EgoTaskCall *call)
         }
         break;
 #ifdef LIGHT_LEVEL
-    case MULTI_HIT_BRIGHTEN:
+    case 12:
         if (work->frame < END_FRAMES) {
             break;
         }
-        ego_bg_val_set_level(light, 1.0f);
+        SET_LIGHT_LEVEL(light, 1.0f);
         ego_bg_val_start_fade_with_threshold(light, 0, 0.05f, 1.0f);
-        work->state = MULTI_HIT_END;
+        work->state = 10000;
         break;
 #endif
-    case MULTI_HIT_END:
+    case 10000:
 #ifdef WAIT_FOR_MOTION
         if (MsEffectCheckMotion(g_caster_id) != 0) {
             MsEffectEndMotion(g_caster_id, 0);

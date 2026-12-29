@@ -2,9 +2,7 @@
 /* Parts of the battle menu. The main one is the turn order window (CTB list): it takes the 16 next turns from
  * MsGetCTBlist, slides the entries when the order changes, scrolls with the pad and draws a bar and an icon each. The
  * others are the window for changing a party member, the opening of the main window when the left list has a usable
- * command, such as a ready Overdrive, and callbacks for the target choice, whose pad code is in to_21D048.c.
- * Nothing in the sources calls TOKickOpenLimitBreakSecond, TOWaitBtlWinStart, TOBtlWinRangeNoop and
- * TOBtlCloseComWinChange. */
+ * command, such as a ready Overdrive, and callbacks for the target choice, whose pad code is in to_21D048.c. */
 #include "common.h"
 #include "ffx/battle_menu_ext.h"
 #include "ffx/menu_queue.h"
@@ -18,24 +16,6 @@
 #include "ffx/op_pad.h"
 #include "ffx/btl_menu_window.h"
 #include "ffx/menu_screens.h"
-#include "ffx/battle_codes.h"
-
-/* The turn list: 16 rows, of which 8 are seen. An entry can also be on its way in or out. */
-enum {
-    CTB_ROWS = 16, CTB_ENTRIES = 32, CTB_VISIBLE_ROWS = 8,
-    CTB_ROW_H = 22, CTB_WINDOW_W = 0x3A, CTB_WINDOW_H = 0xAE,
-    CTB_MOVE_FRAMES = 4 /* of each of the three parts of a move */
-};
-
-/* Bits of MsCheckLeftWindow: what the left list has that can be used now */
-enum { LEFT_WINDOW_COMMAND = 1, LEFT_WINDOW_OVERDRIVE = 2 };
-
-extern s16 D_0032498C, g_TOBtlCtbScrollTarget, D_00324988, g_TOBtlCtbScrollPos;
-extern s8 g_TOBtlCtbTopIndex;
-extern s32 g_TOBtlCtbWindowVisibleMask;
-extern CtbWindowEntry g_TOBtlCtbWindowEntries[CTB_ENTRIES];
-extern CtbWindowEntry *g_TOBtlCtbWindowPtrs[CTB_ENTRIES];
-void TODrawBtlCtbParts(int id, int ctb, int x, int y);
 
 int func_00212EA8(void)
 {
@@ -44,7 +24,7 @@ int func_00212EA8(void)
 
 int TOOpenBtlWinTarget(BattleMenuWindow *window)
 {
-    TOSeqStartScene(SEQ_BANK_BATTLE, g_TOBtlWinSeqBclose);
+    TOSeqStartScene(2, g_TOBtlWinSeqBclose);
     return 1;
 }
 
@@ -77,18 +57,18 @@ int func_00212F28(void)
 
 int TOOpenBtlLimitBreak(BattleMenuWindow *window)
 {
-    TOSeqInitScene(SEQ_BANK_BATTLE);
-    if (MsCheckLeftWindow(window->owner) == LEFT_WINDOW_COMMAND) {
-        TOSeqStartScene(SEQ_BANK_BATTLE, g_TOBtlLimitBreakSeqBevent);
-        TOSeqStartScene(SEQ_BANK_BATTLE, g_TOBtlLimitBreakSeqBeventlay);
+    TOSeqInitScene(2);
+    if (MsCheckLeftWindow(window->owner) == 1) {
+        TOSeqStartScene(2, g_TOBtlLimitBreakSeqBevent);
+        TOSeqStartScene(2, g_TOBtlLimitBreakSeqBeventlay);
     }
-    if (MsCheckLeftWindow(window->owner) == LEFT_WINDOW_OVERDRIVE) {
-        TOSeqStartScene(SEQ_BANK_BATTLE, g_TOBtlLimitBreakSeqBlimit);
-        TOSeqStartScene(SEQ_BANK_BATTLE, g_TOBtlLimitBreakSeqBlimitlay);
+    if (MsCheckLeftWindow(window->owner) == 2) {
+        TOSeqStartScene(2, g_TOBtlLimitBreakSeqBlimit);
+        TOSeqStartScene(2, g_TOBtlLimitBreakSeqBlimitlay);
     }
-    if (MsCheckLeftWindow(window->owner) == (LEFT_WINDOW_COMMAND | LEFT_WINDOW_OVERDRIVE)) {
-        TOSeqStartScene(SEQ_BANK_BATTLE, g_TOBtlLimitBreakSeqBtwo);
-        TOSeqStartScene(SEQ_BANK_BATTLE, g_TOBtlLimitBreakSeqBtwolay);
+    if (MsCheckLeftWindow(window->owner) == 3) {
+        TOSeqStartScene(2, g_TOBtlLimitBreakSeqBtwo);
+        TOSeqStartScene(2, g_TOBtlLimitBreakSeqBtwolay);
     }
     window->open = TOOpenBtlWinMain;
     return 1;
@@ -96,18 +76,18 @@ int TOOpenBtlLimitBreak(BattleMenuWindow *window)
 
 int TOKickOpenLimitBreakSecond(BattleMenuWindow *window)
 {
-    TOSeqInitScene(SEQ_BANK_BATTLE);
-    if (MsCheckLeftWindow(window->owner) == LEFT_WINDOW_COMMAND) {
-        TOSeqStartScene(SEQ_BANK_BATTLE, g_TOBtlLimitBreakSeqBevent);
-        TOSeqStartScene(SEQ_BANK_BATTLE, g_TOBtlLimitBreakSeqBeventlay);
+    TOSeqInitScene(2);
+    if (MsCheckLeftWindow(window->owner) == 1) {
+        TOSeqStartScene(2, g_TOBtlLimitBreakSeqBevent);
+        TOSeqStartScene(2, g_TOBtlLimitBreakSeqBeventlay);
     }
-    if (MsCheckLeftWindow(window->owner) == LEFT_WINDOW_OVERDRIVE) {
-        TOSeqStartScene(SEQ_BANK_BATTLE, g_TOBtlLimitBreakSeqBlimit);
-        TOSeqStartScene(SEQ_BANK_BATTLE, g_TOBtlLimitBreakSeqBlimitlay);
+    if (MsCheckLeftWindow(window->owner) == 2) {
+        TOSeqStartScene(2, g_TOBtlLimitBreakSeqBlimit);
+        TOSeqStartScene(2, g_TOBtlLimitBreakSeqBlimitlay);
     }
-    if (MsCheckLeftWindow(window->owner) == (LEFT_WINDOW_COMMAND | LEFT_WINDOW_OVERDRIVE)) {
-        TOSeqStartScene(SEQ_BANK_BATTLE, g_TOBtlLimitBreakSeqBtwo);
-        TOSeqStartScene(SEQ_BANK_BATTLE, g_TOBtlLimitBreakSeqBtwolay);
+    if (MsCheckLeftWindow(window->owner) == 3) {
+        TOSeqStartScene(2, g_TOBtlLimitBreakSeqBtwo);
+        TOSeqStartScene(2, g_TOBtlLimitBreakSeqBtwolay);
     }
     return 1;
 }
@@ -132,6 +112,11 @@ int TOBtlWinRangeNoop(BattleMenuWindow *window)
     return 0;
 }
 
+extern s16 D_0032498C, g_TOBtlCtbScrollTarget, D_00324988, g_TOBtlCtbScrollPos;
+extern u8 g_TOBtlCtbTopIndex;
+extern s32 g_TOBtlCtbWindowVisibleMask;
+extern CtbWindowEntry g_TOBtlCtbWindowEntries[32];
+extern CtbWindowEntry *g_TOBtlCtbWindowPtrs[32];
 void TOBtlInitCtbWindow(void)
 {
     int count;
@@ -148,7 +133,7 @@ void TOBtlInitCtbWindow(void)
     memset(g_TOBtlCtbWindowPtrs, 0, sizeof(g_TOBtlCtbWindowPtrs));
     list = MsGetCTBlist(&count);
     entry = g_TOBtlCtbWindowEntries;
-    for (i = 0; i < CTB_ROWS; i++) {
+    for (i = 0; i < 16; i++) {
         entry->active = 1;
         entry->id = list->id;
         entry->displayedCtb = list->value;
@@ -157,12 +142,12 @@ void TOBtlInitCtbWindow(void)
         entry->previousRow = i;
         entry->flags = 0;
         entry->x = 0;
-        entry->y = i * CTB_ROW_H;
+        entry->y = i * 22;
         entry->step = 0;
         list++;
         entry++;
     }
-    for (i = CTB_ROWS - 1; i >= 0; i--) {
+    for (i = 15; i >= 0; i--) {
         g_TOBtlCtbWindowPtrs[i] = &g_TOBtlCtbWindowEntries[i];
     }
 }
@@ -172,7 +157,7 @@ static inline void ctbCountToTarget(void)
 {
     int i;
 
-    for (i = 0; i < CTB_ENTRIES; i++) {
+    for (i = 0; i < 32; i++) {
         if (g_TOBtlCtbWindowPtrs[i] != 0 && g_TOBtlCtbWindowPtrs[i]->targetCtb != g_TOBtlCtbWindowPtrs[i]->displayedCtb) {
             if (g_TOBtlCtbWindowPtrs[i]->targetCtb < g_TOBtlCtbWindowPtrs[i]->displayedCtb) {
                 g_TOBtlCtbWindowPtrs[i]->displayedCtb -= 3;
@@ -194,13 +179,13 @@ static inline void ctbCountToTarget(void)
 static inline void ctbScrollToTarget(void)
 {
     if (g_TOBtlCtbScrollTarget < g_TOBtlCtbScrollPos) {
-        g_TOBtlCtbScrollPos -= CTB_ROW_H / 2;
+        g_TOBtlCtbScrollPos -= 11;
         if (g_TOBtlCtbScrollTarget >= g_TOBtlCtbScrollPos) {
             g_TOBtlCtbScrollPos = g_TOBtlCtbScrollTarget;
         }
     }
     if (g_TOBtlCtbScrollTarget > g_TOBtlCtbScrollPos) {
-        g_TOBtlCtbScrollPos += CTB_ROW_H / 2;
+        g_TOBtlCtbScrollPos += 11;
         if (g_TOBtlCtbScrollTarget <= g_TOBtlCtbScrollPos) {
             g_TOBtlCtbScrollPos = g_TOBtlCtbScrollTarget;
         }
@@ -209,7 +194,7 @@ static inline void ctbScrollToTarget(void)
 
 void TOBtlCtrlCtbWindow(int command, int mask)
 {
-    CtbWindowEntry *newPtrs[CTB_ENTRIES];
+    CtbWindowEntry *newPtrs[32];
     int count;
     int i, j, k;
     int changed = 0;
@@ -217,7 +202,7 @@ void TOBtlCtrlCtbWindow(int command, int mask)
 
     g_TOBtlCtbWindowVisibleMask = mask;
     list = MsGetCTBlist(&count);
-    for (i = 0; i < CTB_ROWS; i++) {
+    for (i = 0; i < 16; i++) {
         if (g_TOBtlCtbWindowPtrs[i]->id != list[i].id) {
             changed = 1;
             break;
@@ -225,15 +210,15 @@ void TOBtlCtrlCtbWindow(int command, int mask)
     }
     if (changed == 1) {
         /* the running moves end at once, then every row gets its new place */
-        for (i = 0; i < CTB_ROWS; i++) {
+        for (i = 0; i < 16; i++) {
             g_TOBtlCtbWindowPtrs[i]->active = 1;
-            g_TOBtlCtbWindowPtrs[i]->y = i * CTB_ROW_H;
+            g_TOBtlCtbWindowPtrs[i]->y = i * 22;
             g_TOBtlCtbWindowPtrs[i]->displayedCtb = g_TOBtlCtbWindowPtrs[i]->targetCtb;
             g_TOBtlCtbWindowPtrs[i]->x = 0;
             g_TOBtlCtbWindowPtrs[i]->frame = 0;
             g_TOBtlCtbWindowPtrs[i]->step = 0;
         }
-        for (i = CTB_ROWS; i < CTB_ENTRIES; i++) {
+        for (i = 16; i < 32; i++) {
             if (g_TOBtlCtbWindowPtrs[i] != 0) {
                 g_TOBtlCtbWindowPtrs[i]->active = 0;
                 g_TOBtlCtbWindowPtrs[i]->displayedCtb = g_TOBtlCtbWindowPtrs[i]->targetCtb;
@@ -245,8 +230,8 @@ void TOBtlCtrlCtbWindow(int command, int mask)
             }
         }
         memset(newPtrs, 0, sizeof(newPtrs));
-        for (i = 0; i < CTB_ROWS; i++) {
-            for (j = 0; j < CTB_ROWS; j++) {
+        for (i = 0; i < 16; i++) {
+            for (j = 0; j < 16; j++) {
                 if (newPtrs[j] == 0 && g_TOBtlCtbWindowPtrs[i]->id == list[j].id) {
                     newPtrs[j] = g_TOBtlCtbWindowPtrs[i];
                     g_TOBtlCtbWindowPtrs[i]->previousRow = g_TOBtlCtbWindowPtrs[i]->targetRow;
@@ -265,8 +250,8 @@ void TOBtlCtrlCtbWindow(int command, int mask)
             }
         }
         /* rows that are no longer in the list leave downwards */
-        k = CTB_ROWS;
-        for (i = 0; i < CTB_ROWS; i++) {
+        k = 16;
+        for (i = 0; i < 16; i++) {
             if (g_TOBtlCtbWindowPtrs[i] != 0) {
                 newPtrs[k] = g_TOBtlCtbWindowPtrs[i];
                 g_TOBtlCtbWindowPtrs[i]->previousRow = g_TOBtlCtbWindowPtrs[i]->targetRow;
@@ -282,10 +267,10 @@ void TOBtlCtrlCtbWindow(int command, int mask)
             }
         }
         /* new ones enter from below in a free entry */
-        k = CTB_ROWS;
-        for (i = 0; i < CTB_ROWS; i++) {
+        k = 16;
+        for (i = 0; i < 16; i++) {
             if (newPtrs[i] == 0) {
-                for (j = 0; j < CTB_ENTRIES; j++) {
+                for (j = 0; j < 32; j++) {
                     if (g_TOBtlCtbWindowEntries[j].active == 0) {
                         break;
                     }
@@ -296,7 +281,7 @@ void TOBtlCtrlCtbWindow(int command, int mask)
                 g_TOBtlCtbWindowEntries[j].id = list[i].id;
                 g_TOBtlCtbWindowEntries[j].displayedCtb = list[i].value;
                 g_TOBtlCtbWindowEntries[j].targetCtb = list[i].value;
-                g_TOBtlCtbWindowEntries[j].y = k * CTB_ROW_H;
+                g_TOBtlCtbWindowEntries[j].y = k * 22;
                 g_TOBtlCtbWindowEntries[j].x = 0;
                 if ((mask >> g_TOBtlCtbWindowEntries[j].id) & 1) {
                     g_TOBtlCtbWindowEntries[j].step = TOBtlCtbAnimIn;
@@ -309,28 +294,29 @@ void TOBtlCtrlCtbWindow(int command, int mask)
         }
         __builtin_memcpy(g_TOBtlCtbWindowPtrs, newPtrs, sizeof(newPtrs));
     }
-    for (i = 0; i < CTB_ENTRIES; i++) {
+    for (i = 0; i < 32; i++) {
         if (g_TOBtlCtbWindowPtrs[i] != 0 && g_TOBtlCtbWindowPtrs[i]->step != 0) {
             g_TOBtlCtbWindowPtrs[i]->step(g_TOBtlCtbWindowPtrs[i]);
         }
     }
     ctbCountToTarget();
     if (toPad.hold & OP_PAD_R1) {
-        if (g_TOBtlCtbScrollTarget == g_TOBtlCtbScrollPos && g_TOBtlCtbTopIndex > 0) {
+        if (g_TOBtlCtbScrollTarget == g_TOBtlCtbScrollPos && (s8)g_TOBtlCtbTopIndex > 0) {
             g_TOBtlCtbTopIndex--;
-            g_TOBtlCtbScrollTarget += CTB_ROW_H;
+            g_TOBtlCtbScrollTarget += 22;
         }
     } else if (toPad.hold & OP_PAD_R2) {
-        if (g_TOBtlCtbScrollTarget == g_TOBtlCtbScrollPos && g_TOBtlCtbTopIndex < CTB_ROWS - CTB_VISIBLE_ROWS) {
+        if (g_TOBtlCtbScrollTarget == g_TOBtlCtbScrollPos && (s8)g_TOBtlCtbTopIndex < 8) {
             g_TOBtlCtbTopIndex++;
-            g_TOBtlCtbScrollTarget -= CTB_ROW_H;
+            g_TOBtlCtbScrollTarget -= 22;
         }
     }
     ctbScrollToTarget();
 }
 
-extern u32 g_TOCursorColorMode4;
-extern u32 g_TOCursorColorMode5;
+extern s32 g_TOCursorColorMode4;
+extern s32 g_TOCursorColorMode5;
+void TODrawBtlCtbParts(int id, int ctb, int x, int y);
 
 void TOBtlDrawCtbWindow(int x, int y)
 {
@@ -339,38 +325,38 @@ void TOBtlDrawCtbWindow(int x, int y)
     s16 rowY;
 
     TODrawScissorXYWH(0, 0, MENU_SCREEN_W - 1, MENU_SCREEN_H - 1);
-    TOMkpBtlWindowFrame(x, y, CTB_WINDOW_W, CTB_WINDOW_H);
-    if (g_TOBtlCtbTopIndex > 0) {
-        TOMkpShapeXY(MENU_SHAPE_CTB_MORE_ABOVE, x + CTB_WINDOW_W, y);
+    TOMkpBtlWindowFrame(x, y, 0x3A, 0xAE);
+    if ((s8)g_TOBtlCtbTopIndex > 0) {
+        TOMkpShapeXY(MENU_SHAPE_CTB_MORE_ABOVE, x + 0x3A, y);
     }
-    if (g_TOBtlCtbTopIndex < CTB_ROWS - CTB_VISIBLE_ROWS) {
-        TOMkpShapeXY(MENU_SHAPE_CTB_MORE_BELOW, x + CTB_WINDOW_W, y + CTB_WINDOW_H);
+    if ((s8)g_TOBtlCtbTopIndex < 8) {
+        TOMkpShapeXY(MENU_SHAPE_CTB_MORE_BELOW, x + 0x3A, y + 0xAE);
     }
-    TOMkpScrollBar(x + 2, y, 4, CTB_WINDOW_H, CTB_ROWS, CTB_VISIBLE_ROWS, g_TOBtlCtbTopIndex);
-    TOMakePktScissor(x, y, x + CTB_WINDOW_W, y + CTB_WINDOW_H);
-    for (i = 0; i < CTB_ENTRIES; i++) {
+    TOMkpScrollBar(x + 2, y, 4, 0xAE, 0x10, 8, (s8)g_TOBtlCtbTopIndex);
+    TOMakePktScissor(x, y, x + 0x3A, y + 0xAE);
+    for (i = 0; i < 32; i++) {
         CtbWindowEntry *entry = g_TOBtlCtbWindowPtrs[i];
         if (entry != 0) {
             rowX = x + entry->x + 8;
             rowY = y + entry->y + g_TOBtlCtbScrollPos;
             if (entry->step != TOBtlCtbSlideIn) {
+#if !defined(FFX_TARGET_JP) && !defined(FFX_TARGET_OPM)
                 if (i == 0) {
-                    TOMkpShapeXY(MENU_SHAPE_CTB_FIRST_ARROW, rowX, rowY);
+                    TOMkpShapeXY(MENU_SHAPE_CTB_FIRST, rowX, rowY);
                 }
+#endif
                 TODrawBtlCtbParts(g_TOBtlCtbWindowPtrs[i]->id, g_TOBtlCtbWindowPtrs[i]->displayedCtb, rowX, rowY);
             }
         }
     }
     if (g_TOBtlMenuWindowStack[(s8)g_BtlActionDepth].isTarget == 1) {
-        TODrawScissorXYWH(x - 0x1E, y, 0x58, CTB_WINDOW_H);
+        TODrawScissorXYWH(x - 0x1E, y, 0x58, 0xAE);
         rowX = x;
-        for (i = 0; i < CTB_ROWS; i++) {
+        for (i = 0; i < 16; i++) {
             rowY = y + g_TOBtlCtbWindowPtrs[i]->y + g_TOBtlCtbScrollPos;
             if ((g_TOBtlCtbWindowVisibleMask >> g_TOBtlCtbWindowPtrs[i]->id) & 1) {
-                /* rowX is x already, so x counts twice and this shape lies to the right of the screen. Nobody sees it: its picture is
-                 * empty too. */
-                TOMkpShapeXY(MENU_SHAPE_CTB_TARGET, x + rowX + 8, y);
-                if (g_TOBtlCtbWindowPtrs[i]->id >= BTL_MON_TOP) {
+                TOMkpShapeXY(0x1D6, x + rowX + 8, y);
+                if (g_TOBtlCtbWindowPtrs[i]->id >= 0x14) {
                     TOMkpShapeXYC2(MENU_SHAPE_CTB_CURSOR, rowX, rowY, g_TOCursorColorMode5, g_TOCursorColorMode5);
                 } else {
                     TOMkpShapeXYC2(MENU_SHAPE_CTB_CURSOR, rowX, rowY, g_TOCursorColorMode4, g_TOCursorColorMode4);
@@ -382,14 +368,13 @@ void TOBtlDrawCtbWindow(int x, int y)
     TODrawScissorXYWH(0, 0, MENU_SCREEN_W - 1, MENU_SCREEN_H - 1);
 }
 
-/* One row: the remaining time as a bar and the icon of the fighter. The bar grows for 20 counts, then the next of three
- * colors covers it from the left; from 60 counts on it is full in the third. */
+/* One row: the remaining time as a bar in up to three colors, one for each 20 counts, and the icon of the fighter. */
 void TODrawBtlCtbParts(int id, int ctb, int x, int y)
 {
-    if (ctb >= 60) {
+    if (ctb >= 0x3C) {
         TOMakePktBoxXY2RGBA(x, y, x + 0x28, y + 0x14, 0x59, 0xF, 0x7C, 0x80);
     }
-    if (ctb >= 40 && ctb < 60) {
+    if (ctb >= 0x28 && ctb < 0x3C) {
         int x0 = x - 0x28;
         int y1 = y + 0x14;
         int splitX;
@@ -398,7 +383,7 @@ void TODrawBtlCtbParts(int id, int ctb, int x, int y)
         TOMakePktBoxXY2RGBA(x, y, splitX, y1, 0x59, 0xF, 0x7C, 0x80);
         TOMakePktBoxXY2RGBA(splitX, y, x + 0x28, y1, 0x95, 0x39, 0xC1, 0x80);
     }
-    if (ctb >= 20 && ctb < 40) {
+    if (ctb >= 0x14 && ctb < 0x28) {
         int x0 = x - 0x14;
         int y1 = y + 0x14;
         int splitX;
@@ -407,42 +392,42 @@ void TODrawBtlCtbParts(int id, int ctb, int x, int y)
         TOMakePktBoxXY2RGBA(x, y, splitX, y1, 0x95, 0x39, 0xC1, 0x80);
         TOMakePktBoxXY2RGBA(splitX, y, x + 0x28, y1, 0xB5, 0x75, 0xD6, 0x80);
     }
-    if (ctb < 20) {
+    if (ctb < 0x14) {
         TOMakePktBoxXY2RGBA(x, y, x + ctb, y + 0x14, 0xB5, 0x75, 0xD6, 0x80);
     }
-    if (ctb >= 20) {
-        ctb = 20;
+    if (ctb >= 0x14) {
+        ctb = 0x14;
     }
-    if (id < SUMMON_ID_FIRST) {
+    if (id < 8) {
         if (id == 6 && AtelGetScenarioFlag() < 0x434) {
             TOMkpShapeXY(MENU_SHAPE_FACE_6_EARLY, x + ctb, y);
         } else {
             TOMkpShapeXY(MENU_SHAPE_FACE_0 + id, x + ctb, y);
         }
     }
-    if (id >= SUMMON_ID_FIRST && id < SUMMON_ID_END) {
+    if (id >= 8 && id < 0x12) {
         TOMkpShapeXY(MENU_SHAPE_FACE_SUMMON, x + ctb, y);
     }
-    if (id >= BTL_MON_TOP) {
+    if (id >= 0x14) {
         int iconType = MsGetRamChrIconType(id);
 
-        if (iconType == ENEMY_ICON_LETTER) {
-            TOMkpShapeXY(MsGetRamChrIconNumber(id) + MENU_SHAPE_FACE_LETTER_0, x + ctb, y);
+        if (iconType == 0x14) {
+            TOMkpShapeXY(MsGetRamChrIconNumber(id) + 0x1CB, x + ctb, y);
             return;
         }
-        if (iconType == ENEMY_ICON_BOSS) {
-            TOMkpShapeXY(MENU_SHAPE_FACE_BOSS, x + ctb, y);
+        if (iconType == 0x15) {
+            TOMkpShapeXY(0x1C2, x + ctb, y);
             return;
         }
-        if (iconType == ENEMY_ICON_BOSS_NUMBER) {
-            TOMkpShapeXY(MsGetRamChrIconNumber(id) + MENU_SHAPE_FACE_BOSS_0, x + ctb, y);
+        if (iconType == 0x16) {
+            TOMkpShapeXY(MsGetRamChrIconNumber(id) + 0x1C3, x + ctb, y);
             return;
         }
-        if (iconType == ENEMY_ICON_CID) {
-            TOMkpShapeXY(MENU_SHAPE_FACE_CID, x + ctb, y);
+        if (iconType == 0x17) {
+            TOMkpShapeXY(0x1D3, x + ctb, y);
             return;
         }
-        TOMkpShapeXY(MENU_SHAPE_FACE_ENEMY_SUMMON, x + ctb, y);
+        TOMkpShapeXY(MENU_SHAPE_FACE_ENEMY, x + ctb, y);
     }
 }
 
@@ -452,7 +437,7 @@ int TOBtlCtbAnimIn(CtbWindowEntry *entry)
 
     entry->x += steps.dx[entry->frame];
     entry->frame++;
-    if (entry->frame >= CTB_MOVE_FRAMES) {
+    if (entry->frame >= 4) {
         entry->frame = 0;
         entry->step = TOBtlCtbSlideIn;
     }
@@ -461,14 +446,14 @@ int TOBtlCtbAnimIn(CtbWindowEntry *entry)
 
 int TOBtlCtbSlideIn(CtbWindowEntry *entry)
 {
-    int distance = (entry->targetRow - entry->previousRow) * CTB_ROW_H;
+    int distance = (entry->targetRow - entry->previousRow) * 22;
 
     entry->frame++;
-    entry->y += distance / CTB_MOVE_FRAMES;
-    if (entry->frame >= CTB_MOVE_FRAMES) {
+    entry->y += distance / 4;
+    if (entry->frame >= 4) {
         entry->frame = 0;
         entry->step = TOBtlCtbAnimOut;
-        entry->y = entry->targetRow * CTB_ROW_H;
+        entry->y = entry->targetRow * 22;
     }
     return 0;
 }
@@ -479,10 +464,10 @@ s32 TOBtlCtbAnimOut(CtbWindowEntry *entry)
 
     entry->x += steps.dx[entry->frame];
     entry->frame++;
-    if (entry->frame >= CTB_MOVE_FRAMES) {
+    if (entry->frame >= 4) {
         entry->frame = 0;
         entry->step = 0;
-        if (entry->targetRow >= CTB_ROWS) {
+        if (entry->targetRow >= 16) {
             entry->active = 0;
         }
     }
@@ -492,7 +477,7 @@ s32 TOBtlCtbAnimOut(CtbWindowEntry *entry)
 int TOBtlCtbTick4(CtbWindowEntry *entry)
 {
     entry->frame++;
-    if (entry->frame >= CTB_MOVE_FRAMES) {
+    if (entry->frame >= 4) {
         entry->frame = 0;
         entry->step = TOBtlCtbSlideOut;
     }
@@ -501,14 +486,14 @@ int TOBtlCtbTick4(CtbWindowEntry *entry)
 
 int TOBtlCtbSlideOut(CtbWindowEntry *entry)
 {
-    int distance = (entry->targetRow - entry->previousRow) * CTB_ROW_H;
+    int distance = (entry->targetRow - entry->previousRow) * 22;
 
     entry->frame++;
-    entry->y += distance / CTB_MOVE_FRAMES;
-    if (entry->frame >= CTB_MOVE_FRAMES) {
+    entry->y += distance / 4;
+    if (entry->frame >= 4) {
         entry->frame = 0;
         entry->step = TOBtlCtbAnimWait;
-        entry->y = entry->targetRow * CTB_ROW_H;
+        entry->y = entry->targetRow * 22;
     }
     return 0;
 }
@@ -516,10 +501,10 @@ int TOBtlCtbSlideOut(CtbWindowEntry *entry)
 int TOBtlCtbAnimWait(CtbWindowEntry *entry)
 {
     entry->frame++;
-    if (entry->frame >= CTB_MOVE_FRAMES) {
+    if (entry->frame >= 4) {
         entry->frame = 0;
         entry->step = 0;
-        if (entry->targetRow >= CTB_ROWS) {
+        if (entry->targetRow >= 0x10) {
             entry->active = 0;
         }
     }
@@ -535,10 +520,11 @@ void func_002140E8(void) {
 void func_002140F0(void) {
 }
 
+
 void TOBtlDrawChangePrim(int id, int x, int y)
 {
     TOMkpBtlWindowFrame(x, y, g_TOBtlSummonPrimW, g_TOBtlSummonPrimH);
-    if (id >= SUMMON_ID_FIRST) {
+    if (id >= 8) {
         TOMkpShapeXY(MENU_SHAPE_FACE_SUMMON, x + g_TOBtlChangePrimShapeOfsX, y + g_TOBtlChangePrimShapeOfsY);
     } else if (id == 6 && AtelGetScenarioFlag() < 0x434) {
         TOMkpShapeXY(MENU_SHAPE_FACE_6_EARLY, x + g_TOBtlChangePrimShapeOfsX, y + g_TOBtlChangePrimShapeOfsY);
@@ -555,15 +541,15 @@ int TOInitBtlWinChange(BattleMenuWindow *window)
     g_TOBtlChangeWinSel.h0 = 3;
     g_TOBtlChangeWinSel.owner = window->owner;
     window->cursor = 0;
-    window->items = (s16 *)TOGetSaveWindow(window->owner, BTL_WINDOW_CHANGE, &g_TOBtlChangeWinSel.count);
-    TOSeqInitScene(SEQ_BANK_BATTLE);
-    TOSeqStartScene(SEQ_BANK_BATTLE, g_TOBtlWinSeqBclose);
+    window->items = TOGetSaveWindow(window->owner, BTL_WINDOW_CHANGE, &g_TOBtlChangeWinSel.count);
+    TOSeqInitScene(2);
+    TOSeqStartScene(2, g_TOBtlWinSeqBclose);
     return 0;
 }
 
 int TOBtlCloseComWinChange(BattleMenuWindow *window)
 {
-    TOSeqInitScene(SEQ_BANK_BATTLE);
+    TOSeqInitScene(2);
     window->render = TODrawCloseBtlWinChangeNop;
     window->control = TOCloseBtlWinChange;
     return 0;
@@ -595,7 +581,7 @@ int TODrawWaitBtlWinChange(BattleMenuWindow *window)
     int i = 0;
 
     TOMakePktBoxXYWHRGBA(0, g_TOBtlChangeListY + window->cursor * g_TOBtlSummonListRowPitch, g_TOBtlSummonListX + g_TOBtlSummonPrimW + 16, g_TOBtlSummonPrimH, 0x80, 0x80, 0x80, 0x80);
-    TOMkpShapeXY(MENU_SHAPE_CHANGE_TITLE, g_TOBtlSummonListX + 36, g_TOBtlChangeListY);
+    TOMkpShapeXY(0x1AC, g_TOBtlSummonListX + 36, g_TOBtlChangeListY);
     for (; i < g_TOBtlChangeWinSel.count; i++) {
         TOBtlDrawChangePrim(window->items[i], g_TOBtlSummonListX, g_TOBtlChangeListY + i * g_TOBtlSummonListRowPitch);
     }
@@ -607,7 +593,7 @@ int TODrawCloseBtlWinChangeNop(BattleMenuWindow *window)
     return 0;
 }
 
-void TOBtlSetChangeHelpMes(unsigned int id);
+void TOBtlSetChangeHelpMes(int id);
 
 void _TOBtlGetChangePad(BattleMenuWindow *window)
 {
@@ -633,7 +619,7 @@ void _TOBtlGetChangePad(BattleMenuWindow *window)
     window->selectedRows[window->selectionIndex] = window->cursor;
     TOBtlSetChangeHelpMes(window->items[window->cursor]);
     if (window->cursor != previousCursor) {
-        SndPlayClick(BTL_SE_CURSOR);
+        SndPlayClick(1);
         return;
     }
     if (toPad.trigger & OP_PAD_CROSS) {
@@ -642,16 +628,16 @@ void _TOBtlGetChangePad(BattleMenuWindow *window)
             TOBtlSetPrevAction();
             state = (u8)window->state + 1;
             window->state = state;
-            SndPlayClick(BTL_SE_CANCEL);
+            SndPlayClick(4);
             return;
         }
     } else if (toPad.trigger & OP_PAD_CIRCLE) {
         if (TOCheckBtlCommandUse(window->owner, (u16)window->selectedItems[0]) >= 0) {
             window->state++;
             TOBtlSetNextAction(window->owner, (u16)window->selectedItems[0]);
-            SndPlayClick(BTL_SE_CURSOR);
+            SndPlayClick(1);
             return;
         }
-        SndPlayClick(BTL_SE_ERROR);
+        SndPlayClick(3);
     }
 }

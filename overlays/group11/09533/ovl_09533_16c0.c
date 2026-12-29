@@ -1,4 +1,3 @@
-/* Five bubbles in each frame at monster 4, against its movement. The curve has their alpha for 16 frames. */
 #include "common.h"
 
 #include "ovl_resident.h"
@@ -6,26 +5,26 @@
 
 extern float g_bubble_alpha_curve[];
 
-extern void ss_liki_spawn_bubble_particle(AnimatedParticlePool *, ShapeAnimation *, struct Vec4 *, float *);
+extern void ss_liki_spawn_bubble_particle(AnimatedParticlePool *, ShapeAnimation *, float *, float *);
 
 int ss_liki_bubble_update(AnimatedParticlePool *pool)
 {
-    Vec4 pos;
+    float pos[4];
     float dir[4];
     int i;
     AnimatedParticle *particle;
 
-    Ch_ElemGetPos(g_monster4_chr, 0, 0, &pos);
-    dir[0] = g_monster4_pos_history[0].x - g_monster4_pos_history[1].x;
-    dir[1] = g_monster4_pos_history[0].y - g_monster4_pos_history[1].y;
-    dir[2] = g_monster4_pos_history[0].z - g_monster4_pos_history[1].z;
+    Ch_ElemGetPos(g_monster4_chr, 0, 0, (struct Vec4 *)pos);
+    dir[0] = g_monster4_pos_history[0][0] - g_monster4_pos_history[1][0];
+    dir[1] = g_monster4_pos_history[0][1] - g_monster4_pos_history[1][1];
+    dir[2] = g_monster4_pos_history[0][2] - g_monster4_pos_history[1][2];
     vec3_normalize_len(dir);
     sceVu0ScaleVectorXYZ(dir, dir, -1.0f);
-    ss_liki_spawn_bubble_particle(pool, g_bubble_shape_anim, &pos, dir);
-    ss_liki_spawn_bubble_particle(pool, g_bubble_shape_anim, &pos, dir);
-    ss_liki_spawn_bubble_particle(pool, g_bubble_shape_anim, &pos, dir);
-    ss_liki_spawn_bubble_particle(pool, g_bubble_shape_anim, &pos, dir);
-    ss_liki_spawn_bubble_particle(pool, g_bubble_shape_anim, &pos, dir);
+    ss_liki_spawn_bubble_particle(pool, g_bubble_shape_anim, pos, dir);
+    ss_liki_spawn_bubble_particle(pool, g_bubble_shape_anim, pos, dir);
+    ss_liki_spawn_bubble_particle(pool, g_bubble_shape_anim, pos, dir);
+    ss_liki_spawn_bubble_particle(pool, g_bubble_shape_anim, pos, dir);
+    ss_liki_spawn_bubble_particle(pool, g_bubble_shape_anim, pos, dir);
     particle = pool->items;
     for (i = 0; i < pool->count; i++, particle++) {
         if (particle->active != 0) {
@@ -34,7 +33,7 @@ int ss_liki_bubble_update(AnimatedParticlePool *pool)
     }
     anim_particle_pool_update(pool);
     {
-        void *packet = g_anim_particle_packet_ptr; /* DEBT(FAKE): the variable itself as argument is 4 instructions off */
+        void *packet = g_anim_particle_packet_ptr;
         g_anim_particle_packet_ptr = anim_particle_pool_draw(pool, &g_shape_draw_work.draw, packet, 0.0f);
     }
     return 1;

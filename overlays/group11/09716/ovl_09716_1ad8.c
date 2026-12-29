@@ -1,16 +1,17 @@
-/* Overlay 09716: death of a boss, small effects that the script calls: two kinds of sparks at random places near it,
- * the change of its colors in 80 frames, and the white flash that also stops its texture animation. */
 #include "common.h"
 #include "effect_script.h"
 #include "vu0.h"
 
 #include "ovl_resident.h"
 #include "externs.h"
-#include "p8_api.h"
-extern struct T6_PackBuf *g_caster_hsv_palette;
+extern void *g_caster_hsv_palette;
 
+extern P8PObj *particle_obj_pool_alloc(void);
+extern P8PObj *particle_mgr_start(P8PppMgr *, P8PObj *, int, float, int, int, P8PObjFn);
 struct Chr;
+extern struct Chr *effect_target_get_handle(int);
 extern void op_chara_hsv(struct Chr *, void *, int, int, int, int);
+extern void effect_color_flash_start(void *, int);
 struct Chr;
 extern void Ch_TextureSetAnimTimer(struct Chr *chr, int value);
 
@@ -19,11 +20,9 @@ static inline void copy_vec(void *dst, void *src)
     MMI_COPY_VEC_A3(dst, src);
 }
 
-/* From 0, with duration frames left, to end when none is left. */
-static inline int ramp_int(int end, int left, int duration)
+static inline int lerp_int(int x, int t, int d)
 {
-    int elapsed = duration - left;
-    return (elapsed * end) / duration;
+    return (t * x) / d;
 }
 
 void boss_hsv_death_spawn_sparks1_step(EffectScript *script)
@@ -31,18 +30,18 @@ void boss_hsv_death_spawn_sparks1_step(EffectScript *script)
     BossHsvDeathWork *work = g_scene_work;
 
     if (--script->reg[0].number <= 0) {
-        P8PObj *spark;
+        P8PObj *p;
 
         script->reg[0].number = rand() % 6 + 5;
-        spark = particle_obj_pool_alloc();
-        if (spark != 0) {
-            float sizeChange = op_random(0.2f);
-            particle_mgr_start(&g_particle_mgr, spark, 1, (sizeChange + 1.0f) * 0.3f, 0, 0, 0);
-            copy_vec(&spark->trans, &work->position);
-            spark->rot.v.y = work->rotation.v.y;
-            spark->offset.v.x = op_random(30.0f) + 30.0f;
-            spark->offset.v.y = op_random(40.0f) + -60.0f;
-            spark->offset.v.z = op_random(30.0f) + 30.0f;
+        p = particle_obj_pool_alloc();
+        if (p != 0) {
+            float f = op_random(0.2f);
+            particle_mgr_start(&g_particle_mgr, p, 1, (f + 1.0f) * 0.3f, 0, 0, 0);
+            copy_vec(&p->trans, &work->position);
+            p->rot.v.y = work->rotation.v.y;
+            p->offset.v.x = op_random(30.0f) + 30.0f;
+            p->offset.v.y = op_random(40.0f) + -60.0f;
+            p->offset.v.z = op_random(30.0f) + 30.0f;
         }
     }
 }
@@ -52,26 +51,27 @@ void boss_hsv_death_spawn_sparks0_step(EffectScript *script)
     BossHsvDeathWork *work = g_scene_work;
 
     if (--script->reg[0].number <= 0) {
-        P8PObj *spark;
+        P8PObj *p;
 
         script->reg[0].number = rand() % 6 + 5;
-        spark = particle_obj_pool_alloc();
-        if (spark != 0) {
-            float sizeChange = op_random(0.2f);
-            particle_mgr_start(&g_particle_mgr, spark, 0, (sizeChange + 1.0f) * 0.3f, 0, 0, 0);
-            copy_vec(&spark->trans, &work->position);
-            spark->rot.v.y = work->rotation.v.y;
-            spark->offset.v.x = op_random(30.0f) + 30.0f;
-            spark->offset.v.y = op_random(50.0f) + -60.0f;
-            spark->offset.v.z = op_random(30.0f) + 30.0f;
+        p = particle_obj_pool_alloc();
+        if (p != 0) {
+            float f = op_random(0.2f);
+            particle_mgr_start(&g_particle_mgr, p, 0, (f + 1.0f) * 0.3f, 0, 0, 0);
+            copy_vec(&p->trans, &work->position);
+            p->rot.v.y = work->rotation.v.y;
+            p->offset.v.x = op_random(30.0f) + 30.0f;
+            p->offset.v.y = op_random(50.0f) + -60.0f;
+            p->offset.v.z = op_random(30.0f) + 30.0f;
         }
     }
 }
 
-void boss_hsv_death_hsv_shift_task(P8Task *task)
+void boss_hsv_death_hsv_shift_task(void *task)
 {
     BossHsvDeathWork *work = g_scene_work;
     int framesLeft;
+    int t;
     int hue;
     int value;
     int saturation;
@@ -82,9 +82,13 @@ void boss_hsv_death_hsv_shift_task(P8Task *task)
         work->hsvFrames = framesLeft;
     }
 
-    hue = ramp_int(256, framesLeft, 80);
-    saturation = ramp_int(-64, framesLeft, 80);
-    value = ramp_int(-40, framesLeft, 80);
+    {
+        int d = 80;
+        t = d - framesLeft;
+        hue = (t * 256) / d;
+        saturation = lerp_int(-64, t, 80);
+        value = lerp_int(-40, t, 80);
+    }
 
     op_chara_hsv(effect_target_get_handle(-1), g_caster_hsv_palette, hue, saturation, value, 0);
     if (work->hsvFrames <= 0) {

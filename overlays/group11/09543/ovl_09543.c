@@ -1,10 +1,16 @@
 /* Effect 09543: particles on two actors of an event scene, the ones bound to the ids 20 and 21. When the event script
  * sets effect flag 0, a frame count starts. At frame 1 three particle effects start on three model elements of each
  * actor, at frame 30 two smaller ones follow on two of these elements, and at frame 100 the effect ends. All of them
- * follow the places of the elements, the first three also their rotation. */
+ * follow the elements. */
 #include "particle_runtime.h"
 #include "particle_slot_pose.h"
 #include "ffx/particle_step.h"
+/* EE Battle-Effect Overlay: group 0x11, file 09543
+ * Load base: 0x01B00000, .text: 0x01B00450..0x01B00C58 (2056 bytes, 12 functions)
+ *
+ * Two machines in Luca. Each has five particles: three follow the matrices of its bones, two only the positions. Frames are
+ * counted from effect flag 0: the first three start in frame 1, the others in frame 30, the end is frame 100.
+ */
 #include "oef_overlay.h"
 
 typedef struct OefChrPartGroup {
@@ -13,7 +19,7 @@ typedef struct OefChrPartGroup {
     Slot80 parts[5];       /* 0x010, slotIndex is 0 while a part does not run */
 } OefChrPartGroup;
 
-extern PppPropOps g_particle_prop_ops[];
+extern T6_PrOps g_particle_prop_ops[];
 extern int g_machina_part_bones[5];
 extern int g_cue_done;
 extern int g_ready_sent;
@@ -26,14 +32,15 @@ extern int g_particles_ready;
 extern int g_flag0_frame;
 extern HeapCfg g_particle_cfg_data;
 extern u8 g_particle_heap_mem[];
-extern struct Oef2Hdr g_tex_oef2_data;
+extern u8 g_tex_oef2_data[];
 extern u8 g_ppp_packet_mem[];
 
 void particle_slot_start_transform(Slot80 *part, int id,
     float x, float y, float z, float rx, float ry, float rz,
     float sx, float sy, float sz)
 {
-    StartParticlePart(part, &g_particle_heap_mgr, &g_particle_cfg_data, id);
+    g_PppCurrentHeapMgr = &g_particle_heap_mgr;
+    _pppStartPart(part, 0x1000, PARTICLE_PART(g_particle_cfg_data.parts, id), 1);
     SetSlotTransform(part, x, y, z, rx, ry, rz, sx, sy, sz);
 }
 
@@ -50,7 +57,7 @@ void particle_slot_update_active(Slot80 *part)
     }
 }
 
-void luca_machina_load_resources(struct Oef2Hdr *res)
+void luca_machina_load_resources(void *res)
 {
     op_oef2_set2(res);
     op_oef2_tex_clut_cue_multi(res, 0, 1000, 0x100);
@@ -109,7 +116,7 @@ int luca_machina_init(int eff_id)
     pppEffectInitStub();
     luca_machina_group_init(&g_machina_groups[0], 20);
     luca_machina_group_init(&g_machina_groups[1], 21);
-    luca_machina_load_resources(&g_tex_oef2_data);
+    luca_machina_load_resources(g_tex_oef2_data);
     g_draw_frame_count = g_particles_ready = g_flag0_frame = 0;
     return 0;
 }
@@ -126,8 +133,7 @@ int effect_callback08_stub(void)
 
 int luca_machina_ready_and_trigger_step(void)
 {
-    float rotMtx[4][4]; /* DEBT(PADDING): nothing uses these 80 bytes; swallow_ready_and_pull_step (09227) has a matrix and an offset here */
-    float offset[4];
+    float unused[20]; /* DEBT(PADDING): stack space of the original */
     OefChrPartGroup *grp;
     int i;
 

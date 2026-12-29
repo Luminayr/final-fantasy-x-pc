@@ -1,15 +1,12 @@
-/* One frame of the 18 particles of an emitter: speed, place and angles. The includer defines PARTICLE_SCENE, the type
- * of the scene. */
-#include "p8_math.h"
 #include "model_particle_scene.h"
 
-extern PARTICLE_SCENE *g_scene_work;
+extern PARTICLE_SCENE *PARTICLE_EFFECT;
 
 static inline float advance_angle(float spin, float current)
 {
     float angle = current + spin;
-    if (angle > PI) angle -= TWO_PI;
-    else if (angle < -PI) angle += TWO_PI;
+    if (angle > 3.1415927f) angle -= 6.2831855f;
+    else if (angle < -3.1415927f) angle += 6.2831855f;
 
     return angle;
 }
@@ -19,9 +16,9 @@ static inline float advance_angle(float spin, float current)
 #define ANGLE(v, i) (PARTICLE_FROM_VELOCITY(v)->angles[i])
 #define SPIN(v, i) (PARTICLE_FROM_VELOCITY(v)->spin[i])
 
-void hellfire_debris_particle_step(void)
+void PARTICLE_UPDATE(void)
 {
-    Particle *p = g_scene_work->emitter.particles;
+    Particle *p = PARTICLE_EFFECT->emitter.particles;
     float *position = p->position, *velocity = p->velocity;
     const int stride = sizeof(Particle) / sizeof(float);
     int i;

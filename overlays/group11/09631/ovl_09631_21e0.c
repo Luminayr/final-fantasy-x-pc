@@ -1,11 +1,11 @@
 #include "effect_script.h"
 #include "scene.h"
-#include "p8_api.h"
-#include "ovl_resident.h"
 
 extern int g_wing_trail_bone_ids[];
 
-void bahamut_summon_back_color_lerp_start(int *color, int frames);
+void bahamut_summon_back_color_lerp_start(void *color, int frames);
+void sceVu0UnitMatrix(void *dst);
+void effect_target_get_bone_pos(int idx, int bone, void *offset, void *out);
 void model_trail_draw(void *trail, void *basis, void *curPos);
 
 void bahamut_summon_set_back_color_from_script(EffectScript *script)

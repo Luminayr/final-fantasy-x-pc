@@ -72,7 +72,7 @@ typedef struct {
     ParticleModel startModel;
     u8 pad130[0x390];
     ParticleModel groundModel;
-    ParticleModel groundHighModel;
+    ParticleModel sourceModel;
     ParticleModel burstModel;
     u8 pad850[0x130];
     ParticleModel model;
@@ -80,7 +80,7 @@ typedef struct {
     ParticleModel targetModels[24]; /* Three staggered instances per target. */
     ParticleModel pair[2];
     u8 transform[0x30];
-    float transformPosition[4];
+    float sourceCopy[4];
     float facing[4];
     float source[4];
     float start[4];
@@ -120,13 +120,13 @@ typedef struct {
     u8 pad11D0[0x260];
     float transform[4][4];
     float facing[4];
-    float startPlace[4];        /* of the caster: 48 units before the middle of the map, seen from him */
+    float front[4];
     float groundCopy[4];
     float ground[4];
     float origin[4];
     float offsetPoint[4];
     u8 pad14D0[0x10];
-    float stancePlace[4];       /* 20 units behind the middle of the map: the caster moves forward to it */
+    float rear[4];
     u8 pad14F0[0x20];
     ModelParticleBounds bounds;
     u8 pad1530[0x320];
@@ -245,9 +245,9 @@ static inline void SetImpactBurst(Burst *impact, int timer)
     impact->end = 0.0f;
 }
 
-static inline void PlaceCasterAtSource(ParticleScene9607 *scene)
+static inline void RestoreParticleSource(ParticleScene9607 *scene)
 {
-    MMI_COPY_VEC_A3(scene->transformPosition, scene->source);
+    MMI_COPY_VEC_A3(scene->sourceCopy, scene->source);
 }
 
 #endif

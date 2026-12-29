@@ -1,5 +1,3 @@
-/* Effect 09559 (Delta Attack): draws the pool of 256 sprites, in the world or, if marked so, in the space of the
- * camera. After it is drawn, each sprite takes its own step unless the effect is paused. */
 #include "vu0.h"
 #include "sprite_animation.h"
 #include "scene.h"
@@ -11,7 +9,7 @@ typedef void (*SpriteStep)(SceneSlot80 *, ShapeFrame *);
 
 extern float g_pppCameraMatrix[4][4], g_pppScreenMatrix[4][4];
 extern int g_pppUpdatePaused;
-extern u8 *g_pppPacketPtr;
+extern void *g_pppPacketPtr;
 extern void pppGetRotMatrixZ(void *, u32);
 extern void mtx_scale_3x3(void *, void *, float);
 

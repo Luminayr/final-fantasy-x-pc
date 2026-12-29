@@ -1,8 +1,6 @@
 #ifndef FFX_RCEF_OBJ_H
 #define FFX_RCEF_OBJ_H
 
-/* The effect objects of rc (rcef): object, colour change, shake, blur, main work. */
-
 #include "ffx/types.h"
 
 typedef struct RcefPar {
@@ -107,7 +105,7 @@ typedef struct RcefMainCtx {
     FpPdtTbl **par_tbl;         /* 0x018 */
     RcefTaskCtrl sched;          /* 0x01C (g_RcefTaskSched, 0x17C bytes) */
     s32 caster;             /* 0x198 (g_RcefMainCaster): MsGetEff2Chr(eff_id) */
-    s32 target_count;       /* 0x19C */
+    s32 target_count;       /* 0x19C (g_RcefMainTargetCount) */
     s32 targets[8];         /* 0x1A0 */
     RcefColorTransition color; /* 0x1C0 */
     RcefShake shake;        /* 0x204 */

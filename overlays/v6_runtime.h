@@ -8,9 +8,8 @@
 
 typedef OpRuntimeState V6MirrorState;
 
-/* The effect pool, the test controls and the packet cursor. A file that defines V6_SHARED_POOL sees them with the
- * types of the main program (ffx/types_op.h). The others still have a view of their own, OvlR6Obj is OpusPool and
- * V6DebugState is HwRegs2008250. */
+/* The effect pool, the test controls and the packet cursor. A file that defines V6_SHARED_POOL sees them with the types of the
+ * main program (ffx/types_op.h). The others still have a view of their own, OvlR6Obj is OpusPool and V6DebugState is HwRegs2008250. */
 #ifdef V6_SHARED_POOL
 extern u8 *g_OpEffectPacketCursor;
 extern OpusPool *g_OpusPools[];
@@ -61,7 +60,7 @@ void opp_main(unsigned short a);
 void op_vram_clear(int a, int b);
 void op_oef2_set2(Oef2Hdr *a);
 void func_002EA328(int a) __attribute__((noreturn));
-void *memset(void *dst, int val, LIBC_SIZE(int) size);
+void *memset(void *dst, int val, int size);
 void opd_heap_display_set(int a);
 void opd_heap_display_set_par(int a, int b, int c);
 

@@ -3,8 +3,7 @@
 
 extern HeapMgr *g_PppCurrentHeapMgr;
 
-/* DEBT(FAKE): the unused result keeps the call below from becoming a jump; written out it is 7 instructions
- * off. Name guessed. */
+/* Name guessed. The unused result is what keeps the call below from becoming a jump. */
 static __inline__ int free_particles(HeapMgr *heap, Slot80 *slot)
 {
     g_PppCurrentHeapMgr = heap;
@@ -12,9 +11,9 @@ static __inline__ int free_particles(HeapMgr *heap, Slot80 *slot)
     return 0;
 }
 
-void EgoWotPart_cleanup(EgoWotPartRef *args) {
-    EgoWotPart *part = args->part;
-    if (!(part->flags & 4)) {
-        free_particles(part->heap, &part->particle);
+void EgoWotPart_cleanup(EgoWotPartRef *m) {
+    EgoWotPart *o = m->part;
+    if (!(o->flags & 4)) {
+        free_particles(o->heap, &o->particle);
     }
 }

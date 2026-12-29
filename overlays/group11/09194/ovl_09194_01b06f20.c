@@ -218,7 +218,7 @@ s32 energy_ray_init(int id)
 
     call_func_01B13FF8(&g_caster_bone_mat, &g_scene_root, &g_root_pos, &g_root_rot, &g_ego_unit_scale);
     g_caster_bone_mat.bone = 0x10;
-    g_caster_bone_mat.chr = (sptr)g_caster_chr;
+    g_caster_bone_mat.chr = g_caster_chr;
 
     ego_rt_pos2_init(&g_beam_origin, &g_scene_root, &g_caster_bone_mat.base);
     g_beam_origin.translation[0] = -0.3f;

@@ -1,14 +1,14 @@
 #ifndef FFX_G1_H
 #define FFX_G1_H
 
-/* Animated textures of characters, old and new form, and globals of the CD reader and of the tasks of sa. */
-
 #include "common.h"
 #include "ffx/types.h"
 #include "ffx/globals.h"
 #include "ffx/funcs.h"
 
-/* ---- for TexAnim_StartNew, tex_anim_no_set_new ---- */
+/* Declarations for Gemini batch slice 1 (#26..#43). */
+
+/* ---- c_160BA8 (TexAnim_StartNew, tex_anim_no_set_new) ---- */
 typedef struct TexAnimKey {
     s16 duration;
     u8 imageIndex;
@@ -61,14 +61,14 @@ typedef struct TexAnimWorkNew {
     s32 status;
 } TexAnimWorkNew;
 
-/* ---- for Cd_AllocHddInstallTable, Cd_ProcessBGRequest ---- */
+/* ---- c_161DA0 (Cd_AllocHddInstallTable, Cd_ProcessBGRequest) ---- */
 extern int g_CdHddInstallCount;
 /* Job of the background thread, which clears it: 1 decode, 3 HDD read.
    volatile: Cd_ProcessBGRequest reads it with lbu, sll, sra; gcc loads a signed byte with lb unless it is volatile. */
 extern volatile s8 g_CdBGRequest;
 void hd_file_read_th_main(void);
 
-/* ---- for cd_channel_clear, cd_file_size_bytes, cd_size_from_table, cd_CheckDisk ---- */
+/* ---- c_162DE0 (cd_channel_clear, cd_file_size_bytes, cd_size_from_table, cd_CheckDisk) ---- */
 extern s32 g_CdReadFuncsMode;
 extern char g_CdChannelNames[][0x80];
 extern u8 g_CdRetryReadMode[];
@@ -77,13 +77,13 @@ int sceCdDiskReady(int a);
 s32 sceCdBreak(void);
 int CdReadDirect(s32 a, s32 b, void *buf, void *d);
 
-/* ---- for HelpMem_Free ---- */
+/* ---- c_16BB88 (HelpMem_Free) ---- */
 extern s32 g_HelpMemUsed;
 extern char g_AssertErrPrefix[];
 extern char g_HelpMemFreeAssertMsg[];
 void yiAssert(int cont, char *file, char *fmt, ...);
 
-/* ---- for sa_task_run_in_group ---- */
+/* ---- c_171718 (sa_task_run_in_group) ---- */
 extern sptr g_SaTaskScheduler;
 extern sptr g_SaTaskGroupAddr; /* DEBT(TYPE): active SaTaskGroup address stored as a word alongside the scheduler state. */
 extern s32 g_SaTaskCapacity;

@@ -6,11 +6,10 @@
 #include "debris_particle.h"
 #include "ovl_resident.h"
 #include "ffx/oef2.h"
-#include "ego_targets_init.h"
 extern void *g_packet_buf_start;
 extern struct Oef2Hdr *g_effect_oef2;
 extern s32 g_caster_id;
-extern PppPropOps g_particle_prop_ops;
+extern T6_PrOps g_particle_prop_ops;
 extern void (*g_debris_particle_callbacks[])(void *);
 extern u8 g_debris_particle_ids[];
 extern EgoTaskTag g_task_tag;
@@ -27,7 +26,9 @@ extern void *g_refract_cache_start;
 extern u8 g_work_mem[];
 extern u8 g_refract_cache_and_packet_mem[];
 
+extern void ego_targets_init_battle(int id);
 struct Oef2Hdr;
+extern int MsSetChrVisibleAppear(s32, s32);
 extern void ego_effect_start_task_reset_frame(SceneWork *);
 extern void aerospark_uw_camera_start(CameraWork *);
 
@@ -54,13 +55,13 @@ s32 aerospark_uw_init(int effect_id) {
     pppInitEnv(&g_particle_heap_mgr, g_particle_cfg, g_work_mem, 0x100000);
 
     for (i = 86; i >= 0; i--) {
-        g_debris_particles[i].state = DEBRIS_SET_MODEL;
+        g_debris_particles[i].state = 0;
         g_debris_particle_callbacks[g_debris_particle_ids[i]] = ego_random_debris_particle_step;
     }
 
-    op_oef2_tex_clut_cue_multi(g_effect_oef2, 0, 9, OEF2_USER_EGO);
-    op_oef2_sound_cue_multi(g_effect_oef2, 0, 0x3E8, OEF2_USER_EGO);
-    op_oef2_stream_cue(op_oef2_a_get(g_effect_oef2, OEF2_TABLE_SOUNDS, 2), 0, OEF2_USER_EGO);
+    op_oef2_tex_clut_cue_multi(g_effect_oef2, 0, 9, 2);
+    op_oef2_sound_cue_multi(g_effect_oef2, 0, 0x3E8, 2);
+    op_oef2_stream_cue(op_oef2_a_get(g_effect_oef2, OEF2_TABLE_SOUNDS, 2), 0, 2);
     MsSetChrVisibleAppear(g_caster_id, 1);
     MsSetChrVisible(g_caster_id, 0);
     ego_effect_start_task_reset_frame(&g_scene_task);

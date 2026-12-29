@@ -10,7 +10,7 @@
 /* Plays the motions of the caster; the scene writes `state` to start one. */
 typedef struct {
     EgoTask task;
-    u32 state;                  /* 0x18 enum PassadoCasterStep */
+    u32 state;                  /* 0x18; 20000: finished */
     s32 timer;
     EgoChr *source;
     u8 pad24[12];
@@ -86,23 +86,27 @@ typedef struct {
     CharacterEffect model;
 } EffectScene;
 
-extern struct Oef2Hdr *g_effect_oef2;
-extern s32 g_caster_id;
-extern u8 g_target_ids;
-extern EgoVec g_root_pos;
-extern EgoIVec g_root_rot;
-extern EgoStdMat g_root_mat;
-extern EgoTaskTag g_task_tag;
-extern EgoNode g_scene_root;
-extern EgoNode g_effect_root;
-extern ModelLight g_bg_light;
-extern EgoSe g_caster_se;
-extern struct HeapMgr g_particle_heap_mgr;
-extern EgoPartRes *g_particle_cfg;
-extern MdcHdr g_caster_glow_model;
+extern struct Oef2Hdr *D_01B007A8;
+extern s32 D_01B007BC;
+extern u8 D_01B007C8;
+extern EgoVec D_01B008E0;
+extern EgoIVec D_01B00940;
+extern EgoStdMat D_01B00970;
+extern EgoTaskTag D_01B00B80;
+extern EgoNode D_01B00B98;
+extern EgoNode D_01B00BB8;
+extern ModelLight D_01B00BE0;
+extern EgoSe D_01B00CA0;
+extern struct HeapMgr D_01B110D0;
+extern EgoPartRes *D_01B110FC;
+extern u8 D_01B11100[];
 
 void passado_needle_hit_task(EgoTaskCall *);
+#ifdef FFX_EFFECT_JP
+void passado_needle_hit_start(SecondaryEffect *, EgoStdMat *, EgoChr *, EgoIVec *);
+#else
 void passado_needle_hit_start(SecondaryEffect *, EgoStdMat *, EgoChr *, EgoIVec *, s32);
+#endif
 void passado_mindy_anim_task(EgoTaskCall *);
 void passado_mindy_anim_start(Animation *, EgoChr *);
 void passado_chr_glow_start(CharacterEffect *, EgoChr *, EgoStdMat *, MdcHdr *, s32);

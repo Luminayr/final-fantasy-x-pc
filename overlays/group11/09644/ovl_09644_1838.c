@@ -1,7 +1,7 @@
 #include "common.h"
 
 #include "ovl_resident.h"
-#include "p8_api.h"
+extern void *effect_target_get_handle(int);
 
 void yojimbo_summon_load_gate_tex(void)
 {

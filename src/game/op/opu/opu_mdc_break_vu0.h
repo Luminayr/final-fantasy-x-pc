@@ -2,9 +2,7 @@
 #define FFX_OPU_MDC_BREAK_VU0_H
 
 /*
- * Blocks of opus_mdc_break_calc_draw, which draws a model that breaks into its triangles (pieces):
- *   OP_MDC_BREAK_INIT_VU0     once: the clip bounds, the masks for the packets, the counters at 0
- *   OP_MDC_BREAK_DRAW_PIECE   for each piece: project it with ctx->viewPiece, write its packet, send every eight over PATH3
+ * Reconstructed VU0/MMI & GIF-DMA macros for opus_mdc_break_calc_draw (opus_mdc_break_draw).
  * Raw .word encodings are VU0 instructions ee-as 2.9 cannot encode (vclipw with a partial dest field, vsqrt Q);
  * each carries its mnemonic in a comment.
  */

@@ -1,7 +1,7 @@
 #include "scene.h"
 
 #include "ovl_resident.h"
-#include "p8_api.h"
+void *effect_target_get_handle(int idx);
 
 void tornado_afterimage_start(void)
 {

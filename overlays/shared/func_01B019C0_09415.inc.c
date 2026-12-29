@@ -1,27 +1,25 @@
-/* One frame of an effect that belongs to an event and also draws shapes, which have their own packet buffer. Flag 0
- * of the event script runs the ring of timed effects and shows the frame on the debug screen, flag 1 ends the effect.
- * The includer defines SHARED_FN, SHAPE_PACKET_PTR, SHAPE_PACKET_BUF and MSG_FRAME, and declares what is used here. */
+/* One function shared by containers 09415, 09532: the includer defines SHARED_FN and SHARED_S*, the overlay symbols it uses, and declares the types and externs. */
 int SHARED_FN(void)
 {
-    if (g_motion_ready == 0) {
+    if (SHARED_S1 == 0) {
         return 0;
     }
-    g_PppCurrentHeapMgr = &g_particle_heap_mgr;
+    g_PppCurrentHeapMgr = &SHARED_S2;
     MsCopyScreenMatrix(&g_pppScreenMatrix);
     MsCopyCameraMatrix(&g_pppCameraMatrix);
-    g_pppPacketPtr = g_ppp_packet_buf;
-    SHAPE_PACKET_PTR = SHAPE_PACKET_BUF;
+    g_pppPacketPtr = SHARED_S3;
+    SHARED_S4 = SHARED_S5;
     if (AtelGetEffectFlag(0) != 0) {
-        effect_debug_screen_locate(0x20, 0x1A);
-        effect_debug_screen_print(MSG_FRAME, g_tt_scene);
-        timed_effect_ring_update(&g_tt_scene);
+        SHARED_S6(0x20, 0x1A);
+        SHARED_S7(SHARED_S8, SHARED_S9);
+        SHARED_S10(&SHARED_S9);
     }
     if (AtelGetEffectFlag(1) != 0) {
-        timed_effect_ring_end_quiet(&g_tt_scene);
-        effect_debug_log(g_msg_effect_terminate);
-        MsEffectTerminate(g_effect_id);
+        SHARED_S11(&SHARED_S9);
+        SHARED_S12(SHARED_S13);
+        MsEffectTerminate(SHARED_S14);
         return 1;
     }
-    g_effect_frame++;
+    SHARED_S15++;
     return 1;
 }

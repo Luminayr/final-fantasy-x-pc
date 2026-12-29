@@ -4,6 +4,9 @@
 #include "ovl_resident.h"
 extern s32 g_SgFrameCount;
 
+extern void shape_player_init(ShapePlayer *, ShapeAnimation *);
+extern AnimatedParticleSlot *animated_particle_pool_alloc(void);
+
 #define REELS_ICE_SHAPE 10
 #define REELS_WATER_DROP_SHAPE 14
 #define REELS_WATER_MIST_SHAPE 15

@@ -48,7 +48,7 @@ void EgoLzrMv_init_with_mdc(EnergyRayEmitterInit *message)
     case 0x1088:
     case 0x1089:
     case 0x108C:
-        op_mdc_all_make_delhide(trail->collision, (struct Chr *)trail->character->chr, 0, 0);
+        op_mdc_all_make_delhide(trail->collision, trail->character->chr, 0, 0);
         break;
     default:
         trail->collision = 0;

@@ -18,7 +18,7 @@ void ego_death_boss_motion_task(EgoTaskCall *call) {
     DeathMotion *motion = call->context;
 
     switch (motion->state) {
-    case DEATH_MOTION_PLAY_4B:
+    case 0:
         check.chr = motion->character;
         EgoChr_check_motion_thunk(&check);
         if (check.ended != 0) {
@@ -26,12 +26,12 @@ void ego_death_boss_motion_task(EgoTaskCall *call) {
             motion->state++;
         }
         break;
-    case DEATH_MOTION_HOLDS_4B:
+    case 1:
         break;
-    case DEATH_MOTION_END:
+    case 10000:
         ego_task_unlink(call->task);
         ego_task_free(call->task);
-        motion->state = DEATH_FINISHED;
+        motion->state = 20000;
         break;
     }
     motion->timer--;
@@ -43,5 +43,5 @@ void ego_death_boss_motion_start(DeathMotion *motion, EgoChr *character) {
     ego_chr_play_motion(character, 0x4A);
 
     motion->character = character;
-    motion->state = DEATH_MOTION_PLAY_4B;
+    motion->state = 0;
 }

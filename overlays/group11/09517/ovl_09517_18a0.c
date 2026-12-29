@@ -2,10 +2,10 @@
 #include "common.h"
 
 #include "ovl_resident.h"
-#include "p8_api.h"
-extern struct MdcHdr *g_caster_mdc;
+extern void *g_caster_mdc;
 
 struct Chr;
+extern struct Chr *effect_target_get_handle(int);
 
 void effect_build_target_mdc_vram_3c00(void)
 {

@@ -1,10 +1,8 @@
 #include "ffx/dma_channel.h"
-/* Draws one shard of ice with three textures in one packet: its own, secondTexture with the coordinates of
- * overlayMesh shifted by (u, v), and thirdTexture, chosen by the normals. The last two are added to the picture.
- * overlayMesh has the same triangles with other texture coordinates. No light and no fog: the GIF tag leaves the fog
- * off. Triangles that show their back or lie outside of the picture are left out.
- * A triangle is 34 quadwords: GIF tag; ALPHA, TEX0 and three corners of STQ, RGBAQ, XYZF for each pass. Two banks
- * of ten triangles in the scratchpad take turns as in mesh_banks.h, but with the other Qword type. */
+/* Three-pass shard renderer: back-face and guard-band culls each OMD type-3 triangle on VU0 and streams ten-triangle
+ * GIF packets from two alternating scratchpad banks. Each triangle packet carries a pass with the mesh UVs, a pass
+ * with the overlay mesh UVs shifted by (u, v), and a pass whose texture coordinates follow the view-space normals.
+ * The including file defines DRAW_SHARD, GET_PROJECTION_MATRICES, GET_FOG_VECTORS and PROJECT_VERTICES. */
 #include "vu0.h"
 #include "vu0_overlay.h"
 #include "ffx/yi_image.h"
@@ -15,7 +13,7 @@
 typedef float ShardVec[4] __attribute__((aligned(16)));
 typedef ShardVec ShardMatrix[4];
 
-/* A triangle of OMD type 3 (40 bytes). The colours are not used here. */
+/* OMD type 3 uses a 40-byte per-triangle record after the 16-byte primitive header. */
 typedef struct {
     u8 colors[12];
     u16 vertex[3];
@@ -25,16 +23,17 @@ typedef struct {
     u16 pad26;
 } ShardTriangle;
 
-extern void effect_copy_screen_camera_mtx(void *, void *);
-extern void effect_get_fog_params(ShardVec, s32 *);
-extern void vu0_project_points_s16(void *, void *, void *, int);
+extern void *Sg_PacketGetPtr(void);
+extern void GET_PROJECTION_MATRICES(ShardMatrix, ShardMatrix);
+extern void GET_FOG_VECTORS(ShardVec, s32 *);
+extern void PROJECT_VERTICES(void *, void *, void *, int);
 
 #include "textured_mesh_matrix.h"
 
 #define PACKET_TRIANGLES 10
 #define TRIANGLE_QWC 34
 
-/* The packet buffer: the points on the screen and behind them room for depths, which nobody writes or reads. */
+/* The packet arena: the projected corners and, behind them, their depths. */
 typedef struct {
     ShardVec projected[0x8000];
     float depth[1]; /* open end */
@@ -54,25 +53,24 @@ static inline void copy_qword(void *dst, void *src)
     MMI_COPY_VEC_A3(dst, src);
 }
 
-void diamond_dust_draw_shard_3pass(OmdH *mesh, OmdH *overlayMesh, ShardMatrix model, ShardMatrix normalMatrix,
-                                   u64 secondTexture, u64 thirdTexture, int firstAlpha, int secondAlpha,
-                                   int thirdAlpha, int tint, float u, float v)
+void DRAW_SHARD(OmdH *mesh, OmdH *overlayMesh, ShardMatrix model, ShardMatrix normalMatrix, u64 secondTexture,
+                u64 thirdTexture, int firstAlpha, int secondAlpha, int thirdAlpha, int tint, float u, float v)
 {
     ShardMatrix screen, camera, transform;
     ShardVec bias, scale, shift, fogParameters;
     s32 fogColor[4];
     Qword colors[3];
     ShardVec normal;
-    DmaChannel *channel;
+    DmaChannel *ch;
     s16(*normals)[3];
-    Qword *p, *q, *r, *packet;
+    Qword *p, *q, *r, *pkt;
     OmdPrimH *group, *otherGroup;
     ShardTriangle *tri, *overlay;
     ShardVec *projected;
     float *depth;
     void *vertices;
     u64 tex;
-    int k, facesLeft, next, used, side;
+    int k, left, next, used, info;
     int i = 0;
 
     sceGsSyncPath(0, 0);
@@ -101,8 +99,7 @@ void diamond_dust_draw_shard_3pass(OmdH *mesh, OmdH *overlayMesh, ShardMatrix mo
             r = p + 23;
             p->ul128 = 0;
             p->ul64[0] = SCE_GIF_SET_TAG(3, 1, 1, SCE_GS_SET_PRIM(GS_PRIM_TRIANGLE, 1, 1, 0, 1, 0, 0, 0, 0), 0, 11);
-            p->ul64[1] = GIF_REGS2(GIF_REG_AD, GIF_REG_TEX0_1) |
-                (GIF_REGS_TRIANGLE(GIF_REG_ST, GIF_REG_RGBAQ, GIF_REG_XYZF2) << 8);
+            p->ul64[1] = GIF_REGS2(GIF_REG_AD, GIF_REG_TEX0_1) | (GIF_REGS_TRIANGLE(GIF_REG_ST, GIF_REG_RGBAQ, GIF_REG_XYZF2) << 8);
             p++;
             p->ul64[0] = SCE_GS_SET_ALPHA(0, 1, 0, 1, 128);
             p->ul64[1] = GS_REG_ALPHA_1;
@@ -130,13 +127,11 @@ void diamond_dust_draw_shard_3pass(OmdH *mesh, OmdH *overlayMesh, ShardMatrix mo
         }
     }
 
-    side = 0;
-    channel = sceDmaGetChan(2);
+    info = 0;
+    ch = sceDmaGetChan(2);
     used = 0;
-    /* the constants of the VU0 blocks: $vf5-$vf8 normal to texture, $vf25 and $vf12 what is added to it and its scale,
-     * $vf19 the shift, $vf20 and $vf21 the limits of the picture; $vf17, the fog, is not used */
-    effect_copy_screen_camera_mtx(screen, camera);
-    effect_get_fog_params(fogParameters, fogColor);
+    GET_PROJECTION_MATRICES(screen, camera);
+    GET_FOG_VECTORS(fogParameters, fogColor);
     bias[0] = 1.0f;
     bias[1] = 1.0f;
     bias[2] = 1.0f;
@@ -155,9 +150,8 @@ void diamond_dust_draw_shard_3pass(OmdH *mesh, OmdH *overlayMesh, ShardMatrix mo
     VU0_SET_GUARD_BAND(20);
     OVL_LOAD_ROWS4(5, 6, 7, 8, normalMatrix);
 
-    packet = SCRATCHPAD_BANK(0);
+    pkt = SCRATCHPAD_BANK(0);
     p = SCRATCHPAD_BANK(0) + 1;
-    /* the vertices on the screen, then every group of triangles */
     group = (OmdPrimH *)((u8 *)mesh + mesh->pa);
     vertices = (u8 *)mesh + mesh->va;
     normals = (s16(*)[3])((u8 *)mesh + mesh->na);
@@ -167,8 +161,8 @@ void diamond_dust_draw_shard_3pass(OmdH *mesh, OmdH *overlayMesh, ShardMatrix mo
     VU0_LOAD_MATRIX_ROWS(transform);
     projected = Sg_PacketGetPtr();
     depth = ((ShardArena *)Sg_PacketGetPtr())->depth;
-    vu0_project_points_s16(vertices, projected, depth, mesh->vc);
-    for (facesLeft = mesh->pc; facesLeft > 0; facesLeft -= group->pc, group = (OmdPrimH *)tri) {
+    PROJECT_VERTICES(vertices, projected, depth, mesh->vc);
+    for (left = mesh->pc; left > 0; left -= group->pc, group = (OmdPrimH *)tri) {
         tex = ((u64)group->tex0.words[1] << 32) | group->tex0.words[0];
         tri = (ShardTriangle *)(group + 1);
         overlay = (ShardTriangle *)(otherGroup + 1);
@@ -196,11 +190,11 @@ void diamond_dust_draw_shard_3pass(OmdH *mesh, OmdH *overlayMesh, ShardMatrix mo
                 p += 23;
                 if (++used >= PACKET_TRIANGLES) {
                     sceGsSyncPath(0, 0);
-                    sceDmaSend(channel, DMA_SCRATCHPAD_CHAIN(packet));
+                    sceDmaSend(ch, DMA_SCRATCHPAD_CHAIN(pkt));
                     used = 0;
-                    side ^= 1;
-                    p = SCRATCHPAD_BANK(side);
-                    packet = p;
+                    info ^= 1;
+                    p = SCRATCHPAD_BANK(info);
+                    pkt = p;
                     p->ul128 = 0;
                     p->ui32[0] = DMA_TAG_END(PACKET_TRIANGLES * TRIANGLE_QWC);
                     p++;
@@ -208,14 +202,14 @@ void diamond_dust_draw_shard_3pass(OmdH *mesh, OmdH *overlayMesh, ShardMatrix mo
             }
         }
         if (used != 0) {
-            packet->ul128 = 0;
-            packet->ui32[0] = DMA_TAG_END(used * TRIANGLE_QWC);
+            pkt->ul128 = 0;
+            pkt->ui32[0] = DMA_TAG_END(used * TRIANGLE_QWC);
             used = 0;
             sceGsSyncPath(0, 0);
-            sceDmaSend(channel, DMA_SCRATCHPAD_CHAIN(packet));
-            side ^= 1;
-            p = SCRATCHPAD_BANK(side);
-            packet = p;
+            sceDmaSend(ch, DMA_SCRATCHPAD_CHAIN(pkt));
+            info ^= 1;
+            p = SCRATCHPAD_BANK(info);
+            pkt = p;
             p->ul128 = 0;
             p->ui32[0] = DMA_TAG_END(PACKET_TRIANGLES * TRIANGLE_QWC);
             p++;

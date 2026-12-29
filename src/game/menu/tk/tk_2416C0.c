@@ -2,8 +2,7 @@
 /* Loosely related menu helpers. The first group makes the half circle width table for the battle result screen
  * (tk_220F30.c) and builds the GS packets of a box with curved left and right ends and of a horizontal line. The
  * second group reads and sets small menu states: open mode, dark shade over the screen, SA task group, and the flag
- * that lets the player list include members who joined once but are not in the party now. The last function gives the
- * player every key item; nothing calls it. */
+ * that lets the player list include members who joined once but are not in the party now. */
 #include "common.h"
 #include "ffx/menu_tk_ui_ext.h"
 #include "ffx/particle_entry.h"
@@ -16,8 +15,9 @@
 #include "ffx/menu_screens.h"
 
 enum {
-    PRIM_LINE_SMOOTH = GS_PRIM_LINE | GS_PRIM_GOURAUD | GS_PRIM_BLEND | GS_PRIM_ANTIALIASED | GS_PRIM_UV,
-    PRIM_LINE_STRIP_SMOOTH = GS_PRIM_LINE_STRIP | GS_PRIM_GOURAUD | GS_PRIM_BLEND | GS_PRIM_ANTIALIASED | GS_PRIM_UV,
+    PRIM_ANTIALIASED = 0x80,
+    PRIM_LINE_SMOOTH = GS_PRIM_LINE | GS_PRIM_GOURAUD | GS_PRIM_BLEND | PRIM_ANTIALIASED | GS_PRIM_UV,
+    PRIM_LINE_STRIP_SMOOTH = GS_PRIM_LINE_STRIP | GS_PRIM_GOURAUD | GS_PRIM_BLEND | PRIM_ANTIALIASED | GS_PRIM_UV,
     PRIM_QUAD = GS_PRIM_TRIANGLE_STRIP | GS_PRIM_GOURAUD | GS_PRIM_BLEND | GS_PRIM_UV
 };
 
@@ -181,10 +181,9 @@ GsAdPacket *MenuDraw_CurvedBox(GsAdPacket *packet, int flags, TkBoxParam *box)
     cur = draw_hline(cur, x0, lineY, (x1 - x0) + 16, edgeLeft, edgeRight);
     last = cur;
     cur = draw_hline(cur, x0, y1, (x1 - x0) + 16, edgeLeft, edgeRight);
-    *last |= SCE_GIF_SET_TAG(0, 1, 0, 0, 0, 0); /* end of the packet */
+    *last |= 0x8000;
     return (GsAdPacket *)cur;
 }
-
 u64 *MenuDraw_Line(u64 *packet, int x, int y, int w, u32 color0, u32 color1)
 {
     int right;
@@ -245,6 +244,6 @@ void TkMenuFullDaiji(void) {
     int i;
 
     for (i = 0; i < TkMenuImportantListMax(); i++) {
-        TkMsImportantSet(i + IMPORTANT_ITEM_FIRST);
+        TkMsImportantSet(i + 0xA000);
     }
 }

@@ -1,13 +1,15 @@
-/* Effect 09571: starts the particle effect, "s1_elec" in the log texts. It begins at the origin; the update puts it
- * at the node of Tidus. */
+/* EE Battle-Effect Overlay: group 0x11, file 09571
+ * .text: 0x01B007E0..0x01B00894 (1 function: ppp part init).
+ */
 #include "particle_runtime.h"
-#include "p8_api.h"
 
 extern int g_effect_frame;
 extern HeapCfg *g_particle_cfg;
 extern HeapMgr g_particle_heap_mgr;
 extern Slot80 g_elec_part;
 extern char g_msg_s1_elec_init[];
+
+extern int effect_debug_log(char *, ...);
 
 int celestial_sphere_part0_start(void)
 {

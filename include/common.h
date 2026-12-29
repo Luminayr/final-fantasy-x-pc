@@ -26,7 +26,7 @@ typedef signed int sptr;
 #include "port_symbol.h"
 
 /* 128-bit integer (one GPR, moved with lq/sq). Assigning (u_long128)0 gives `por rt,zero,zero; sq`. */
-typedef unsigned int u_long128 __attribute__((mode(TI), may_alias));
+typedef unsigned int u_long128 __attribute__((mode(TI)));
 
 /* U128(hi, lo): two 16-digit hex halves without 0x. Only the period compiler accepts a literal over 64 bits. */
 #define U128(hi, lo) (((u_long128)0x##hi##ULL << 64) | 0x##lo##ULL)
@@ -61,13 +61,10 @@ typedef unsigned int u_long128 __attribute__((mode(TI), may_alias));
  *   EE_ONLY(x)         text for the EE only, such as an argument that the function does not read
  *   HOST_ONLY(x)       text for the others only: an argument that the original leaves out, or a `return` for a value that
  *                      the original only happens to leave in $v0
- *   NO_RESULT          end of a function that is compiled as int but returns nothing that a caller uses
- *                      (where the original has a bare `return;`; if it only runs off the end, HOST_ONLY(return 0;), since `return;` adds code)
- *   LIBC_SIZE(type)    a length in a declaration of a C library function: `type` as the callers were compiled, size_t for others */
+ *   NO_RESULT          end of a function that is compiled as int but returns nothing that a caller uses */
 #define EE_PROTO(type, f) (f)
 #define EE_ONLY(x...)
 #define HOST_ONLY(x...) x
 #define NO_RESULT return 0
-#define LIBC_SIZE(type) __SIZE_TYPE__
 
 #endif /* COMMON_H */

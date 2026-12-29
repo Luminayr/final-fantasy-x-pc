@@ -14,31 +14,30 @@
 #include "ffx/particle_tables.h"
 #include "ffx/tk_sprite.h"
 #include "ffx/menu_screens.h"
-#include "ffx/menu_sound.h"
-#include "ffx/menu_queue.h"
-#include "ffx/message_text.h"
+
+void TOMkpBaseMesFontL(int id, void *text, int x, int y);
 
 void TOMenuDrawYesNoWindow(Task *window)
 {
     s16 w;
     s16 h;
     int textH;
-    int iconDX = 0;
-    int iconDY = 0;
+    int icon_dx = 0;
+    int icon_dy = 0;
     int choiceW = 0;
-    int textDX;
-    int textDY;
-    int windowX;
-    int windowY;
+    int text_dx;
+    int text_dy;
+    int wx;
+    int wy;
     int x;
     int y;
 
     TkVU1SyncPath();
     TOMenuOpenPktBuffTmp();
-    _TOGetMessageWH(0, window->message, &w, &h, FONT_MODE_SHADOW, MESSAGE_SCAN_TEXT);
+    _TOGetMessageWH(0, window->message, &w, &h, 0, 0);
     textH = h;
     if (window->data.prompt.first != 0) {
-        u16 firstW; /* DEBT(CAST): read back as s16 below; as an s16 like secondW 9 instructions off */
+        u16 firstW;
         s16 secondW;
         h += 0x30;
         firstW = TkMenuDraw1612WidthHeight(window->data.prompt.first, 0);
@@ -48,48 +47,48 @@ void TOMenuDrawYesNoWindow(Task *window)
             choiceW = (s16)firstW;
         }
     }
-    textDX = 8;
-    textDY = 8;
+    text_dx = 8;
+    text_dy = 8;
     w += 0x10;
     h += 0x10;
-    if (window->data.prompt.style != PROMPT_PLAIN) {
+    if (window->data.prompt.style != 0) {
         w += 0x24;
-        iconDX = 8;
-        iconDY = 8;
-        textDX = 0x2C;
-        textDY = 0xD;
+        icon_dx = 8;
+        icon_dy = 8;
+        text_dx = 0x2C;
+        text_dy = 0xD;
         h += 0xA;
         if (h < 0x1E) {
             h = 0x1E;
         }
     }
-    windowX = (MENU_SCREEN_W - w) / 2;
-    windowY = (MENU_SCREEN_H - h) / 2 + window->data.prompt.offsetY;
-    TOMkpWindowPlain(windowX, windowY, w, h);
-    x = windowX + iconDX;
-    y = windowY + iconDY;
-    if (window->data.prompt.style == PROMPT_ICON) {
-        TOMkpShapeXY(MENU_SHAPE_NOTICE_A2, x, y);
+    wx = (0x200 - w) / 2;
+    wy = (0x1A0 - h) / 2 + window->data.prompt.offsetY;
+    TOMkpWindowPlain(wx, wy, w, h);
+    x = wx + icon_dx;
+    y = wy + icon_dy;
+    if (window->data.prompt.style == 1) {
+        TOMkpShapeXY(0xF3, x, y);
     }
-    if (window->data.prompt.style == PROMPT_SCENE) {
-        TOSeqStartScene(SEQ_BANK_MENU, g_TOMenuYesNoSeqScene7);
-        TOSeqSetScenePosByName(SEQ_BANK_MENU, g_TOMenuYesNoSeqScene7, windowX, windowY);
+    if (window->data.prompt.style == 2) {
+        TOSeqStartScene(1, g_TOMenuYesNoSeqScene7);
+        TOSeqSetScenePosByName(1, g_TOMenuYesNoSeqScene7, wx, wy);
     }
-    x = windowX + textDX;
-    y = windowY + textDY;
+    x = wx + text_dx;
+    y = wy + text_dy;
     TOMkpBaseMesFontL(0, window->message, x, y);
     if (window->data.prompt.first != 0) {
-        x = (MENU_SCREEN_W - choiceW) / 2;
-        windowY = y + textH;
-        y = windowY + 8;
+        x = (0x200 - choiceW) / 2;
+        wy = y + textH;
+        y = wy + 8;
         TOMkpBaseMesFontPlain(window->data.prompt.first, x, y);
-        if (window->selection == ANSWER_YES) {
-            TOMakePktShapeCursor(MENU_CURSOR_ARROW, x, y);
+        if (window->selection == 0) {
+            TOMakePktShapeCursor(0, x, y);
         }
-        y = windowY + 0x1A;
+        y = wy + 0x1A;
         TOMkpBaseMesFontPlain(window->data.prompt.second, x, y);
-        if (window->selection != ANSWER_YES) {
-            TOMakePktShapeCursor(MENU_CURSOR_ARROW, x, y);
+        if (window->selection != 0) {
+            TOMakePktShapeCursor(0, x, y);
         }
     }
     TOMenuDrawKickTmp();
@@ -104,12 +103,12 @@ Task *MenuSubCmd_OpenMain(u8 *text, u8 *first, u8 *second, int offsetY)
 
     g_TOMenuYesNoWindow = window;
     window->onRegister = 0;
-    window->check = 0;
+    window->control.step = 0;
     window->update = TOMenuCtrlYesNoWindow;
     window->draw = TOMenuDrawYesNoWindow;
     window->canClose = TOMenuYesNoWindowCanClose;
     window->itemCount = 2;
-    window->selection = ANSWER_NO;
+    window->selection = 1;
     window->requiredSelections = 1;
     window->extent = 2;
     window->playSound = 1;
@@ -123,7 +122,7 @@ Task *MenuSubCmd_OpenMain(u8 *text, u8 *first, u8 *second, int offsetY)
     window->data.prompt.second = second;
     window->data.prompt.offsetY = offsetY;
     window->data.prompt.waitForInput = 1;
-    window->data.prompt.style = PROMPT_ICON;
+    window->data.prompt.style = 1;
     TkMenuMainRegistWindow(window);
     return window;
 }
@@ -134,12 +133,12 @@ Task *MenuSubCmd_OpenMainA(u8 *text, u8 *first, u8 *second, int offsetY)
 
     g_TOMenuYesNoWindow = window;
     window->onRegister = 0;
-    window->check = 0;
+    window->control.step = 0;
     window->update = TOMenuCtrlYesNoWindow;
     window->draw = TOMenuDrawYesNoWindow;
     window->canClose = TOMenuYesNoWindowCanClose;
     window->itemCount = 2;
-    window->selection = ANSWER_NO;
+    window->selection = 1;
     window->extent = 2;
     window->requiredSelections = 1;
     if (first != 0) {
@@ -152,7 +151,7 @@ Task *MenuSubCmd_OpenMainA(u8 *text, u8 *first, u8 *second, int offsetY)
     window->data.prompt.second = second;
     window->data.prompt.offsetY = offsetY;
     window->data.prompt.waitForInput = 0;
-    window->data.prompt.style = PROMPT_ICON;
+    window->data.prompt.style = 1;
     TkMenuMainRegistWindow(window);
     return window;
 }
@@ -163,12 +162,12 @@ Task *MenuSubCmd_OpenMainB(u8 *text, u8 *first, u8 *second, int offsetY)
 
     g_TOMenuYesNoWindow = window;
     window->onRegister = 0;
-    window->check = 0;
+    window->control.step = 0;
     window->update = TOMenuCtrlYesNoWindow;
     window->draw = TOMenuDrawYesNoWindow;
     window->canClose = TOMenuYesNoWindowCanClose;
     window->itemCount = 2;
-    window->selection = ANSWER_NO;
+    window->selection = 1;
     window->requiredSelections = 1;
     window->extent = 2;
     window->playSound = 1;
@@ -182,7 +181,7 @@ Task *MenuSubCmd_OpenMainB(u8 *text, u8 *first, u8 *second, int offsetY)
     window->data.prompt.second = second;
     window->data.prompt.offsetY = offsetY;
     window->data.prompt.waitForInput = 1;
-    window->data.prompt.style = PROMPT_SCENE;
+    window->data.prompt.style = 2;
     TkMenuMainRegistWindow(window);
     return window;
 }
@@ -193,12 +192,12 @@ Task *MenuSubCmd_OpenMainC(u8 *text, u8 *first, u8 *second, int offsetY)
 
     g_TOMenuYesNoWindow = window;
     window->onRegister = 0;
-    window->check = 0;
+    window->control.step = 0;
     window->update = TOMenuCtrlYesNoWindow;
     window->draw = TOMenuDrawYesNoWindow;
     window->canClose = TOMenuYesNoWindowCanClose;
     window->itemCount = 2;
-    window->selection = ANSWER_NO;
+    window->selection = 1;
     window->requiredSelections = 1;
     window->extent = 2;
     window->playSound = 1;
@@ -212,7 +211,7 @@ Task *MenuSubCmd_OpenMainC(u8 *text, u8 *first, u8 *second, int offsetY)
     window->data.prompt.second = second;
     window->data.prompt.offsetY = offsetY;
     window->data.prompt.waitForInput = 0;
-    window->data.prompt.style = PROMPT_SCENE;
+    window->data.prompt.style = 2;
     TkMenuMainRegistWindow(window);
     return window;
 }
@@ -220,8 +219,8 @@ Task *MenuSubCmd_OpenMainC(u8 *text, u8 *first, u8 *second, int offsetY)
 void TOMenuCloseYesNoWindow(void)
 {
     if (g_TOMenuYesNoWindow != 0) {
-        if (g_TOMenuYesNoWindow->data.prompt.style == PROMPT_SCENE) {
-            TOSeqStopScene(SEQ_BANK_MENU, g_TOMenuYesNoSeqScene7);
+        if (g_TOMenuYesNoWindow->data.prompt.style == 2) {
+            TOSeqStopScene(1, g_TOMenuYesNoSeqScene7);
         }
         g_TOMenuYesNoWindow->closeRequested = 1;
         g_TOMenuYesNoWindow = 0;
@@ -241,25 +240,6 @@ Task *TkMenuOpenSubCmdWindow2(u8 *text, u8 *first, u8 *second, int offsetY) { re
 Task *TOMenuGetYesNoWindow(void) {
     return g_TOMenuYesNoWindow;
 }
-
-/* Steps of MenuSubCmd_FlipWindowCtrl */
-enum {
-    SUBCMD_OPEN, SUBCMD_AGAIN,
-    SUBCMD_PAUSE_1, SUBCMD_PAUSE_2, SUBCMD_PAUSE_3, /* a frame each */
-    SUBCMD_CHOOSE,
-    SUBCMD_ANSWER, SUBCMD_ANSWERED,
-    SUBCMD_CANCEL, SUBCMD_CANCEL_1, SUBCMD_CANCEL_2, SUBCMD_CANCELLED,
-    SUBCMD_STEP_12, SUBCMD_STEP_13, /* nothing sets them */
-    SUBCMD_UNUSED_1, SUBCMD_UNUSED_2, SUBCMD_UNUSED_3 /* nothing sets the first of them */
-};
-
-/* Place and width of the row, and the space between and around its commands */
-enum { SUBCMD_X = 0x11, SUBCMD_Y = 0x25, SUBCMD_WIDTH = 0x17D, SUBCMD_WIDTH_MAX = 0x1F0 };
-enum { SUBCMD_GAP_MIN = 0x20, SUBCMD_GAP_MAX = 0x80 };
-/* Folded to the chosen command the row shows its text and _END at both sides. Unfolded the first command begins at _LABEL_X, with as
- * much space after the last. */
-enum { SUBCMD_END = 0xC, SUBCMD_LABEL_X = 0x30, SUBCMD_LABEL_Y = 2, SUBCMD_MARGINS = 2 * SUBCMD_LABEL_X };
-enum { SUBCMD_ENTRY = 15 }; /* the bar at the chosen command, element of g_TOWindowEntries */
 
 /* Index the non-leading fields in words so EE GCC adds the field offset
  * before scaling the index, as in the original list renderer. */
@@ -289,8 +269,8 @@ void MenuSubCmd_FlipWindowCtrl(Task *window)
     repeat = TOMenuGetControlPadRep();
     trigger = TOMenuGetControlPadTrg();
     window->transition += window->transitionStep;
-    if (window->transition > MENU_RATIO_ONE) {
-        window->transition = MENU_RATIO_ONE;
+    if (window->transition > 0x1000) {
+        window->transition = 0x1000;
     }
     if (window->transition < 0) {
         window->transition = 0;
@@ -300,64 +280,64 @@ void MenuSubCmd_FlipWindowCtrl(Task *window)
 again:
     {
         switch (state) {
-        case SUBCMD_OPEN:
+        case 0:
             TkMenuSetHelpMessage(CHOICE_HELP(window, window->selection));
-            *statePtr = SUBCMD_PAUSE_1;
+            *statePtr = 2;
             break;
-        case SUBCMD_AGAIN:
+        case 1:
             TkMenuSetHelpMessage(CHOICE_HELP(window, window->selection));
-            *statePtr = SUBCMD_PAUSE_1;
+            *statePtr = 2;
             break;
-        case SUBCMD_PAUSE_1:
-            *statePtr = SUBCMD_PAUSE_2;
+        case 2:
+            *statePtr = 3;
             break;
-        case SUBCMD_PAUSE_2:
-            *statePtr = SUBCMD_CHOOSE;
+        case 3:
+            *statePtr = 5;
             break;
-        case SUBCMD_PAUSE_3:
-            *statePtr = SUBCMD_CHOOSE;
+        case 4:
+            *statePtr = 5;
             break;
-        case SUBCMD_CHOOSE:
-            if (window->transition != MENU_RATIO_ONE) {
+        case 5:
+            if (window->transition != 0x1000) {
                 return;
             }
             if (trigger & OP_PAD_CIRCLE) {
-                if (window->check != 0) {
-                    accepted = window->check(window, window->selection, window->selectionStep);
+                if (window->control.check != 0) {
+                    accepted = window->control.check(window, window->selection, window->selectionStep);
                 } else {
                     accepted = 1;
                 }
                 if (accepted != 0) {
-                    PLAY_SE(MENU_SE_CURSOR);
-                    *statePtr = SUBCMD_ANSWER;
+                    PLAY_SE(0x80000001);
+                    *statePtr = 6;
                     break;
                 }
-                SndSepPlaySimple(MENU_SE_ERROR);
+                SndSepPlaySimple(0x80000003);
                 return;
             } else if (trigger & OP_PAD_CROSS) {
-                PLAY_SE(MENU_SE_CANCEL);
-                *statePtr = SUBCMD_CANCEL;
+                PLAY_SE(0x80000004);
+                *statePtr = 8;
                 break;
-            } else if (window->itemCount >= 2) {
+            } else if ((u16)window->itemCount >= 2) {
                 if (repeat & OP_PAD_LEFT) {
-                    PLAY_SE(MENU_SE_CURSOR);
+                    PLAY_SE(0x80000001);
                     window->selection -= 1;
                     if (window->selection < 0) {
-                        window->selection = window->itemCount - 1;
+                        window->selection = (u16)window->itemCount - 1;
                     }
                     TkMenuSetHelpMessage(CHOICE_HELP(window, window->selection));
                     return;
                 } else if (repeat & OP_PAD_RIGHT) {
-                    PLAY_SE(MENU_SE_CURSOR);
+                    PLAY_SE(0x80000001);
                     window->selection += 1;
-                    if (window->selection >= window->itemCount) {
+                    if (window->selection >= (u16)window->itemCount) {
                         window->selection = 0;
                     }
                     TkMenuSetHelpMessage(CHOICE_HELP(window, window->selection));
                     return;
                 }
             }
-            if (window->switchMode == SUBCMD_SWITCH_PLAYER) {
+            if (window->switchMode == 0) {
                 if (TkMenuGetPlayerListMax() < 2) {
                     return;
                 }
@@ -365,15 +345,15 @@ again:
                     break;
                 }
                 if ((repeat & OP_PAD_L1) && hold == OP_PAD_L1) {
-                    PLAY_SE(MENU_SE_CANCEL);
+                    PLAY_SE(0x80000004);
                     TkMenuSetPrevPlayer();
                     return;
                 } else if ((repeat & OP_PAD_R1) && hold == OP_PAD_R1) {
-                    PLAY_SE(MENU_SE_CANCEL);
+                    PLAY_SE(0x80000004);
                     TkMenuSetNextPlayer();
                     return;
                 }
-            } else if (window->switchMode == SUBCMD_SWITCH_SUMMON) {
+            } else if (window->switchMode == 1) {
                 if (TkMenuGetSummonListMax() < 2) {
                     return;
                 }
@@ -381,43 +361,43 @@ again:
                     break;
                 }
                 if ((repeat & OP_PAD_L1) && hold == OP_PAD_L1) {
-                    PLAY_SE(MENU_SE_CANCEL);
+                    PLAY_SE(0x80000004);
                     TkMenuSetPrevSummon();
                     return;
                 } else if ((repeat & OP_PAD_R1) && hold == OP_PAD_R1) {
-                    PLAY_SE(MENU_SE_CANCEL);
+                    PLAY_SE(0x80000004);
                     TkMenuSetNextSummon();
                     return;
                 }
             }
             break;
-        case SUBCMD_ANSWER:
+        case 6:
             window->selectionStep = 1;
             window->results[0] = window->selection;
-            *statePtr = SUBCMD_ANSWERED;
+            *statePtr = 7;
             break;
-        case SUBCMD_CANCEL:
+        case 8:
             window->selectionStep = -1;
-            *statePtr = SUBCMD_CANCEL_1;
-        case SUBCMD_CANCEL_1:
-            state = SUBCMD_CANCEL_2;
+            *statePtr = 9;
+        case 9:
+            state = 10;
             goto again; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
-        case SUBCMD_CANCEL_2:
-            *statePtr = SUBCMD_CANCELLED;
+        case 10:
+            *statePtr = 11;
             break;
-        case SUBCMD_UNUSED_1:
-            *statePtr = SUBCMD_UNUSED_2;
+        case 14:
+            *statePtr = 15;
             break;
-        case SUBCMD_UNUSED_2:
-            *statePtr = SUBCMD_UNUSED_3;
+        case 15:
+            *statePtr = 16;
             break;
-        case SUBCMD_UNUSED_3:
-            *statePtr = SUBCMD_PAUSE_3;
+        case 16:
+            *statePtr = 4;
             break;
-        case SUBCMD_ANSWERED:
-        case SUBCMD_CANCELLED:
-        case SUBCMD_STEP_12:
-        case SUBCMD_STEP_13:
+        case 7:
+        case 11:
+        case 12:
+        case 13:
         default:
             break;
         }
@@ -447,21 +427,23 @@ void MenuSubCmd_DrawRow(Task *window)
     spacing = window->choiceSpacing;
     open = window->transition;
     skipped = 0;
-    barW = (window->width * open + (CHOICE_WIDTH(window, window->selection) + 2 * SUBCMD_END) * (MENU_RATIO_ONE - open)) / MENU_RATIO_ONE;
-    last = window->itemCount - 1;
+    barW = (window->width * open + (CHOICE_WIDTH(window, window->selection) + 0x18) * (0x1000 - open)) / 0x1000;
+    last = (u16)window->itemCount - 1;
     for (i = 0; i < window->selection; i++) {
         skipped += CHOICE_WIDTH(window, i) + spacing;
     }
-    clipW = barW - 2 * SUBCMD_END;
-    clipX = windowX + SUBCMD_END;
-    y = windowY + SUBCMD_LABEL_Y;
-    startX = (windowX * open + (windowX - skipped - (SUBCMD_LABEL_X - SUBCMD_END)) * (MENU_RATIO_ONE - open)) / MENU_RATIO_ONE;
+    clipW = barW - 0x18;
+    clipX = windowX + 0xC;
+    y = windowY + 2;
+    startX = (windowX * open + (windowX - skipped - 0x24) * (0x1000 - open)) / 0x1000;
+#if !defined(FFX_MSG_LEGACY) && !defined(FFX_TARGET_JP_INTL)
     TODrawScissorXYWH(0, 0, MENU_SCREEN_W - 1, MENU_SCREEN_H - 1);
+#endif
     if (window->data.list.hidePlate != 1) {
         TOMkpShapePair(MENU_SHAPE_PLACE_PLATE_A2, MENU_SHAPE_PLACE_PLATE_BAR_A2, windowX, windowY, window->width, 0x80101010, 0x80101010);
     }
     TODrawScissorXYWH(0, 0, MENU_SCREEN_W - 1, MENU_SCREEN_H - 1);
-    x = startX + SUBCMD_LABEL_X;
+    x = startX + 0x30;
     for (i = 0; i <= last; i++) {
         int w;
         u8 *label;
@@ -470,8 +452,8 @@ void MenuSubCmd_DrawRow(Task *window)
 
         w = CHOICE_WIDTH(window, i);
         label = window->data.list.choices.records[i].label;
-        if (window->check != 0) {
-            enabled = window->check(window, i, 0);
+        if (window->control.check != 0) {
+            enabled = window->control.check(window, i, 0);
         } else {
             enabled = 1;
         }
@@ -482,13 +464,13 @@ void MenuSubCmd_DrawRow(Task *window)
         EE_PROTO(int (*)(int, int, int, int), TODrawScissorXYWH)(0, 0, MENU_SCREEN_W - 1, MENU_SCREEN_H - 1);
         if (i == window->selection) {
             if (window->selectionStep <= 0) {
-                TOMakePktShapeCursor(MENU_CURSOR_ARROW, x, y);
-                TOClearEntry(window->data.list.cursorOffset + SUBCMD_ENTRY);
+                TOMakePktShapeCursor(0, x, y);
+                TOClearEntry(window->data.list.cursorOffset + 0xF);
             } else {
                 int labelW = TkMn2StringWidth(label);
-                TOMoveEntry(window->data.list.cursorOffset + SUBCMD_ENTRY, x, y, labelW);
-                TOMenuSet(window->data.list.cursorOffset + SUBCMD_ENTRY, 1);
-                TOMkpWindowEntryBar(window->data.list.cursorOffset + SUBCMD_ENTRY);
+                TOMoveEntry(window->data.list.cursorOffset + 0xF, x, y, labelW);
+                TOMenuSet(window->data.list.cursorOffset + 0xF, 1);
+                TOMkpWindowEntryBar(window->data.list.cursorOffset + 0xF);
             }
         }
         x += w + spacing;
@@ -509,10 +491,10 @@ void MenuSubCmd_DrawItems(Task *window)
     TkVU1SyncPath();
     TOMenuOpenPktBuffTmp();
     parent = g_TkMenuSubCmdWindow0;
-    last = window->itemCount - 1;
+    last = (u16)window->itemCount - 1;
     spacing = window->choiceSpacing;
-    y = parent->y + SUBCMD_LABEL_Y;
-    x = parent->x + (parent->width * parent->transition + (CHOICE_WIDTH(parent, parent->selection) + 2 * SUBCMD_END) * (MENU_RATIO_ONE - parent->transition)) / MENU_RATIO_ONE + SUBCMD_LABEL_X;
+    y = parent->y + 2;
+    x = parent->x + (parent->width * parent->transition + (CHOICE_WIDTH(parent, parent->selection) + 0x18) * (0x1000 - parent->transition)) / 0x1000 + 0x30;
     for (i = 0; i <= last; i++) {
         int w;
         u8 *label;
@@ -521,8 +503,8 @@ void MenuSubCmd_DrawItems(Task *window)
         TODrawScissorXYWH(window->x, 0, window->width, MENU_SCREEN_H - 1);
         w = CHOICE_WIDTH(window, i);
         label = window->data.list.choices.records[i].label;
-        if (window->check != 0) {
-            enabled = window->check(window, i, 0);
+        if (window->control.check != 0) {
+            enabled = window->control.check(window, i, 0);
         } else {
             enabled = 1;
         }
@@ -530,15 +512,15 @@ void MenuSubCmd_DrawItems(Task *window)
         EE_PROTO(int (*)(int, int, int, int), TODrawScissorXYWH)(0, 0, MENU_SCREEN_W - 1, MENU_SCREEN_H - 1);
         if (i == window->selection) {
             if (window->selectionStep <= 0) {
-                if (window->transition == MENU_RATIO_ONE) {
-                    TOMakePktShapeCursor(MENU_CURSOR_ARROW, x, y);
-                    TOClearEntry(window->data.list.cursorOffset + SUBCMD_ENTRY);
+                if (window->transition == 0x1000) {
+                    TOMakePktShapeCursor(0, x, y);
+                    TOClearEntry(window->data.list.cursorOffset + 0xF);
                 }
             } else {
                 int labelW = TkMn2StringWidth(label);
-                TOMoveEntry(window->data.list.cursorOffset + SUBCMD_ENTRY, x, y, labelW);
-                TOMenuSet(window->data.list.cursorOffset + SUBCMD_ENTRY, 1);
-                TOMkpWindowEntryBar(window->data.list.cursorOffset + SUBCMD_ENTRY);
+                TOMoveEntry(window->data.list.cursorOffset + 0xF, x, y, labelW);
+                TOMenuSet(window->data.list.cursorOffset + 0xF, 1);
+                TOMkpWindowEntryBar(window->data.list.cursorOffset + 0xF);
             }
         }
         x += w + spacing;
@@ -551,7 +533,7 @@ void MenuSubCmd_WindowInitNop(Task *window) {
 }
 
 int MenuSubCmd_SetBrush(Task *window) {
-    TOMenuSet(window->data.list.cursorOffset + SUBCMD_ENTRY, 0);
+    TOMenuSet(window->data.list.cursorOffset + 0xF, 0);
     return 1;
 }
 
@@ -562,7 +544,9 @@ Task *TkMenuOpenSubCmdWindowMain(MenuSelectionCheck check, u8 **labels, u8 **hel
     Task *window;
     s32 i;
     s32 total;
+#if !defined(FFX_MSG_LEGACY) && !defined(FFX_TARGET_JP_INTL)
     s32 gaps;
+#endif
 
     total = 0;
     window = TkMenuMainAllocWindow();
@@ -570,9 +554,9 @@ Task *TkMenuOpenSubCmdWindowMain(MenuSelectionCheck check, u8 **labels, u8 **hel
     window->update = MenuSubCmd_FlipWindowCtrl;
     window->draw = MenuSubCmd_DrawRow;
     window->canClose = MenuSubCmd_SetBrush;
-    window->check = check;
+    window->control.check = check;
     window->width = width;
-    window->transition = MENU_RATIO_ONE;
+    window->transition = 0x1000;
     window->layer = 2;
     window->group = 3;
     window->switchMode = mode;
@@ -594,19 +578,21 @@ Task *TkMenuOpenSubCmdWindowMain(MenuSelectionCheck check, u8 **labels, u8 **hel
 
     window->data.list.cursorOffset = 0;
     window->extent = total;
-    gaps = (count - 1) * SUBCMD_GAP_MIN + SUBCMD_MARGINS;
+#if !defined(FFX_MSG_LEGACY) && !defined(FFX_TARGET_JP_INTL)
+    gaps = (count - 1) * 0x20 + 0x60;
     if (window->width < total + gaps) {
         window->width = total + gaps;
-        if (window->width > SUBCMD_WIDTH_MAX) {
-            window->width = SUBCMD_WIDTH_MAX;
+        if (window->width > 0x1F0) {
+            window->width = 0x1F0;
         }
     }
+#endif
 
     if (count >= 2) {
-        int used = total + SUBCMD_MARGINS;
+        int used = total + 0x60;
 
         window->choiceSpacing = (window->width - used) / (count - 1);
-        window->choiceSpacing = window->choiceSpacing < SUBCMD_GAP_MIN ? SUBCMD_GAP_MIN : window->choiceSpacing > SUBCMD_GAP_MAX ? SUBCMD_GAP_MAX : window->choiceSpacing;
+        window->choiceSpacing = window->choiceSpacing < 0x20 ? 0x20 : window->choiceSpacing > 0x80 ? 0x80 : window->choiceSpacing;
     } else {
         window->choiceSpacing = 0;
     }
@@ -616,20 +602,20 @@ Task *TkMenuOpenSubCmdWindowMain(MenuSelectionCheck check, u8 **labels, u8 **hel
 
 void TkMenuOpenSubCmdWindowStdWidth(MenuSelectionCheck check, u8 **labels, u8 **help, int count, int mode)
 {
-    g_TkMenuSubCmdWindow0 = TkMenuOpenSubCmdWindowMain(check, labels, help, count, SUBCMD_WIDTH, mode);
-    g_TkMenuSubCmdWindow0->x = SUBCMD_X;
-    g_TkMenuSubCmdWindow0->y = SUBCMD_Y;
+    g_TkMenuSubCmdWindow0 = TkMenuOpenSubCmdWindowMain(check, labels, help, count, 0x17D, mode);
+    g_TkMenuSubCmdWindow0->x = 0x11;
+    g_TkMenuSubCmdWindow0->y = 0x25;
 }
 
 Task *TkMenuOpenSubCmdWindowRect(MenuSelectionCheck check, u8 **labels, u8 **help, int count, int mode, int width)
 {
     g_TkMenuSubCmdWindow0 = TkMenuOpenSubCmdWindowMain(check, labels, help, count, width, mode);
-    g_TkMenuSubCmdWindow0->x = SUBCMD_X;
-    g_TkMenuSubCmdWindow0->y = SUBCMD_Y;
+    g_TkMenuSubCmdWindow0->x = 0x11;
+    g_TkMenuSubCmdWindow0->y = 0x25;
     return g_TkMenuSubCmdWindow0;
 }
 
-void MenuSubCmd_CenterX(Task *window) { window->x = (MENU_SCREEN_W - window->width) / 2; }
+void MenuSubCmd_CenterX(Task *window) { window->x = (0x200 - window->width) / 2; }
 
 void MenuSubCmd_CenterOpen(void) {
     if (g_TkMenuSubCmdWindow0) {
@@ -639,12 +625,12 @@ void MenuSubCmd_CenterOpen(void) {
 
 Task *TkMenuOpenSubCmdWindowBeside(MenuSelectionCheck check, u8 **labels, u8 **help, int count, int mode)
 {
-    int width = SUBCMD_WIDTH - 2 * SUBCMD_END;
+    int width = 0x165;
     int x;
 
     if (g_TkMenuSubCmdWindow0 != 0) {
         width = g_TkMenuSubCmdWindow0->width;
-        width -= 2 * SUBCMD_END;
+        width -= 0x18;
         width -= CHOICE_WIDTH(g_TkMenuSubCmdWindow0, g_TkMenuSubCmdWindow0->selection);
     }
     g_TkMenuSubCmdWindow1 = TkMenuOpenSubCmdWindowMain(check, labels, help, count, width, mode);
@@ -656,11 +642,11 @@ Task *TkMenuOpenSubCmdWindowBeside(MenuSelectionCheck check, u8 **labels, u8 **h
     if (g_TkMenuSubCmdWindow0 != 0) {
         x = g_TkMenuSubCmdWindow0->x + g_TkMenuSubCmdWindow0->width - g_TkMenuSubCmdWindow1->width;
     } else {
-        x = SUBCMD_LABEL_X;
+        x = 0x30;
     }
     g_TkMenuSubCmdWindow1->data.list.hidePlate = 1;
     g_TkMenuSubCmdWindow1->x = x;
-    g_TkMenuSubCmdWindow1->y = SUBCMD_Y;
+    g_TkMenuSubCmdWindow1->y = 0x25;
     g_TkMenuSubCmdWindow1->data.list.cursorOffset = -1;
     return g_TkMenuSubCmdWindow1;
 }
@@ -670,21 +656,21 @@ void TkMenuSetSubCmdWindowCursor(int index) {
         g_TkMenuSubCmdWindow0->selectionStep = 1;
         g_TkMenuSubCmdWindow0->results[0] = index;
         g_TkMenuSubCmdWindow0->selection = index;
-        g_TkMenuSubCmdWindow0->state = SUBCMD_ANSWER;
+        g_TkMenuSubCmdWindow0->state = 6;
     }
 }
 
 void TkMenuRestartSubCmdWindow2(void) {
     if (g_TkMenuSubCmdWindow0) {
         g_TkMenuSubCmdWindow0->selectionStep = 0;
-        g_TkMenuSubCmdWindow0->state = SUBCMD_AGAIN;
+        g_TkMenuSubCmdWindow0->state = 1;
     }
 }
 
 void TkMenuRestartSubCmdWindow1(void) {
     if (g_TkMenuSubCmdWindow1) {
         g_TkMenuSubCmdWindow1->selectionStep = 0;
-        g_TkMenuSubCmdWindow1->state = SUBCMD_AGAIN;
+        g_TkMenuSubCmdWindow1->state = 1;
     }
 }
 

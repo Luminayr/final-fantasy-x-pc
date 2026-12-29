@@ -1,15 +1,16 @@
-/* Effect 09608: the task of the scene in which three characters leave the battle. It hides each of them when its
- * countdown is over. A few frames after their motions, the countdowns and the particles are all done, the effect
- * ends. */
 #include "p8_motion.h"
 #include "p8_types.h"
-#include "p8_api.h"
 
 extern s32 g_withdraw_target_ids[];
+extern void effect_task_terminate_after_delay(P8Task *);
 extern P8Motion g_motion_seqs[];
 extern s32 g_hide_countdowns[];
 extern P8PppMgr g_particle_mgr;
 extern u8 *g_ppp_packet_buf;
+
+extern void effect_target_set_visible(int, int);
+extern int effect_motion_seq_update(P8Motion *);
+extern int particle_mgr_update(void *, void *);
 
 void party_withdraw_main_task(P8Task *task)
 {

@@ -1,8 +1,6 @@
 #ifndef FFX_MENU_PACKET_H
 #define FFX_MENU_PACKET_H
 
-/* Packets of the menu: register lists of its primitives and the DMA tag. */
-
 #include "common.h"
 #include "ffx/types.h"
 #include "ffx/gs_regs.h"
@@ -24,14 +22,6 @@
 #define MENU_REGS_BOX \
     (GIF_REGS4(GIF_REG_PRIM, GIF_REG_RGBAQ, GIF_REG_XYZ2, GIF_REG_XYZ2) | \
      (GIF_REGS4(GIF_REG_RGBAQ, GIF_REG_XYZ2, GIF_REG_XYZ2, GIF_REG_NOP) << 16))
-
-/* Two corners with texture coordinates, one color for both. In packed mode the registers that come first are written as A+D: a digit
- * 0xE for each, then this list shifted by as many digits. */
-#define MENU_REGS_UV_SPRITE \
-    (GIF_REGS4(GIF_REG_RGBAQ, GIF_REG_UV, GIF_REG_XYZF2, GIF_REG_UV) | (GIF_REG_XYZF2 << 16))
-#define MENU_REGS_AD2 GIF_REGS2(GIF_REG_AD, GIF_REG_AD)
-#define MENU_REGS_AD3 GIF_REGS3(GIF_REG_AD, GIF_REG_AD, GIF_REG_AD)
-#define MENU_REGS_AD4 GIF_REGS4(GIF_REG_AD, GIF_REG_AD, GIF_REG_AD, GIF_REG_AD)
 
 /* First quadword of a menu packet: DMA tag and two VIF codes, 0x10 bytes. */
 typedef struct TkDmaTag {

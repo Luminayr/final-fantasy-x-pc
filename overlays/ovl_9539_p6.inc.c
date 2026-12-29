@@ -1,5 +1,4 @@
-/* Start of one hit. The including file defines OVL_9539_FUNC, OVL_9539_SCALE and OVL_9539_M5 (number of the particle). With
- * OVL_9539_NO_SYS_CALL it sets no damage. */
+/* Start of one hit. The including file defines OVL_9539_FUNC, OVL_9539_SCALE and OVL_9539_M5 (number of the particle). */
 #include "multi_hit.h"
 #include "ovl_resident.h"
 
@@ -46,5 +45,5 @@ void OVL_9539_FUNC(MultiHitStrike *strike, EgoChr *target, float size)
     strike->target = target;
     strike->time = 0;
     strike->w2D8 = 0;
-    strike->state = STRIKE_BEFORE_DAMAGE;
+    strike->state = 0;
 }

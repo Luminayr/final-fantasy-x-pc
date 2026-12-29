@@ -1,8 +1,7 @@
-/* Draws a model twice in one packet, with two textures that are chosen by the normals and the positions and move by
- * (u0, v0) and (u1, v1): the first is taken off the picture, the second added to it. Both have a matrix ($vf5-$vf8,
- * $vf9-$vf12) and a shift ($vf17, $vf15) of their own. There is no light, and the model's own texture is not used.
- * A triangle is 23 quadwords: GIF tag; ALPHA, TEX0 and three corners of STQ, RGBAQ, XYZF for each pass. Two banks of
- * the scratchpad take turns, see mesh_banks.h. */
+/* Dual-texture textured mesh renderer: like the 9392 normal-mapped renderer, but every visible triangle is
+ * emitted twice in one GIF packet, once per texture, with its STQ taken from a different texture matrix
+ * (vf5..vf8 and vf9..vf12) and offset (vf17 / vf15). Triangles are back-face and guard-band culled on VU0 and
+ * streamed in 20-triangle packets from two alternating scratchpad banks. */
 #include "vu0.h"
 #include "vu0_overlay.h"
 #include "../../dual_texture_mesh.h"
@@ -19,19 +18,22 @@ extern void vu0_project_points_pipelined(Vec *, Vec *, int);
 
 #include "ffx/gs_prim.h"
 #include "gs_packet.h"
-#include "mesh_banks.h"
 
 #define PACKET_TRIANGLES 20
 #define TRIANGLE_QWC 23
-#define SETUP_QWC 0
 
-/* A corner is three quadwords: STQ, colour (written by the prefill) and XYZF.
- * One corner of both passes (the second is 11 quadwords later): the STQs and, two quadwords on, the XYZF. */
+/* One corner of both passes (the second is 11 quadwords later): the STQs and, two quadwords on, the XYZF. */
 #define WRITE_VERTEX(vf, k) \
     OVL_PUT_STQ_SCROLL_POSITION_2(vf, p, normals[tri->normal[k]], vertices[tri->vertex[k]]); \
     p++; \
     p++; \
     OVL_PUT_XYZF_RAISED_2(vf, p); \
+    p++
+
+/* One corner is three quadwords: STQ, colour (written by the prefill) and XYZF. */
+#define SKIP_VERTEX() \
+    p++; \
+    p++; \
     p++
 
 static inline void copy_qword(void *dst, const void *src)
@@ -71,8 +73,10 @@ void mesh_draw_dual_scrolling_uv(void *unused, MdcHdr *mesh, Matrix model, Matri
     /* Prefill both scratchpad banks with PACKET_TRIANGLES two-pass triangle packets. */
     for (; bank < 2; bank = next) {
         next = bank + 1;
-        p = TRIANGLE_BANK(bank & 1);
-        MESH_BANK_BEGIN(p);
+        p = SCRATCHPAD_BANK(bank & 1);
+        p->q = 0;
+        p->w[0] = DMA_TAG_END(PACKET_TRIANGLES * TRIANGLE_QWC);
+        p++;
         for (k = PACKET_TRIANGLES - 1; k >= 0; k--) {
             p->q = 0;
             /* 2 times 11 registers, the last nine for the corners; blended */
@@ -84,17 +88,13 @@ void mesh_draw_dual_scrolling_uv(void *unused, MdcHdr *mesh, Matrix model, Matri
             copy_qword(&p[1], color0);
             copy_qword(&p[4], color0);
             copy_qword(&p[7], color0);
-            p += 3;
-            p += 3;
-            p += 3;
+            p += 9;
             GS_PACKET_ADD(p, SCE_GS_SET_ALPHA(0, 2, 0, 1, 128), GS_REG_ALPHA_1); /* the texture added to the picture */
             GS_PACKET_ADD(p, tex1, GS_REG_TEX0_1);
             copy_qword(&p[1], color1);
             copy_qword(&p[4], color1);
             copy_qword(&p[7], color1);
-            p += 3;
-            p += 3;
-            p += 3;
+            p += 9;
         }
     }
 
@@ -161,25 +161,40 @@ void mesh_draw_dual_scrolling_uv(void *unused, MdcHdr *mesh, Matrix model, Matri
                             continue;
                         }
                     }
-                    p++; /* the GIF tag and the two registers of the first pass */
-                    p++;
-                    p++;
+                    p += 3; /* the tags of the first pass */
                     WRITE_VERTEX(22, 0);
                     WRITE_VERTEX(23, 1);
                     WRITE_VERTEX(24, 2);
-                    /* the second pass is written already: its two tags and three corners */
-                    p++;
-                    p++;
-                    p += 3;
-                    p += 3;
-                    p += 3;
+
+                    p += 2;
+                    SKIP_VERTEX();
+                    SKIP_VERTEX();
+                    SKIP_VERTEX();
                     if (++cnt >= PACKET_TRIANGLES) {
-                        MESH_BANK_SEND_FULL(ch, pkt, p, cnt, info);
+                        sceGsSyncPath(0, 0);
+                        sceDmaSend(ch, DMA_SCRATCHPAD_CHAIN(pkt));
+                        cnt = 0;
+                        info ^= 1;
+                        p = SCRATCHPAD_BANK(info);
+                        pkt = p;
+                        p->q = 0;
+                        p->w[0] = DMA_TAG_END(PACKET_TRIANGLES * TRIANGLE_QWC);
+                        p++;
                     }
                 }
             }
             if (cnt != 0) {
-                MESH_BANK_SEND_REST(ch, pkt, p, cnt, info);
+                pkt->q = 0;
+                pkt->w[0] = DMA_TAG_END(cnt * TRIANGLE_QWC);
+                cnt = 0;
+                sceGsSyncPath(0, 0);
+                sceDmaSend(ch, DMA_SCRATCHPAD_CHAIN(pkt));
+                info ^= 1;
+                p = SCRATCHPAD_BANK(info);
+                pkt = p;
+                p->q = 0;
+                p->w[0] = DMA_TAG_END(PACKET_TRIANGLES * TRIANGLE_QWC);
+                p++;
             }
         }
     }

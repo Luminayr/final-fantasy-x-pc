@@ -1,5 +1,4 @@
-/* The ball hits: particle of the weapon, damage, vibration and sound. The includer declares P8PObj, TrailFlight and what else is
- * used here. */
+/* The ball hits: particle of the weapon, damage, vibration and sound. */
 void reels_attack_hit_start_with_se(TrailFlight *ball, float *angles) {
     P8PObj *object;
     s32 weapon;
@@ -15,10 +14,10 @@ void reels_attack_hit_start_with_se(TrailFlight *ball, float *angles) {
 
     if (g_scene->bounce.mode == 0) {
         sound = 13;
-        effect_vibrate_stream_play(&g_effect_oef2_data, 1, 0);
+        effect_vibrate_stream_play(g_effect_oef2_data, 1, 0);
     } else {
         sound = 11;
-        effect_vibrate_stream_play(&g_effect_oef2_data, 1, 1);
+        effect_vibrate_stream_play(g_effect_oef2_data, 1, 1);
     }
-    effect_se_3d_play(&g_tex_se_oef2_data, sound, &object->trans, 256);
+    effect_se_3d_play(g_tex_se_oef2_data, sound, &object->trans, 256);
 }

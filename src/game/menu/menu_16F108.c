@@ -73,7 +73,6 @@ char *Kernel_GetAbilityName(int id) {
     return (char *)TkMn2GetAbilityMes(id);
 }
 
-/* bribeItem is an item, not an ability. No help page uses this function. */
 char *KernelSlotAbilityName_aa(int i) {
     return Kernel_GetAbilityName(g_KernelSlotRecords[i].bribeItem);
 }

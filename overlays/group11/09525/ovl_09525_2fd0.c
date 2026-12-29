@@ -2,7 +2,8 @@
 #include "externs.h"
 #include "debris.h"
 #include "ffx/types.h"
-#include "ovl_resident.h"
+
+void sceVu0ApplyMatrix(void *dst, const void *matrix, const void *src);
 
 /* Work of the draw loop in the scratchpad: the parameters of op_shape_draw, then what the loop needs. */
 typedef struct {
@@ -23,28 +24,36 @@ typedef struct {
     u8 padB8[8];
 } DebrisDrawWork;
 
-/* Frame count and started mark of one flag between 7 and 10. Only cleared here, no step uses them. */
 extern int D_01B062C8;
 extern int D_01B062F4;
 extern DISC_WORD(ShapeAnimation) *g_particle_shape_tbl;
-extern struct Oef2Hdr g_effect_oef2_data;
+extern u8 g_effect_oef2_data[];
 
+extern void *op_spr_alloc(int);
+extern void op_spr_free(int);
 extern void *op_shape_draw(void *, void *);
-extern void oef2_cue_tex_and_sound_100(struct Oef2Hdr *);
+extern void sceVu0CopyMatrix(void *, void *);
+extern void sceVu0UnitMatrix(void *);
+extern void oef2_cue_tex_and_sound_100(void *);
 
 void salvage_sin_debris_update_draw(void)
 {
     SalvageDebris *p = g_debris_particles;
-    DebrisDrawWork *w = op_spr_alloc(sizeof(DebrisDrawWork));
+    DebrisDrawWork *w = (DebrisDrawWork *)op_spr_alloc(sizeof(DebrisDrawWork));
     int i;
 
     w->nextPacket = g_pppPacketPtr;
     w->animation = DISC_PTR(ShapeAnimation, g_particle_shape_tbl[1]);
     for (i = 127; i != -1; i--, p++) {
         if (p->life != 0) {
+            float sc;
+            ShapeAnimation *animation;
             OpShapePacket *packet;
             sceVu0UnitMatrix(w->mtx);
-            w->mtx[0][0] = w->mtx[1][1] = w->mtx[2][2] = p->scale;
+            sc = p->scale;
+            w->mtx[2][2] = sc;
+            w->mtx[1][1] = sc;
+            w->mtx[0][0] = sc;
             sceVu0ApplyMatrix(w->mtx[3], g_pppCameraMatrix, p->pos);
             sceVu0CopyMatrix(w->farMtx, w->mtx);
             sceVu0MulMatrix(w->mtx, g_pppScreenMatrix, w->mtx);
@@ -56,7 +65,8 @@ void salvage_sin_debris_update_draw(void)
             w->params = 0;
             w->matrix = w->mtx;
             w->secondMatrix = w->farMtx;
-            packet = shapePacketAt(w->animation, (p->shapeFrame + w->animation->frames)->offset);
+            animation = w->animation;
+            packet = shapePacketAt(animation, (p->shapeFrame + animation->frames)->offset);
             w->packet = w->nextPacket;
             w->nextPacket = op_shape_draw(packet, w);
             if (g_pppUpdatePaused == 0) {
@@ -77,7 +87,7 @@ int salvage_sin_init(int eff_id)
     g_effect_id = eff_id;
     pppEffectInitStub();
     g_tidus_chr = AtelGetCharHandleFromBindPC2(0);
-    oef2_cue_tex_and_sound_100(&g_effect_oef2_data);
+    oef2_cue_tex_and_sound_100(g_effect_oef2_data);
     salvage_sin_debris_clear();
     g_effect_frame = g_flag0_frame = g_flag1_frame = g_flag2_frame = g_flag3_frame = g_flag4_frame = g_flag5_frame =
     g_flag6_frame = g_flag7_frame = D_01B062C8 = g_flag10_frame = g_flag11_frame = g_flag0_started = g_flag1_started =

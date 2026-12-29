@@ -2,8 +2,7 @@
 /* Control of the question windows of the menu: a message with two answers. Up and down switch the answer, confirm
  * takes it, cancel refuses, and it starts on the second answer; without answers it only waits for a button or is done
  * at once. The file has two versions: a complete window (open, control, draw, close) that no other source file opens,
- * and the control function of the yes/no window of to_2362B8.c, used by shops and other screens. The weapon shop asks
- * for the height of such a window (TkMenuGetYesNoWindowHeight). */
+ * and the control function of the yes/no window of to_2362B8.c, used by shops and other screens. */
 #include "common.h"
 #include "ffx/menu_aeon.h"
 #include "ffx/menu_tk_ui_ext.h"
@@ -13,7 +12,6 @@
 #include "ffx/tk_sprite.h"
 #include "ffx/op_pad.h"
 #include "ffx/menu_sound.h"
-#include "ffx/menu_screens.h"
 
 /* Task.state of the two yes/no windows */
 enum {
@@ -27,7 +25,10 @@ enum {
     YES_NO_CANCELLED = 7
 };
 
-/* One step of the window. A step that goes on at once calls the function again. */
+/* Task.selection of the yes/no windows */
+enum { ANSWER_YES = 0, ANSWER_NO = 1 };
+
+/* One step of the window. A step that goes on at once calls the function again; the compiler makes a jump of it. */
 static inline void MenuAskYesNo_Step(Task *window, int step, int trig, int held)
 {
     s32 *state = &window->state;
@@ -99,6 +100,8 @@ void TkMenuCtrlAskYesNoWindow(Task *window)
     trig = TOMenuGetControlPadTrg();
     MenuAskYesNo_Step(window, window->state, trig, held);
 }
+void TkMenuDrawEasyMes1612(u8 *text, int x, int y);
+void TkMenuDrawEasyMes1612WithMacro(u8 *text, int key, int x, int y);
 
 void TkMenuDrawAskYesNoWindow(Task *window)
 {
@@ -160,7 +163,7 @@ Task *TkMenuOpenAskYesNoWindowMain(u8 *message, u8 *yes, u8 *no, s32 offsetY) {
     window->draw = TkMenuDrawAskYesNoWindow;
     window->canClose = TkMenuAskYesNoWindowCanClose;
     window->onRegister = 0;
-    window->check = 0;
+    window->control.step = 0;
     window->itemCount = 2;
     window->requiredSelections = window->selection = 1;
     window->extent = 2;
@@ -193,7 +196,7 @@ Task *TkMenuGetAskYesNoWindow(void) {
     return g_TkMenuAskYesNoWindow;
 }
 
-/* One step of the window. A step that goes on at once calls the function again. */
+/* One step of the window. A step that goes on at once calls the function again; the compiler makes a jump of it. */
 static inline void MenuYesNo_Step(Task *window, int step, int trig, int held)
 {
     s32 *state = &window->state;

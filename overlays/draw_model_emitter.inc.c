@@ -24,7 +24,7 @@ typedef struct {
 } ModelDraw;
 extern Matrix g_ego_camera_mtx, g_ego_screen_mtx, g_ego_world_screen_mtx;
 extern int g_update_paused;
-extern u8 *g_ego_packet_ptr;
+extern void *g_ego_packet_ptr;
 extern void *g_SgPacketPtr;
 extern void (*ROTATIONS[])(void *, u32 *);
 extern void VISIT_ATTACHMENT(EgoIter *), VISIT_TRAIL(EgoIter *);

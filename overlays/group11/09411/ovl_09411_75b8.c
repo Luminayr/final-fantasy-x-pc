@@ -1,8 +1,6 @@
-/* Effect 09411 (event scene with Klikk): the pool of simple particles. The init marks all as free and starts the task
- * that updates them; the alloc looks for a free one from the place behind the last one given out, and returns 0 if
- * all are in use. */
 #include "p8_types.h"
 #include "simple_particle.h"
+/* Shared particle pool init & alloc (288 B, 2 funcs; 09411 @ 0x01B075B8). */
 
 extern SimpleParticle *g_simple_particle_pool;
 extern int g_simple_particle_next_index;
@@ -21,22 +19,22 @@ void *simple_particle_pool_init(SimpleParticle *buf, int count)
 SimpleParticle *simple_particle_pool_alloc(void)
 {
     int i;
-    int index = g_simple_particle_next_index;
+    int idx = g_simple_particle_next_index;
 
     for (i = 0; i < g_simple_particle_pool_size; i++) {
-        SimpleParticle *particle = &g_simple_particle_pool[index];
-        index++;
-        if (index >= g_simple_particle_pool_size) {
-            index = 0;
+        SimpleParticle *p = &g_simple_particle_pool[idx];
+        idx++;
+        if (idx >= g_simple_particle_pool_size) {
+            idx = 0;
         }
-        if (!particle->active) {
-            particle->active = 1;
-            particle->shape.startColor.packed = 0x80808080;
-            particle->shape.colorFrame = 0;
-            particle->shape.endColor.packed = 0x80808080;
-            g_simple_particle_next_index = index;
-            particle->flags = 0;
-            return particle;
+        if (!p->active) {
+            p->active = 1;
+            p->shape.startColor.packed = 0x80808080;
+            p->shape.colorFrame = 0;
+            p->shape.endColor.packed = 0x80808080;
+            g_simple_particle_next_index = idx;
+            p->flags = 0;
+            return p;
         }
     }
     return 0;

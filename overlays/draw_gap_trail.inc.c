@@ -1,16 +1,13 @@
-/* The trail that the beam of Energy Ray (09194, 09647) leaves behind: a ribbon along the samples of the trail, with a
- * cross-section of three vertices at each. Where the trail has faded out there is a gap. */
+/* Draw a gap-aware trail as a three-vertex cross-section per sample (9194:0x01B08A78, 9647:0x01B08368). */
 #include "vu0.h"
 #include "ffx/yi_image.h"
 #include "trail_effect.h"
 #include "trail_sections.h"
 
-extern u8 g_lzr_trail_model[];
-extern u8 *g_ego_packet_ptr;
-extern float g_ego_camera_mtx[4][4];
-extern float g_ego_screen_mtx[4][4];
-extern Matrix g_ego_world_screen_mtx;
-extern void EgoRing_get_spans(TrailQuery *);
+extern u8 GAP_TRAIL_HEADER[];
+extern void *g_ego_packet_ptr;
+extern Matrix g_ego_camera_mtx, g_ego_world_screen_mtx, g_ego_screen_mtx;
+extern void QUERY_TRAIL(TrailQuery *);
 extern void *op1_md_draw(OmdH *, TrailDraw *);
 
 /* Center of the cross-section at `sample`, a little above the ground. */
@@ -22,8 +19,7 @@ static inline void section_center(Vec *center, const Vec *sample)
     center->y = sample->y - 0.1f;
 }
 
-/* The two outer points: from the center to either side. w of a sample is 0 for the full width and 1 where the trail
- * has faded out. */
+/* The two outer points: from the center to either side. w of a sample is 0 for the full width and 1 where the trail has faded out. */
 static inline void section_left_edge(Vec *edge, const Vec *center, const Vec *side, const Vec *sample)
 {
     edge->x = center->x;
@@ -42,8 +38,7 @@ static inline void section_right_edge(Vec *edge, const Vec *center, const Vec *s
     edge->z -= side->z * 4.0f * (1.0f - sample->w);
 }
 
-/* The steps for one sample. They work on the locals of the function below; gcc 2.9 does not inline a function that
- * ends in a call. */
+/* The steps for one sample. They work on the locals of the function below; gcc 2.9 does not inline a function that ends in a call. */
 
 /* Read the sample at the cursor into `next` and find the direction across the trail at `prev`. */
 #define READ_NEXT_SAMPLE() \
@@ -66,7 +61,7 @@ static inline void section_right_edge(Vec *edge, const Vec *center, const Vec *s
     }
 
 /* Callback with the TrailEffect as its data. */
-void EgoLzr_draw_gap_trail(void *data, int unused)
+void DRAW_GAP_TRAIL(void *data, int unused)
 {
     Vec tip, prev, next, delta, side, center, edge, older;
     TrailQuery q;
@@ -88,13 +83,13 @@ void EgoLzr_draw_gap_trail(void *data, int unused)
     if (trail->count < 2)
         return;
     q.ring = trail;
-    EgoRing_get_spans(&q);
+    QUERY_TRAIL(&q);
     sceVu0CopyVector(&tip, e->tip->world[3]);
     sceVu0MulMatrix(world, g_ego_world_screen_mtx, trailWorldMatrix(e));
     sceVu0MulMatrix(view, g_ego_camera_mtx, trailWorldMatrix(e));
 
     /* The model: the header, the vertices, then one group of quads. */
-    h = (OmdH *)g_lzr_trail_model;
+    h = (OmdH *)GAP_TRAIL_HEADER;
     vertices = (Vec *)(((uptr)&h->prim + 15) & ~(uptr)15);
     h->vc = trail->count * 3;
     firstVertex = vertices;
@@ -132,10 +127,7 @@ void EgoLzr_draw_gap_trail(void *data, int unused)
         if (left > 0) {
             READ_NEXT_SAMPLE();
             PUT_CROSS_SECTION();
-            /* DEBT(GOTO): the first sample enters the loop behind the faces; retail has this section once in front
-             * of the loop and one shared step behind it. 19 loops with a test or with the step written twice differ
-             * in 270 instructions or more */
-            goto advance;
+            goto advance; /* DEBT(GOTO): the first sample enters the loop behind the faces; retail has this section once in front of the loop and one shared step behind it. 19 loops with a test or with the step written twice differ in 270 instructions or more */
         }
         cursor = (Vec *)q.points[1];
     }

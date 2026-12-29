@@ -1,8 +1,6 @@
 #ifndef FFX_CHR_SHADE_H
 #define FFX_CHR_SHADE_H
 
-/* Colour and transparency of a character: two functions of chr. */
-
 struct Chr;
 
 /* The EE ABI allocates integer and float arguments independently.

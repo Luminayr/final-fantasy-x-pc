@@ -1,14 +1,11 @@
-/* Holds the effect back until its resources are loaded, reports it as ready, and waits until the battle lets it
- * start. The includer defines SHARED_FN and SHARED_S1 to SHARED_S4, and declares what is used here. */
-#include "ffx/oef2.h"
-
+/* One function shared by containers 09299, 09336, 09337, 09412, 09414, 09415, 09416, 09419, 09528, 09541, 09542, 09567, 09580, 09581, 09583, 09605, 09660, 09661, 09702: the includer defines SHARED_FN and SHARED_S*, the overlay symbols it uses, and declares the types and externs. */
 int SHARED_FN(void)
 {
     if (Sg_GetCurExecFrames() == 0) {
         return 0;
     }
     if (SHARED_S1 == 0) {
-        if (op_et_cue_busy_check(OEF2_USER_TIMED_EFFECT) != 0) {
+        if (op_et_cue_busy_check(0x2000) != 0) {
             return 1;
         }
         SHARED_S1 = SHARED_S1 + 1;

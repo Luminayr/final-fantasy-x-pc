@@ -1,15 +1,15 @@
-/* Effect 09567: effect of an event outside of Home with two monsters; no battle command uses it. The event script
- * drives it: while effect flag 0 is set a timeline runs, flag 1 ends the effect. From frame 20 on, eleven hit
- * particles start 5 frames apart on nodes of the first monster, and a flash particle repeats at a fixed point together
- * with a flickering point light, which is enabled for the second monster. The hit particles are in ovl_09567a.c. */
+/* Effect 09567: effect of an event with two monsters; no battle command uses it. The event script drives it: while
+ * effect flag 0 is set a timeline runs, flag 1 ends the effect. From frame 20 on, eleven hit particles start 5 frames
+ * apart on nodes of the first monster, and a flash particle repeats at a fixed point together with a flickering point
+ * light, which is enabled for the second monster. The hit particles are in ovl_09567a.c. */
 #include "ffx/particle_step.h"
+/* Overlay 09567: start and frame of the scene outside of Home, and the flash that lights the second monster. */
 #include "ffx/oef2.h"
 #include "timed_effect.h"
 #include "particle_runtime.h"
 
 #include "ovl_vec_helpers.h"
 #include "ovl_resident.h"
-#include "home_outside_particles.h"
 extern int g_cue_done;
 extern int g_ready_sent;
 extern int g_motion_ready;
@@ -19,30 +19,31 @@ extern int g_effect_id;
 extern Oef2Hdr *g_effect_oef2;
 extern HeapCfg *g_particle_cfg;
 extern HeapMgr g_particle_heap_mgr;
-extern struct Chr *g_monster1_chr;
-extern struct Chr *g_monster2_chr;
+extern void *g_monster1_chr;
+extern void *g_monster2_chr;
 extern char g_msg_monster2[];
 extern float g_flash_light_radius_curve[];
 extern char g_msg_rate[];
+void Sg_PLightDefine(int idx, float x, float y, float z, float w, int a, int b, int c, int d);
 extern char g_msg_monster1[];
-struct Chr *AtelGetCharHandleFromBindPC2(int);
+void *AtelGetCharHandleFromBindPC2(int);
 extern int g_effect_frame;
 extern TtRing g_tt_scene;
 extern TtEnt g_effect_timeline[];
-extern PppPropOps g_particle_prop_ops[];
-extern struct Oef2Hdr g_effect_oef2_data;
+extern T6_PrOps g_particle_prop_ops[];
+extern u8 g_effect_oef2_data[];
 extern u8 g_work_mem[];
 extern char g_msg_s1_flash_close[];
 extern char g_msg_op_effect_init[];
 extern char g_msg_s0_time[];
 extern char g_msg_effect_terminate_time[];
 
-extern float g_pppWorldMatrix[4][4];
-extern float g_pppCameraMatrix[4][4];
-extern float g_pppWorldViewMatrix[4][4];
-extern float g_pppScreenMatrix[4][4];
-extern float g_pppWorldScreenMatrix[4][4];
-extern u8 *g_pppPacketPtr;
+extern u8 g_pppWorldMatrix[];
+extern u8 g_pppCameraMatrix[];
+extern u8 g_pppWorldViewMatrix[];
+extern u8 g_pppScreenMatrix[];
+extern u8 g_pppWorldScreenMatrix[];
+extern void *g_pppPacketPtr;
 
 #define PARTICLE_HEAP_SIZE 0x80000   /* the packets follow behind it */
 
@@ -50,7 +51,9 @@ int effect_debug_log(char *fmt, ...);
 void effect_debug_error(char *fmt, ...);
 int effect_debug_screen_print(char *fmt, ...);
 void effect_debug_screen_locate(int a, int b);
+void timed_effect_ring_init(TtRing *r, TtEnt *tbl, int n);
 int timed_effect_ring_update(TtRing *r);
+int timed_effect_ring_end_quiet(TtRing *r);
 
 int home_outside_part1_update(Slot80 *slot)
 {
@@ -67,7 +70,8 @@ int home_outside_part1_update(Slot80 *slot)
     if (_pppRunPart(slot, PARTICLE_STEP_CALLBACKS) != 0) {
         g_PppCurrentHeapMgr = &g_particle_heap_mgr;
         _pppAllFreePObject(slot);
-        StartParticlePart(slot, &g_particle_heap_mgr, g_particle_cfg, HOME_OUTSIDE_PARTICLE_FLASH);
+        g_PppCurrentHeapMgr = &g_particle_heap_mgr;
+        _pppStartPart(slot, 0x1000, PARTICLE_PART(g_particle_cfg->parts, 1), 1);
     }
     return 1;
 }
@@ -91,9 +95,9 @@ int home_outside_init(int id)
     g_particle_heap_buf = base;
     g_ppp_packet_buf = base + PARTICLE_HEAP_SIZE;
     g_effect_id = id;
-    g_effect_oef2 = &g_effect_oef2_data;
+    g_effect_oef2 = (Oef2Hdr *)g_effect_oef2_data;
     op_oef2_set2(g_effect_oef2);
-    op_oef2_tex_clut_cue_multi(g_effect_oef2, 0, 1000, OEF2_USER_TIMED_EFFECT);
+    op_oef2_tex_clut_cue_multi(g_effect_oef2, 0, 1000, 0x2000);
     g_particle_cfg = op_oef2_a_get(g_effect_oef2, OEF2_TABLE_PARTICLES, 0);
     _pppInitData(g_particle_cfg, g_particle_prop_ops);
     pppInitEnv(&g_particle_heap_mgr, g_particle_cfg, g_particle_heap_buf, PARTICLE_HEAP_SIZE);
@@ -175,11 +179,11 @@ int effect_optional_callbacks_stub(void)
 
 #include "effect_debug_output.inc.c"
 
-void effect_debug_unused_1(void)
+void func_01B01A28(void)
 {
 }
 
-void effect_debug_unused_2(void)
+void func_01B01A30(void)
 {
 }
 

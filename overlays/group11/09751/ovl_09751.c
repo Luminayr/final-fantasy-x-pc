@@ -1,19 +1,25 @@
 /* Effect 09751 (Separation): the whole scene. The caster plays three motions while, for 300 frames, a particle starts
  * every eight frames at a random offset from one bone of its model and moves with that bone; up to 16 run at a time.
- * The effect shows parts 0 and 3 of the model at the start and hides part 0 again at the end. It ends with the last
- * motion and applies no damage itself. */
+ * The effect shows a part of the model at the start and hides it at the end. It ends with the last motion and applies
+ * no damage itself. */
+/* The earlier effect cues two sounds without playing them or changing model visibility. */
 #include "particle_runtime.h"
 #include "ffx/particle_step.h"
 #include "penance_actor.h"
+/* EE Battle-Effect Overlay: group 0x11, file 09751
+ * Load base: 0x01B00000, .text: 0x01B00698..0x01B00F08 (14 functions)
+ */
 #include "oef_particle_slot.h"
-#include "ovl_resident.h"
 
-extern PppPropOps g_particle_prop_ops[];
+extern T6_PrOps g_particle_prop_ops[];
 extern int g_cue_done;
 extern int g_ready_sent;
 extern int g_motion_ready;
 extern int g_effect_id;
-extern Oef2SoundCue *g_sound_cue_0;
+extern void *g_sound_cue_0;
+#ifdef FFX_EFFECT_EARLY_PENANCE
+extern void *g_sound_cue_1;
+#endif
 extern HeapMgr g_particle_heap_mgr;
 extern u8 g_particle_heap_mem[];
 extern u8 g_ppp_packet_mem[];
@@ -22,9 +28,21 @@ extern int g_effect_frame;
 extern int g_caster_id;
 extern PenanceActor g_caster_actor;
 extern HeapCfg g_particle_cfg_data;
-extern struct Oef2Hdr g_effect_oef2_data;
+extern u8 g_effect_oef2_data[];
 
+void pppGetRotMatrixY(void *mtx, int angle);
+void sceVu0ApplyMatrix(void *out, void *matrix, void *in);
+float MsGetChrBtlDir(int id);
+int MsEffectMotionLevel(int id);
+void MsEffectEndMotion(int id, int motion);
+int MsEffectSetMotion(int id, int motion);
+int MsGetEff2Chr(int id);
+int op_et_cue_busy_check(int id);
+int op_oef2_se_on(void *se, int pan, int volumeScale);
+void op_oef2_set2(void *res);
+int Sg_GetCurExecFrames(void);
 s8 Ch_ModelSetHide(void *chr, int index, int hide);
+float frnd(void);
 
 OefParticleSlot *particle_slot_pool_alloc(OefParticleSlot *slot, int count)
 {
@@ -42,20 +60,26 @@ void vec3_from_yaw_len(float *out, int angle, float len)
 #include "shared/vec_polar_09559_body.inc.c"
 }
 
-void separation_cue_resources(struct Oef2Hdr *resources)
+void separation_cue_resources(void *res)
 {
-    Oef2SoundCue **cue0 = &g_sound_cue_0;
+    void **cue0 = &g_sound_cue_0;
+#ifdef FFX_EFFECT_EARLY_PENANCE
+    void **cue1 = &g_sound_cue_1;
+#endif
 
-    op_oef2_set2(resources);
-    op_oef2_tex_clut_cue_multi(resources, 0, 1000, 0x100);
-    op_oef2_sound_cue_multi(resources, 0, 1000, 0x100);
-    *cue0 = op_oef2_a_get(resources, OEF2_TABLE_SOUNDS, 0);
+    op_oef2_set2(res);
+    op_oef2_tex_clut_cue_multi(res, 0, 1000, 0x100);
+    op_oef2_sound_cue_multi(res, 0, 1000, 0x100);
+    *cue0 = op_oef2_a_get(res, OEF2_TABLE_SOUNDS, 0);
+#ifdef FFX_EFFECT_EARLY_PENANCE
+    *cue1 = op_oef2_a_get(res, OEF2_TABLE_SOUNDS, 1);
+#endif
 }
 
 void penance_actor_init(PenanceActor *actor, int chr)
 {
     int yaw;
-    float chrScale[4]; /* DEBT(PADDING): nothing uses these 16 bytes; scene_actor_init_from_chr (09711) has the scale of the character here */
+    int pad[4]; /* DEBT(PADDING): 16 bytes of the stack, nothing uses them */
 
     actor->id = chr;
     if (chr != 255) {
@@ -77,7 +101,11 @@ void penance_actor_set_motion(PenanceActor *actor, int motion)
 
 #include "oef_slot_start.inc.c"
 
+#define SHARED_FN particle_slot_update_active
+#define SHARED_S1 g_particle_heap_mgr
 #include "shared/func_01B00B28_09748.inc.c"
+#undef SHARED_FN
+#undef SHARED_S1
 
 int separation_init(int eff_id)
 {
@@ -85,7 +113,7 @@ int separation_init(int eff_id)
     g_caster_id = MsGetEff2Chr(eff_id);
     penance_actor_init(&g_caster_actor, g_caster_id);
     g_effect_frame = 0;
-    separation_cue_resources(&g_effect_oef2_data);
+    separation_cue_resources(g_effect_oef2_data);
     _pppInitData(&g_particle_cfg_data, g_particle_prop_ops);
     pppInitEnv(&g_particle_heap_mgr, &g_particle_cfg_data, g_particle_heap_mem, 0x100000);
     return 0;
@@ -138,8 +166,10 @@ int separation_update(void)
     }
     if (g_effect_frame == 0) {
         penance_actor_set_motion(&g_caster_actor, 200);
+#ifndef FFX_EFFECT_EARLY_PENANCE
         Ch_ModelSetHide(g_caster_actor.handle, 0, 0);
         Ch_ModelSetHide(g_caster_actor.handle, 3, 0);
+#endif
     }
     switch (g_caster_actor.motion) {
     case 200:
@@ -170,9 +200,11 @@ int separation_update(void)
             scale = frnd() - 1.0f; scale = 0.15f + scale * 0.075f;
             particle_slot_start_transform(part, 0, offset[0], offset[1], offset[2], 0.0f, yaw, 0.0f, scale, scale, scale);
         }
+#ifndef FFX_EFFECT_EARLY_PENANCE
         if (frame == 0) {
             op_oef2_se_on(g_sound_cue_0, 64, 256);
         }
+#endif
     }
     if (g_pppUpdatePaused == 0) {
         g_caster_actor.frame++;
@@ -209,8 +241,10 @@ int separation_draw(void)
         }
     }
     if (g_caster_actor.motion == 202 && g_caster_actor.frame == g_caster_actor.endFrame) {
+#ifndef FFX_EFFECT_EARLY_PENANCE
         Ch_ModelSetHide(g_caster_actor.handle, 0, 1);
         Ch_ModelSetHide(g_caster_actor.handle, 3, 0);
+#endif
         MsEffectEndMotion(g_caster_actor.id, 0);
         MsEffectTerminate(g_effect_id);
     }

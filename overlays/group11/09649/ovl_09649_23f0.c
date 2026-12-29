@@ -1,9 +1,9 @@
 #include "model_particle_scene.h"
 #include "vu0.h"
-#include "p8_api.h"
 
-extern struct P8PppMgr g_particle_mgr[];
+extern u8 g_particle_mgr[];
 extern ParticleScene9649 *g_scene_work;
+extern ParticleModel *particle_mgr_start(void *, ParticleModel *, int, float, int, int, ParticleModelUpdate);
 
 void hellfire_short_origin_flame_start(void)
 {

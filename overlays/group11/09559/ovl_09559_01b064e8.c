@@ -1,5 +1,4 @@
-/* The same in 5 overlays (units.json lists them), here for 09559 (Delta Attack): the same orders for the first scene
- * camera, given with the frame at which they are to end instead of a number of frames. */
+/* Overlay 09559: rank 89 wrappers around control track/ramp setters (0x01B064E8..0x01B06810). */
 #include "scene_camera.h"
 
 SceneCamera *scene_camera_get_slot(int);

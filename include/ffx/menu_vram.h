@@ -1,8 +1,6 @@
 #ifndef FFX_MENU_VRAM_H
 #define FFX_MENU_VRAM_H
 
-/* Primitives of the menu and the places of its pictures and fonts in the GS memory. */
-
 #include "ffx/gs_prim.h"
 
 /* Primitives of the 2D interface */
@@ -20,21 +18,12 @@ enum {
     TO_VRAM_SUMMON_FACE = 0x3800, /* also the picture of TODrawUIPicture */
     TO_VRAM_FACE = 0x3A00,
     TO_VRAM_FONT = 0x3C00,
-    TO_VRAM_FONT_EXTRA = 0x3D00,   /* font of the battle, the event or the menu, whichever is open */
-    TO_VRAM_FONT_ENGLISH = 0x3D40, /* font 4, only when the language is Japanese */
     TO_VRAM_ASCII_FONT = 0x3D80, /* g_TOTextureImage */
     TO_VRAM_ICON = 0x3DC0,       /* g_TOIconTexAdrs */
     TO_VRAM_MENU = 0x3E00,       /* g_TOMenuTexAdrs, shapes of sheet A */
     TO_VRAM_BTL_MENU = 0x3F00,   /* TOGetBtlMenuTexAdrs, shapes of sheet B */
     TO_VRAM_STR = 0x3F00         /* g_TOStrTexAdrs, in the menus in place of it */
 };
-
-/* Fonts of the texts, index in g_TOFonts and argument of TOGetFontWidthTblAdrs. The menu and the event bring theirs with
- * them, the battle too (TOTransTexture, TOTransTextureMenu). */
-enum { TO_FONT_MAIN = 0, TO_FONT_EVENT = 1, TO_FONT_BATTLE = 2, TO_FONT_MENU = 3, TO_FONT_ENGLISH = 4 };
-
-/* Their characters: 18 in a row, 14 x 18 pixels. Two of them share a cell, and the palette separates them. */
-enum { TO_FONT_ROW = 0x12, TO_FONT_CELL_W = 0xE, TO_FONT_CELL_H = 0x12 };
 
 /* Their palettes, all in the image g_TOClutPackAdrs */
 enum {

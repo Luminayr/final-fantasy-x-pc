@@ -1,29 +1,24 @@
 #include "particle_runtime.h"
 #include "oef_overlay.h"
 #include "ffx/op_timed.h"
-#include "battle_list.h"
 #include "externs.h"
 #include "scene_objects.h"
-#include "p8_api.h"
-#include "delta_attack_steps.h"
-#include "ffx/types.h"
-#include "ovl_resident.h"
 
 extern int g_effect_id;
-extern Oef2SoundCue *g_opening_sound;
-extern Oef2SoundCue *g_gather_sound;
-extern Oef2SoundCue *g_climb_sound;
-extern Oef2SoundCue *g_ascent_sound;
-extern Oef2SoundCue *g_projectile_sound;
-extern Oef2SoundCue *g_impact_sound;
-extern Oef2SoundCue *g_beam_triangle_sound;
-extern Oef2SoundCue *g_burst_sound;
-extern Oef2SoundCue *g_finale_sound;
-extern Oef2SoundCue *g_short_burst_sound;
-extern Oef2SoundCue *g_short_finale_sound;
-extern struct AtelRumbleBank *g_vibrate_bank;
-extern struct Oef2Hdr *g_stage_texture_oef2;
-extern struct Oef2Hdr *g_sound_oef2;
+extern void *g_opening_sound;
+extern void *g_gather_sound;
+extern void *g_climb_sound;
+extern void *g_ascent_sound;
+extern void *g_projectile_sound;
+extern void *g_impact_sound;
+extern void *g_beam_triangle_sound;
+extern void *g_burst_sound;
+extern void *g_finale_sound;
+extern void *g_short_burst_sound;
+extern void *g_short_finale_sound;
+extern void *g_vibrate_bank;
+extern void *g_stage_texture_oef2;
+extern void *g_sound_oef2;
 extern Slot80 g_opening_part;
 extern Slot80 g_opening_ground_part;
 extern Slot80 g_map_hidden_part;
@@ -79,14 +74,20 @@ extern SceneActor g_caster_actors[3];
 extern SceneActor g_target_actors[8];
 extern SceneActor g_other_actors[8];
 extern SceneActor g_summoner_actor;
-extern struct Oef2Hdr g_sound_oef2_data;
-extern struct Oef2Hdr g_stage_texture_oef2_data;
+extern u8 g_sound_oef2_data[];
+extern u8 g_stage_texture_oef2_data[];
 
 int MsGetRamChrMonster(int);
+float MsGetChrGround(int);
+void sceVu0CopyVector(void *, void *);
+int MsGetSummonerNum(int);
+u8 *MsGetBattleList(int, int *);
+int MsGetDamageInfo(int a, int b, int *outA, int *outB, int *outC);
 void scene_actor_init_from_chr(SceneActor *);
 SceneActor *scene_actor_find_by_id(SceneActor *, int, int);
 void scene_cue_dual_oef2_textures(void);
 void effect_camera_init_prio8(int);
+int effect_camera_set_active(int);
 void scene_slot80_pool_clear(void);
 void scene_curve_pool_init(void);
 void scene_slot64_pool_clear(void);
@@ -101,7 +102,6 @@ int delta_attack_formation_init(int eff_id)
 
     g_effect_id = eff_id;
     g_draw_frame_count = 0;
-    /* the three casters have numbers in a row: counted up from the caster, for monsters down */
     g_caster_actors[0].id = MsGetEff2Chr(eff_id);
     if (MsGetRamChrMonster(g_caster_actors[0].id) == 0) {
         g_caster_actors[1].id = g_caster_actors[0].id + 1;
@@ -110,7 +110,6 @@ int delta_attack_formation_init(int eff_id)
         g_caster_actors[1].id = g_caster_actors[0].id - 1;
         g_caster_actors[2].id = g_caster_actors[0].id - 2;
     }
-    /* the center of the scene: in the middle of the three, on the ground */
     for (i = 0; i < 3; i++) {
         SceneActor *actor = &g_caster_actors[i];
         scene_actor_init_from_chr(actor);
@@ -123,7 +122,6 @@ int delta_attack_formation_init(int eff_id)
     g_scene_center[3] = 1.0f;
     sceVu0CopyVector(g_initial_scene_center, g_scene_center);
 
-    /* the other characters: targets, the summoner (none for monsters), then everybody else in the battle */
     targetIds = MsGetTargetList(g_effect_id, &g_target_count);
     for (i = 0; i < g_target_count; i++) {
         g_target_actors[i].id = targetIds[i];
@@ -136,7 +134,7 @@ int delta_attack_formation_init(int eff_id)
     }
     scene_actor_init_from_chr(&g_summoner_actor);
 
-    battleIds = MsGetBattleList(BATTLE_LIST_ALL, &battleCount);
+    battleIds = MsGetBattleList(16, &battleCount);
     g_other_actor_count = 0;
     for (i = 0; i < battleCount; i++) {
         u8 id = battleIds[i];
@@ -148,12 +146,11 @@ int delta_attack_formation_init(int eff_id)
             scene_actor_init_from_chr(actor);
         }
     }
-    /* textures, sounds and the vibration */
     scene_cue_dual_oef2_textures();
-    g_stage_texture_oef2 = &g_stage_texture_oef2_data;
-    op_oef2_set2(&g_stage_texture_oef2_data);
-    g_sound_oef2 = &g_sound_oef2_data;
-    op_oef2_set2(&g_sound_oef2_data);
+    g_stage_texture_oef2 = g_stage_texture_oef2_data;
+    op_oef2_set2(g_stage_texture_oef2_data);
+    g_sound_oef2 = g_sound_oef2_data;
+    op_oef2_set2(g_sound_oef2_data);
     g_opening_sound = op_oef2_a_get(g_sound_oef2, OEF2_TABLE_SOUNDS, 0);
     g_gather_sound = op_oef2_a_get(g_sound_oef2, OEF2_TABLE_SOUNDS, 1);
     g_climb_sound = op_oef2_a_get(g_sound_oef2, OEF2_TABLE_SOUNDS, 2);
@@ -168,7 +165,6 @@ int delta_attack_formation_init(int eff_id)
     op_oef2_sound_cue_multi(g_sound_oef2, 0, 10, 256);
     g_vibrate_bank = op_oef2_a_get(g_sound_oef2, OEF2_TABLE_VIBRATIONS, 1);
 
-    /* Every part of the scene has a mark that it has started, a count of the frames left and one of its frames. */
     g_opening_started = g_opening_wait_started = g_gather_started = g_climb_started =
     g_ascent_started = g_projectile_started = g_party_rays_started = g_beam_triangle_started =
     g_burst_started = g_sparks_started = g_finale_started = g_opening_frames_left =
@@ -179,15 +175,15 @@ int delta_attack_formation_init(int eff_id)
     g_party_rays_frame = g_beam_triangle_frame = g_burst_frame = g_sparks_frame =
     g_finale_frame = 0;
     g_finale_shake_frame = 0x7FFF;
+#ifndef FFX_EFFECT_EARLY_DELTA
     MsGetDamageInfo(g_effect_id, g_target_actors[0].id, 0, 0, 0);
     {
-        /* five hits for each target */
         int targetCount = g_target_count;
         g_burst_hits_left = targetCount * 5;
         g_burst_hit_delay_frames = 0;
     }
+#endif
 
-    /* no particle is there yet */
     g_opening_part.slotIndex = g_opening_ground_part.slotIndex = g_map_hidden_part.slotIndex =
     g_party_parts[0].slotIndex = g_party_parts[1].slotIndex = g_party_parts[2].slotIndex =
     g_gather_shrink_part.slotIndex = g_world_origin_part.slotIndex = g_projectile_part.slotIndex =
@@ -195,7 +191,7 @@ int delta_attack_formation_init(int eff_id)
     g_curve_endpoint_parts[1].slotIndex = g_curve_endpoint_parts[2].slotIndex = g_scene_center_part.slotIndex =
     g_finale_party0_part.slotIndex = g_finale_party2_part.slotIndex = g_after_ot3d_part.slotIndex = 0;
 
-    g_scene_state = DELTA_STEP_OPENING;
+    g_scene_state = 0;
     g_particles_ready = 0;
     effect_camera_init_prio8(0);
     effect_camera_set_active(0);

@@ -10,8 +10,7 @@
 extern RcefMainCtx g_RcefMainCtx;
 extern s32 g_RcefMainFirstTarget;
 
-struct PppPropOps;
-void rcefMainInit(struct RcefMainCtx *o, int a1, u8 *a2, sptr a3, int t0, u8 *t1, int t2, struct PppPropOps **t3, struct HeapMgr *env);
+void rcefMainInit(struct RcefMainCtx *o, int a1, u8 *a2, sptr a3, int t0, u8 *t1, int t2, int *t3, struct HeapMgr *env);
 void rcefMainSetEnv(RcefMainCtx *ctx);
 void rcefMainSetEnv2(RcefMainCtx *ctx);
 void rcefMainProcRunAfter(RcefMainCtx *ctx);
@@ -49,8 +48,8 @@ void rcefTaskWaitColorSeq(W3Task *t);
 
 /* position/motion helpers from rcef_1A21E0.c used by effect overlays */
 void rcefGetChrMatrixOpt(int chr_id, int id, float *out);
-float rcefGetChrEyeHeight(int a);   /* (optpos0.y - optpos2.y) * 10.0f */
-float rcefGetChrWidth(int chr_id);  /* Ch_GetThickness(handle) * 10.0f */
+float rcefGetChrEyeHeight(int a);   /* (optpos0.y - optpos2.y) * 9.0f */
+float rcefGetChrWidth(int chr_id);  /* Ch_GetThickness(handle) * 9.0f */
 float Ch_GetThickness(Chr *chr);
 int rand(void);          /* rng */
 void sceVu0ApplyMatrix(void *dst, const void *matrix, const void *src);
@@ -58,12 +57,6 @@ void sceVu0ScaleVectorXYZ(float out[4], const float v[4], float scale);
 void MsDamageSetMotion(int chr_id, int a1, int a2);
 void rcefObjAnimeStart(RcefMainCtx *ctx, RcefObj *o, int idx);
 void rcefGetChrPos(int chr_id, int idx, void *out);
-void rcefGetChrPosOpt(int chr_id, int optpos, float *out);
-void rcefGetChrElemPos(int chr_id, int elem, float *offset, float *out);
-int rcefGetChrElemNo(int chr_id, int optpos);
-void rcefSetMove(int chr_id, int mode, int target, int frames, int d0, int d1, float speed, float offset, float scale, float z, float accel);
-void rcefSetVibrate(int bank, int effect);
-int MsGetDamageStatus(int eff_id, int chr_id, u32 *o0, u32 *o1, u32 *o2, u32 *o3, u32 *o4, u32 *o5);
 void rcefObjSetupDraw(RcefMainCtx *ctx, RcefObj *o, int idx);
 
 Chr *rcefGetChrHandle(int chr_id);   /* 0x001A2AB0 */

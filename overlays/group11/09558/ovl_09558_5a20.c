@@ -1,4 +1,3 @@
-/* Effect 09558 (Passado): the node that draws a model, here the needles. */
 #include "model_node.h"
 #include "ovl_resident.h"
 #include "externs.h"
@@ -12,7 +11,7 @@ typedef struct {
     void *workBuffer;
     u16 drawId, pad0A;
     u32 textureOffsets;
-    u64 uv;
+    unsigned long long uv;
     u32 color, specular;
     void *matrix, *lightColors, *lightPositions, *localMatrix;
     void *viewMatrix;

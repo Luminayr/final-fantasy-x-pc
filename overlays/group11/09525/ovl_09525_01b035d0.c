@@ -1,4 +1,3 @@
-/* 09525: the matrix that turns the z axis to a direction and keeps the x axis level. */
 #include "common.h"
 
 #include "ovl_resident.h"

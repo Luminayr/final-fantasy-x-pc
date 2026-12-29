@@ -2,16 +2,16 @@
 #define OVL_09734_EXTERNS_H
 
 /* Shared extern declarations for overlay container 09734. */
-extern struct HeapMgr *g_PppCurrentHeapMgr;
+extern void *g_PppCurrentHeapMgr;
 extern float g_reaper_scale;
 extern float g_finger_beam_scale;
 extern float g_finger_beam_offset_y;
-extern struct MdcHdr *g_reaper_mdc;
+extern void *g_reaper_mdc;
 extern int g_motion_ready;
 extern int g_effect_id;
 extern float g_reaper_scale_vec[4];
-extern float g_reaper_org_mtx[4][4];
-extern struct Chr *g_target_chr;
+extern unsigned char g_reaper_org_mtx[];
+extern void *g_target_chr;
 extern int g_glow_uv_offset_u;
 extern int g_glow_uv_offset_v;
 extern int g_glow_uv_step_1;

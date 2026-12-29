@@ -6,7 +6,7 @@ void ego_multi_hit_strike_cleanup_task(EgoTaskCall *call)
     MultiHitStrike *strike = call->context;
 
     strike->time += 1.0f / 30.0f;
-    if (strike->state != STRIKE_BEFORE_DAMAGE) {
+    if (strike->state != 0) {
         return;
     }
     if ((strike->part.flags & 4) == 0) {
@@ -21,5 +21,5 @@ void ego_multi_hit_strike_cleanup_task(EgoTaskCall *call)
     ego_se_detach_thunk(&strike->se);
     ego_se_free_thunk(&strike->se);
     ego_task_unlink(call->task);
-    strike->state = STRIKE_FREE;
+    strike->state = 255;
 }

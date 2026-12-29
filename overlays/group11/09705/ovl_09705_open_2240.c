@@ -1,12 +1,9 @@
-/* Effect 09705 (event scene, light show for 14 weapons): each weapon has a timeline and two effect flags, one that
- * starts it and one that ends it. The update steps the timelines whose flag is set. Below are the bluish white flash
- * of the screen and the start of a sparkle, whose place depends on the weapon that is active now. */
 #include "looping_particle.h"
+/* Battle-effect overlay 09705: 0x01B02240..0x01B025B4 */
 #include "timed_effect.h"
 
 #include "ovl_resident.h"
 #include "externs.h"
-#include "p8_api.h"
 typedef struct SlotPair {
     int a;
     int b;
@@ -25,6 +22,9 @@ extern char g_msg_s1_fill_flash_close[];
 extern char g_msg_s1_kirakira2_init[];
 
 void Sg_Flash(int, int, int, int);
+int effect_debug_log(char *, ...);
+void effect_debug_error(char *, ...);
+void timed_effect_ring_update(TtRing *);
 int timed_effect_ring_end(TtRing *);
 
 int celestial_mirror_find_active_slot(void)
@@ -40,18 +40,18 @@ int celestial_mirror_find_active_slot(void)
 
 void celestial_mirror_update_weapon_rings(void)
 {
-    int i, flag;
+    int i, k;
 
     for (i = 0; i < 28; i++) {
         g_effect_flags[i] = AtelGetEffectFlag(i);
     }
-    for (i = 0, flag = 0; i < 14; i++, flag += 2) {
-        if (g_effect_flags[flag] != 0 && g_tt_scene_ended[i] == 0) {
+    for (i = 0, k = 0; i < 14; i++, k += 2) {
+        if (g_effect_flags[k] != 0 && g_tt_scene_ended[i] == 0) {
             timed_effect_ring_update(&g_tt_scenes[i]);
         }
     }
-    for (i = 0, flag = 0; i < 14; i++, flag += 2) {
-        if (g_effect_flags[flag + 1] != 0 && g_tt_scene_ended[i] == 0) {
+    for (i = 0, k = 0; i < 14; i++, k += 2) {
+        if (g_effect_flags[k + 1] != 0 && g_tt_scene_ended[i] == 0) {
             timed_effect_ring_end(&g_tt_scenes[i]);
             g_tt_scene_ended[i]++;
         }
@@ -80,30 +80,29 @@ int celestial_mirror_fill_flash_close(void)
     return 1;
 }
 
-int celestial_mirror_sparkle2_init(Slot80 *part)
+int celestial_mirror_sparkle2_init(Slot80 *p)
 {
-    int index;
+    int idx;
     int slot;
 
     effect_debug_log(g_msg_s1_kirakira2_init, g_effect_frame);
-    index = part - g_sparkle_parts;
+    idx = p - g_sparkle_parts;
     slot = celestial_mirror_find_active_slot();
-    /* Bug of the original: without an active slot the entry before the table is read; effect_debug_error does
-     * nothing. */
     if (slot == -1) {
         effect_debug_error(g_msg_weapon_num);
     }
-    StartParticlePart(part, &g_particle_heap_mgr, g_particle_cfg, MIRROR_PARTICLE_SPARKLE2);
-    if (index == 0) {
-        sceVu0CopyVector(&part->pose.position.x, g_first_sparkle_positions[slot]);
+    g_PppCurrentHeapMgr = &g_particle_heap_mgr;
+    _pppStartPart(p, 0x1000, PARTICLE_PART(g_particle_cfg->parts, 5), 1);
+    if (idx == 0) {
+        sceVu0CopyVector(&p->pose.position.x, g_first_sparkle_positions[slot]);
     } else {
-        sceVu0CopyVector(&part->pose.position.x, g_second_sparkle_positions[slot]);
+        sceVu0CopyVector(&p->pose.position.x, g_second_sparkle_positions[slot]);
     }
-    if (slot >= 2 && slot < 6) {
-        SetPartAngles(part, 0, 0, -0x4000);
+    if ((u32)(slot - 2) < 4) {
+        SetPartAngles(p, 0, 0, -0x4000);
     } else {
-        SetPartAngles(part, 0, 0, 0);
+        SetPartAngles(p, 0, 0, 0);
     }
-    SetPartScale(part, 0.127597004f);
+    SetPartScale(p, 0.127597004f);
     return 1;
 }

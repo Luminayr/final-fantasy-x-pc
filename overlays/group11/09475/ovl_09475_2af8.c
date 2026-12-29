@@ -1,8 +1,6 @@
-/* Effect 09475 (Kozuka): draws a knife that sticks in the target and fades out. */
 #include "ffx/model_work.h"
 #include "triangle_scene.h"
 #include "mdc_draw.h"
-#include "p8_math.h"
 #include "ovl_resident.h"
 
 extern void effect_copy_screen_camera_mtx(void *, void *);
@@ -21,31 +19,31 @@ void kozuka_draw_embedded_knife(Matrix model)
     TriangleScene *scene = g_scene;
 
     draw.flags = 28;
-    draw.workBuffer = Sg_PacketGetPtr();
-    draw.blend.alpha = 68;
-    draw.blend.fix = 128;
+    draw.packetStart = Sg_PacketGetPtr();
+    draw.drawIdLo = 68;
+    draw.drawIdHi = 128;
     draw.x0A = 0;
     draw.u = 0;
     draw.v = 0;
     draw.red = 128;
     draw.green = 128;
     draw.blue = 128;
-    draw.textureOffsets.texture = 0;
-    draw.textureOffsets.palette = 0;
-    draw.alpha = fade_level(128, 0, scene->fadeFrames, TRIANGLE_FADE_FRAMES);
+    draw.x0C = 0;
+    draw.x0E = 0;
+    draw.alpha = (scene->fadeFrames * 128) / TRIANGLE_FADE_FRAMES;
     opaque = 128;
     draw.baseLevel = opaque;
-    draw.specular[0] = 0;
-    draw.specular[1] = 0;
-    draw.specular[2] = 0;
-    draw.specular[3] = 0;
-    draw.packet = 0;
-    draw.points = 0;
-    draw.normals = 0;
-    draw.x40[0] = 0;
-    draw.x40[1] = 0;
-    draw.secondMatrix = 0;
-    draw.x48 = 0;
+    draw.x1C = 0;
+    draw.x1D = 0;
+    draw.x1E = 0;
+    draw.x1F = 0;
+    draw.clearPacket = 0.0f;
+    draw.clearPoints = 0.0f;
+    draw.clear3C = 0.0f;
+    draw.x40 = 0;
+    draw.x42 = 0;
+    draw.clear44 = 0.0f;
+    draw.clear48 = 0.0f;
     draw.lightLevel = 0;
     effect_copy_screen_camera_mtx(screen_mtx, camera_mtx);
     sceVu0MulMatrix(model_screen_mtx, camera_mtx, model);

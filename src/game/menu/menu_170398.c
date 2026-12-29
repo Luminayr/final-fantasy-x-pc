@@ -1,8 +1,8 @@
 /* tu_118 0x170398-0x1709e0: low; unk_170398 (config/tu_map.tsv) */
 /* Functions that the help menu and the hard disk menu (both to_1691C8.c) call through tables. Most are the last
- * getters for ability names of a monster record, continued from menu_16F108.c. One returns the size in whole sectors
- * of one of the 50 file groups of the disc that can be installed on the hard disk. The others change data: a byte or
- * bit of the event flags in the save, the flag that lets such a group be read from the hard disk, and paying gil. */
+ * getters for ability names of a monster record, continued from menu_16F108.c. One returns the size in sectors of one
+ * of the 50 file groups of the disc that can be installed on the hard disk. The others change data: a byte or bit of
+ * the event flags in the save, the flag that lets such a group be read from the hard disk, and paying gil. */
 #include "common.h"
 #include "ffx/yi_map.h"
 #include "ffx/chr_menu_ext.h"
@@ -134,7 +134,7 @@ void KernelSetEventByte(int index, int value) {
 }
 
 void KernelSetEventBit(int bit, int on) {
-    u8 *byte = MsGetSaveEventFlag() + bit / 8;
+    u8 *byte = (u8 *)MsGetSaveEventFlag() + bit / 8;
     int mask = 1 << (bit & 7);
 
     *byte &= ~mask;

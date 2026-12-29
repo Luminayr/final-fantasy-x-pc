@@ -23,23 +23,23 @@ extern void EgoChrDraw_free(void *);    /* empty in retail, name from its use on
 
 static __inline__ void ego_chr_draw_init_simple(EgoChrDraw *draw, EgoNode *parent, int situation)
 {
-    EgoChrDrawInit args;
-    args.draw = draw;
-    args.parent = parent;
-    args.situation = situation;
-    EgoChrDraw_init_simple(&args);
+    EgoChrDrawInit m;
+    m.draw = draw;
+    m.parent = parent;
+    m.situation = situation;
+    EgoChrDraw_init_simple(&m);
 }
 
 static __inline__ void ego_chr_draw_detach(EgoChrDraw *draw)
 {
-    EgoChrDraw *arg = draw;
-    EgoChrDraw_detach(&arg);
+    EgoChrDraw *m = draw;
+    EgoChrDraw_detach(&m);
 }
 
 static __inline__ void ego_chr_draw_free(EgoChrDraw *draw)
 {
-    EgoChrDraw *arg = draw;
-    EgoChrDraw_free(&arg);
+    EgoChrDraw *m = draw;
+    EgoChrDraw_free(&m);
 }
 
 #endif

@@ -2,7 +2,6 @@
  * character numbers just below it. The first shot hides the map and shows a particle effect on a plain background.
  * Then three prop models (0x301A to 0x301C) grow on the map among particles. One after the other they are replaced by
  * the real characters, each with a flash; the three then line up and glide to their places. */
-#include "ffx/types.h"
 #include "p8_particle_setup.h"
 #include "p8_motion.h"
 #include "effect_script.h"
@@ -13,19 +12,18 @@
 #include "externs.h"
 #include "vu0.h"
 #include "scene_scripts.h"
-#include "p8_api.h"
 static inline void copy_vec(void *dst, void *src)
 {
     MMI_COPY_VEC_A3(dst, src);
 }
 
 extern u8 g_work_mem[];
-extern PppPropOps g_particle_prop_ops[];
+extern u8 g_particle_prop_ops[];
 extern EffectScriptWord g_scene_script_code[];
 extern EffectScriptWord g_camera_script_code[];
 extern EffectTargetTable g_targets;
 extern P8PppMgr g_particle_mgr;
-extern u8 *g_particle_heap_buf;
+extern s32 g_particle_heap_buf;
 extern u8 *g_ppp_packet_buf;
 extern P8Motion g_unused_motion_seq;
 extern s32 g_unused_motion_seq_done;
@@ -36,6 +34,36 @@ extern s32 g_center_sister_motion_seq_done;
 extern P8Motion g_right_sister_motion_seq;
 extern s32 g_right_sister_motion_seq_done;
 extern MagusSummonWork *g_scene_work;
+
+extern s32 effect_target_get_chr_id(s32);
+extern void particle_mgr_init(void *, void *, void *, s32);
+extern void effect_script_start(EffectScript *, EffectScriptWord *);
+extern void effect_set_map_color_mod(s32);
+extern P8Task *effect_task_alloc(P8TaskFn);
+extern void effect_task_enqueue(P8Task *);
+extern void *animated_particle_pool_init(void *, s32);
+extern int effect_motion_seq_update(P8Motion *);
+extern void effect_camera_update_all(void);
+extern void effect_task_free(void *);
+extern s32 particle_mgr_update(void *, void *);
+extern void effect_target_get_pos(s32, void *, s32);
+extern float effect_target_get_yaw(s32);
+extern void effect_target_set_org_mtx(s32, P8Mtx *);
+extern void effect_target_make_scale_rot_mtx(s32, P8Mtx *, float *);
+extern void effect_target_set_visible_appear(s32, s32);
+extern void effect_target_set_visible(s32, s32);
+extern void effect_camera_init(s32);
+extern EffectCamera *effect_camera_get_slot(s32);
+extern void *effect_target_get_handle(s32);
+extern void effect_chr_dispose_with_mgrp(s32);
+extern void effect_set_map_render(s32);
+extern void effect_camera_free(void);
+extern void effect_chr_load_start(s32);
+extern void *effect_chr_alloc_with_mgrp(s32);
+extern void mtx_scale_xyz(P8Mtx *, float);
+extern void effect_target_set_org_mtx_scale(s32, float);
+extern void effect_screen_fade_gray_start(P8Fade *, float, float, s32, s32);
+extern void effect_color_flash_start(ColorTrack *, s32);
 
 void dark_magus_summon_script_task(P8Task *task);
 void magus_summon_particles_task(P8Task *);
@@ -51,7 +79,7 @@ s32 dark_magus_summon_scene_init(void)
     P8PppMgr *mgr;
     P8Task *task;
 
-    op_oef2_set2(&g_tex_se_oef2_data);
+    op_oef2_set2(g_tex_se_oef2_data);
     base = g_work_mem;
     g_particle_heap_buf = 0;
     g_ppp_packet_buf = base + 0x40000;
@@ -67,7 +95,7 @@ s32 dark_magus_summon_scene_init(void)
     targets->count = 3;
 
     mgr = &g_particle_mgr;
-    mgr->cfg = P8ParticleConfig(&g_effect_oef2_data, 0);
+    mgr->cfg = P8ParticleConfig(g_effect_oef2_data, 0);
     particle_mgr_init(mgr, g_particle_prop_ops, base, 0x40000);
     dark_magus_summon_work_init();
     magus_summon_camera_init();

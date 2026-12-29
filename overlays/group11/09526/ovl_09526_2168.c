@@ -9,5 +9,5 @@ void jecht_beam_motion_start(BeamMotion *motion, EgoChr *caster)
     ego_task_push_back(&g_task_tag, &motion->task);
     motion->caster = caster;
     motion->frames = 0;
-    motion->state = BEAM_MOTION_START;
+    motion->state = 0;
 }

@@ -1,20 +1,22 @@
 #include "common.h"
 #include "ovl_resident.h"
 #include "p8_types.h"
-#include "p8_api.h"
-#include "yojimbo_particles.h"
 
 extern P8Targets g_targets;
 
+extern void effect_target_set_hide_effect(int, int);
+extern void effect_chr_load_start(int);
+extern void *effect_chr_alloc_with_mgrp(int);
+
 void yojimbo_summon_load_gate(void)
 {
-    effect_chr_load_start(YOJIMBO_MODEL_GATE);
+    effect_chr_load_start(0x3016);
 }
 
 void yojimbo_summon_alloc_gate(void)
 {
     P8Targets *targets = &g_targets;
-    void *chr = effect_chr_alloc_with_mgrp(YOJIMBO_MODEL_GATE);
+    void *chr = effect_chr_alloc_with_mgrp(0x3016);
 
     targets->handles[0x20] = (uptr)chr;
     targets->ids[2] = 0x20;

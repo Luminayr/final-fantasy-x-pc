@@ -1,5 +1,5 @@
-/* Bad Breath: the particle on one target, followed until it ends. The includer declares RcefObj and W3Task. */
-void bad_breath_target_hit_par_task(W3Task *t)
+/* One function shared by containers 09237, 09460: the includer defines SHARED_FN and SHARED_S*, the overlay symbols it uses, and declares the types and externs. */
+void SHARED_FN(W3Task *t)
 {
     RcefObj *o = (RcefObj *)t;
 
@@ -10,6 +10,6 @@ void bad_breath_target_hit_par_task(W3Task *t)
     o->scale[1] = 0.15f;
     o->scale[2] = 0.15f;
     rcefMainKickPar(&g_RcefMainCtx, o, 0, 0);
-    rcefTaskSetSeq(t, rcef_seq_task_finish);
+    rcefTaskSetSeq(t, SHARED_S1);
     rcefTaskCallSeq(t, rcefTaskWaitParEndSeq);
 }

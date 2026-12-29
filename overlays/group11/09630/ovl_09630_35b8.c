@@ -1,20 +1,17 @@
-/* Effect 09630 (Summon): the task that updates the particles and ends the effect when they and the scene are done,
- * and two functions that build models with a texture of the effect, one from the caster and one from the second
- * target, which is the prop. */
 #include "ffx/model_work.h"
 #include "three_pass_mesh_state.h"
 
 #include "ovl_resident.h"
 extern int g_effect_id;
 extern P8PppMgr g_particle_mgr;
-extern u8 *g_ppp_packet_buf;
+extern int g_ppp_packet_buf;
 extern MeshEffect09630 *g_scene_work;
-extern struct MdcHdr *g_shiva_mdc;
-extern struct MdcHdr *g_prop_mdc;
+extern void *g_shiva_mdc;
+extern void *g_prop_mdc;
 
 struct Chr;
 extern struct Chr *effect_target_get_handle(int);
-extern int particle_mgr_update(void *, void *);
+extern int particle_mgr_update(void *, int);
 
 void shiva_summon_particle_task(P8Task *task)
 {

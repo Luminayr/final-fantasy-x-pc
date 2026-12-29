@@ -8,8 +8,10 @@ typedef Vec Matrix[4];
 
 #include "../../p1_overlay.h"
 #include "../../textured_mesh_geometry.h"
-#include "p8_api.h"
 
+extern void *Sg_PacketGetPtr(void);
+extern void effect_copy_screen_camera_mtx(Matrix, Matrix);
+extern void effect_get_light_dir_mtx(Matrix);
 extern void vu0_project_points(Vec *, Vec *, int);
 
 #include "../../textured_mesh_matrix.h"
@@ -116,12 +118,12 @@ void mesh_draw_lit_entry(P1Chr *chr, Entry *entry, Matrix model, Matrix normalMa
     OVL_LOAD_ROWS3(9, 10, 11, transform);
     for (left = sub->faces; left > 0; left -= grp->count, grp = (Group *)tri) {
         {
-            Qword *reg = GS_PACKET + 2;
-            reg->d[0] = ((u64)grp->tex0[1] << 32) | grp->tex0[0];
-            reg->d[1] = GS_REG_TEX0_1;
-            reg = GS_PACKET + 3;
-            reg->d[0] = ((u64)grp->alpha[1] << 32) | grp->alpha[0];
-            reg->d[1] = GS_REG_ALPHA_1;
+            Qword *q = GS_PACKET + 2;
+            q->d[0] = ((u64)grp->tex0[1] << 32) | grp->tex0[0];
+            q->d[1] = GS_REG_TEX0_1;
+            q = GS_PACKET + 3;
+            q->d[0] = ((u64)grp->alpha[1] << 32) | grp->alpha[0];
+            q->d[1] = GS_REG_ALPHA_1;
         }
         tri = (Triangle *)(grp + 1);
         sceGsSyncPath(0, 0);

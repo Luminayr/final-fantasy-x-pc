@@ -2,8 +2,6 @@
 
 #define FFX_W9_H
 
-/* Work areas of particle properties, and access to them. */
-
 #include "common.h"
 #include "ffx/types.h"
 #include "ffx/globals.h"
@@ -31,6 +29,7 @@ typedef struct Wkb2 {
 } Wkb2;
 
 
+/*W9STRUCTS*/
 typedef struct Wkh0h2 {
     s16 h0;
     s16 h2;
@@ -62,6 +61,7 @@ typedef struct Wkw0w4 {
     int w4;
 } Wkw0w4;
 
+/*W9STRUCTSEND*/
 
 extern float g_pppWoodScreenMatrix[4][4];
 

@@ -1,5 +1,4 @@
-/* Effect 09629 (Draws sword.): starts the glow over the caster, a violet copy of the model with a texture of the
- * effect. It is invisible at first; draws_sword_chr_glow_task makes it brighter. */
+/* Group 11 effect 09629: starts the glow over Auron. */
 #include "ffx/oef2.h"
 #include "p6_fade_model.h"
 #include "ovl_resident.h"
@@ -13,8 +12,8 @@ extern void draws_sword_chr_glow_task(EgoTaskCall *);
 
 void draws_sword_chr_glow_start(EgoFadeModel *work, EgoChr *caster, EgoStdMat *transform, void *buffer, int size)
 {
-    ego_task_init(&work->task, draws_sword_chr_glow_task, work);
-    ego_task_push_back(&g_task_tag, &work->task);
+    ego_task_init((EgoTask *)work, draws_sword_chr_glow_task, work);
+    ego_task_push_back(&g_task_tag, (EgoTask *)work);
     ego_chr_ovr_init(&work->draw, &g_effect_root, caster, transform, op_oef2_a_get(g_effect_oef2, OEF2_TABLE_TEXTURES, 10));
     ego_chr_ovr_build_mdc(&work->draw, buffer, size, 0xF0000, 0xBB800, 2, g_SgPacketPtr, 1);
 

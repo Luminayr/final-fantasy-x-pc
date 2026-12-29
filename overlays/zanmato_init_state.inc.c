@@ -1,10 +1,15 @@
 /* The state at the start of Yojimbo's Zanmato (09478, short form 09654). The includer defines ZanmatoScene. */
 #include "vu0.h"
-#include "p8_api.h"
 
 extern ZanmatoScene *g_scene;
 extern s32 g_caster_motion_seq_done;
 extern s32 g_blade_motion_seq_done;
+
+extern void effect_target_get_pos(s32, void *, s32);
+extern float effect_target_get_yaw(s32);
+extern void effect_target_set_org_mtx(s32, void *);
+extern void effect_target_make_scale_rot_mtx(s32, void *, void *);
+extern void effect_set_other_allies_visible(s32);
 
 static inline void copy_vec(void *dst, void *src)
 {
@@ -46,8 +51,11 @@ void zanmato_init_state(void)
 
     base->finished = 0;
     base->cleanedUp = 0;
-    g_caster_motion_seq_done = 1;
-    base->scene.slicedTargetsTask = 0;
-    base->scene.bladeTask = 0;
-    g_blade_motion_seq_done = 1;
+    {
+        s32 one = 1;
+        g_caster_motion_seq_done = one;
+        base->scene.reflectionTask = 0;
+        base->scene.poseTask = 0;
+        g_blade_motion_seq_done = one;
+    }
 }

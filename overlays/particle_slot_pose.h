@@ -3,8 +3,8 @@
 
 #include "ffx/particle_slot.h"
 
-/* The pose is set after _pppStartPart. That call stands in the units: gcc does not inline a helper that ends in a
- * call, and with the position as arguments of the same helper the numbers would be loaded before the call. */
+/* The pose is set after _pppStartPart. That call stands in the units: gcc does not inline a helper that ends in a call, and with
+ * the position as arguments of the same helper the numbers would be loaded before the call. */
 static inline void SetPartPosition(Slot80 *slot, float x, float y, float z)
 {
     slot->pose.position.x = x;
@@ -35,8 +35,7 @@ static inline void particle_pose_set(Slot80 *slot, float x, float y, float z, fl
     SetPartScale(slot, scale);
 }
 
-/* The whole pose, for the slots of the scenes that mark a running particle with slotIndex. The angles come in as
- * floats. */
+/* The whole pose, for the slots of the scenes that mark a running particle with slotIndex. The angles come in as floats. */
 static inline void SetSlotTransform(Slot80 *slot, float x, float y, float z, float rx, float ry, float rz,
                                     float sx, float sy, float sz)
 {

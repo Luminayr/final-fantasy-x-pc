@@ -6,35 +6,30 @@
 #include "effect_script.h"
 #include "model_particle_scene.h"
 #include "ovl_resident.h"
-#include "p8_api.h"
 
-extern struct Oef2Hdr g_sound_oef2_data;
+extern u8 g_sound_oef2_data[];
 extern u8 g_work_mem[];
 extern u8 g_particle_prop_ops[];
 extern EffectScriptWord g_scene_script_code[];
 extern P8PppMgr g_particle_mgr;
-extern u8 *g_particle_heap_buf;
+extern s32 g_particle_heap_buf;
 extern u8 *g_ppp_packet_buf;
 extern EffectScript g_scene_script;
 extern ParticleScene9649 *g_scene_work;
 extern u8 *g_ground_slab_mesh;
 extern u8 *g_shape_packet_buf;
-extern struct Oef2Hdr g_effect_oef2_data;
+extern u8 g_effect_oef2_data[];
 
 extern void hellfire_script_task(P8Task *);
 extern void hellfire_particle_task(P8Task *);
 extern void hellfire_init_arena_layout(void);
 extern void hellfire_camera_init(void);
-
-/* Places in the work memory; the particle heap is at its start. */
-enum {
-    WORK_HEAP_SIZE = 0x40000,
-    WORK_PPP_PACKETS = WORK_HEAP_SIZE,
-    WORK_SHAPE_PACKETS = 0x160000,
-    WORK_GROUND_SLAB = 0x190000,
-    WORK_ANIMATED_PARTICLES = 0x210000,
-    WORK_SCENE = 0x220000
-};
+extern void effect_set_map_color_mod(s32);
+extern P8Task *effect_task_alloc(P8TaskFn);
+extern void effect_task_enqueue(P8Task *);
+extern void particle_mgr_init(void *, void *, void *, s32);
+extern void effect_script_start(EffectScript *, EffectScriptWord *);
+extern void *animated_particle_pool_init(void *, s32);
 
 s32 hellfire_scene_start(void)
 {
@@ -42,16 +37,16 @@ s32 hellfire_scene_start(void)
     P8PppMgr *manager;
     P8Task *task;
 
-    op_oef2_set2(&g_sound_oef2_data);
+    op_oef2_set2(g_sound_oef2_data);
     work = g_work_mem;
     g_particle_heap_buf = 0;
-    g_ppp_packet_buf = work + WORK_PPP_PACKETS;
-    g_shape_packet_buf = work + WORK_SHAPE_PACKETS;
-    g_ground_slab_mesh = work + WORK_GROUND_SLAB;
-    g_scene_work = (ParticleScene9649 *)(work + WORK_SCENE);
+    g_ppp_packet_buf = work + 0x40000;
+    g_shape_packet_buf = work + 0x160000;
+    g_ground_slab_mesh = work + 0x190000;
+    g_scene_work = (ParticleScene9649 *)(work + 0x220000);
     manager = &g_particle_mgr;
-    manager->cfg = P8ParticleConfig(&g_effect_oef2_data, 0);
-    particle_mgr_init(manager, g_particle_prop_ops, work, WORK_HEAP_SIZE);
+    manager->cfg = P8ParticleConfig(g_effect_oef2_data, 0);
+    particle_mgr_init(manager, g_particle_prop_ops, work, 0x40000);
     hellfire_init_arena_layout();
     hellfire_camera_init();
     effect_set_map_color_mod(1);
@@ -59,7 +54,7 @@ s32 hellfire_scene_start(void)
     task = effect_task_alloc(hellfire_script_task);
     task->group = 1;
     effect_task_enqueue(task);
-    animated_particle_pool_init(work + WORK_ANIMATED_PARTICLES, 0x200);
+    animated_particle_pool_init(work + 0x210000, 0x200);
     task = effect_task_alloc(hellfire_particle_task);
     task->group = 2;
     effect_task_enqueue(task);

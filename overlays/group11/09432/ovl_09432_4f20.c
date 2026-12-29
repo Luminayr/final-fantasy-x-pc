@@ -5,19 +5,6 @@
 #include "ego_spark.h"
 #include "ovl_resident.h"
 
-/* Steps of the scene, in the order in which they run. */
-enum SparkDeathStep {
-    SPARK_DEATH_SETUP = 0,
-    SPARK_DEATH_WAIT = 20,
-    SPARK_DEATH_START_GLOW = 10,
-    SPARK_DEATH_START_BLAST = 11,
-    SPARK_DEATH_START_SMOKE = 12,
-    SPARK_DEATH_WAIT_FADE = 30,
-    SPARK_DEATH_FADE_ACTOR = 31,
-    SPARK_DEATH_STOP_TASKS = 32,
-    SPARK_DEATH_END = 10000
-};
-
 typedef struct SparkDeathScene {
     EgoTask task;
     u32 state;                  /* 0x0018 */
@@ -57,7 +44,7 @@ void ego_spark_death_scene_task(EgoTaskCall *call)
 
 retry:
     switch (scene->state) {
-    case SPARK_DEATH_SETUP:
+    case 0:
         ego_chr_init(&scene->chr, &g_scene_root, 20, 1);
         scene->chr.i70 = 1;
         ego_vec_init(&scene->chrPosition, &g_scene_root);
@@ -75,40 +62,39 @@ retry:
         scene->center.translation[1] = 10000.0f;
         scene->center.translation[2] = 15000.0f;
         ego_chr_set_org_mtx(&scene->chr, &scene->chrTransform);
-        Ch_EffectSetEffectLevel((Chr *)scene->chr.chr, Ch_EffectGetEffectLevel((Chr *)scene->chr.chr) & ~0x10);
+        Ch_EffectSetEffectLevel(scene->chr.chr, Ch_EffectGetEffectLevel(scene->chr.chr) & ~0x10);
 
         ego_actor_motion_start(&scene->motion, &scene->chr);
         ego_spark_shower_start(&scene->shower, &scene->chr);
         ego_rise_and_drift_start(&scene->drift, &scene->chrTransform);
 
-        scene->state = SPARK_DEATH_WAIT;
+        scene->state = 20;
         scene->timer = 30;
         goto retry; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
 
-    case SPARK_DEATH_WAIT:
+    case 20:
         if (scene->timer <= 0) {
             scene->timer = 135;
-            scene->state = SPARK_DEATH_START_GLOW;
+            scene->state = 10;
             goto retry; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
         }
         break;
 
-    case SPARK_DEATH_START_GLOW:
+    case 10:
         if (scene->timer <= 0) {
             ego_vec_init(&scene->glowScale, &g_scene_root);
             scene->glowScale.v.z = scene->glowScale.v.y = scene->glowScale.v.x = 1.0f;
             scene->glowScale.v.w = 2.0f;
             ego_std_mat_init(&scene->glowTransform, &g_scene_root, &g_root_mat, &scene->center.node, &g_root_rot,
                              &scene->glowScale);
-            ego_part_init(&scene->glow, &g_effect_root, &scene->glowTransform, g_particle_cfg, &g_particle_heap_mgr,
-                          SPARK_DEATH_PARTICLE_GLOW);
+            ego_part_init(&scene->glow, &g_effect_root, &scene->glowTransform, g_particle_cfg, &g_particle_heap_mgr, 2);
 
             scene->timer = 65;
             scene->state++;
         }
         break;
 
-    case SPARK_DEATH_START_BLAST:
+    case 11:
         if (scene->timer == 0) {
             ego_vec_init(&scene->blastPosition, &g_scene_root);
             sceVu0CopyVector(&scene->blastPosition.v, &scene->center.node.v);
@@ -117,8 +103,7 @@ retry:
             scene->blastScale.v.w = 0.48999998f;
             ego_std_mat_init(&scene->blastTransform, &g_scene_root, &g_root_mat, &scene->blastPosition, &g_root_rot,
                              &scene->blastScale);
-            ego_part_init(&scene->blast, &g_effect_root, &scene->blastTransform, g_particle_cfg, &g_particle_heap_mgr,
-                          SPARK_DEATH_PARTICLE_BLAST);
+            ego_part_init(&scene->blast, &g_effect_root, &scene->blastTransform, g_particle_cfg, &g_particle_heap_mgr, 3);
 
             ego_flash_init(&scene->flash, &g_effect_root);
             scene->flash.current.r = scene->flash.current.g = scene->flash.current.b = 96.0f;
@@ -127,31 +112,30 @@ retry:
             scene->flash.target.a = 128.0f;
             ego_flash_start_fade_and_detach(&scene->flash, 0.025f, 1);
 
-            Ch_EffectSetEffectLevel((Chr *)scene->chr.chr, 0);
+            Ch_EffectSetEffectLevel(scene->chr.chr, 0);
             scene->timer = 10;
             scene->state++;
         }
         break;
 
-    case SPARK_DEATH_START_SMOKE:
+    case 12:
         if (scene->timer <= 0) {
             ego_vec_init(&scene->smokeScale, &g_scene_root);
             scene->smokeScale.v.z = scene->smokeScale.v.y = scene->smokeScale.v.x = 1.0f;
             scene->smokeScale.v.w = 0.28f;
             ego_std_mat_init(&scene->smokeTransform, &g_scene_root, &g_root_mat, &scene->center.node, &g_root_rot,
                              &scene->smokeScale);
-            ego_part_init(&scene->smoke, &g_effect_root, &scene->smokeTransform, g_particle_cfg, &g_particle_heap_mgr,
-                          SPARK_DEATH_PARTICLE_SMOKE);
+            ego_part_init(&scene->smoke, &g_effect_root, &scene->smokeTransform, g_particle_cfg, &g_particle_heap_mgr, 1);
 
-            scene->state = SPARK_DEATH_WAIT_FADE;
+            scene->state = 30;
             goto retry; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
         }
         break;
 
-    case SPARK_DEATH_WAIT_FADE:
-        scene->state = SPARK_DEATH_FADE_ACTOR;
+    case 30:
+        scene->state = 31;
         scene->timer = 100;
-    case SPARK_DEATH_FADE_ACTOR:
+    case 31:
         if (scene->timer <= 0) {
             ego_chr_set_transparent(&scene->chr, 0.0f, 60);
             scene->timer = 90;
@@ -159,20 +143,20 @@ retry:
         }
         break;
 
-    case SPARK_DEATH_STOP_TASKS:
+    case 32:
         if (scene->timer <= 0) {
-            scene->shower.state = EGO_SPARK_SHOWER_END;
-            scene->drift.state = EGO_DRIFT_END;
+            scene->shower.state = 10000;
+            scene->drift.state = 10000;
             sceVu0CopyVector(&scene->blastPosition.v, &scene->center.node.v);
-            scene->state = SPARK_DEATH_END;
+            scene->state = 10000;
             scene->glowTransform.n0 = &scene->blastPosition;
             scene->smokeTransform.n0 = &scene->blastPosition;
             goto retry; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
         }
         break;
 
-    case SPARK_DEATH_END:
-        if (scene->motion.state == EGO_SPARK_FINISHED && scene->shower.state == EGO_SPARK_FINISHED && scene->drift.state == EGO_SPARK_FINISHED) {
+    case 10000:
+        if (scene->motion.state == 20000 && scene->shower.state == 20000 && scene->drift.state == 20000) {
             ego_chr_detach(&scene->chr);
             ego_chr_restore(&scene->chr);
             ego_task_unlink(call->task);

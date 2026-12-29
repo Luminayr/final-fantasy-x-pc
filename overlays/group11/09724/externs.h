@@ -6,6 +6,6 @@ extern float g_env_tri_rot_y;
 extern void *g_env_tri_packet_buf;
 extern void *g_ppp_packet_buf;
 struct Oef2Hdr;
-extern struct Oef2Hdr g_effect_oef2_data;
+extern struct Oef2Hdr g_ovl_res;
 
 #endif /* OVL_09724_EXTERNS_H */

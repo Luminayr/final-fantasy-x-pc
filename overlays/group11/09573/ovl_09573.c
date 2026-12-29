@@ -1,51 +1,36 @@
-/* Effect 09573 (Death): the caster itself, a boss, dies and fades away. RCEF tasks play its last motions, darken the
- * screen and draw a copy of its model, while particles appear around it, first every 12 frames, then every 8. After 150
- * frames a burst starts at its feet, then the copy fades out within 130 frames. At the end the damage of the command is
- * applied to the caster and it stays invisible. Nothing starts boss_death_aura_par_task. */
+/* Effect 09573 (Death): the caster itself dies and fades away. RCEF tasks play its last motions, darken the screen
+ * and draw a copy of its model, while particles appear around it more and more often. After 150 frames a burst starts
+ * at its feet, then the copy fades out within 130 frames. At the end the damage of the command is applied to the
+ * caster and it stays invisible. */
+/* Overlay 09573, death of a boss: the model gives off sparks, turns transparent and disappears. */
 #include "rcef_overlay.h"
 #include "rcef_pose.h"
 #include "ffx/model_draw_types.h"
 
-/* The particles of the effect, named after the functions that start them; the aura is never started. */
-enum BossDeathParticle {
-    BOSS_DEATH_PARTICLE_AURA = 0,
-    BOSS_DEATH_PARTICLE_SPARK = 1,
-    BOSS_DEATH_PARTICLE_GROUND_BURST = 2
-};
-
-enum {
-    BOSS_DEATH_SE_DISSOLVE = 0
-};
-
-extern struct PppPropOps *g_particle_prop_ops_tbl[];
+extern int g_particle_prop_ops_tbl[];
 extern u8 g_particle_heap_mgr[];
 extern int g_dissolve_frame;
-
-/* A model that the effect draws itself, as in rcef_1A21E0.c (rcefChrInit). */
-typedef struct RcefObj100 {
-    s32 w00;                    /* only cleared */
-    struct Chr *chr;
-    struct MdcHdr *buf;
-    u8 pad0C[4];
-    OpMdDrawBlock draw;
-    float screenMatrix[16];     /* 0x80 from the model to the screen, see rcefChrDraw */
-    float worldMatrix[16];      /* 0xC0 */
-} RcefObj100;
-
-extern RcefObj100 *g_caster_rcef_chr; /* the caster */
+extern int *g_caster_rcef_chr; /* model of the caster, drawn by this effect (rcefChrInit) */
 extern int g_caster_id;
 extern struct Chr *g_caster_chr;
 extern u8 g_effect_oef2_packet[];
 extern s32 g_RcefMainCaster;
 
+/* How the model is drawn, 0x10 behind its start (RcefObj100 of rcef_1A21E0.c). */
+#define CASTER_DRAW (&((OpMdDrawBlock *)(g_caster_rcef_chr + 4))->request)
 #define FADE_OUT_FRAMES 130
 
 void rcefMainColorUpdate(void);
 void rcefColorSetManual(int a0);
+void *rcefChrAlloc(void);
+void rcefChrDelete(void *obj);
 void rcefChrNew(void *obj, int a1, int a2, int a3);
 void rcefChrDraw(void *obj);
+void Ch_EffectSetEffectLevel(struct Chr *h, int a1);
 struct Chr;
 void op_et_bindeff_off_signal(struct Chr *chr);
+int MsSetChrVisible(int chr, int a1);
+void MsEffectEndMotion(int chr, int a1);
 
 void rcef_seq_ready0_wait_motion(W3Task *task);
 void boss_death_seq_start_dissolve(W3Task *task);
@@ -53,9 +38,9 @@ void rcef_seq_wait_only_task(W3Task *task);
 void rcef_seq_restore_color_wait(W3Task *task);
 void boss_death_seq_hide_and_end_motion(W3Task *task);
 void rcef_seq_task_finish(W3Task *task);
-void boss_death_ground_burst_par_task(RcefObj *obj);
-void boss_death_outward_spark_par_task(RcefObj *obj);
-void boss_death_aura_par_task(RcefObj *obj);
+void boss_death_ground_burst_par_task(W3Task *task);
+void boss_death_outward_spark_par_task(W3Task *task);
+void boss_death_aura_par_task(W3Task *task);
 void boss_death_motion_74_wait(W3Task *task);
 void boss_death_motion_75_finish(W3Task *task);
 void boss_death_chr_dissolve_init(W3Task *task);
@@ -89,7 +74,7 @@ void rcef_seq_ready0_wait_motion(W3Task *task)
 
 void boss_death_seq_start_dissolve(W3Task *task)
 {
-    rcefPlaySe(BOSS_DEATH_SE_DISSOLVE);
+    rcefPlaySe(0);
     op_et_bindeff_off_signal(g_caster_chr);
     Ch_EffectSetEffectLevel(g_caster_chr, 0);
     rcefMainCreateTask(&g_RcefMainCtx, boss_death_motion_74_wait);
@@ -124,27 +109,31 @@ void rcef_seq_task_finish(W3Task *task)
     task->flags |= RCEF_TASK_END;
 }
 
-void boss_death_ground_burst_par_task(RcefObj *obj)
+void boss_death_ground_burst_par_task(W3Task *task)
 {
+    RcefObj *obj = (RcefObj *)task;
+
     rcefObjAttachChrOpt(obj, g_RcefMainCtx.caster, 0);
     rcef_obj_set_pos(obj, 0, -0.1f, 0);
     rcef_obj_set_scale(obj, 0.2f);
-    rcefMainKickPar(&g_RcefMainCtx, obj, 0, BOSS_DEATH_PARTICLE_GROUND_BURST);
-    rcefTaskSetSeq(&obj->task, rcef_seq_task_finish);
-    rcefTaskCallSeq(&obj->task, rcefTaskWaitParEndSeq);
+    rcefMainKickPar(&g_RcefMainCtx, obj, 0, 2);
+    rcefTaskSetSeq(task, rcef_seq_task_finish);
+    rcefTaskCallSeq(task, rcefTaskWaitParEndSeq);
 }
 
-void boss_death_outward_spark_par_task(RcefObj *obj)
+void boss_death_outward_spark_par_task(W3Task *task)
 {
+    RcefObj *obj = (RcefObj *)task;
     float position[4] __attribute__((aligned(16))); /* VU0 reads and writes a full quadword. */
     float velocity[4];
+    float one = 1.0f;
     float scale;
     float distance;
     int caster = g_RcefMainCtx.caster;
 
-    position[0] = RCEF_RANDOM() * 2.0f - 1.0f;
+    position[0] = RCEF_RANDOM() * 2.0f - one;
     position[1] = -(RCEF_RANDOM()) * 0.5f - 0.5;
-    position[2] = RCEF_RANDOM() * 2.0f - 1.0f;
+    position[2] = RCEF_RANDOM() * 2.0f - one;
     sceVu0Normalize(position, position);
     sceVu0ScaleVectorXYZ(velocity, position, 0.001f);
     distance = RCEF_RANDOM() * 5.0f + 20.0f;
@@ -170,19 +159,21 @@ void boss_death_outward_spark_par_task(RcefObj *obj)
     obj->vel[1] = velocity[1];
     obj->vel[2] = velocity[2];
     obj->rot[0] = 90.0f;
-    rcefMainKickPar(&g_RcefMainCtx, obj, 0, BOSS_DEATH_PARTICLE_SPARK);
-    rcefTaskSetSeq(&obj->task, rcef_seq_task_finish);
-    rcefTaskCallSeq(&obj->task, rcefTaskWaitParEndSeq);
+    rcefMainKickPar(&g_RcefMainCtx, obj, 0, 1);
+    rcefTaskSetSeq(task, rcef_seq_task_finish);
+    rcefTaskCallSeq(task, rcefTaskWaitParEndSeq);
 }
 
-void boss_death_aura_par_task(RcefObj *obj)
+void boss_death_aura_par_task(W3Task *task)
 {
+    RcefObj *obj = (RcefObj *)task;
+
     rcefObjAttachChrOpt(obj, g_RcefMainCtx.caster, 0);
     rcef_obj_set_pos(obj, 0, -10.0f, 0);
     rcef_obj_set_scale(obj, 0.3f);
-    rcefMainKickPar(&g_RcefMainCtx, obj, 0, BOSS_DEATH_PARTICLE_AURA);
-    rcefTaskSetSeq(&obj->task, rcef_seq_task_finish);
-    rcefTaskCallSeq(&obj->task, rcefTaskWaitParEndSeq);
+    rcefMainKickPar(&g_RcefMainCtx, obj, 0, 0);
+    rcefTaskSetSeq(task, rcef_seq_task_finish);
+    rcefTaskCallSeq(task, rcefTaskWaitParEndSeq);
 }
 
 void boss_death_motion_74_wait(W3Task *task)
@@ -238,7 +229,7 @@ void boss_death_chr_dissolve_pause(W3Task *task)
 {
     g_dissolve_frame++;
     if (g_dissolve_frame >= 5) {
-        g_caster_rcef_chr->draw.request.flags &= ~8;
+        CASTER_DRAW->flags &= ~8;
         g_dissolve_frame = 0;
         rcefTaskSetSeq(task, boss_death_chr_dissolve_fade_out);
     }
@@ -253,7 +244,7 @@ void boss_death_chr_dissolve_fade_out(W3Task *task)
             rcefMainCreateTask(&g_RcefMainCtx, boss_death_outward_spark_par_task);
         }
     }
-    g_caster_rcef_chr->draw.request.color.channel[3] = (FADE_OUT_FRAMES - g_dissolve_frame) * 128 / FADE_OUT_FRAMES;
+    CASTER_DRAW->color.channel[3] = (FADE_OUT_FRAMES - g_dissolve_frame) * 128 / FADE_OUT_FRAMES;
     if (g_dissolve_frame != FADE_OUT_FRAMES) {
         rcefMainColorUpdate();
     }

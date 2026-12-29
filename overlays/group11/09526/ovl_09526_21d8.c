@@ -11,13 +11,6 @@ struct Pool;
 
 /* Jecht Beam: a beam from the eyes of the caster to the first target. */
 
-enum JechtBeamStep {
-    JECHT_BEAM_SHOOT = 0,
-    JECHT_BEAM_SET_DELAY = 10,
-    JECHT_BEAM_WAIT_HIT = 11,
-    JECHT_BEAM_END = 10000      /* when the caster has finished */
-};
-
 typedef struct JechtBeamScene {
     EgoTask task;
     u32 state;                  /* 0x018 */
@@ -44,7 +37,7 @@ typedef struct JechtBeamScene {
 
 extern struct Oef2Hdr *g_effect_oef2;
 extern int g_caster_id;          /* the caster */
-extern u8 g_target_ids[];           /* the target */
+extern u8 g_target_ids;           /* the target */
 extern EgoVec g_root_pos;       /* default position */
 extern EgoVec g_ego_unit_scale;       /* default scale */
 extern EgoIVec g_root_rot;      /* default rotation */
@@ -55,42 +48,44 @@ extern ModelLight g_bg_light;
 extern struct HeapMgr g_particle_heap_mgr;
 extern EgoPartRes *g_particle_cfg;
 
+extern int MsGetMotionNum(int);
+
 extern void EgoTgts_init(void *);
 extern void EgoTgts_restore(void *);
 extern void EgoTgts_detach(void *);
 
 static __inline__ void ego_tgts_init(EgoTgts *targets, EgoNode *parent, int sourceId, int context, u8 flags)
 {
-    EgoTgtsInit args;
-    args.group = targets;
-    args.parent = parent;
-    args.sourceId = sourceId;
-    args.context = context;
-    args.flags = flags;
-    EgoTgts_init(&args);
+    EgoTgtsInit m;
+    m.group = targets;
+    m.parent = parent;
+    m.sourceId = sourceId;
+    m.context = context;
+    m.flags = flags;
+    EgoTgts_init(&m);
 }
 
 static __inline__ void ego_tgts_restore(EgoTgts *targets)
 {
-    EgoTgts *arg = targets;
-    EgoTgts_restore(&arg);
+    EgoTgts *m = targets;
+    EgoTgts_restore(&m);
 }
 
 static __inline__ void ego_tgts_detach(EgoTgts *targets)
 {
-    EgoTgts *arg = targets;
-    EgoTgts_detach(&arg);
+    EgoTgts *m = targets;
+    EgoTgts_detach(&m);
 }
 
 static __inline__ void ego_mov_mat_init(BeamSpan *span, EgoNode *parent, EgoVec *start, EgoVec *scale, EgoVec *end)
 {
-    BeamSpanInit args;
-    args.span = span;
-    args.parent = parent;
-    args.start = start;
-    args.scale = scale;
-    args.end = end;
-    EgoMovMat_init(&args);
+    BeamSpanInit m;
+    m.span = span;
+    m.parent = parent;
+    m.start = start;
+    m.scale = scale;
+    m.end = end;
+    EgoMovMat_init(&m);
 }
 
 void jecht_beam_scene_task(EgoTaskCall *call)
@@ -100,7 +95,7 @@ void jecht_beam_scene_task(EgoTaskCall *call)
 
 top:
     switch (scene->state) {
-    case JECHT_BEAM_SHOOT:
+    case 0:
         ego_chr_init(&scene->caster, &g_scene_root, g_caster_id, 0);
         ego_tgts_init(&scene->targets, &g_scene_root, g_caster_id, 0, 0);
         ego_vec_init(&scene->targetPosition, &g_scene_root);
@@ -130,12 +125,12 @@ top:
         ego_se_init(&scene->beamSe, &g_scene_root, &g_root_mat, &scene->eyes.node, g_effect_oef2, 0);
         ego_se_start(&scene->beamSe, 0);
         jecht_beam_motion_start(&scene->motion, &scene->caster);
-        scene->state = JECHT_BEAM_SET_DELAY;
+        scene->state = 10;
         goto top; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
-    case JECHT_BEAM_SET_DELAY:
+    case 10:
         scene->timer = 25;
-        scene->state = JECHT_BEAM_WAIT_HIT;
-    case JECHT_BEAM_WAIT_HIT:
+        scene->state = 11;
+    case 11:
         if (scene->timer > 0) {
             break;
         }
@@ -144,7 +139,7 @@ top:
         scene->hitScale.v.w = 2.0400002f;
         ego_mov_mat_init(&scene->hit, &g_scene_root, &scene->targetPosition, &scene->hitScale, &scene->eyes.node);
         ego_part_init(&scene->hitPart, &g_effect_root, &scene->hit.base, g_particle_cfg, &g_particle_heap_mgr, 0);
-        MsSetDamage(g_caster_id, g_target_ids[0], 0);
+        MsSetDamage(g_caster_id, g_target_ids, 0);
         ego_se_init(&scene->hitSe, &g_scene_root, &g_root_mat, &scene->targetPosition, g_effect_oef2, 1);
         ego_se_start(&scene->hitSe, 0);
         g_bg_light.currentAmbient[0] = g_bg_light.currentAmbient[1] = g_bg_light.currentAmbient[3] = 0.0f;
@@ -153,10 +148,10 @@ top:
         g_bg_light.factors[0] = g_bg_light.factors[1] = g_bg_light.factors[2] = g_bg_light.factors[3] = 1.0f;
         g_bg_light.color[0] = g_bg_light.color[1] = g_bg_light.color[2] = 1.0f;
         ego_bg_val_start_fade_with_threshold(&g_bg_light, 0, 0.015f, 1.0f);
-        scene->state = JECHT_BEAM_END;
+        scene->state = 10000;
         goto top; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
-    case JECHT_BEAM_END:
-        if (scene->motion.state == BEAM_MOTION_FINISHED) {
+    case 10000:
+        if (scene->motion.state == 20000) {
             ego_tgts_restore(&scene->targets);
             ego_tgts_detach(&scene->targets);
             ego_chr_detach(&scene->caster);

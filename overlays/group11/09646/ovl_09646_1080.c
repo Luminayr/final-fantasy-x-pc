@@ -1,5 +1,3 @@
-/* Effect 09646 (summoning of three characters): init. It keeps the colour of the screen, clears a part of the video
- * memory and loads the models of the three, then the textures and sounds from the two files of the effect. */
 #include "common.h"
 
 #include "ovl_resident.h"
@@ -11,7 +9,7 @@ extern void effect_save_screen_color(void);
 extern void effect_task_pool_init(void);
 extern void effect_list_pool_init(void);
 extern void magus_summon_load_sisters(void);
-extern void effect_tex_clut_cue_range(void *, u16, u16);
+extern void effect_tex_clut_cue_range(void *, s32, s32);
 extern void effect_sound_cue_range(void *, s32, s32);
 
 s32 magus_summon_short_init(s32 effect_id)
@@ -23,11 +21,11 @@ s32 magus_summon_short_init(s32 effect_id)
     effect_list_pool_init();
     op_vram_clear(0x3400, 0x800);
     magus_summon_load_sisters();
-    op_oef2_set2(&g_effect_oef2_data);
-    effect_tex_clut_cue_range(&g_effect_oef2_data, 0, 1000);
-    effect_sound_cue_range(&g_effect_oef2_data, 0, 1000);
-    op_oef2_set2(&g_sound_oef2_data);
-    effect_sound_cue_range(&g_sound_oef2_data, 0, 1000);
+    op_oef2_set2(g_effect_oef2_data);
+    effect_tex_clut_cue_range(g_effect_oef2_data, 0, 1000);
+    effect_sound_cue_range(g_effect_oef2_data, 0, 1000);
+    op_oef2_set2(g_sound_oef2_data);
+    effect_sound_cue_range(g_sound_oef2_data, 0, 1000);
     g_ready_sent = 0;
     return 0;
 }

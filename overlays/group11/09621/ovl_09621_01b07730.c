@@ -31,5 +31,5 @@ void jecht_shot_debris_piece_start(DebrisPiece *piece, EgoChr *model, int index,
     piece->index = index;
     piece->model = model;
     piece->speed = 1.0f;
-    piece->state = JECHT_DEBRIS_SET_DELAY;
+    piece->state = 0;
 }

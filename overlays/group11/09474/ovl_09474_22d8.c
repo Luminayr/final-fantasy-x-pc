@@ -1,6 +1,7 @@
 #include "common.h"
 #include "ovl_resident.h"
-#include "p8_api.h"
+
+extern void *effect_target_get_weapon_handle(s32, s32);
 
 void yojimbo_summon_get_staff_tip_pos(float *out_pos)
 {

@@ -1,8 +1,8 @@
 #include "common.h"
 
-void effect_target_set_transparent(int idx, float alpha, int frames);
+void effect_target_set_transparent(int idx, int frames, float alpha);
 
 void bahamut_summon_fade_in_opaque(void)
 {
-    effect_target_set_transparent(-1, 1.0f, 10);
+    effect_target_set_transparent(-1, 10, 1.0f);
 }

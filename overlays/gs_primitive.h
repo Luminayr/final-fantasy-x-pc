@@ -5,9 +5,8 @@
 #include "ffx/gs_prim.h"
 #include "gs_packet.h"
 
-/* A picture of 512 x 416 around the centre of the GS plane (2048, 2048). GS_SUBPIXEL gives sixteenths of a
- * coordinate in the plane, half a point to the left and up, and GS_SCREEN_X and GS_SCREEN_Y the same for a point
- * of the picture. */
+/* A picture of 512 x 416 around the centre of the GS plane (2048, 2048). GS_SUBPIXEL gives sixteenths of a coordinate in the plane,
+ * half a point to the left and up, and GS_SCREEN_X and GS_SCREEN_Y the same for a point of the picture. */
 #define GS_PLANE_X(x) ((x) + (2048 - 256))
 #define GS_PLANE_Y(y) ((y) + (2048 - 208))
 #define GS_SUBPIXEL(plane) (((plane) << 4) - 8)

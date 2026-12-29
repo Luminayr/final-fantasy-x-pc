@@ -11,15 +11,15 @@ int effect_optional_callbacks_stub(void)
 
 #include "effect_debug_output.inc.c"
 
-void effect_debug_unused_1(void)
+void func_01B01840(void)
 {
 }
 
-void effect_debug_unused_2(void)
+void func_01B01848(void)
 {
 }
 
-void effect_debug_screen_locate(int x, int y)
+void effect_debug_screen_locate(int a, int b)
 {
 }
 

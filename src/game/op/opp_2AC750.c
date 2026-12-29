@@ -43,7 +43,7 @@ void opp_main(u16 id)
     u32 selector;
 
     MMI_SQ_ZERO(0, &th->yieldTicks);
-    if ((g_OpRuntimeState.paused & g_OpRuntimeState.pauseHeld) || Sg_GetCurExecFrames() == 0) {
+    if ((g_OpRuntimeState.pauseMasks[0] & g_OpRuntimeState.pauseMasks[1]) || Sg_GetCurExecFrames() == 0) {
         th->updatesPaused = 1;
     } else {
         th->updatesPaused = 0;
@@ -164,7 +164,7 @@ void opp_anm(ScriptThread *th, OpusPool *pool)
                     n = 0;
                 } else {
                     if (sub->data.draw.flags & 0x8000) {
-                        goto reset; /* goto: both restarts share this block */
+                        goto reset; /* DEBT(GOTO): both restarts share this block */
                     }
                     opus_draw_off(&pool->slots, th->slotIndex);
                     --th->listCursor;
@@ -347,7 +347,7 @@ void opp_anm_sippo(ScriptThread *th, OpusPool *pool)
                 if (i < left) {
                     continue;
                 }
-                goto done; /* goto: with a break here gcc puts the second half of the loop first */
+                goto done; /* DEBT(GOTO): with a break here gcc puts the second half of the loop first */
             }
             index = previous;
             passed++;
@@ -828,7 +828,7 @@ void opp_anmm(ScriptThread *th, OpusPool *pool)
                         frame = 0;
                     } else {
                         if (work->control.state.flags & 0x80) {
-                            goto reset; /* goto: both restarts share this block */
+                            goto reset; /* DEBT(GOTO): both restarts share this block */
                         }
                         work->pc = 0;
                         continue;

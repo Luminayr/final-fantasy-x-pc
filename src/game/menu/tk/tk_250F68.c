@@ -10,7 +10,6 @@
 #include "ffx/status_history.h"
 #include "ffx/particle_tables.h"
 #include "ffx/tk_sprite.h"
-#include "ffx/menu_screens.h"
 #include "ffx/particle_light.h"
 
 void TkMenuExecHddCopyTask(void)
@@ -30,23 +29,20 @@ void MenuHdd_Close(void)
     }
 }
 
-/* Steps of TkMenuCtrlHdd */
-enum { HDD_CHECK_START, HDD_CHECK_WAIT };
-
-void TkMenuCtrlHdd(V5Proc *task)
+void TkMenuCtrlHdd(Task *task)
 {
     TOMenuGetControlPad();
     TOMenuGetControlPadRep();
     TOMenuGetControlPadTrg();
-    switch (task->state) {
-    case HDD_CHECK_START:
+    switch (task->control.step) {
+    case 0:
         MenuHdd_Close();
-        task->state = HDD_CHECK_WAIT;
+        task->control.step = 1;
         break;
-    case HDD_CHECK_WAIT:
+    case 1:
         if (g_TkMenuHddCopyTaskActive != 0) {
-            TkMenuMainSleepMenu(TK_MENU_HDD);
-            TkMenuMainActiveMenu(TK_MENU_MAIN, 0);
+            TkMenuMainSleepMenu(0x14);
+            TkMenuMainActiveMenu(1, 0);
         }
         break;
     }
@@ -70,9 +66,9 @@ int func_00251080(void)
     return 1;
 }
 
-void MenuHdd_WindowReset(V5Proc *task)
+void MenuHdd_WindowReset(int *p)
 {
-    task->state = HDD_CHECK_START;
+    p[7] = 0;
 }
 
 void MenuHdd_SleepNop(void) {
@@ -81,6 +77,7 @@ void MenuHdd_SleepNop(void) {
 void MenuHdd_RemoveNop(void) {
 }
 
+#ifndef FFX_TARGET_JP
 /* Save checksum: CRC-16/CCITT (poly 0x1021, init 0xFFFF, inverted result) over SaveData with its checksum
  * field cleared. The table loop stops at 254, so tab[255] stays zero; real memory card saves verify with it. */
 int TkCalcCrc16(int size, u8 *data)
@@ -112,5 +109,6 @@ int TkCalcCrc16(int size, u8 *data)
     for (; size > 0; size--) {
         crc = (table[*data++ ^ (crc >> 8)] ^ (crc << 8)) & 0xFFFF;
     }
-    return ~crc & 0xFFFF;
+    return (u16)~crc;
 }
+#endif

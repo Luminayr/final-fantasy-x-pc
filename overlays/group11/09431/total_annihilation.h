@@ -5,7 +5,6 @@
 #include "ego_objects.h"
 #include "ego_tgts.h"
 #include "position_trail.h"
-#include "total_annihilation_steps.h"
 #include "ffx/shape_animation.h"
 
 /* Objects of Total Annihilation. */
@@ -50,7 +49,7 @@ typedef struct EgoLzrMv {
     EgoInt4 spin;               /* 0x60 */
     void *source;               /* 0x70 EgoStdMat; of one type with the points, as the order in EgoLzrMv_init shows */
     float alpha;                /* 0x74 opacity of the next points */
-    u32 w78;                    /* w78, h7C and h82 are only set by EgoLzrMv_init, to 0, 0 and 1 */
+    u32 w78;
     u16 h7C, active;            /* 0x7C */
     u16 enabled, h82;           /* 0x80 */
 } EgoLzrMv;
@@ -62,7 +61,7 @@ typedef struct EgoLzr {
     EgoFloat4 offsets[48];      /* 0x20 from the point of the beam; w = scale */
     SpriteFrameCursor animation[48]; /* 0x320 */
     EgoLzrMv *emitter;          /* 0x3E0 */
-    float f3E4;                 /* only set by EgoLzr_init, to 1.0 */
+    float f3E4;
     float opacity;              /* 0x3E8 */
     u8 spriteCount;             /* 0x3EC */
     ShapeAnimation *sprite;     /* 0x3F0 */
@@ -74,7 +73,7 @@ typedef struct EgoLzr {
 typedef struct EgoLinePos {
     EgoVec position;
     EgoLzrMv *emitter;          /* 0x30 */
-    int w34;                    /* only cleared */
+    int w34;
     u8 pad38[0x58];
 } EgoLinePos;
 
@@ -105,7 +104,7 @@ typedef struct {
     EgoFloat4 *out;
 } EgoLzrMvQuery;
 
-/* Lightning from a bone of the caster to the point where the beam meets the ground. */
+/* Lightning from the point of the beam to the target. */
 typedef struct {
     EgoTask task;
     u32 state;                  /* 0x18; bit 13: finished */
@@ -188,15 +187,9 @@ typedef struct {
 /* Matrix of an object that moves with `velocity`. */
 typedef struct EgoMovMat {
     EgoStdMat base;
-    float blend;                /* 0x150 share of the direction of `velocity` when the matrix turns towards it */
+    float roll;                 /* 0x150 */
     EgoVec *velocity;           /* 0x154 */
 } EgoMovMat;
-
-typedef struct {
-    EgoMovMat *mat;
-    EgoNode *parent;
-    EgoVec *position, *velocity;
-} EgoMovMatInit;
 
 typedef struct {
     EgoTask task;
@@ -241,8 +234,7 @@ typedef struct {
     EgoSe se;                   /* 0x8C30 */
 } Barrage;
 
-/* Shows the damage of the missiles one after another. Each time the target is drawn by lot, the more likely the more
- * hits it still has to take. */
+/* Shows the damage of the missiles one after another, on the targets by turns. */
 typedef struct {
     EgoTask task;
     u32 state;                  /* 0x18 */
@@ -254,7 +246,7 @@ typedef struct {
     EgoTgts *targets;      /* 0x40 */
 } DamageSequence;
 
-/* Both lasers and the three bursts in a row through the center of the targets. */
+/* Both lasers and the three charges in front of the caster. */
 typedef struct {
     EgoTask task;
     u32 state;                  /* 0x18 */
@@ -307,73 +299,73 @@ extern void EgoLinePos_free(void *);
 static __inline__ void ego_lzr_mv_init(EgoLzrMv *emitter, EgoNode *parent, EgoFloat4 *points, u16 capacity, u16 stride,
                                        EgoStdMat *source)
 {
-    EgoLzrMvInit args;
-    args.emitter = emitter;
-    args.parent = parent;
-    args.points = points;
-    args.capacity = capacity;
-    args.stride = stride;
-    args.source = source;
-    EgoLzrMv_init(&args);
+    EgoLzrMvInit m;
+    m.emitter = emitter;
+    m.parent = parent;
+    m.points = points;
+    m.capacity = capacity;
+    m.stride = stride;
+    m.source = source;
+    EgoLzrMv_init(&m);
 }
 
 static __inline__ void ego_lzr_init(EgoLzr *beam, EgoNode *parent, EgoLzrMv *emitter, ShapeAnimation *sprite)
 {
-    EgoLzrInit args;
-    args.beam = beam;
-    args.parent = parent;
-    args.emitter = emitter;
-    args.sprite = sprite;
-    EgoLzr_init(&args);
+    EgoLzrInit m;
+    m.beam = beam;
+    m.parent = parent;
+    m.emitter = emitter;
+    m.sprite = sprite;
+    EgoLzr_init(&m);
 }
 
 static __inline__ void ego_line_pos_init(EgoLinePos *position, EgoNode *parent, EgoLzrMv *emitter)
 {
-    EgoLinePosInit args;
-    args.position = position;
-    args.parent = parent;
-    args.emitter = emitter;
-    EgoLinePos_init(&args);
+    EgoLinePosInit m;
+    m.position = position;
+    m.parent = parent;
+    m.emitter = emitter;
+    EgoLinePos_init(&m);
 }
 
 static __inline__ void ego_line_pos_detach(EgoLinePos *position)
 {
-    EgoLinePos *arg = position;
-    EgoLinePos_detach(&arg);
+    EgoLinePos *m = position;
+    EgoLinePos_detach(&m);
 }
 
 static __inline__ void ego_line_pos_free(EgoLinePos *position)
 {
-    EgoLinePos *arg = position;
-    EgoLinePos_free(&arg);
+    EgoLinePos *m = position;
+    EgoLinePos_free(&m);
 }
 
 static __inline__ void ego_lzr_detach(EgoLzr *beam)
 {
-    EgoLzr *arg = beam;
-    EgoLzr_detach(&arg);
+    EgoLzr *m = beam;
+    EgoLzr_detach(&m);
 }
 
 static __inline__ void ego_lzr_free(EgoLzr *beam)
 {
-    EgoLzr *arg = beam;
-    EgoLzr_free(&arg);
+    EgoLzr *m = beam;
+    EgoLzr_free(&m);
 }
 
 static __inline__ void ego_lzr_mv_detach(EgoLzrMv *emitter)
 {
-    EgoLzrMv *arg = emitter;
-    EgoLzrMv_detach(&arg);
+    EgoLzrMv *m = emitter;
+    EgoLzrMv_detach(&m);
 }
 
 static __inline__ void ego_lzr_mv_free(EgoLzrMv *emitter)
 {
-    EgoLzrMv *arg = emitter;
-    EgoLzrMv_free(&arg);
+    EgoLzrMv *m = emitter;
+    EgoLzrMv_free(&m);
 }
 
 extern void EgoAddVec_init(void *);
-extern void EgoMovMat_init(EgoMovMatInit *);
+extern void EgoMovMat_init(void *);
 extern void EgoAddVec_detach_thunk(void *);
 extern void EgoAddVec_free(void *);
 extern void EgoAddIVec_detach_thunk(void *);
@@ -384,68 +376,67 @@ extern void EgoMovMat_free(void *);
 /* The vector is added to `target` in every frame. (Structures for one pointer too: the order of the stores shows it.) */
 static __inline__ void ego_add_vec_init(EgoVec *vec, EgoVec *target)
 {
-    struct { EgoVec *vec, *target; } args;
-    args.vec = vec;
-    args.target = target;
-    EgoAddVec_init(&args);
+    struct { EgoVec *vec, *target; } m;
+    m.vec = vec;
+    m.target = target;
+    EgoAddVec_init(&m);
 }
 
 static __inline__ void ego_mov_mat_init(EgoMovMat *mat, EgoNode *parent, EgoVec *position, EgoVec *velocity)
 {
-    EgoMovMatInit args;
-    args.mat = mat;
-    args.parent = parent;
-    args.position = position;
-    args.velocity = velocity;
-    EgoMovMat_init(&args);
+    struct { EgoMovMat *mat; EgoNode *parent; EgoVec *position, *velocity; } m;
+    m.mat = mat;
+    m.parent = parent;
+    m.position = position;
+    m.velocity = velocity;
+    EgoMovMat_init(&m);
 }
 
 static __inline__ void ego_add_vec_detach(EgoVec *vec)
 {
-    struct { EgoVec *vec; } args;
-    args.vec = vec;
-    EgoAddVec_detach_thunk(&args);
+    struct { EgoVec *vec; } m;
+    m.vec = vec;
+    EgoAddVec_detach_thunk(&m);
 }
 
 static __inline__ void ego_add_vec_free(EgoVec *vec)
 {
-    struct { EgoVec *vec; } args;
-    args.vec = vec;
-    EgoAddVec_free(&args);
+    struct { EgoVec *vec; } m;
+    m.vec = vec;
+    EgoAddVec_free(&m);
 }
 
 static __inline__ void ego_add_ivec_detach(EgoIVec *vec)
 {
-    struct { EgoIVec *vec; } args;
-    args.vec = vec;
-    EgoAddIVec_detach_thunk(&args);
+    struct { EgoIVec *vec; } m;
+    m.vec = vec;
+    EgoAddIVec_detach_thunk(&m);
 }
 
 static __inline__ void ego_add_ivec_free(EgoIVec *vec)
 {
-    struct { EgoIVec *vec; } args;
-    args.vec = vec;
-    EgoAddIVec_free_thunk(&args);
+    struct { EgoIVec *vec; } m;
+    m.vec = vec;
+    EgoAddIVec_free_thunk(&m);
 }
 
 static __inline__ void ego_mov_mat_detach(EgoMovMat *mat)
 {
-    EgoMovMat *arg = mat;
-    EgoMovMat_detach(&arg);
+    EgoMovMat *m = mat;
+    EgoMovMat_detach(&m);
 }
 
 static __inline__ void ego_mov_mat_free(EgoMovMat *mat)
 {
-    EgoMovMat *arg = mat;
-    EgoMovMat_free(&arg);
+    EgoMovMat *m = mat;
+    EgoMovMat_free(&m);
 }
 
 /* Moves the caster and plays its motions. */
 typedef struct {
     EgoTask task;
     u32 state;                  /* 0x18; 20000: finished */
-    u8 pad1C[0x14];
-    int unused30;               /* 0x30; cleared at the start, never read */
+    u8 pad1C[0x18];
     int timer;                  /* 0x34 */
     u8 pad38[4];
     EgoChr *caster;             /* 0x3C */
@@ -488,33 +479,5 @@ extern void total_annihilation_bolt_task(EgoTaskCall *);
 extern void total_annihilation_bolt_volley_task(EgoTaskCall *);
 extern void total_annihilation_bolt_start(Bolt *, float, EgoFloat4 *, LinkedEffectNode *, int, int, EgoChr *, int,
                                           EgoTgts *);
-
-/* The particles of the effect, named after the functions that start them. */
-enum AnnihilationParticle {
-    ANNIHILATION_PARTICLE_BURST = 0,              /* in a row of three through the center of the targets */
-    ANNIHILATION_PARTICLE_LASER_HIT = 1,          /* where a laser touches the ground */
-    ANNIHILATION_PARTICLE_BOLT = 2,
-    ANNIHILATION_PARTICLE_BOLT_HIT = 3,
-    ANNIHILATION_PARTICLE_BOLT_START = 4,         /* at both sides of the caster */
-    ANNIHILATION_PARTICLE_MISSILE_EXPLOSION = 5,
-    ANNIHILATION_PARTICLE_MISSILE_TRAIL = 7
-};
-
-enum {
-    ANNIHILATION_SE_START = 0,
-    ANNIHILATION_SE_MISSILES = 1,
-    ANNIHILATION_SE_LASERS = 2     /* with the first burst */
-};
-
-/* In OEF2_TABLE_MODELS: a mesh, no sprite. */
-enum {
-    ANNIHILATION_MODEL_MISSILE = 0
-};
-
-/* In OEF2_TABLE_DATA. */
-enum {
-    ANNIHILATION_SPRITE_TRAIL = 0,
-    ANNIHILATION_SPRITE_LASER = 1
-};
 
 #endif

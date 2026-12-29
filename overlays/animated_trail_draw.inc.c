@@ -1,7 +1,6 @@
 /* Draws a trail of an animated shape between the positions of the last 32 frames. The including file defines
  *   ANIMATED_TRAIL_DRAW   the function
- *   TRAIL_PAUSES          if the trail stands still while the scene is paused (needs shape_player_gated.h)
- * The includer declares AnimatedTrail, EffectVec, ShapeDrawParams, ShapeFrame and what else is used here. */
+ *   TRAIL_PAUSES          if the trail stands still while the scene is paused (needs shape_player_gated.h) */
 #ifdef TRAIL_PAUSES
 #define TRAIL_ADVANCES (Sg_GetCurExecFrames() != 0)
 #define TRAIL_TICK ShapePlayerTickGated
@@ -20,23 +19,30 @@ void ANIMATED_TRAIL_DRAW(AnimatedTrail *tr, EffectVec *basis, EffectVec *curPos)
     EffectVec interp;
     ShapeDrawParams *draw;
     int remain;
+    EffectVec *screenMtx = mat1;
+    EffectVec *cameraMtx = mat2;
     int i;
     int idx;
     float acc;
     float segLen;
     ShapeFrame *frame;
 
-    effect_copy_screen_camera_mtx(mat1, mat2);
+    effect_copy_screen_camera_mtx(screenMtx, cameraMtx);
     frame = TRAIL_TICK(&tr->animation);
     draw = &g_shape_draw_work;
     draw->matrix = mat0;
     draw->secondMatrix = 0;
     if (TRAIL_ADVANCES) {
-        if (++tr->head >= 32) {
+        int h = tr->head + 1;
+        tr->head = h;
+        if (h >= 32) {
             tr->head = 0;
         }
     }
-    MMI_COPY_VEC_A3(ShapeTrailSample(tr, tr->head), curPos);
+    {
+        EffectVec *dst = ShapeTrailSample(tr, tr->head);
+        MMI_COPY_VEC_A3(dst, curPos);
+    }
 
     remain = 32;
     acc = 0.0f;
@@ -64,10 +70,10 @@ void ANIMATED_TRAIL_DRAW(AnimatedTrail *tr, EffectVec *basis, EffectVec *curPos)
             }
         }
 
-        SHAPE_RGBA(*draw)[0] = ShapeChannel(&tr->startColor, &tr->endColor, 0, i, tr->steps);
-        SHAPE_RGBA(*draw)[1] = ShapeChannel(&tr->startColor, &tr->endColor, 1, i, tr->steps);
-        SHAPE_RGBA(*draw)[2] = ShapeChannel(&tr->startColor, &tr->endColor, 2, i, tr->steps);
-        SHAPE_RGBA(*draw)[3] = ShapeChannel(&tr->startColor, &tr->endColor, 3, i, tr->steps);
+        SHAPE_RGBA(*draw)[0] = (tr->endColor.rgba[0] * i + tr->startColor.rgba[0] * (tr->steps - i)) / tr->steps;
+        SHAPE_RGBA(*draw)[1] = (tr->endColor.rgba[1] * i + tr->startColor.rgba[1] * (tr->steps - i)) / tr->steps;
+        SHAPE_RGBA(*draw)[2] = (tr->endColor.rgba[2] * i + tr->startColor.rgba[2] * (tr->steps - i)) / tr->steps;
+        SHAPE_RGBA(*draw)[3] = (tr->endColor.rgba[3] * i + tr->startColor.rgba[3] * (tr->steps - i)) / tr->steps;
 
         if (acc >= segLen) {
             MMI_COPY_VEC_A3(&interp, &segStart);
@@ -85,8 +91,8 @@ void ANIMATED_TRAIL_DRAW(AnimatedTrail *tr, EffectVec *basis, EffectVec *curPos)
             sceVu0ScaleVectorXYZ(&mat0[0], &basis[0], scale);
             sceVu0ScaleVectorXYZ(&mat0[1], &basis[1], scale);
             sceVu0ScaleVectorXYZ(&mat0[2], &basis[2], scale);
-            sceVu0ApplyMatrix(&mat0[3], mat2, &interp);
-            sceVu0MulMatrix(mat0, mat1, mat0);
+            sceVu0ApplyMatrix(&mat0[3], cameraMtx, &interp);
+            sceVu0MulMatrix(mat0, screenMtx, mat0);
         }
 
         if (SHAPE_RGBA(*draw)[3] != 0) {

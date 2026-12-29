@@ -1,5 +1,3 @@
-/* Effect 09654 (Zanmato, short): keeps the picture of the slash in front of the camera, in a size that follows the
- * depth of the screen. */
 #include "common.h"
 
 #include "ovl_resident.h"

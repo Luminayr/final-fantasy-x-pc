@@ -9,17 +9,17 @@
 extern EgoClass g_ego_cam_mat_class; /* EgoCamMat */
 extern void EgoNode_append_child(void *);
 extern void MsBattleSpecialCameraPause(int);
-extern int MsEffectCameraGet(int, u32, int);
-extern int MsCameraResetMove(int, int);
+extern int MsEffectCameraGet(int, int, int);
+extern void MsCameraResetMove(int, int);
 
 typedef EgoCamMatInit ArgB708; /* the name that 09196 uses */
 
 static __inline__ void append_child(EgoNode *parent, EgoNode *child)
 {
-    struct { EgoNode *parent, *child; } args;
-    args.parent = parent;
-    args.child = child;
-    EgoNode_append_child(&args);
+    struct { EgoNode *parent, *child; } m;
+    m.parent = parent;
+    m.child = child;
+    EgoNode_append_child(&m);
 }
 
 /* The base matrix of the camera, with the three nodes that the object owns. */

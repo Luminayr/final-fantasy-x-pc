@@ -193,7 +193,7 @@ void rcReloadMapObjects(void)
     }
 }
 
-extern R2DbgWorkFull *D_02000088 __asm__(PORT_SYMBOL("0x02000088"));
+extern R2DbgWorkFull *D_02000088 __asm__("0x02000088");
 #define R2_DBGWORK_FULL D_02000088
 
 void rcbgDebugDraw(void)

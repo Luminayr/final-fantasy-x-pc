@@ -3,12 +3,13 @@
 #include "ffx/particle_step.h"
 #include "oef_overlay.h"
 #include "externs.h"
-#include "ovl_resident.h"
 
 extern int g_cue_done;
 extern int g_ready_sent;
 extern HeapMgr g_particle_heap_mgr;
 extern HeapCfg g_particle_cfg_data;
+
+extern void sceVu0CopyMatrix(void *, void *);
 
 int salvage_sin_ready_check(void)
 {
@@ -31,15 +32,35 @@ int salvage_sin_ready_check(void)
     return 0;
 }
 
-#include "shared/particle_slot.inc.c"
-
-void salvage_sin_step_part_world(Slot80 *slot)
+void particle_slot_start_transform(Slot80 *o, int id,
+    float x, float y, float z, float rx, float ry, float rz,
+    float sx, float sy, float sz)
 {
-    pppSetMatrix(slot);
+    g_PppCurrentHeapMgr = &g_particle_heap_mgr;
+    _pppStartPart(o, 0x1000, PARTICLE_PART(g_particle_cfg_data.parts, id), 1);
+    SetSlotTransform(o, x, y, z, rx, ry, rz, sx, sy, sz);
+}
+
+void particle_slot_update_active(Slot80 *o)
+{
+    if (o->slotIndex != 0) {
+        pppSetMatrix(o);
+        sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
+        sceVu0MulMatrix(g_pppWorldScreenMatrix, g_pppScreenMatrix, g_pppWorldViewMatrix);
+        g_PppCurrentHeapMgr = &g_particle_heap_mgr;
+        if (_pppRunPart(o, PARTICLE_STEP_CALLBACKS) != 0) {
+            o->slotIndex = 0;
+        }
+    }
+}
+
+void salvage_sin_step_part_world(Slot80 *o)
+{
+    pppSetMatrix(o);
     sceVu0CopyMatrix(g_pppWorldViewMatrix, g_pppWorldMatrix);
     sceVu0MulMatrix(g_pppWorldScreenMatrix, g_pppScreenMatrix, g_pppWorldViewMatrix);
     g_PppCurrentHeapMgr = &g_particle_heap_mgr;
-    if (_pppRunPart(slot, PARTICLE_STEP_CALLBACKS) != 0) {
-        slot->slotIndex = 0;
+    if (_pppRunPart(o, PARTICLE_STEP_CALLBACKS) != 0) {
+        o->slotIndex = 0;
     }
 }

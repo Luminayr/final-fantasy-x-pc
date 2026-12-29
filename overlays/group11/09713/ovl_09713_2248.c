@@ -3,24 +3,24 @@
 #include "ovl_resident.h"
 #include "ovl_globals.h"
 #include "externs.h"
-#include "p8_api.h"
-#include "timed_effect.h"
 extern int g_motion_ready;
-extern u8 *g_ppp_packet_buf;
-extern u8 *g_anim_particle_packet_ptr;
+extern void *g_ppp_packet_buf;
+extern void *g_anim_particle_packet_ptr;
 extern int g_effect_id;
-extern TtRing g_tt_scene;
+extern u8 g_tt_scene;
 
-extern u8 *g_pppPacketPtr;
+extern void *g_pppPacketPtr;
 
 extern char g_msg_effect_terminate_time[];
 
+extern int timed_effect_ring_update(void *);
+extern int timed_effect_ring_end(void *);
 int yu_yevon_effect_update(void)
 {
     if (g_motion_ready == 0) {
         return 0;
     }
-    g_PppCurrentHeapMgr = &g_particle_heap_mgr;
+    g_PppCurrentHeapMgr = g_particle_heap_mgr;
     MsCopyScreenMatrix(&g_pppScreenMatrix);
     MsCopyCameraMatrix(&g_pppCameraMatrix);
     g_pppPacketPtr = g_ppp_packet_buf;

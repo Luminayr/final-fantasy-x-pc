@@ -1,15 +1,18 @@
-/* Effect 09581: the callbacks of the two copies of the particle, "s1_shitai" in the log texts. Each gets a random
- * size of 0.07 to 0.1. The points of the map are ten times as large as in the table, with y and z turned round; the
- * first one moves a fifth of the way to the second at every call of home_pyreflies_lerp_origin. */
+/* EE battle-effect overlay 09581: byte-exact C.
+ * .text 0x01B007B0..0x01B00BD4, .rodata 0x01B012F8.
+ */
+
 #include "looping_particle.h"
 #include "ovl_resident.h"
-#include "p8_api.h"
 extern int g_pyreflies_slot_args[];
 extern float g_pyreflies_part_positions[][4];
 extern Slot80 g_pyreflies_parts[];
 extern int g_effect_frame;
 extern char g_msg_s1_shitai_init[];
 extern char g_msg_s1_shitai_close[];
+
+
+int effect_debug_log(char *fmt, ...);
 
 int effect_unused_stub_return_1(void)
 {
@@ -26,7 +29,8 @@ void home_pyreflies_lerp_origin(void)
 void home_pyreflies_part_start(Slot80 *p)
 {
     float s;
-    StartParticlePart(p, &g_particle_heap_mgr, g_particle_cfg, 0);
+    g_PppCurrentHeapMgr = &g_particle_heap_mgr;
+    _pppStartPart(p, 0x1000, PARTICLE_PART(g_particle_cfg->parts, 0), 1);
     SetPartPosition(p, 0.0f, 0.0f, 0.0f);
     SetPartAngles(p, 0, 0, 0);
     s = ((float)(rand() & 0x7FFF) / 32767.0f) * (0.1f - 0.07f) + 0.07f;
@@ -38,6 +42,7 @@ int home_pyreflies_slot_start(int *arg)
     /* DEBT(PADDING): unused local matching original 0x80 stack frame. */
     float pad[16];
     int idx;
+    (void)pad;
     effect_debug_log(g_msg_s1_shitai_init);
     idx = arg - g_pyreflies_slot_args;
     home_pyreflies_part_start(&g_pyreflies_parts[idx]);

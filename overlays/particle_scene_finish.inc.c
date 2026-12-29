@@ -1,11 +1,11 @@
 #include "model_particle_scene.h"
-#include "p8_api.h"
 
-extern int g_effect_id;
+extern u32 g_effect_id;
 extern P8PppMgr g_particle_mgr[];
 extern void *g_ppp_packet_buf;
 extern ParticleScene9607 *g_scene_work;
 
+int particle_mgr_update(P8PppMgr *a0, void *a1);
 extern void MsEffectTerminate(int);
 void model_particle_scene_particles_task(P8Task *task)
 {

@@ -2,12 +2,17 @@
  * breathes in and out, then a stream of fire flies from bone 11 of the caster to each target in turn, starting with
  * the last one of the target list, and leaves smoke and ember puffs behind. When a stream arrives, it plays the hit
  * sound, applies the damage to that target and starts the hit particles. */
+/* EE Battle-Effect Overlay: group 0x11, file 09459
+ * Load base: 0x01B00000, .text: 0x01B00490..0x01B011A8 (26 functions)
+ */
 #include "rcef_overlay.h"
 #include "rcef_pose.h"
 #include "vu0.h"
 #include "vu0_overlay.h"
 
-extern struct PppPropOps *g_particle_prop_ops_tbl[];
+void rcefSetVibrate(int, int);
+
+extern int g_particle_prop_ops_tbl[];
 extern u8 g_particle_heap_mgr[0x38];
 extern int g_target_index;
 extern u8 g_effect_oef2_packet[];
@@ -17,7 +22,6 @@ enum { MOTION_INHALE = 192, MOTION_EXHALE = 193, MOTION_RECOVER = 194 };
 
 /* Particles of table 0 */
 enum { PAR_MOUTH_FLARE, PAR_STREAM, PAR_IMPACT };
-enum { SE_STREAM, SE_IMPACT };
 
 /* The mouth of the caster */
 #define MOUTH_ELEMENT 11
@@ -27,6 +31,9 @@ enum { SE_STREAM, SE_IMPACT };
 #define VEC3_SCALE_L(d, a, scale) \
     OVL_VEC3_SCALE_L(d, a, scale)
 
+float rcVec3fLength(Vec4 *v);
+int MsGetBattleScene(void);
+void rcefGetChrPosOpt(int chr, int idx, float *out);
 void rcefReverseList(void);
 void rcefSetChrDirTarget2(int chr, int target, int rampFrames, int holdFrames);
 void rcefSetChrDirTarget(int chr, int rampFrames, int holdFrames);
@@ -39,14 +46,14 @@ void fire_breath_seq_launch_flame(W3Task *task);
 void fire_breath_seq_next_target_spread(W3Task *task);
 void rcef_seq_reset_caster_motion(W3Task *task);
 void rcef_seq_task_finish(W3Task *task);
-void fire_breath_mouth_flare_par_task(RcefObj *obj);
-void fire_breath_stream_par_task(RcefObj *obj);
+void fire_breath_mouth_flare_par_task(W3Task *task);
+void fire_breath_stream_par_task(W3Task *task);
 void fire_breath_stream_trail_tick(W3Task *task);
-void fire_breath_smoke_puff_anime_task(RcefObj *obj);
-void fire_breath_fade_out_12f(RcefObj *obj);
-void fire_breath_ember_puff_anime_task(RcefObj *obj);
-void fire_breath_fade_out_6f(RcefObj *obj);
-void fire_breath_target_impact_par_se1(RcefObj *obj);
+void fire_breath_smoke_puff_anime_task(W3Task *task);
+void fire_breath_fade_out_12f(W3Task *task);
+void fire_breath_ember_puff_anime_task(W3Task *task);
+void fire_breath_fade_out_6f(W3Task *task);
+void fire_breath_target_impact_par_se1(W3Task *task);
 
 void fire_breath_seq_init_wait_cue(W3Task *task)
 {
@@ -125,51 +132,58 @@ void rcef_seq_task_finish(W3Task *task)
     task->flags |= RCEF_TASK_END;
 }
 
-void fire_breath_mouth_flare_par_task(RcefObj *obj)
+void fire_breath_mouth_flare_par_task(W3Task *task)
 {
+    RcefObj *obj = (RcefObj *)task;
+
     rcefObjAttachChr(obj, g_RcefMainCtx.caster, MOUTH_ELEMENT);
     rcefObjSetMode(obj, RCEF_OBJ_CHR_YAW);
     rcef_obj_set_pos(obj, 0, -1.0f, -2.5f);
     rcef_obj_set_rot(obj, 0, 0, 0);
     rcef_obj_set_scale(obj, 0.55f);
     rcefMainKickPar(&g_RcefMainCtx, obj, 0, PAR_MOUTH_FLARE);
-    rcefTaskSetSeq(&obj->task, rcef_seq_task_finish);
-    rcefTaskCallSeq(&obj->task, rcefTaskWaitParEndSeq);
+    rcefTaskSetSeq(task, rcef_seq_task_finish);
+    rcefTaskCallSeq(task, rcefTaskWaitParEndSeq);
 }
 
-void fire_breath_stream_par_task(RcefObj *obj)
+void fire_breath_stream_par_task(W3Task *task)
 {
+    RcefObj *obj = (RcefObj *)task;
     float start[4];
     float end[4];
-    Vec4 velocity;
+    float velocity[4];
     int frames;
+    float rate;
+    int index;
     int target;
     float distance;
 
-    target = g_RcefMainCtx.targets[obj->task.frame[obj->task.sp].count];
+    index = task->frame[task->sp].count;
+    target = g_RcefMainCtx.targets[index];
     rcefGetChrPos(g_RcefMainCtx.caster, MOUTH_ELEMENT, start);
     if (MsGetBattleScene() == 0x02380000 /* one single scene; which one is not known */) {
         rcefGetChrPosOpt(target, 0, end);
-        VEC3_SUB(&velocity, end, start);
-        distance = rcVec3fLength(&velocity) * 0.4f;
+        VEC3_SUB(velocity, end, start);
+        distance = rcVec3fLength((Vec4 *)velocity) * 0.4f;
     } else {
         rcefGetChrPosOpt(target, 6, end);
-        VEC3_SUB(&velocity, end, start);
-        distance = rcVec3fLength(&velocity);
+        VEC3_SUB(velocity, end, start);
+        distance = rcVec3fLength((Vec4 *)velocity);
     }
     frames = (int)(distance / 6.0f);
-    VEC3_SCALE(&velocity, &velocity, 1.0f / (float)frames);
+    rate = 1.0f / (float)frames;
+    VEC3_SCALE(velocity, velocity, rate);
     rcef_obj_set_pos(obj, start[0], start[1], start[2]);
-    obj->vel[0] = velocity.x;
-    obj->vel[1] = velocity.y;
-    obj->vel[2] = velocity.z;
+    obj->vel[0] = velocity[0];
+    obj->vel[1] = velocity[1];
+    obj->vel[2] = velocity[2];
     obj->vel[3] = 0;
     rcef_obj_set_scale(obj, 0.17f);
-    obj->task.frame[obj->task.sp].arg1 = frames;
-    rcefPlaySe(SE_STREAM);
+    task->frame[task->sp].arg1 = frames;
+    rcefPlaySe(0);
     rcefSetVibrate(0, 0);
     rcefMainKickPar(&g_RcefMainCtx, obj, 0, PAR_STREAM);
-    rcefTaskSetSeq(&obj->task, fire_breath_stream_trail_tick);
+    rcefTaskSetSeq(task, fire_breath_stream_trail_tick);
 }
 
 void fire_breath_stream_trail_tick(W3Task *task)
@@ -191,21 +205,26 @@ void fire_breath_stream_trail_tick(W3Task *task)
     }
 }
 
-void fire_breath_smoke_puff_anime_task(RcefObj *obj)
+void fire_breath_smoke_puff_anime_task(W3Task *task)
 {
-    RcefObj *stream = (RcefObj *)obj->task.frame[obj->task.sp].count;
+    RcefObj *obj = (RcefObj *)task;
+    RcefObj *stream = (RcefObj *)task->frame[task->sp].count;
     float pos[4];
     float velocity[4];
     float angle;
     float scale;
+    float rise;
+    float inherited;
 
     angle = RCEF_RANDOM() * 360.0f;
     scale = RCEF_RANDOM() * 0.15f + 0.15f;
     obj->flagsBC |= RCEF_OBJ_BILLBOARD;
     VEC3_COPY(pos, stream->pos);
     VEC3_COPY(velocity, stream->vel);
-    VEC3_SCALE_L(velocity, velocity, 0.06f);
-    velocity[1] -= RCEF_RANDOM() * 0.1f + 0.1f;
+    inherited = 0.06f;
+    VEC3_SCALE_L(velocity, velocity, inherited);
+    rise = RCEF_RANDOM() * 0.1f + 0.1f;
+    velocity[1] -= rise;
     obj->rot[2] = angle;
     obj->scale[0] = scale;
     obj->scale[1] = scale;
@@ -227,34 +246,39 @@ void fire_breath_smoke_puff_anime_task(RcefObj *obj)
     obj->scale_vel[1] = 0.008f;
     obj->scale_vel[2] = 0.008f;
     rcefObjAnimeStart(&g_RcefMainCtx, obj, 0);
-    rcefTaskSetSeq(&obj->task, fire_breath_fade_out_12f);
-    rcefTaskWait(&obj->task, 20);
+    rcefTaskSetSeq(task, fire_breath_fade_out_12f);
+    rcefTaskWait(task, 20);
 }
 
-void fire_breath_fade_out_12f(RcefObj *obj)
+void fire_breath_fade_out_12f(W3Task *task)
 {
+    RcefObj *obj = (RcefObj *)task;
+
     obj->rgba_vel[0] = 0;
     obj->rgba_vel[1] = 0;
     obj->rgba_vel[2] = 0;
     obj->rgba_vel[3] = -0.08f;
-    rcefTaskSetSeq(&obj->task, rcef_seq_task_finish);
-    rcefTaskWait(&obj->task, 12);
+    rcefTaskSetSeq(task, rcef_seq_task_finish);
+    rcefTaskWait(task, 12);
 }
 
-void fire_breath_ember_puff_anime_task(RcefObj *obj)
+void fire_breath_ember_puff_anime_task(W3Task *task)
 {
-    RcefObj *stream = (RcefObj *)obj->task.frame[obj->task.sp].count;
+    RcefObj *obj = (RcefObj *)task;
+    RcefObj *stream = (RcefObj *)task->frame[task->sp].count;
     float pos[4];
     float velocity[4];
     float angle;
     float scale;
+    float inherited;
 
     angle = RCEF_RANDOM() * 360.0f;
     scale = RCEF_RANDOM() * 0.15f + 0.25f;
     obj->flagsBC |= RCEF_OBJ_BILLBOARD;
     VEC3_COPY(pos, stream->pos);
     VEC3_COPY(velocity, stream->vel);
-    VEC3_SCALE(velocity, velocity, 0.1f);
+    inherited = 0.1f;
+    VEC3_SCALE(velocity, velocity, inherited);
     obj->rot[2] = angle;
     obj->pos[3] = 0;
     obj->vel[3] = 0;
@@ -273,34 +297,37 @@ void fire_breath_ember_puff_anime_task(RcefObj *obj)
     obj->rgba[2] = 0.8f;
     obj->rgba[3] = 1.0f;
     rcefObjAnimeStart(&g_RcefMainCtx, obj, 1);
-    rcefTaskSetSeq(&obj->task, fire_breath_fade_out_6f);
-    rcefTaskWait(&obj->task, 10);
+    rcefTaskSetSeq(task, fire_breath_fade_out_6f);
+    rcefTaskWait(task, 10);
 }
 
-void fire_breath_fade_out_6f(RcefObj *obj)
+void fire_breath_fade_out_6f(W3Task *task)
 {
+    RcefObj *obj = (RcefObj *)task;
+
     obj->rgba_vel[0] = 0;
     obj->rgba_vel[1] = 0;
     obj->rgba_vel[2] = 0;
     obj->rgba_vel[3] = -0.16f;
-    rcefTaskSetSeq(&obj->task, rcef_seq_task_finish);
-    rcefTaskWait(&obj->task, 6);
+    rcefTaskSetSeq(task, rcef_seq_task_finish);
+    rcefTaskWait(task, 6);
 }
 
-void fire_breath_target_impact_par_se1(RcefObj *obj)
+void fire_breath_target_impact_par_se1(W3Task *task)
 {
+    RcefObj *obj = (RcefObj *)task;
     int target;
 
-    rcefPlaySe(SE_IMPACT);
-    target = g_RcefMainCtx.targets[obj->task.frame[obj->task.sp].count];
+    rcefPlaySe(1);
+    target = g_RcefMainCtx.targets[task->frame[task->sp].count];
     rcefSetDamage(target, 0);
     rcefObjAttachChrOpt(obj, target, 6);
     rcefObjSetMode(obj, RCEF_OBJ_CHR_YAW);
     rcef_obj_set_pos(obj, 0, 0, -4.0f);
     rcef_obj_set_scale(obj, 0.3f);
     rcefMainKickPar(&g_RcefMainCtx, obj, 0, PAR_IMPACT);
-    rcefTaskSetSeq(&obj->task, rcef_seq_task_finish);
-    rcefTaskCallSeq(&obj->task, rcefTaskWaitParEndSeq);
+    rcefTaskSetSeq(task, rcef_seq_task_finish);
+    rcefTaskCallSeq(task, rcefTaskWaitParEndSeq);
 }
 
 #define RCEF_FIRST_SEQ fire_breath_seq_init_wait_cue

@@ -1,4 +1,3 @@
-/* 09433: sets up a ring of 128 sprites that a source node gives off. */
 #include "ego_anc_bld.h"
 
 extern EgoClass g_ego_anc_bld_class; /* EgoAncBld */

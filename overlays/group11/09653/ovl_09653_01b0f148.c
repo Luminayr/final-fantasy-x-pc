@@ -1,5 +1,3 @@
-/* Effect 09653 (Thor's Hammer, short, also used underwater): functions of EgoThTgt, the point that the lightning arcs
- * aim at. The visit in every frame lets it follow its source. */
 #include "p6_short_visit.h"
 #include "blur_node.h"
 #include "effect_resource_nodes.h"
@@ -32,7 +30,7 @@ void EgoThTgt_visit(EgoShortVisit *visit)
     }
 }
 
-void EgoThTgt_append_child(EgoAppendChildArg *arg)
+void EgoThTgt_push_front(EgoAppendChildArg *arg)
 {
     EgoAppendChild(arg);
 }

@@ -2,11 +2,17 @@
  * caster, needles fly to the first target, four per frame for 180 frames; about half of them end there with a hit
  * animation, the others fly on. The target plays its hit motion nine times, 20 frames apart, before the damage is
  * applied. rcef_ovl_init starts it as a sequence of rcef tasks. */
+/* EE Battle-Effect Overlay: group 0x11, file 09401
+ * Load base: 0x01B00000, .text: 0x01B00418..0x01B00E30 (24 functions)
+ *
+ * Sibling of 09400: wave of motes between caster and first target, with a
+ * different tail (spawn cue, damage-motion cues, and a caster-bone mote).
+ */
 #include "rcef_overlay.h"
 #include "rcef_pose.h"
 #include "vu0.h"
 
-extern struct PppPropOps *g_particle_prop_ops_tbl[];
+extern int g_particle_prop_ops_tbl[];
 extern u8 g_particle_heap_mgr[0x38];
 extern int g_volley_frame;
 extern int g_damage_hit_count;
@@ -26,7 +32,7 @@ void needles_spawn_hit_anime(W3Task *task);
 void needles_hit_anime_task_large(W3Task *task);
 void needles_dmg_delay_15f(W3Task *task);
 void needles_dmg_hit_motion_loop10(W3Task *task);
-void needles_caster_aura_par_task(RcefObj *obj);
+void needles_caster_aura_par_task(W3Task *task);
 
 void needles_10k_seq_wait_cue_idle(W3Task *task)
 {
@@ -129,15 +135,17 @@ void needles_dmg_hit_motion_loop10(W3Task *task)
     }
 }
 
-void needles_caster_aura_par_task(RcefObj *obj)
+void needles_caster_aura_par_task(W3Task *task)
 {
+    RcefObj *obj = (RcefObj *)task;
+
     rcefObjAttachChrOpt(obj, g_RcefMainCtx.caster, 0);
     rcefObjSetMode(obj, RCEF_OBJ_CHR_YAW);
     rcef_obj_set_pos(obj, 0, 0, -5.0f);
     rcef_obj_set_scale(obj, 0.02f);
     rcefMainKickPar(&g_RcefMainCtx, obj, 0, 0);
-    rcefTaskSetSeq(&obj->task, rcef_seq_task_finish);
-    rcefTaskCallSeq(&obj->task, rcefTaskWaitParEndSeq);
+    rcefTaskSetSeq(task, rcef_seq_task_finish);
+    rcefTaskCallSeq(task, rcefTaskWaitParEndSeq);
 }
 
 #define RCEF_FIRST_SEQ needles_10k_seq_wait_cue_idle

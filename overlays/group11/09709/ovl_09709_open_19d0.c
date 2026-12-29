@@ -1,32 +1,35 @@
 /* Effect 09709: water effects around Tidus and Yuna. While Atel effect flag 0 is set, one timeline plays a splash at
  * a fixed place, a light ripple at Tidus, ripples around both, a splash at the head of Tidus, the waves of his
  * swimming and at last a splash of a hand. Flag 1 ends the effect. No battle command uses this effect. */
-#include "timed_effect.h"
 #include "particle_scene_setup.h"
-#include "p8_api.h"
 
-extern u8 *g_pppPacketPtr;
+extern void *g_pppPacketPtr;
 
-extern TtEnt g_effect_timeline[];
+extern u8 g_effect_timeline[];
 extern int g_cue_done;
 extern int g_ready_sent;
 extern int g_motion_ready;
 extern int g_effect_frame;
 extern struct Chr *g_tidus_chr;
 extern struct Chr *g_yuna_chr;
-extern TtRing g_tt_scene;
+extern u8 g_tt_scene[];
 extern char g_msg_op_effect_init[];
 extern char g_msg_pc_tidus[];
 extern char g_msg_pc_yuna[];
 extern char g_msg_effect_terminate_time[];
 
+int effect_debug_log(char *, ...);
+void effect_debug_error(char *, ...);
+void timed_effect_ring_init(void *, void *, int);
+int timed_effect_ring_update(void *);
+int timed_effect_ring_end(void *);
 struct Chr;
 struct Chr *AtelGetCharHandleFromBindPC2(int id);
 int macalania_spring2_effect_init(int effectId)
 {
     effect_debug_log(g_msg_op_effect_init);
     SetupSceneParticles(effectId);
-    timed_effect_ring_init(&g_tt_scene, g_effect_timeline, 9);
+    timed_effect_ring_init(g_tt_scene, g_effect_timeline, 9);
     g_tidus_chr = AtelGetCharHandleFromBindPC2(0);
     if (g_tidus_chr == 0) {
         effect_debug_error(g_msg_pc_tidus);
@@ -71,10 +74,10 @@ int macalania_spring2_effect_update(void)
     MsCopyCameraMatrix(g_pppCameraMatrix);
     g_pppPacketPtr = g_ppp_packet_buf;
     if (AtelGetEffectFlag(0) != 0) {
-        timed_effect_ring_update(&g_tt_scene);
+        timed_effect_ring_update(g_tt_scene);
     }
     if (AtelGetEffectFlag(1) != 0) {
-        timed_effect_ring_end(&g_tt_scene);
+        timed_effect_ring_end(g_tt_scene);
         effect_debug_log(g_msg_effect_terminate_time, g_effect_frame);
         MsEffectTerminate(g_effect_id);
         return 1;

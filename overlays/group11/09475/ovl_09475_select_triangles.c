@@ -3,9 +3,10 @@
 
 #include "triangle_selection.h"
 #include "vu0_overlay.h"
-#include "p8_api.h"
 
+extern float vec3_distance(float *, float *);
 extern void tri_calc_normal(float *, float *, float *, float *);
+extern void vec3_dir_to_pitch_yaw(float *, float *, float *);
 
 /* out.xyz = a.xyz + b.xyz, w from a */
 static __inline__ void vec_add(float *out, float *a, float *b)

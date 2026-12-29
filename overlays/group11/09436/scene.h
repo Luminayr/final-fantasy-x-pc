@@ -1,12 +1,9 @@
 #ifndef FFX_09436_SCENE_H
 #define FFX_09436_SCENE_H
 
-#include "animated_trail.h"
 #include "color_track.h"
-#include "energy_rain_target.h"
 #include "p8_effects.h"
 #include "p8_types.h"
-#include "particle_pose.h"
 #include "particle_shake.h"
 #include "externs.h"
 
@@ -14,11 +11,28 @@
 typedef struct {
     float points[4][4];         /* 0x000: control points, the last one is the end */
     P8PObj hit;                 /* 0x040 */
-    AnimatedTrail trail;        /* 0x170: gets shorter after the hit */
-    int remaining;              /* 0x3A0: frames left on the curve */
+    u8 trail[0x228];            /* 0x170: see animated_trail_draw */
+    int fadeOut;                /* 0x398: halves after the hit */
+    u8 pad39C[4];
+    int frames;                 /* 0x3A0: frames left on the curve */
     int duration;               /* 0x3A4 */
     u8 pad3A8[8];
 } EnergyRainBeam;               /* 0x3B0 */
+
+/* One target that the explosion throws up. */
+typedef struct {
+    P8Mtx start;                /* 0x00: its matrix before the explosion; the last row moves with the jump */
+    P8Mtx matrix;               /* 0x40 */
+    P8Vec angle;                /* 0x80 */
+    P8Vec spin;                 /* 0x90: angle at the end */
+    P8Vec ground;               /* 0xA0 */
+    P8Vec velocity;             /* 0xB0 */
+    P8Vec acceleration;         /* 0xC0 */
+    int frames;                 /* 0xD0 */
+    int duration;               /* 0xD4 */
+    int turns;                  /* 0xD8: small enough to turn over */
+    int jumps;                  /* 0xDC */
+} EnergyRainTarget;             /* 0xE0 */
 
 /* Work area of the Energy Rain scene. The field names are guessed from their use. */
 typedef struct {
@@ -31,8 +45,8 @@ typedef struct {
     P8Vec approachEnd;          /* 0x0F80 */
     P8Vec vaultEnd;             /* 0x0F90: on the target */
     P8Vec backflipEnd;          /* 0x0FA0 */
-    P8Vec returnRotation;     /* 0x0FB0 */
-    P8Vec targetCenter;        /* 0x0FC0: of the targets, on the ground */
+    P8Vec backflipRotation;     /* 0x0FB0 */
+    P8Vec center;               /* 0x0FC0: of the targets, on the ground */
     P8Vec vaultStep;            /* 0x0FD0: way per frame */
     u8 padFE0[0x10];
     ColorTrack chargeFlash;     /* 0x0FF0 */
@@ -59,19 +73,18 @@ typedef struct {
 } EnergyRainWork;
 
 
+/* The placement of a P8PObj as plain float arrays: stores through the P8Vec unions come out in another order. */
+typedef struct {
+    u8 pad00[0xC0];
+    float rotation[4], translation[4], offset[4];
+    u8 padF0[0x40];
+} ParticlePlacement;
+
 extern EnergyRainWork *g_scene_work;
 extern P8PppMgr g_particle_mgr;
 extern P8Targets g_targets;
 
-/* The particles of the effect, named after the functions that start them. The numbers differ from
- * those under water (09493). */
-enum EnergyRainParticle {
-    ENERGY_RAIN_PARTICLE_BEAM_HIT = 1,
-    ENERGY_RAIN_PARTICLE_EXPLOSION = 3,        /* MsGetDamageLimit is not 0 */
-    ENERGY_RAIN_PARTICLE_CHARGE_ORB = 4,       /* at the tip of the sword */
-    ENERGY_RAIN_PARTICLE_VAULT_HIT = 6,        /* the caster kicks off from the target */
-    ENERGY_RAIN_PARTICLE_DASH = 7,
-    ENERGY_RAIN_PARTICLE_EXPLOSION_MISS = 10
-};
+extern P8PObj *particle_mgr_start(P8PppMgr *, P8PObj *, int, float, int, int, P8PObjFn);
+extern void effect_target_get_pos(int, void *, int);
 
 #endif

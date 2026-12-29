@@ -1,11 +1,12 @@
 #include "scene.h"
-#include "ovl_resident.h"
 
 extern void *g_ppp_packet_buf;
 extern int g_effect_id;
-extern P8Targets g_targets;
+extern s32 g_target_count;
 
+extern s32 effect_target_get_chr_id(s32 idx);
 extern void effect_caster_weapon_show(void);
+extern void MsEffectTerminate(int);
 extern u8 *MsGetTargetListWakka(int effectId, s32 *count, s32 slot, s32 *scriptIndex);
 
 void reels_overdrive_particles_task(P8Task *task)

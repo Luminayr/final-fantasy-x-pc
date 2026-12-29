@@ -1,8 +1,8 @@
 #include "model_particle_scene.h"
 #include "ovl_resident.h"
-#include "p8_api.h"
 
 extern ParticleScene9649 *g_scene_work;
+extern void effect_screen_fade_gray_start(void *, float, float, int, int);
 
 void hellfire_short_darken_focus_start(void)
 {

@@ -1,12 +1,18 @@
-/* Effect 09621 (Ultimate Jecht Shot): starts a fade of the background colour of the battle map (EgoBgValL), to a
- * given colour or back to the original one. If a fade was started before, the new one starts from the goal of that
- * one. */
 #include "ego_bg_val_l.h"
 #include "ovl_resident.h"
 
-void EgoBgValL_start_color_fade(BgColorFade *arg)
+/* Arguments of EgoBgValL_start_color_fade, see ego_bg_val_l_start_color_fade. */
+typedef struct {
+    EgoBgValL *light;
+    EgoFloat4 *color;
+    float rate;
+    int restore;
+} BgColorFade;
+
+void EgoBgValL_start_color_fade(void *message)
 {
     EgoFloat4 color;
+    BgColorFade *arg = message;
     EgoBgValL *light = arg->light;
 
     if (!(light->flags & 8)) {

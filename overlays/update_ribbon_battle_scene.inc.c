@@ -1,36 +1,41 @@
-/* Scene update shared by overlays 09196 and 09577: the task that summons Anima. Each update advances both clocks and
- * the frame once. Sibling of overlays/group11/09086/ovl_09086_effect_sequence.c. The includer defines SCENE_09196 for
- * the version of 09196, and SYM_*, the symbols of its container as strings, for the functions whose names differ
- * there. */
+/* Scene update shared by overlays 09196 and 09577: the task that summons Anima. Each update advances both clocks and the
+ * frame once. Sibling of overlays/group11/09086/ovl_09086_effect_sequence.c. */
 #include "common.h"
 
-/* The two containers link the runtime at different addresses; these labels must come before the headers that use
- * them. */
-extern void EgoVec_detach_thunk(void *) __asm__(OVERLAY_SYMBOL(SYM_closeNode));
-extern void EgoStdMat_detach_thunk(void *) __asm__(OVERLAY_SYMBOL(SYM_unlinkTransform));
-extern void EgoAddVec_init(void *) __asm__(OVERLAY_SYMBOL(SYM_driftLink));
-extern void EgoAddVec_detach_thunk(void *) __asm__(OVERLAY_SYMBOL(SYM_unlinkDrift));
-extern void EgoAddIVec_init(void *) __asm__(OVERLAY_SYMBOL(SYM_spinLink));
-extern void EgoAddIVec_detach_thunk(void *) __asm__(OVERLAY_SYMBOL(SYM_unlinkSpin));
-extern void EgoSumVec_detach_thunk(void *) __asm__(OVERLAY_SYMBOL(SYM_closeA));
-extern void EgoRtPos_init(void *) __asm__(OVERLAY_SYMBOL(SYM_linkB));
-extern void EgoRtPos_detach_thunk(void *) __asm__(OVERLAY_SYMBOL(SYM_closeB));
-extern void EgoVecStk_detach(void *) __asm__(OVERLAY_SYMBOL(SYM_closeRibbon));
-extern void EgoDttTail_detach(void *) __asm__(OVERLAY_SYMBOL(SYM_closePass));
-extern void EgoOmd_init(void *) __asm__(OVERLAY_SYMBOL(SYM_openDraw));
-extern void EgoOmd_detach_thunk(void *) __asm__(OVERLAY_SYMBOL(SYM_closeDraw));
-extern void EgoNdPart_init(void *) __asm__(OVERLAY_SYMBOL(SYM_makeEmitter));
-extern void EgoSe_init(void *) __asm__(OVERLAY_SYMBOL(SYM_initEffect));
-extern void EgoSe_start_thunk(void *) __asm__(OVERLAY_SYMBOL(SYM_modeEffect));
-extern void EgoChr_set_hide_thunk(void *) __asm__(OVERLAY_SYMBOL(SYM_startChild));
-extern void EgoChr_detach_thunk(void *) __asm__(OVERLAY_SYMBOL(SYM_closeFirst));
-extern void EgoChr_restore_thunk(void *) __asm__(OVERLAY_SYMBOL(SYM_closeSecond));
+/* The two containers link the runtime at different addresses; these labels must come before the headers that use them. */
+extern void EgoVec_init(void *) __asm__(SYM_initNode);
+extern void EgoVec_detach_thunk(void *) __asm__(SYM_closeNode);
+extern void EgoIVec_init(void *) __asm__(SYM_initRotation);
+extern void EgoStdMat_init(void *) __asm__(SYM_setupTransform);
+extern void EgoStdMat_detach_thunk(void *) __asm__(SYM_unlinkTransform);
+extern void EgoAddVec_init(void *) __asm__(SYM_driftLink);
+extern void EgoAddVec_detach_thunk(void *) __asm__(SYM_unlinkDrift);
+extern void EgoAddIVec_init(void *) __asm__(SYM_spinLink);
+extern void EgoAddIVec_detach_thunk(void *) __asm__(SYM_unlinkSpin);
+extern void EgoSumVec_init(void *) __asm__(SYM_linkA);
+extern void EgoSumVec_detach_thunk(void *) __asm__(SYM_closeA);
+extern void EgoRtPos_init(void *) __asm__(SYM_linkB);
+extern void EgoRtPos_detach_thunk(void *) __asm__(SYM_closeB);
+extern void EgoVecStk_init(void *) __asm__(SYM_initRibbon);
+extern void EgoVecStk_detach(void *) __asm__(SYM_closeRibbon);
+struct EgoDttTailInit;
+extern void EgoDttTail_init(struct EgoDttTailInit *) __asm__(SYM_initPass);
+extern void EgoDttTail_detach(void *) __asm__(SYM_closePass);
+extern void EgoOmd_init(void *) __asm__(SYM_openDraw);
+extern void EgoOmd_detach_thunk(void *) __asm__(SYM_closeDraw);
+extern void EgoNdPart_init(void *) __asm__(SYM_makeEmitter);
+extern void EgoNdPart_free(void *) __asm__(SYM_stopEmitter);
+extern void EgoSe_init(void *) __asm__(SYM_initEffect);
+extern void EgoSe_start_thunk(void *) __asm__(SYM_modeEffect);
+extern void EgoChr_set_hide_thunk(void *) __asm__(SYM_startChild);
+extern void EgoChr_detach_thunk(void *) __asm__(SYM_closeFirst);
+extern void EgoChr_restore_thunk(void *) __asm__(SYM_closeSecond);
+extern void EgoListItm_unlink(void *) __asm__(SYM_closeOwner);
 
 #include "vu0_overlay.h"
 #include "ego_objects.h"
 #include "ego_trail.h"
 #include "ffx/oef2.h"
-#include "battle_list.h"
 
 enum { ANIMA_RINGS = 4, ANIMA_BURSTS = 8 };
 
@@ -70,50 +75,50 @@ typedef struct {
 } Scene;
 
 
-extern s32 g_camera_state;
-extern struct Oef2Hdr *g_effect_oef2 __asm__(OVERLAY_SYMBOL("D_01B00730"));
-extern struct Oef2Hdr *g_model_se_oef2 __asm__(OVERLAY_SYMBOL("D_01B00734"));
-extern s32 g_caster_id;
-extern u8 g_target_id __asm__(OVERLAY_SYMBOL("D_01B00748"));
-extern Chr *g_caster_chr __asm__(OVERLAY_SYMBOL("D_01B02410"));
-extern Chr *g_prop_chr; /* model 0x300F */
-extern Chr *g_prop_pair_chrs[2]; /* model 0x3010 */
-extern EgoNode g_scene_root;
-extern EgoNode g_effect_root;
-extern struct HeapMgr g_particle_heap_mgr;
-extern EgoPartRes *g_particle_cfg;
-extern EgoVec g_root_pos __asm__(OVERLAY_SYMBOL("D_01B00860"));
-extern EgoVec g_ego_unit_scale __asm__(OVERLAY_SYMBOL("D_01B00890"));
-extern EgoFloat4 g_ego_unit_scale_v __asm__(OVERLAY_SYMBOL("D_01B008B0")); /* g_ego_unit_scale.v */
-extern EgoIVec g_root_rot __asm__(OVERLAY_SYMBOL("D_01B008C0"));
-extern EgoStdMat g_root_mat __asm__(OVERLAY_SYMBOL("D_01B008F0"));
-extern EgoFloat4 g_caster_btl_pos __asm__(OVERLAY_SYMBOL("D_01B00BC0"));
-extern EgoFloat4 g_above_caster_pos_v __asm__(OVERLAY_SYMBOL("D_01B00E00")); /* g_above_caster_pos.v */
-extern EgoVec g_scene_origin_pos __asm__(OVERLAY_SYMBOL("D_01B00E10"));
-extern EgoStdMat g_scene_origin_pos_mat __asm__(OVERLAY_SYMBOL("D_01B00E40"));
-extern EgoStdMat g_prop_pair_origin_mats[2] __asm__(OVERLAY_SYMBOL("D_01B00F90"));
-extern EgoStdMat g_prop_pair_origin_mat_1 __asm__(OVERLAY_SYMBOL("D_01B010E0")); /* g_prop_pair_origin_mats[1] */
-extern EgoStdMat g_caster_bone_mat __asm__(OVERLAY_SYMBOL("D_01B01230")); /* at g_caster_bone_pos */
-extern EgoDttTail g_prop_trails[2] __asm__(OVERLAY_SYMBOL("D_01B01380"));
-extern EgoFloat4 g_prop_trail_history_bufs[2][64] __asm__(OVERLAY_SYMBOL("D_01B013D0"));
-extern EgoVecStk g_prop_trail_histories[2] __asm__(OVERLAY_SYMBOL("D_01B01BD0"));
-extern EgoSumVec g_prop_trail_sum_pos[2] __asm__(OVERLAY_SYMBOL("D_01B01C50"));
-extern EgoVec g_prop_trail_local_pos[2] __asm__(OVERLAY_SYMBOL("D_01B01D00"));
-extern EgoRtPos g_prop_trail_pos[2] __asm__(OVERLAY_SYMBOL("D_01B01EB0"));
-extern EgoSumVec g_prop_pos __asm__(OVERLAY_SYMBOL("D_01B01F50"));
-extern EgoVec g_prop_pos_offset __asm__(OVERLAY_SYMBOL("D_01B01F90"));
-extern EgoIVec g_prop_rot __asm__(OVERLAY_SYMBOL("D_01B01FF0"));
-extern EgoStdMat g_prop_mat __asm__(OVERLAY_SYMBOL("D_01B02020"));
-extern EgoFloat4 g_prop_world_pos __asm__(OVERLAY_SYMBOL("D_01B020F0")); /* g_prop_mat.mA0[3] */
-extern EgoStdMat g_prop_pair_mats[2] __asm__(OVERLAY_SYMBOL("D_01B02170"));
-extern EgoVec g_caster_scale __asm__(OVERLAY_SYMBOL("D_01B02420"));
-extern EgoIVec g_caster_rot __asm__(OVERLAY_SYMBOL("D_01B02480"));
-extern EgoFloat4 g_caster_local_mtx[4] __asm__(OVERLAY_SYMBOL("D_01B024D0")); /* g_caster_mat.m20 */
-extern EgoBonePos g_caster_bone_pos __asm__(OVERLAY_SYMBOL("D_01B02600"));
-extern EgoVec g_target_pos __asm__(OVERLAY_SYMBOL("D_01B02690"));
-extern EgoStdMat g_target_mat __asm__(OVERLAY_SYMBOL("D_01B026F0"));
-extern EgoChr g_target_ego_chr __asm__(OVERLAY_SYMBOL("D_01B02840"));
-extern EgoSe g_scene_ses[10] __asm__(OVERLAY_SYMBOL("D_01B02A20"));
+extern s32 g_camera_state __asm__(SYM_phase);
+extern struct Oef2Hdr *g_effect_oef2 __asm__(PORT_SYMBOL("D_01B00730"));
+extern struct Oef2Hdr *g_model_se_oef2 __asm__(PORT_SYMBOL("D_01B00734"));
+extern s32 g_caster_id __asm__(SYM_character);
+extern u8 g_target_id __asm__(PORT_SYMBOL("D_01B00748"));
+extern Chr *g_caster_chr __asm__(PORT_SYMBOL("D_01B02410"));
+extern Chr *g_prop_chr __asm__(SYM_leadActor);          /* model 0x300F */
+extern Chr *g_prop_pair_chrs[2] __asm__(SYM_actors);    /* model 0x3010 */
+extern EgoNode g_scene_root __asm__(SYM_resource);
+extern EgoNode g_effect_root __asm__(SYM_emitterManager);
+extern struct HeapMgr g_particle_heap_mgr __asm__(SYM_emitterTable);
+extern EgoPartRes *g_particle_cfg __asm__(SYM_emitterResource);
+extern EgoVec g_root_pos __asm__(PORT_SYMBOL("D_01B00860"));
+extern EgoVec g_ego_unit_scale __asm__(PORT_SYMBOL("D_01B00890"));
+extern EgoFloat4 g_ego_unit_scale_v __asm__(PORT_SYMBOL("D_01B008B0")); /* g_ego_unit_scale.v */
+extern EgoIVec g_root_rot __asm__(PORT_SYMBOL("D_01B008C0"));
+extern EgoStdMat g_root_mat __asm__(PORT_SYMBOL("D_01B008F0"));
+extern EgoFloat4 g_caster_btl_pos __asm__(PORT_SYMBOL("D_01B00BC0"));
+extern EgoFloat4 g_above_caster_pos_v __asm__(PORT_SYMBOL("D_01B00E00")); /* g_above_caster_pos.v */
+extern EgoVec g_scene_origin_pos __asm__(PORT_SYMBOL("D_01B00E10"));
+extern EgoStdMat g_scene_origin_pos_mat __asm__(PORT_SYMBOL("D_01B00E40"));
+extern EgoStdMat g_prop_pair_origin_mats[2] __asm__(PORT_SYMBOL("D_01B00F90"));
+extern EgoStdMat g_prop_pair_origin_mat_1 __asm__(PORT_SYMBOL("D_01B010E0")); /* g_prop_pair_origin_mats[1] */
+extern EgoStdMat g_caster_bone_mat __asm__(PORT_SYMBOL("D_01B01230")); /* at g_caster_bone_pos */
+extern EgoDttTail g_prop_trails[2] __asm__(PORT_SYMBOL("D_01B01380"));
+extern EgoFloat4 g_prop_trail_history_bufs[2][64] __asm__(PORT_SYMBOL("D_01B013D0"));
+extern EgoVecStk g_prop_trail_histories[2] __asm__(PORT_SYMBOL("D_01B01BD0"));
+extern EgoSumVec g_prop_trail_sum_pos[2] __asm__(PORT_SYMBOL("D_01B01C50"));
+extern EgoVec g_prop_trail_local_pos[2] __asm__(PORT_SYMBOL("D_01B01D00"));
+extern EgoRtPos g_prop_trail_pos[2] __asm__(PORT_SYMBOL("D_01B01EB0"));
+extern EgoSumVec g_prop_pos __asm__(PORT_SYMBOL("D_01B01F50"));
+extern EgoVec g_prop_pos_offset __asm__(PORT_SYMBOL("D_01B01F90"));
+extern EgoIVec g_prop_rot __asm__(PORT_SYMBOL("D_01B01FF0"));
+extern EgoStdMat g_prop_mat __asm__(PORT_SYMBOL("D_01B02020"));
+extern EgoFloat4 g_prop_world_pos __asm__(PORT_SYMBOL("D_01B020F0")); /* g_prop_mat.mA0[3] */
+extern EgoStdMat g_prop_pair_mats[2] __asm__(PORT_SYMBOL("D_01B02170"));
+extern EgoVec g_caster_scale __asm__(PORT_SYMBOL("D_01B02420"));
+extern EgoIVec g_caster_rot __asm__(PORT_SYMBOL("D_01B02480"));
+extern EgoFloat4 g_caster_local_mtx[4] __asm__(PORT_SYMBOL("D_01B024D0")); /* g_caster_mat.m20 */
+extern EgoBonePos g_caster_bone_pos __asm__(PORT_SYMBOL("D_01B02600"));
+extern EgoVec g_target_pos __asm__(PORT_SYMBOL("D_01B02690"));
+extern EgoStdMat g_target_mat __asm__(PORT_SYMBOL("D_01B026F0"));
+extern EgoChr g_target_ego_chr __asm__(PORT_SYMBOL("D_01B02840"));
+extern EgoSe g_scene_ses[10] __asm__(PORT_SYMBOL("D_01B02A20"));
 
 extern void op_et_bindeff(Chr *);
 extern void Ch_SetSysMotion(Chr *, s32, s32);
@@ -122,13 +127,14 @@ extern void Ch_ResetMotion(Chr *);
 extern s32 op_oef2_sound_cue_check(s32);
 extern s8 MsGetAnimaChainOff(void);
 extern s8 Ch_GetWaitMotion(Chr *);
+extern void *op_oef2_a_get(struct Oef2Hdr *, s32, s32);
 extern void TkSetVibrateStream(s32, s32, void *);
 extern float frnd(void);
-extern int MsRnd(void);
+extern u32 MsRnd(void);
 extern s32 MsSetChrVisible(s32, s32);
 extern void Ch_SetOrgMatrix(Chr *, void *);
 extern void Ch_Dispose(Chr *);
-extern int op_oef2_tex_clut_cue_multi(struct Oef2Hdr *, u16, u16, int);
+extern s32 op_oef2_tex_clut_cue_multi(struct Oef2Hdr *, s32, s32, s32);
 extern s32 op_oef2_stream_cue(void *, s32, s32);
 extern void ChN_ReadSystemMGRP(s32, s32);
 extern s8 Ch_SetShadowMode(Chr *, s32);
@@ -204,7 +210,7 @@ static __inline__ void ego_add_ivec_detach(EgoIVec *spin)
     EgoAddIVec_detach_thunk(m);
 }
 
-void anima_summon_scene_task(EgoTaskCall *call)
+void UPDATE_SCENE(EgoTaskCall *call)
 {
     Scene *w = call->context;
     s32 i;
@@ -265,7 +271,7 @@ again:
         w->smokeScale.v.z = 1.0f;
         ego_std_mat_init(&w->smokeMat, &g_scene_root, &g_root_mat, &w->smokePos, &g_root_rot, &w->smokeScale);
         ego_part_init(&w->smoke, &g_effect_root, &w->smokeMat, g_particle_cfg, &g_particle_heap_mgr, 4);
-        while (op_oef2_sound_cue_check(OEF2_USER_EGO)) {
+        while (op_oef2_sound_cue_check(2)) {
         }
 #ifdef SCENE_09196
         {
@@ -416,10 +422,10 @@ again:
             w->smokeScale.v.w = 0.2f;
             free_particles(&w->smoke);
             ego_part_init(&w->smoke, &g_effect_root, &w->smokeMat, g_particle_cfg, &g_particle_heap_mgr, 1);
-            while (op_oef2_sound_cue_check(OEF2_USER_EGO)) {
+            while (op_oef2_sound_cue_check(2)) {
             }
             start_sound(&g_scene_ses[7], &w->smokeMat, 7);
-            op_oef2_stream_cue(op_oef2_a_get(g_model_se_oef2, OEF2_TABLE_SOUNDS, 8), 0, OEF2_USER_EGO);
+            op_oef2_stream_cue(op_oef2_a_get(g_model_se_oef2, OEF2_TABLE_SOUNDS, 8), 0, 2);
             start_sound(&g_scene_ses[1], &w->smokeMat, 2);
             g_camera_state = 100;
             w->state++;
@@ -444,13 +450,13 @@ again:
             Ch_SetSysMotion(g_prop_chr, 1, 176);
             Ch_MotionSetHokan(g_prop_chr, 0);
 #ifdef SCENE_09196
-            list = MsGetBattleList(BATTLE_LIST_MONSTERS, &count);
+            list = MsGetBattleList(11, &count);
             for (j = 0; j < count; j++) {
                 MsSetChrVisible(*list, 0);
                 list++;
             }
 #else
-            list = MsGetBattleList(BATTLE_LIST_ALL, &count);
+            list = MsGetBattleList(16, &count);
             for (j = 0; j < count; j++) {
                 if (*list != g_caster_id && *list != g_target_id) {
                     MsSetChrVisible(*list, 0);
@@ -569,10 +575,10 @@ again:
                 e->flags |= 6;
                 ego_se_start(e, 0);
             }
-            while (op_oef2_sound_cue_check(OEF2_USER_EGO)) {
+            while (op_oef2_sound_cue_check(2)) {
             }
             start_sound(&g_scene_ses[8], &w->smokeMat, 8);
-            op_oef2_stream_cue(op_oef2_a_get(g_model_se_oef2, OEF2_TABLE_SOUNDS, 9), 1, OEF2_USER_EGO);
+            op_oef2_stream_cue(op_oef2_a_get(g_model_se_oef2, OEF2_TABLE_SOUNDS, 9), 1, 2);
             w->frame = 0;
             w->state++;
         }
@@ -695,11 +701,11 @@ again:
         Ch_MotionSetHokan(g_prop_chr, 0);
         w->frame = 0;
         start_sound(&g_scene_ses[4], &w->smokeMat, 4);
-        while (op_oef2_sound_cue_check(OEF2_USER_EGO)) {
+        while (op_oef2_sound_cue_check(2)) {
         }
         start_sound(&g_scene_ses[9], &w->smokeMat, 9);
-        op_oef2_stream_cue(op_oef2_a_get(g_model_se_oef2, OEF2_TABLE_SOUNDS, 0), 0, OEF2_USER_EGO);
-        op_oef2_tex_clut_cue_multi(g_effect_oef2, 12, 12, OEF2_USER_EGO);
+        op_oef2_stream_cue(op_oef2_a_get(g_model_se_oef2, OEF2_TABLE_SOUNDS, 0), 0, 2);
+        op_oef2_tex_clut_cue_multi(g_effect_oef2, 12, 12, 2);
         w->phaseTime = 0.0f;
         w->state++;
 
@@ -733,7 +739,7 @@ again:
         g_camera_state = 110;
         Ch_SetSysMotion(g_caster_chr, 1, 200);
         Ch_MotionSetHokan(g_caster_chr, 0);
-        while (op_oef2_sound_cue_check(OEF2_USER_EGO)) {
+        while (op_oef2_sound_cue_check(2)) {
         }
         {
             EgoSe *e = &g_scene_ses[5];

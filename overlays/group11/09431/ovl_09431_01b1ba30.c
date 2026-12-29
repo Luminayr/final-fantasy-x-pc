@@ -23,31 +23,31 @@ void total_annihilation_missile_task(EgoTaskCall *call)
 
 loop:
     switch (missile->state) {
-    case ANNIHILATION_MISSILE_START:
+    case 0:
         missile->state++;
         /* fallthrough */
-    case ANNIHILATION_MISSILE_TURNS:
+    case 1:
         if (missile->rotation.v.x <= 0x4000) {
-            missile->state = ANNIHILATION_MISSILE_RISE;
+            missile->state = 0x10;
             goto loop; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
         }
         break;
 
-    case ANNIHILATION_MISSILE_RISE:
+    case 0x10:
         missile->spin.v.x = 0;
         missile->spin.v.y = missile->side << 13;
         missile->acceleration.v.y = -0.25f;
         missile->speed = frnd() - 0.5f;
         missile->state++;
         /* fallthrough */
-    case ANNIHILATION_MISSILE_RISES:
+    case 0x11:
         if (-missile->speed <= missile->velocity.v.y) {
             break;
         }
-        missile->state = ANNIHILATION_MISSILE_AIM;
+        missile->state = 0x20;
         goto loop; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
 
-    case ANNIHILATION_MISSILE_AIM:
+    case 0x20:
         ego_chr_get_optpos17(missile->target, &missile->targetPos);
         toTarget.x = 0.0f;
         toTarget.y = -12.0f / missile->mat.n2->v.w;
@@ -62,18 +62,22 @@ loop:
         missile->state++;
         break;
 
-    case ANNIHILATION_MISSILE_HOMES:
+    case 0x21:
         missile->speed += 0.7f;
         sceVu0SubVector(&toTarget, &missile->targetPos, &missile->position.v);
         length = vec_length(&toTarget);
         sceVu0Normalize(&toTarget, &toTarget);
         sceVu0Normalize(&direction, &missile->velocity.v);
         if (sceVu0InnerProduct(&toTarget, &direction) < 0.0f || length <= 15.0f) {
-            missile->state = ANNIHILATION_MISSILE_EXPLODE;
+            missile->state = 0x50;
             goto loop; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
         }
-        missile->movMat.blend = 1.0f - missile->turn;
-        missile->turn *= 0.75f;
+        {
+            float turn = missile->turn;
+
+            missile->turn = turn * 0.75f;
+            missile->movMat.roll = 1.0f - turn;
+        }
         sceVu0InterVector(&toTarget, &direction, &toTarget, 0.75f);
         sceVu0Normalize(&toTarget, &toTarget);
         sceVu0ScaleVector(&toTarget, &toTarget, missile->speed);
@@ -82,7 +86,7 @@ loop:
         missile->velocity.v.z = toTarget.z;
         break;
 
-    case ANNIHILATION_MISSILE_EXPLODE:
+    case 0x50:
         ego_omd_detach(&missile->mesh);
         ego_omd_free(&missile->mesh);
         ego_add_vec_detach(&missile->acceleration);
@@ -91,23 +95,22 @@ loop:
         ego_add_ivec_detach(&missile->spin);
         ego_add_ivec_free(&missile->spin);
         missile->scale.v.w *= ((frnd() - 0.99f) * 0.8f + 0.4f) * 1000.0f;
-        ego_part_init(&missile->part, &g_effect_root, &missile->mat, g_particle_cfg, &g_particle_heap_mgr,
-                      ANNIHILATION_PARTICLE_MISSILE_EXPLOSION);
+        ego_part_init(&missile->part, &g_effect_root, &missile->mat, g_particle_cfg, &g_particle_heap_mgr, 5);
         length = missile->scale.v.w;
         ego_shake_start(missile->shake, length, length * 3.0f, length * 3.0f, length * 7.0f, 20.0f, 0);
         missile->state++;
         missile->timer = 20;
         break;
-    case ANNIHILATION_MISSILE_EXPLODES:
+    case 0x51:
         if (missile->timer <= 0) {
-            missile->trail.state = ANNIHILATION_TRAIL_END;
-            missile->state = ANNIHILATION_MISSILE_END;
+            missile->trail.state = 0x1000;
+            missile->state = 0x1000;
             goto loop; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
         }
         break;
 
-    case ANNIHILATION_MISSILE_END:
-        if ((missile->part.flags & 4) && (missile->trail.state & ANNIHILATION_EFFECT_FINISHED)) {
+    case 0x1000:
+        if ((missile->part.flags & 4) && (missile->trail.state & 0x2000)) {
             ego_std_mat_detach(&missile->mat);
             ego_std_mat_free(&missile->mat);
             ego_ivec_detach(&missile->rotation);
@@ -120,7 +123,7 @@ loop:
             ego_vec_free(&missile->position);
             ego_task_unlink(call->task);
             ego_task_free(call->task);
-            missile->state = ANNIHILATION_EFFECT_FINISHED;
+            missile->state = 0x2000;
         }
         break;
     }

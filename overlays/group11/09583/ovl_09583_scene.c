@@ -2,10 +2,15 @@
  * event script. While flag 0 is set, the part "s1_genko" plays at the first point, a second copy from frame 200 on.
  * Flag 1 starts the second timeline: at its frame 31 the genko parts stop, and at frame 32 "s2_storm" starts at the
  * other point with its own resource file. Flag 2 ends the effect. The parts are in ovl_09583_main.c. */
+/* EE Battle-Effect Overlay: group 0x11, file 09337
+ * Load base: 0x01B00000, .text: 0x01B00618..0x01B00EB4
+ *
+ * Particle scene shell ("tt_scene"): ppp part start/run/free, a small timed-callback ring
+ * (24-byte entries, 8-byte slots) and debug-print stubs.
+ */
 #include "particle_scene_setup.h"
 #include "ffx/oef2.h"
 #include "timed_effect.h"
-#include "p8_api.h"
 
 extern int g_cue_done;
 extern int g_ready_sent;
@@ -14,7 +19,10 @@ extern TtRing g_s1_tt_scene;
 extern TtEnt g_s1_effect_timeline[];
 extern char g_msg_op_effect_init[];
 
-extern u8 *g_pppPacketPtr;
+extern void *g_pppPacketPtr;
+
+int effect_debug_log(char *fmt, ...);
+void timed_effect_ring_init(TtRing *r, TtEnt *tbl, int n);
 
 extern TtRing g_s2_tt_scene;
 extern TtEnt g_s2_effect_timeline[];
@@ -54,6 +62,10 @@ int effect_callback08_stub(void)
 extern int g_effect_frame;
 extern char g_msg_time[];
 extern char g_msg_effect_terminate_time[];
+int effect_debug_screen_print(char *fmt, ...);
+void effect_debug_screen_locate(int, int);
+int timed_effect_ring_update(TtRing *r);
+int timed_effect_ring_end_quiet(TtRing *r);
 
 int evrae_pyreflies_update(void)
 {

@@ -1,40 +1,57 @@
-/* Overlay 09630: Summon of Shiva, the burst: three emitters 45 degrees apart, flash and zoom blur. */
 #include "three_pass_mesh_state.h"
 #include "vu0.h"
 #include "ovl_resident.h"
-#include "p8_api.h"
-#include "p8_math.h"
-#include "externs.h"
 
 extern P8PppMgr g_particle_mgr;
 extern MeshEffect09630 *g_scene_work;
 
+extern P8PObj *particle_mgr_start(P8PppMgr *, P8PObj *, int, float, int, int, P8PObjFn);
+extern void effect_target_make_scale_rot_mtx(s32, void *, void *);
+extern void effect_target_set_org_mtx(s32, void *);
+extern int effect_target_set_calc_norm(s32, s32);
+extern void effect_color_flash_start(ColorTrack *, s32);
+extern void effect_zoom_blur_start(Burst *, s32);
+
+static inline void copy_vec(void *dst, void *src) {
+    MMI_COPY_VEC_A3(dst, src);
+}
+
 void dark_shiva_summon_cloak_burst_start(void) {
     MeshEffect09630 *work = g_scene_work;
     P8PObj *emitter;
-    float yawPlus;
-    float yawMinus;
+    float ang1;
+    float ang2;
 
     emitter = &work->objects[4];
-    particle_mgr_start(&g_particle_mgr, emitter, SHIVA_PARTICLE_CLOAK_BURST, 0.0007f, 0, 0, 0);
+    particle_mgr_start(&g_particle_mgr, emitter, 0, 0.0007f, 0, 0, 0);
     copy_vec(emitter->trans.f, work->emissionPosition.f);
     emitter->rot.f[1] = work->heading;
     emitter->trans.f[1] -= 15.0f;
 
     emitter = &work->objects[5];
-    particle_mgr_start(&g_particle_mgr, emitter, SHIVA_PARTICLE_CLOAK_BURST, 0.000525f, 0, 0, 0);
+    particle_mgr_start(&g_particle_mgr, emitter, 0, 0.000525f, 0, 0, 0);
     copy_vec(emitter->trans.f, work->emissionPosition.f);
-    yawPlus = wrapped_angle(work->heading + 0.7853982f);
-    emitter->rot.f[1] = yawPlus;
+    ang1 = work->heading + 0.7853982f;
+    if (ang1 > 3.1415927f) {
+        ang1 -= 6.2831855f;
+    } else if (ang1 < -3.1415927f) {
+        ang1 += 6.2831855f;
+    }
+    emitter->rot.f[1] = ang1;
     emitter->rot.f[2] = 0.7853982f;
     emitter->offset.f[0] = 15.0f;
     emitter->trans.f[1] -= 15.0f;
 
     emitter++;
-    particle_mgr_start(&g_particle_mgr, emitter, SHIVA_PARTICLE_CLOAK_BURST, 0.00035f, 0, 0, 0);
-    copy_vec(emitter->trans.f, work->emissionPosition.f);
-    yawMinus = wrapped_angle(work->heading + -0.7853982f);
-    *(emitter->rot.f + 1) = yawMinus;
+    particle_mgr_start(&g_particle_mgr, emitter, 0, 0.00035f, 0, 0, 0);
+    MMI_COPY_VEC_A3(emitter->trans.f, work->emissionPosition.f);
+    ang2 = work->heading + -0.7853982f;
+    if (ang2 > 3.1415927f) {
+        ang2 -= 6.2831855f;
+    } else if (ang2 < -3.1415927f) {
+        ang2 += 6.2831855f;
+    }
+    *(emitter->rot.f + 1) = ang2;
     *(emitter->rot.f + 2) = -0.7853982f;
     *(emitter->trans.f + 1) -= 15.0f;
     *(emitter->offset.f) = -15.0f;
@@ -44,7 +61,6 @@ void dark_shiva_summon_cloak_burst_start(void) {
         MMI_COPY_VEC_A3(work->poses[0].position.f, work->restorePosition.f);
     }
 
-    /* target 2 gets a matrix of its own, for now with turn and place of pose 0 */
     effect_target_set_org_mtx(2, work->transforms[2].r);
     MMI_COPY_VEC_A3(work->poses[2].rotation.f, work->poses[0].rotation.f);
     MMI_COPY_VEC_A3(work->poses[2].position.f, work->poses[0].position.f);
@@ -53,7 +69,6 @@ void dark_shiva_summon_cloak_burst_start(void) {
     effect_target_set_calc_norm(2, 1);
 
     {
-        /* a white flash of 24 frames and a zoom blur of 50 */
         ColorTrack *flash = &work->flash;
         flash->start[2] = 0x80;
         flash->start[1] = 0x80;

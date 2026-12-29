@@ -27,7 +27,6 @@ u16 effect_debug_pad_transform_ctrl(float *pos, s32 *rot, float *scale)
     g_debug_pad_held = TkGetControlerHist(1, 0, 0);
     g_debug_pad_prev_up &= g_debug_pad_held;
     g_debug_pad_trig = g_debug_pad_prev_up;
-    /* cross: the next way of moving */
     if (g_debug_pad_trig & OP_PAD_CROSS) {
         g_debug_move_mode++;
         if (g_debug_move_mode >= DEBUG_MOVE_COUNT) {
@@ -41,7 +40,6 @@ u16 effect_debug_pad_transform_ctrl(float *pos, s32 *rot, float *scale)
             printf(g_msg_lock_move);
         }
     }
-    /* triangle prints the values */
     if (g_debug_pad_trig & OP_PAD_TRIANGLE) {
         if (pos != 0) {
             printf(g_msg_pos, pos[0], pos[1], pos[2], pos[3]);
@@ -53,12 +51,10 @@ u16 effect_debug_pad_transform_ctrl(float *pos, s32 *rot, float *scale)
             printf(g_msg_scl, scale[0], scale[1], scale[2], scale[3]);
         }
     }
-    /* R1: ten times the step */
     if (g_debug_pad_held & OP_PAD_R1) {
         speed *= 10.0f;
     }
     if (g_debug_move_mode < DEBUG_MOVE_LOCK) {
-        /* L1 sets place and angles to 0 */
         if (g_debug_pad_trig & OP_PAD_L1) {
             if (pos != 0) {
                 pos[0] = pos[1] = pos[2] = 0.0f;
@@ -69,7 +65,6 @@ u16 effect_debug_pad_transform_ctrl(float *pos, s32 *rot, float *scale)
                 rot[0] = 0;
             }
         }
-        /* with square: left and right turn it, almost 3 degrees a frame, up and down change its size */
         if (rot != 0 && (g_debug_pad_held & OP_PAD_SQUARE)) {
             *(u_long128 *)turn = 0;
             if (g_debug_pad_held & OP_PAD_LEFT) {
@@ -92,7 +87,6 @@ u16 effect_debug_pad_transform_ctrl(float *pos, s32 *rot, float *scale)
                 scale[2] += grow[1];
             }
         } else {
-            /* without: left and right, up and down in depth, with circle in height */
             *(u_long128 *)move = 0;
             if (g_debug_pad_held & OP_PAD_LEFT) {
                 move[0] -= speed;
@@ -113,7 +107,6 @@ u16 effect_debug_pad_transform_ctrl(float *pos, s32 *rot, float *scale)
                 }
             }
             if (move[0] != 0.0f || move[1] != 0.0f || move[2] != 0.0f) {
-                /* along the view: from the axes of the camera to those of the world */
                 if (g_debug_move_mode != DEBUG_MOVE_WORLD) {
                     move[3] = 0.0f;
                     sceVu0InversMatrix(viewToWorld, g_pppCameraMatrix);

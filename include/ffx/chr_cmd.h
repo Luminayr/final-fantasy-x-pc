@@ -1,8 +1,6 @@
 #ifndef FFX_Q0_H
 #define FFX_Q0_H
 
-/* Globals of the Sg library (frame, camera, heap, filter), and functions of atel, chr, main and tk. */
-
 #include "common.h"
 #include "ffx/dma_channel.h"
 #include "ffx/types.h"
@@ -161,10 +159,11 @@ extern float g_SgWindDirH;
 extern float g_SgWindDirV;
 extern s32 g_ChrEffectAlpha;
 void TkCdRead(s32 group, s32 index, void *buffer);
-void func_002EA328(s32 status) __attribute__((noreturn)); /* never returns: the error exit */
+void func_002EA328(s32 a);
 void tex_anim_no_set(int a, int b, int c);
 void tex_anim_timer(int i, int v);
 
+/* Data used by the newly recovered script/debug helpers. */
 extern char g_TkStartMapFilePath[];
 extern char g_ChrPcBattleIdlingLabel[];
 extern char g_ChrDataReadSyncAssertName[];

@@ -1,6 +1,6 @@
-/* The models of the Magus Sisters: removed, loaded, and placed in the target list, too small to be seen (09555, the
- * dark ones 09633). The includer has the type MagusSummonWork, defines MAGUS_SISTERS (pose of the left sister; center
- * and right follow, then the poses of the models) and declares the externs. */
+/* The models of the Magus Sisters: removed, loaded, and placed in the target list, too small to be seen (09555, the dark
+ * ones 09633). The includer has the type MagusSummonWork, defines MAGUS_SISTERS (pose of the left sister; center and
+ * right follow, then the poses of the models) and declares the externs. */
 void magus_summon_cleanup(void)
 {
     Ch_Dispose(effect_target_get_handle(MAGUS_LEFT_TARGET));
@@ -47,8 +47,7 @@ void magus_summon_spawn_sisters_hidden(void)
     copy_vec(work->poses[MAGUS_MODELS].rotation.f, work->poses[MAGUS_SISTERS].rotation.f);
     copy_vec(work->poses[MAGUS_MODELS].position.f, work->poses[MAGUS_SISTERS].position.f);
     work->poses[MAGUS_MODELS].position.f[1] -= 1.0f;
-    effect_target_make_scale_rot_mtx(MAGUS_LEFT_TARGET, &work->chrMatrices[MAGUS_MODELS],
-                                     work->poses[MAGUS_MODELS].rotation.f);
+    effect_target_make_scale_rot_mtx(MAGUS_LEFT_TARGET, &work->chrMatrices[MAGUS_MODELS], work->poses[MAGUS_MODELS].rotation.f);
     mtx_scale_xyz(&work->chrMatrices[MAGUS_MODELS], 0.0f);
     effect_target_set_org_mtx_scale(MAGUS_LEFT_TARGET, 0.0001f);
 
@@ -56,8 +55,7 @@ void magus_summon_spawn_sisters_hidden(void)
     copy_vec(work->poses[MAGUS_MODELS + 1].rotation.f, work->poses[MAGUS_SISTERS + 1].rotation.f);
     copy_vec(work->poses[MAGUS_MODELS + 1].position.f, work->poses[MAGUS_SISTERS + 1].position.f);
     work->poses[MAGUS_MODELS + 1].position.f[1] -= 1.0f;
-    effect_target_make_scale_rot_mtx(MAGUS_CENTER_TARGET, &work->chrMatrices[MAGUS_MODELS + 1],
-                                     work->poses[MAGUS_MODELS + 1].rotation.f);
+    effect_target_make_scale_rot_mtx(MAGUS_CENTER_TARGET, &work->chrMatrices[MAGUS_MODELS + 1], work->poses[MAGUS_MODELS + 1].rotation.f);
     mtx_scale_xyz(&work->chrMatrices[MAGUS_MODELS + 1], 0.0f);
     effect_target_set_org_mtx_scale(MAGUS_CENTER_TARGET, 0.0001f);
 
@@ -65,8 +63,7 @@ void magus_summon_spawn_sisters_hidden(void)
     copy_vec(work->poses[MAGUS_MODELS + 2].rotation.f, work->poses[MAGUS_SISTERS + 2].rotation.f);
     copy_vec(work->poses[MAGUS_MODELS + 2].position.f, work->poses[MAGUS_SISTERS + 2].position.f);
     work->poses[MAGUS_MODELS + 2].position.f[1] -= 1.0f;
-    effect_target_make_scale_rot_mtx(MAGUS_RIGHT_TARGET, &work->chrMatrices[MAGUS_MODELS + 2],
-                                     work->poses[MAGUS_MODELS + 2].rotation.f);
+    effect_target_make_scale_rot_mtx(MAGUS_RIGHT_TARGET, &work->chrMatrices[MAGUS_MODELS + 2], work->poses[MAGUS_MODELS + 2].rotation.f);
     mtx_scale_xyz(&work->chrMatrices[MAGUS_MODELS + 2], 0.0f);
     effect_target_set_org_mtx_scale(MAGUS_RIGHT_TARGET, 0.0001f);
 }

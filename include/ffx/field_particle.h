@@ -1,8 +1,6 @@
 #ifndef FFX_S2_H
 #define FFX_S2_H
 
-/* Particles on the map, models of rc and their drawing data, and functions of rc, battle and yi. */
-
 #include "common.h"
 #include "ffx/dma_channel.h"
 #include "ffx/rcef_obj.h"

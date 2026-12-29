@@ -79,7 +79,14 @@ void pppKeShpTail3XDraw(ScriptWork *base, TailMatrixKey *ev, T6_PrEnt *ctx)
     /* The nested function captures buf, base and mng at 0x120..0x128.
      * VU0_TAIL_LOAD_RING replaces the initial scratch values loaded by
      * VU0_TAIL_SETUP before the renderer uses them. */
-#define setup() TAIL_SETUP(buf, base, mng)
+    inline void setup(void)
+    {
+        TAIL_COPY_MATRIX(buf->view, g_pppWorldViewMatrix);
+        TAIL_COPY_MATRIX(buf->proj, g_pppScreenMatrix);
+        buf->out[0].w = 0.0f;
+        buf->out[1].w = 0.0f;
+        VU0_TAIL_SETUP(buf, base->m10, mng->pose.scale);
+    }
 
     if (ev->tail.animation == 0xFFFF) {
         return;

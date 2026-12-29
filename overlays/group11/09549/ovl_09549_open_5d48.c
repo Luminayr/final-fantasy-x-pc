@@ -3,7 +3,6 @@
 #include "timed_effect.h"
 
 #include "ovl_resident.h"
-#include "p8_api.h"
 extern int g_cue_done;
 extern int g_ready_sent;
 extern int g_motion_ready;
@@ -19,7 +18,12 @@ extern char g_msg_texture_restore[];
 extern char g_msg_effect_terminate_time[];
 extern u8 g_restore_tex_oef2_data;
 
-extern u8 *g_pppPacketPtr;
+extern void *g_pppPacketPtr;
+
+extern int effect_debug_log(char *, ...);
+extern int timed_effect_ring_update(TtRing *);
+extern int timed_effect_ring_end(TtRing *);
+extern void op_oef2_tex_clut_cue_trans(int);
 
 #define SHARED_FN timed_effect_ready_poll
 #define SHARED_S1 g_cue_done
@@ -52,8 +56,8 @@ int blitzoff_effect_update(void)
         effect_debug_log(g_msg_texture_restore, g_effect_frame);
         g_effect_oef2 = &g_restore_tex_oef2_data;
         op_oef2_set2(g_effect_oef2);
-        op_oef2_tex_clut_cue_multi(g_effect_oef2, 0, 1000, OEF2_USER_TIMED_EFFECT);
-        op_oef2_tex_clut_cue_trans(OEF2_USER_TIMED_EFFECT);
+        op_oef2_tex_clut_cue_multi(g_effect_oef2, 0, 1000, 0x2000);
+        op_oef2_tex_clut_cue_trans(0x2000);
         effect_debug_log(g_msg_effect_terminate_time, g_effect_frame);
         MsEffectTerminate(g_effect_id);
         return 1;

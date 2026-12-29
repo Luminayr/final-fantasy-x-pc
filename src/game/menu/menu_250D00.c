@@ -2,8 +2,7 @@
 /* Callbacks of the Help screen, menu number 11 in the process table of the menu (tk_242040.c). It waits until the
  * menu data is loaded, starts the help pages with the wanted page set and then runs and draws them every frame
  * through function pointers; the pages themselves are in to_1691C8.c. When the player leaves, the main menu comes
- * back if Help was opened from there. HddMenuEnter and HddMenuFunc go to the same menu for the installation on the
- * hard disk. */
+ * back if Help was opened from there. */
 #include "common.h"
 #include "ffx/particle_vector.h"
 #include "ffx/particle_abm_ext.h"
@@ -11,40 +10,52 @@
 #include "ffx/status_history.h"
 #include "ffx/particle_tables.h"
 #include "ffx/tk_sprite.h"
-#include "ffx/menu_sound.h"
-#include "ffx/menu_screens.h"
+
+#if defined(FFX_TARGET_SEP28) || defined(FFX_TARGET_EUDEMO) || defined(FFX_TARGET_EUBETA)
+#include "ffx/op_pad.h"
+#include "ffx/globals.h"
+#define TK_HELP_DEBUG
+#endif
 
 extern void (*g_MenuHelpStartFunc)(int);
 extern void (*g_MenuHelpStepFunc)(void);
 
-/* Steps of TkMenuCtrlHelp */
-enum { HELP_START, HELP_WAIT_DATA, HELP_RUN_ENTER, HELP_RUN };
-
-void TkMenuCtrlHelp(V5Proc *task)
+void TkMenuCtrlHelp(Task *task)
 {
-    s32 *state = &task->state;
+    s32 *state = &task->control.step;
 
+#ifdef TK_HELP_DEBUG
+    u16 pad = TOMenuGetControlPad();
+#else
     TOMenuGetControlPad();
+#endif
     TOMenuGetControlPadRep();
     TOMenuGetControlPadTrg();
-    switch (task->state) {
-    case HELP_START:
-        *state = HELP_WAIT_DATA;
-    case HELP_WAIT_DATA:
+    switch (task->control.step) {
+    case 0:
+        *state = 1;
+    case 1:
         if (TOMenuGetFirstReadEndFlag() != 0) {
             if (g_TkMenuHelpParam == 0) {
-                g_MenuHelpStartFunc(1);
+#ifdef TK_HELP_DEBUG
+                if ((pad & OP_PAD_START) && g_FFXPcFlag) {
+                    g_MenuHelpStartFunc(0);
+                } else
+#endif
+                {
+                    g_MenuHelpStartFunc(1);
+                }
                 g_TkMenuHelpAppliedParam = 0;
             } else {
                 g_MenuHelpStartFunc(g_TkMenuHelpParam);
                 g_TkMenuHelpAppliedParam = g_TkMenuHelpParam;
             }
-            *state = HELP_RUN_ENTER;
+            *state = 2;
         }
         break;
-    case HELP_RUN_ENTER:
-        *state = HELP_RUN;
-    case HELP_RUN:
+    case 2:
+        *state = 3;
+    case 3:
         g_MenuHelpStepFunc();
         break;
     }
@@ -53,13 +64,15 @@ void TkMenuCtrlHelp(V5Proc *task)
 void TkMenuHelpDrawExt(void) {
     TkVU1SyncPath();
     TOMenuOpenPktBuffTmp();
-    TODrawScissorXYWH(0, 0, MENU_SCREEN_W - 1, MENU_SCREEN_H - 1);
-    TODrawBoxXYWHC2(0, 0, MENU_SCREEN_W, MENU_SCREEN_H, 0x80000000, 0x80000000);
+    TODrawScissorXYWH(0, 0, 0x1FF, 0x19F);
+    TODrawBoxXYWHC2(0, 0, 0x200, 0x1A0, 0x80000000, 0x80000000);
     TOMenuDrawKickTmp();
     TkVU1SyncPath();
     g_MenuHelpDrawFunc();
     TkVU1SyncPath();
+#ifndef FFX_MSG_EARLY
     TODapsDraw();
+#endif
 }
 
 void HddMenuEnter(void)
@@ -69,10 +82,10 @@ void HddMenuEnter(void)
     g_HddMenuEnterFunc();
 }
 
-void TkMenuHelpSetParam(V5Proc *task, int param) {
+void TkMenuHelpSetParam(Task *task, int param) {
     g_TkMenuHelpParam = param & 0xFFFF;
     g_TkMenuHelpParamLow = param & 0xFFF;
-    task->state = HELP_START;
+    task->control.step = 0;
 }
 
 void HddMenuFunc(void)
@@ -85,11 +98,11 @@ void TOMenuTermHelp(void)
     if (g_TkMenuHelpParamLow == 3) {
         SndSepPlaySimple(0x8000006C);
     } else {
-        SndSepPlaySimple(MENU_SE_CANCEL);
+        SndSepPlaySimple(0x80000004);
     }
-    TkMenuMainSleepMenu(TK_MENU_HELP);
+    TkMenuMainSleepMenu(11);
     if (g_TkMenuHelpAppliedParam == 0) {
-        TkMenuMainActiveMenu(TK_MENU_MAIN, 0);
+        TkMenuMainActiveMenu(1, 0);
     }
     g_TkMenuHelpParamLow = 0;
 }

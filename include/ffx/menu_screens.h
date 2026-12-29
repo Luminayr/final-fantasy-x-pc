@@ -27,45 +27,6 @@ enum {
     TK_MENU_MAX = 25
 };
 
-/* Entries of the main menu: TkMenuMainOption.menu, number of the text (TkMenuMainMes) and of the help line (TkMenuMainHelp) */
-enum {
-    TK_OPTION_ITEM = 0, TK_OPTION_ABILITY = 1, TK_OPTION_EQUIP = 2, TK_OPTION_ABILITY_MAP = 3,
-    TK_OPTION_STATUS = 4, TK_OPTION_SUMMON = 5,
-    TK_OPTION_FORMATION = 6, /* two characters change places, in this menu */
-    TK_OPTION_KAIZOU = 7, TK_OPTION_CONFIG = 8, TK_OPTION_HELP = 9, TK_OPTION_LOAD = 10, TK_OPTION_SAVE = 11,
-    TK_OPTION_ITEM_SHOP = 12, TK_OPTION_WEAPON_SHOP = 13, TK_OPTION_NAME_ENTRY = 14, TK_OPTION_LIMIT = 15,
-    TK_OPTION_HDD = 20
-};
-
-/* No character, in SaveEquipment.equippedBy and as a member of the party */
-enum { MENU_CHR_NONE = 0xFF };
-
-/* Nothing: a hand or body without equipment (TkMenuGetWeapon, TkMenuGetArmor), an empty slot of a piece of equipment (0 is one too),
- * an empty place among the items, and a row without a recipe (MenuListRow.u.upgradeIndex) */
-enum { MENU_GEAR_NONE = 0xFF, MENU_ABILITY_NONE = 0xFF, MENU_ITEM_NONE = 0xFF, MENU_UPGRADE_NONE = 0xFF };
-
-/* The numbers of items, commands and abilities: the upper four bits say which table, the others the place in it */
-#define MENU_ID_INDEX(id) ((id) & 0xFFF)
-
-/* Most movements of the menus run from 0 to this value or back: Task.transition, Task.openRatio and others */
-#define MENU_RATIO_ONE 0x1000
-#define MENU_RATIO_STEP(frames) (MENU_RATIO_ONE / (frames)) /* for one frame, if the whole way takes so many */
-
-/* A row in the lists of items, equipment and abilities */
-enum { MENU_LIST_ROW_H = 0x20 };
-
-/* Colour of the number fonts for amounts, prices, HP and MP */
-enum { MENU_VALUE_CLUT = 0x25 };
-
-/* Task.selection of the yes/no windows */
-enum { ANSWER_YES = 0, ANSWER_NO = 1 };
-
-/* prompt.style of the yes/no windows */
-enum { PROMPT_PLAIN = 0, PROMPT_ICON = 1, PROMPT_SCENE = 2 /* a scene in place of the icon */ };
-
-/* Task.switchMode of a command window: what L1 and R1 change */
-enum { SUBCMD_SWITCH_PLAYER = 0, SUBCMD_SWITCH_SUMMON = 1, SUBCMD_SWITCH_NONE = 2 };
-
 /* TkMenuStart: what to open, with an argument in the lower half. 0 opens the main menu. */
 enum {
     TK_MENU_MODE_BTL_END = 0x10000,
@@ -94,7 +55,7 @@ enum {
     TK_LIST_WEAPON_SELL_2 = 21
 };
 
-/* MenuListRow.state in these lists */
+/* MenuListRow.b2 in these lists, except the item lists of tk_24B828.c */
 enum {
     TK_ROW_EMPTY = 0,
     TK_ROW_NORMAL = 1, /* command or equipment */
@@ -106,7 +67,6 @@ enum {
     TK_ROW_GROW_TOO_FEW = 7,
     TK_ROW_KAIZOU = 11,
     TK_ROW_KAIZOU_PRESENT = 12, /* the piece has this ability */
-    TK_ROW_KAIZOU_13 = 13, /* nothing sets it, treated like PRESENT */
     TK_ROW_KAIZOU_TOO_FEW = 14,
     TK_ROW_KAIZOU_WEAKER = 15, /* the piece has a better or other one of the group */
     TK_ROW_KAIZOU_NO_SLOT = 16,
@@ -120,7 +80,6 @@ enum { TK_LIST_WINDOW_ITEM = 0, TK_LIST_WINDOW_IMPORTANT = 1, TK_LIST_WINDOW_ABI
 /* TkMenuItemRefresh: which items go into the list. 1, 2, 3 and 5 leave it empty. */
 enum {
     TK_ITEMS_MENU = 0, /* all, only those for the menu can be chosen */
-    TK_ITEMS_NONE_1 = 1, TK_ITEMS_NONE_2 = 2, TK_ITEMS_NONE_3 = 3, TK_ITEMS_NONE_5 = 5, /* the list stays empty */
     TK_ITEMS_ALL = 4,  /* all, each can be chosen */
     TK_ITEMS_SPHERE = 6
 };
@@ -135,12 +94,6 @@ enum { TK_EFFECT_HP = 0, TK_EFFECT_MP = 1, TK_EFFECT_HP_MP = 2, TK_EFFECT_RENAME
 /* BattleActionData.menuTargetFlags, bit numbers and the bit that is tested as a mask */
 enum { MENU_TARGET_RENAME_BIT = 4, MENU_TARGET_PLAYER_BIT = 6, MENU_TARGET_SUMMON_BIT = 7 };
 #define MENU_TARGET_WORLD_MAP 8
-
-#define IMPORTANT_ITEM_FIRST 0xA000 /* number of the first important item (key item) */
-
-/* Mode of TkMn2DrawScissorWipeY and TkMenuDrawScissorWipeY: which part of an area may be drawn while one list takes the place of
- * another. The ratio goes up to MENU_RATIO_ONE; below 0 the new list comes from the top. */
-enum { TK_WIPE_NONE = 0, TK_WIPE_IN = 1 /* the new list */, TK_WIPE_OUT = 2 /* the old one */ };
 
 /* The picture, in pixels, and where its corner lies in the coordinates of the primitives (XYOFFSET, which counts 1/16 pixels) */
 enum { MENU_SCREEN_W = 512, MENU_SCREEN_H = 416, MENU_ORIGIN_X = 0x700, MENU_ORIGIN_Y = 0x730 };

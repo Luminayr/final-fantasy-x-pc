@@ -1,9 +1,9 @@
 #ifndef FFX_U3_H
 #define FFX_U3_H
 
-/* Message windows of the battle: change of members, gil input, pop-up messages, and functions of menu and battle. */
-
 #include "ffx/types.h"
+
+/* Declarations added by worker u3 (chunks c_1EAF80 .. c_22F1E0). */
 
 int MsVoiceStatus(void);
 
@@ -18,8 +18,10 @@ void TOMkpWindowPlain(int x, int y, int w, int h);
 void TkMenuSummonCloseWindow(void);
 void TOMenuExecLayerHandle(int bank, int layer, int handle);
 
-/* ASCII 0x20..0x7A -> 2-byte game charset table at 0x003248C0 ({prefix, code}; prefix 0 = one byte). */
-extern u8 g_TOAsciiFontCodeTable[][2];
+/* ASCII 0x20..0x7A -> 2-byte game charset table at 0x003248C0 ({prefix, code}; prefix 0 = one byte).
+ * splat split the data at 0x003248C1, so the table is reached through that label. DEBT(CAST) */
+extern u8 g_TOAsciiFontCodeTableByte1[];
+#define U3_CHARMAP ((u8 (*)[2])(g_TOAsciiFontCodeTableByte1 - 1))
 
 extern BattleCommand g_TOBtlPendingCommand;
 extern s16 g_TOBtlActiveChrIdx;
@@ -69,16 +71,8 @@ int TOGetChangeMacroWordCount(int id, u8 *code);
 void TOSetMessageFunc(int id, int func);
 void TOGetControlPadStatus(int id);
 
-/* BattleMessagePopup.state: the info text of the target. A long text moves to the left, a copy follows it. */
-enum {
-    INFO_MES_FREE = 0,
-    INFO_MES_SCROLL = 2, /* starts a copy when its end can be seen */
-    INFO_MES_LEAVE = 3,  /* the copy runs, free when out of sight */
-    INFO_MES_STILL = 8   /* fits into the window */
-};
-
 typedef struct BattleMessagePopup {
-    s16 state;           /* INFO_MES_... */
+    s16 state;
     s16 originX, originY;
     s16 windowWidth;
     s16 unk08;
@@ -90,24 +84,13 @@ extern BattleMessagePopup g_TOBtlInfoWinMesPopups[4];
 extern s16 g_TOBtlInfoWinMesCount;
 extern s16 g_TOBtlInfoWinMesOriginX;
 extern s16 g_TOBtlInfoWinMesOriginY;
-/* The definition has no parameters. */
+/* Assembly entry ignores arguments; existing callers use both call forms. */
 void TOBtlInitInfoWinMes();
 
-enum { MESSAGE_WINDOW_COUNT = 8 };
-/* Which set of windows is in use, TOSetExeMessageWindowArea. The battle and the menu share the second set. */
-enum { MESSAGE_AREA_MAIN = 0, MESSAGE_AREA_BATTLE = 1, MESSAGE_AREA_MENU = 2 };
-/* TOSetMessageWindowMode */
-enum { MESSAGE_WINDOW_MODE_NORMAL = 0, MESSAGE_WINDOW_MODE_MOVIE = 1 };
-/* Which point of the window lies at the given position, TOSetMessageWindowPosition */
-enum {
-    MESSAGE_ALIGN_TOP_LEFT = 0, MESSAGE_ALIGN_BOTTOM_LEFT = 1, MESSAGE_ALIGN_TOP_RIGHT = 2, MESSAGE_ALIGN_BOTTOM_RIGHT = 3,
-    MESSAGE_ALIGN_CENTER = 4
-};
-
-extern MessageWindowSet g_TOMessageWindowBufA[MESSAGE_WINDOW_COUNT];
-extern MessageWindowSet g_TOMessageWindowBufB[MESSAGE_WINDOW_COUNT];
-extern MenuSlot g_TOWindowBufA[MESSAGE_WINDOW_COUNT];
-extern MenuSlot g_TOWindowBufB[MESSAGE_WINDOW_COUNT];
+extern R4Ptrs g_TOMessageWindowBufA[8];
+extern R4Ptrs g_TOMessageWindowBufB[8];
+extern MenuSlot g_TOWindowBufA[8];
+extern MenuSlot g_TOWindowBufB[8];
 void TOGetPadStatus(void);
 void TOStoreExeMessageWindowArea(int area);
 void TOSetExeWindowArea(int area);
@@ -135,7 +118,7 @@ extern BtlGilInputBox g_TOBtlGilInputBox;
 extern char g_TOBtlGilInputFmt[];
 
 int MenuStatus_DrawPage(int x, int y, int chr, int mode, s32 *slideRatio, s32 *slideFrom, s32 *slideTo, s32 *playerPos, int openRatio);
-void TkMn2MainStatusPlayerStatus(int offsetX, int y, int chr, int openRatio);
+void TkMn2MainStatusPlayerStatus(int unused, int y, int chr, int openRatio);
 void TOMakePktBoxXYWHRGBA(int x, int y, int w, int h, int r, int g, int b, int a);
 void TOMkpSheetABoxXYWHC2(int x, int y, int w, int h, int leftColor, int rightColor);
 extern s16 g_TOMesBoxW;
@@ -146,8 +129,6 @@ void TkMn2DrawEndTag(void);
 extern char g_TkMn2PacketOverMsg[];
 
 int TkMenuGetFrameCount(void);
-/* TOMakePktShapeCursor: the arrow of the lists, and the two on the targets in battle */
-enum { MENU_CURSOR_ARROW = 0, MENU_CURSOR_PARTY = 4, MENU_CURSOR_ENEMY = 5 };
 void *TOAdpShapeCursorId45Id9(void *pkt, int mode, int x, int y);
 extern char g_TkMenuLimitSeqPos4nameplt[];
 extern char g_TkMenuLimitSeqRect2lgplt[];
@@ -192,6 +173,6 @@ void TOBtlInit(void);
 void TOBtlDrawActiveChrCursor(int character);
 void TOBtlDrawCtbWindow(int x, int y);
 void TOBtlDrawCursorQueue(void);
-void TOClearBtlActiveChr(int chr);
+void TOClearBtlActiveChr(int unused);
 
 #endif /* FFX_U3_H */

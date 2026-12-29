@@ -30,7 +30,7 @@ typedef struct Node8540 {
     struct Node8540 *f240;
     u8 pad244[0xC];
     u8 f250[0x10];
-    s32 f260;           /* number of the camera */
+    void *f260;
     u8 f264;
 } Node8540;
 
@@ -48,7 +48,7 @@ typedef struct {
 } Arg8540;
 
 extern EgoClass g_ego_look_ang_class; /* EgoLookAng */
-extern void MsCameraSetRect(s32, s32, void *);
+extern void MsCameraSetRect(void *, s32, void *);
 extern void sceVu0ApplyMatrix(void *, void *, void *);
 
 void EgoCamera_visit(Ctx8540 *a0) {

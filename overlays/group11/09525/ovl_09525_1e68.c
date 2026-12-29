@@ -1,5 +1,3 @@
-/* 09525: loads the textures and sounds of a file. The other two functions are a debug aid: they copy a piece of
- * memory and report later which words have changed. */
 #include "common.h"
 
 #include "ovl_resident.h"
@@ -10,7 +8,7 @@ extern char g_msg_top_end_wk[];
 extern char g_msg_str[];
 extern char g_msg_find_error_mem[];
 
-void oef2_cue_tex_and_sound_100(struct Oef2Hdr *res)
+void oef2_cue_tex_and_sound_100(void *res)
 {
     op_oef2_set2(res);
     op_oef2_tex_clut_cue_multi(res, 0, 1000, 0x100);
@@ -19,29 +17,34 @@ void oef2_cue_tex_and_sound_100(struct Oef2Hdr *res)
 
 void debug_mem_snapshot_save(u32 *src, u32 *end, u32 *dst)
 {
+    int cond;
+
     g_mem_snapshot_top = src;
     g_mem_snapshot_end = end;
     g_mem_snapshot_wk = dst;
     printf(g_msg_top_end_wk, src, end, dst);
-    while (src < end) {
-        *dst++ = *src++;
+    cond = (src < end);
+    if (cond) {
+        do {
+            *dst++ = *src++;
+        } while (src < end);
     }
 }
 
-void debug_mem_snapshot_diff(int withText)
+void debug_mem_snapshot_diff(int a0)
 {
-    u32 *current = g_mem_snapshot_top;
+    u32 *p = g_mem_snapshot_top;
     u32 *end = g_mem_snapshot_end;
-    u32 *saved = g_mem_snapshot_wk;
+    u32 *q = g_mem_snapshot_wk;
 
-    while (current < end) {
-        if (*saved != *current) {
-            if (withText != 0) {
+    while (p < end) {
+        if (*q != *p) {
+            if (a0 != 0) {
                 printf(g_msg_str);
             }
-            printf(g_msg_find_error_mem, current, *saved, *current);
+            printf(g_msg_find_error_mem, p, *q, *p);
         }
-        current++;
-        saved++;
+        p++;
+        q++;
     }
 }

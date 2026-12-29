@@ -134,7 +134,7 @@ void op_md_ref_uv_make(OmdH *omd, OpMdDrawReq *request, u8 *unused, Vec4 *uv, in
     uv[7].x = 1048576.0f;
     uv[7].y = 1048576.0f;
     /* DEBT(FAKE): original binary loads dead 0x70003f00 into $s0 and preserves the unused parameter in $s6 */
-    positionAxes = (Vec4 *)EE_ADDR(0x70003F00);
+    positionAxes = (Vec4 *)0x70003F00;
     OP_MD_REFLECT_UV(omd, request, uv, width, height);
 }
 

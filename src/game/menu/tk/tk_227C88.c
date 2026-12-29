@@ -12,26 +12,26 @@
 #include "ffx/tk_sprite.h"
 #include "ffx/menu_aeon.h"
 #include "ffx/particle_tables.h"
-#include "ffx/menu_layout.h"
-#include "ffx/menu_screens.h"
-#include "ffx/menu_draw.h"
 
 enum { GIL_MAX = 999999999 };
 
-extern char g_TkLegendWeaponFoundFmt[];
-extern char g_TkLegendWeaponNotFoundFmt[];
+#if !defined(FFX_MSG_LEGACY) && !defined(FFX_TARGET_JP_INTL)
+#define TK_ANIMATED_GIL
+#endif
 
 void TkMn2DrawGillPlate(int x, int y, int gil)
 {
-    /* Bug of the original: TOSeqGetPoint writes an s16, the whole word is read (lw) and nothing was stored in its upper half before.
-     * The GS takes only the lower 16 bits of the coordinate, so it does not show. The host makes a whole number of it, right for negative steps too. */
+#ifdef TK_ANIMATED_GIL
     s32 step[2];
 
-    TOSeqGetPoint(SEQ_BANK_MENU, g_TkMn2GillSeqPosGilshape2, (s16 *)&step[0], (s16 *)&step[1]);
-    HOST_ONLY(step[0] = (s16)step[0];)
-    TkMn2DrawShapeXY(x + 0x60, y, MENU_SHAPE_GIL_PLATE_A2);
-    TkMn2DrawShapeXY(x + 0x60 + step[0], y, MENU_SHAPE_GIL_A2);
-    TkMn2DrawValueSR(x + g_TkMn2GillPlateValueOfs[0] - g_TkMn2GillPlateBaseOfs[0] + 0x60, y + g_TkMn2GillPlateValueOfs[1] - g_TkMn2GillPlateBaseOfs[1], gil, MENU_VALUE_CLUT);
+    TOSeqGetPoint(1, g_TkMn2GillSeqPosGilshape2, &step[0], &step[1]);
+    TkMn2DrawShapeXY(x + 0x60, y, 0xD5);
+    TkMn2DrawShapeXY(x + 0x60 + step[0], y, 0xD6);
+#else
+    TkMn2DrawShapeXY(x + 0x60, y, 0xD5);
+    TkMn2DrawShapeXY(x + 0x60, y, 0xD6);
+#endif
+    TkMn2DrawValueSR(x + g_TkMn2GillPlateValueOfs[0] - g_TkMn2GillPlateBaseOfs[0] + 0x60, y + g_TkMn2GillPlateValueOfs[1] - g_TkMn2GillPlateBaseOfs[1], gil, 0x25);
 }
 
 void TkMsSetSaveParam(int chr) {
@@ -99,6 +99,9 @@ int TkMn2GetKaizouMax(void) {
     return count;
 }
 
+extern char g_TkLegendWeaponFoundFmt[];
+extern char g_TkLegendWeaponNotFoundFmt[];
+
 SaveEquipment *TkFindLegendWeapon(int chr)
 {
     s32 count;
@@ -109,7 +112,7 @@ SaveEquipment *TkFindLegendWeapon(int chr)
     list = MsGetSaveWeaponList(chr, -1, 0, &count);
     for (; count > 0; count--, list++) {
         weapon = MsGetSaveWeapon(*list, &name);
-        if (((weapon->flags >> EQUIPMENT_BIT_LEGEND) & 1) && weapon->owner == chr) {
+        if (((weapon->flags >> 2) & 1) && weapon->owner == chr) {
             printf(g_TkLegendWeaponFoundFmt, chr);
             return weapon;
         }
@@ -214,8 +217,12 @@ void *TkMn2GetExcelData(int id, ExcelTable *table) {
 void TkMn2BuySellWindow(int x, int y, int item, int count, int maxCount, int price, int gil)
 {
     FlagRec plate;
-    s32 stepX; /* only the lower half is written, as in TkMn2DrawGillPlate */
+#ifdef TK_ANIMATED_GIL
+    s32 stepX;
     s32 stepY;
+#else
+    s32 stepX = 0;
+#endif
     int px;
     int py;
     int remaining;
@@ -239,45 +246,50 @@ void TkMn2BuySellWindow(int x, int y, int item, int count, int maxCount, int pri
 
     px = x + g_TkMn2IShopBuySellItemPlate.rect[0] - g_TkMn2IShopBuySellPlate.rect[0] + g_TkMn2IShopBuySellItemOfs[0];
     py = y + g_TkMn2IShopBuySellItemPlate.rect[1] - g_TkMn2IShopBuySellPlate.rect[1] + g_TkMn2IShopBuySellItemOfs[1];
-    TkMn2DrawShapeByKind(px, py, MENU_ROW_ITEM);
-    TkMn2DrawShapeXY(px + g_TkMenuWeaponAbilityIconOfs[0] + 0x58, py + g_TkMenuWeaponAbilityIconOfs[1], MENU_SHAPE_ROW_LINE_A2);
+    TkMn2DrawShapeByKind(px, py, 8);
+    TkMn2DrawShapeXY(px + g_TkMenuWeaponAbilityIconOfs[0] + 0x58, py + g_TkMenuWeaponAbilityIconOfs[1], 0xD7);
     TkMn2DrawMenuItem(item, px, py, 0);
 
     px = x + g_TkMn2IShopBuySellItemPlate.rect[0] - g_TkMn2IShopBuySellPlate.rect[0] + g_TkMn2IShopBuySellCountIconOfs[0];
     py = y + g_TkMn2IShopBuySellItemPlate.rect[1] - g_TkMn2IShopBuySellPlate.rect[1] + g_TkMn2IShopBuySellCountIconOfs[1];
-    TkMn2DrawShapeXY(px + 0x10, py, MENU_SHAPE_COUNT_A2);
+    TkMn2DrawShapeXY(px + 0x10, py, 0xFF);
     TkMn2DrawValueMR(px + g_TkMn2IShopBuySellCountOfs[0], py + g_TkMn2IShopBuySellCountOfs[1], count, 0);
     TkMn2DrawValueMR(px + g_TkMn2IShopBuySellMaxCountOfs[0], py + g_TkMn2IShopBuySellMaxCountOfs[1], maxCount, 0);
 
     px = x + g_TkMn2IShopBuySellGilPlateRect[0] - g_TkMn2IShopBuySellPlate.rect[0];
     py = y + g_TkMn2IShopBuySellGilPlateRect[1] - g_TkMn2IShopBuySellPlate.rect[1];
-    TkMn2DrawSheetCellPlate(px, py, MENU_HEAD_SHOP_TOTAL);
-    TOSeqGetPoint(SEQ_BANK_MENU, g_TkMn2GillSeqPosGilshape2, (s16 *)&stepX, (s16 *)&stepY);
-    HOST_ONLY(stepX = (s16)stepX;)
-    TkMn2DrawShapeXY(px + g_TkMn2IShopBuySellGilShapeOfs1[0] + 0x60, py + g_TkMn2IShopBuySellGilShapeOfs1[1], MENU_SHAPE_GIL_PLATE_A2);
-    TkMn2DrawShapeXY(px + g_TkMn2IShopBuySellGilShapeOfs1[0] + 0x60 + stepX, py + g_TkMn2IShopBuySellGilShapeOfs1[1], MENU_SHAPE_GIL_A2);
-    TkMn2DrawShapeXY(px + g_TkMn2IShopBuySellGilShapeOfs2[0] + 0x60, py + g_TkMn2IShopBuySellGilShapeOfs2[1], MENU_SHAPE_GIL_PLATE_A2);
-    TkMn2DrawShapeXY(px + g_TkMn2IShopBuySellGilShapeOfs2[0] + 0x60 + stepX, py + g_TkMn2IShopBuySellGilShapeOfs2[1], MENU_SHAPE_GIL_A2);
+    TkMn2DrawSheetCellPlate(px, py, 0x14);
+#ifdef TK_ANIMATED_GIL
+    TOSeqGetPoint(1, g_TkMn2GillSeqPosGilshape2, &stepX, &stepY);
+#endif
+    TkMn2DrawShapeXY(px + g_TkMn2IShopBuySellGilShapeOfs1[0] + 0x60, py + g_TkMn2IShopBuySellGilShapeOfs1[1], 0xD5);
+    TkMn2DrawShapeXY(px + g_TkMn2IShopBuySellGilShapeOfs1[0] + 0x60 + stepX, py + g_TkMn2IShopBuySellGilShapeOfs1[1], 0xD6);
+    TkMn2DrawShapeXY(px + g_TkMn2IShopBuySellGilShapeOfs2[0] + 0x60, py + g_TkMn2IShopBuySellGilShapeOfs2[1], 0xD5);
+    TkMn2DrawShapeXY(px + g_TkMn2IShopBuySellGilShapeOfs2[0] + 0x60 + stepX, py + g_TkMn2IShopBuySellGilShapeOfs2[1], 0xD6);
 
     TkMn2DrawValueSR(
         x + g_TkMn2IShopBuySellGilPlateRect[0] - g_TkMn2IShopBuySellPlate.rect[0] + g_TkMn2IShopBuySellGilShapeOfs1[0] + g_TkMn2IShopBuySellPriceOfs[0],
         y + g_TkMn2IShopBuySellGilPlateRect[1] - g_TkMn2IShopBuySellPlate.rect[1] + g_TkMn2IShopBuySellGilShapeOfs1[1] + g_TkMn2IShopBuySellPriceOfs[1],
         price < 0 ? -price : price,
-        MENU_VALUE_CLUT);
+        0x25);
 
     remaining = gil - price;
     TkMn2DrawValueSR(
         x + g_TkMn2IShopBuySellGilPlateRect[0] - g_TkMn2IShopBuySellPlate.rect[0] + g_TkMn2IShopBuySellGilShapeOfs2[0] + g_TkMn2IShopBuySellRemainGilOfs[0],
         y + g_TkMn2IShopBuySellGilPlateRect[1] - g_TkMn2IShopBuySellPlate.rect[1] + g_TkMn2IShopBuySellGilShapeOfs2[1] + g_TkMn2IShopBuySellRemainGilOfs[1],
         remaining > GIL_MAX ? GIL_MAX : remaining,
-        MENU_VALUE_CLUT);
+        0x25);
 }
 
 void TkMn2WeaponBuySellWindow(int x, int y, sptr item, int price, int gil)
 {
     FlagRec plate;
-    s32 stepX; /* only the lower half is written, as in TkMn2DrawGillPlate */
+#ifdef TK_ANIMATED_GIL
+    s32 stepX;
     s32 stepY;
+#else
+    s32 stepX = 0;
+#endif
     int px;
     int py;
     int remaining;
@@ -294,38 +306,45 @@ void TkMn2WeaponBuySellWindow(int x, int y, sptr item, int price, int gil)
 
     px = x + g_TkMn2WShopBuySellItemPlate.rect[0] - g_TkMn2WShopBuySellPlate.rect[0] + g_TkMn2WShopBuySellWeaponOfs[0];
     py = y + g_TkMn2WShopBuySellItemPlate.rect[1] - g_TkMn2WShopBuySellPlate.rect[1] + g_TkMn2WShopBuySellWeaponOfs[1];
-    TkMn2DrawShapeByKind(px, py, MENU_ROW_ITEM);
-    TkMn2DrawShapeXY(px + g_TkMenuWeaponAbilityIconOfs[0] + 0x58, py + g_TkMenuWeaponAbilityIconOfs[1], MENU_SHAPE_ROW_LINE_A2);
+    TkMn2DrawShapeByKind(px, py, 8);
+    TkMn2DrawShapeXY(px + g_TkMenuWeaponAbilityIconOfs[0] + 0x58, py + g_TkMenuWeaponAbilityIconOfs[1], 0xD7);
     TkMn2DrawMenuWeapon2((SaveEquipment *)item, px, py, 0);
 
     px = x + g_TkMn2WShopBuySellGilPlateRect[0] - g_TkMn2WShopBuySellPlate.rect[0];
     py = y + g_TkMn2WShopBuySellGilPlateRect[1] - g_TkMn2WShopBuySellPlate.rect[1];
-    TkMn2DrawSheetCellPlate(px, py, MENU_HEAD_SHOP_TOTAL);
-    TOSeqGetPoint(SEQ_BANK_MENU, g_TkMn2GillSeqPosGilshape2, (s16 *)&stepX, (s16 *)&stepY);
-    HOST_ONLY(stepX = (s16)stepX;)
-    TkMn2DrawShapeXY(px + g_TkMn2WShopBuySellGilShapeOfs1[0] + 0x60, py + g_TkMn2WShopBuySellGilShapeOfs1[1], MENU_SHAPE_GIL_PLATE_A2);
-    TkMn2DrawShapeXY(px + g_TkMn2WShopBuySellGilShapeOfs1[0] + 0x60 + stepX, py + g_TkMn2WShopBuySellGilShapeOfs1[1], MENU_SHAPE_GIL_A2);
-    TkMn2DrawShapeXY(px + g_TkMn2WShopBuySellGilShapeOfs2[0] + 0x60, py + g_TkMn2WShopBuySellGilShapeOfs2[1], MENU_SHAPE_GIL_PLATE_A2);
-    TkMn2DrawShapeXY(px + g_TkMn2WShopBuySellGilShapeOfs2[0] + 0x60 + stepX, py + g_TkMn2WShopBuySellGilShapeOfs2[1], MENU_SHAPE_GIL_A2);
+    TkMn2DrawSheetCellPlate(px, py, 0x14);
+#ifdef TK_ANIMATED_GIL
+    TOSeqGetPoint(1, g_TkMn2GillSeqPosGilshape2, &stepX, &stepY);
+#endif
+    TkMn2DrawShapeXY(px + g_TkMn2WShopBuySellGilShapeOfs1[0] + 0x60, py + g_TkMn2WShopBuySellGilShapeOfs1[1], 0xD5);
+    TkMn2DrawShapeXY(px + g_TkMn2WShopBuySellGilShapeOfs1[0] + 0x60 + stepX, py + g_TkMn2WShopBuySellGilShapeOfs1[1], 0xD6);
+    TkMn2DrawShapeXY(px + g_TkMn2WShopBuySellGilShapeOfs2[0] + 0x60, py + g_TkMn2WShopBuySellGilShapeOfs2[1], 0xD5);
+    TkMn2DrawShapeXY(px + g_TkMn2WShopBuySellGilShapeOfs2[0] + 0x60 + stepX, py + g_TkMn2WShopBuySellGilShapeOfs2[1], 0xD6);
 
     TkMn2DrawValueSR(
         x + g_TkMn2WShopBuySellGilPlateRect[0] - g_TkMn2WShopBuySellPlate.rect[0] + g_TkMn2IShopBuySellGilShapeOfs1[0] + g_TkMn2WShopBuySellPriceOfs[0],
         y + g_TkMn2WShopBuySellGilPlateRect[1] - g_TkMn2WShopBuySellPlate.rect[1] + g_TkMn2IShopBuySellGilShapeOfs1[1] + g_TkMn2WShopBuySellPriceOfs[1],
         price < 0 ? -price : price,
-        MENU_VALUE_CLUT);
+        0x25);
 
     remaining = gil - price;
     TkMn2DrawValueSR(
         x + g_TkMn2WShopBuySellGilPlateRect[0] - g_TkMn2WShopBuySellPlate.rect[0] + g_TkMn2IShopBuySellGilShapeOfs2[0] + g_TkMn2WShopBuySellRemainGilOfs[0],
         y + g_TkMn2WShopBuySellGilPlateRect[1] - g_TkMn2WShopBuySellPlate.rect[1] + g_TkMn2IShopBuySellGilShapeOfs2[1] + g_TkMn2WShopBuySellRemainGilOfs[1],
         remaining > GIL_MAX ? GIL_MAX : remaining,
-        MENU_VALUE_CLUT);
+        0x25);
 }
 
 void TkMn2InitWork(void)
 {
     g_TkMn2DrawEndMax = 0;
     g_TkMn2DrawUsedMax = 0;
+#if defined(FFX_TARGET_SEP28) || defined(FFX_TARGET_EUDEMO) || defined(FFX_TARGET_EUBETA)
+    {
+        extern const char g_TkTraceSummonGrowMax[];
+        printf(g_TkTraceSummonGrowMax, &g_TkMn2SummonGrowMax);
+    }
+#endif
     g_TkMn2SummonGrowMax = 0;
     g_TkMn2ListMax = 0;
     g_TkMn2ListCount = 1;

@@ -1,14 +1,16 @@
-/* Overlay 09650: Diamond Dust (short), small effects that the script calls: gray fades of the picture, color and
- * standstill of the targets in the ice, and the spark at the hand that snaps its fingers. */
 #include "common.h"
 #include "ovl_resident.h"
 #include "scene.h"
 #include "effect_target_table.h"
-#include "p8_api.h"
-#include "p8_math.h"
 
 extern EffectTargetTable g_targets;
-extern struct P8PppMgr g_particle_mgr;
+extern u8 g_particle_mgr[];
+
+extern void effect_target_get_bone_pos(int, int, int, void *);
+extern void effect_target_set_motion_speed(int, int);
+extern void effect_target_set_shade_color(int, float, float, float, int);
+extern void particle_mgr_start(void *, void *, int, float, int, int, int);
+extern void effect_screen_fade_gray_start(void *, float, float, int, int);
 
 void diamond_dust_short_gray_fade_in(void)
 {
@@ -19,7 +21,7 @@ void diamond_dust_short_gray_fade_in(void)
     effect_screen_fade_gray_start(&work->fades[0], 1.0f, 0.5f, 0x14, 0);
 }
 
-void diamond_dust_get_hand_pos(float *out_pos)
+void diamond_dust_get_hand_pos(void *out_pos)
 {
     effect_target_get_bone_pos(-1, 0x8A, 0, out_pos);
 }
@@ -66,12 +68,17 @@ void diamond_dust_snap_spark_start(void)
 {
     DiamondDustWork *work = g_scene_work;
     P8PObj *spark = &work->particles[6];
-    float yaw;
+    float ang;
 
-    particle_mgr_start(&g_particle_mgr, spark, 6, 0.015f, 0, 0, 0);
+    particle_mgr_start(g_particle_mgr, spark, 6, 0.015f, 0, 0, 0);
     diamond_dust_get_hand_pos(spark->trans.f);
     spark->rot.v.x = 0.7853982f;
-    yaw = wrapped_angle(work->yaw + 0.7853982f);
-    spark->rot.v.y = yaw;
+    ang = work->yaw + 0.7853982f;
+    if (ang > 3.1415927f) {
+        ang -= 6.2831855f;
+    } else if (ang < -3.1415927f) {
+        ang += 6.2831855f;
+    }
+    spark->rot.v.y = ang;
     spark->trans.v.y -= 0.5f;
 }

@@ -9,7 +9,6 @@
 #include "ribbon.h"
 #include "ovl_resident.h"
 #include "vu0_overlay.h"
-#include "p8_api.h"
 
 #ifndef RIBBON_DRAW
 #define RIBBON_DRAW ribbon_trail_draw
@@ -26,7 +25,6 @@ typedef struct {
 } RibbonSpline;
 
 extern void *Sg_PacketGetPtr(void);
-extern void effect_copy_screen_camera_mtx(void *screen, void *camera);
 extern void RIBBON_PREPARE_SPLINE(float *, RibbonVector *, float *, float *, float *, float *, int);
 extern void RIBBON_SAMPLE_SPLINE(RibbonVector *, RibbonVector *, float *, float *, float *, float *, int, float);
 extern int sceVu0ClipScreen3(RibbonVector *, RibbonVector *, RibbonVector *);

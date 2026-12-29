@@ -5,8 +5,7 @@
 #include "p6_overlay.h"
 #include "ffx/particle_step.h"
 
-/* Particle that is drawn between the two passes of the ordering tables, before the WOT is sent again
- * (op_func_before_wot_set). It is an EgoNdPart up to `delay`. */
+/* Particle that is drawn before the overdrive window texture (op_func_before_wot_set). It is an EgoNdPart up to `delay`. */
 typedef struct EgoWotPart {
     EgoNode node;
     u8 pad1C[4];

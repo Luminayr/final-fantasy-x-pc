@@ -5,6 +5,12 @@
 #include "scene.h"
 #include "ovl_resident.h"
 
+static __inline__ void light_set_target(ModelLight *light, float level)
+{
+    light->factors[0] = light->factors[1] = light->factors[2] = light->factors[3] = level;
+    light->color[0] = light->color[1] = light->color[2] = level;
+}
+
 void jecht_bomber_scene_task(EgoTaskCall *call)
 {
     EgoFloat4 unused; /* DEBT(PADDING): never used; stack space of the original */
@@ -12,7 +18,7 @@ void jecht_bomber_scene_task(EgoTaskCall *call)
 
 again:
     switch (w->state) {
-    case JECHT_BOMBER_SCENE_SETUP:
+    case 0:
         ego_chr_init(&w->character, &g_scene_root, g_caster_id, 0);
         ego_tgts_init(&w->targets, &g_scene_root, g_caster_id, 0, 0);
         ego_vec_init(&w->origin, &g_scene_root);
@@ -33,28 +39,28 @@ again:
         ego_part_init(&w->part, &g_effect_root, &w->target, g_particle_cfg, &g_particle_heap_mgr, 0);
 
         ego_bg_val_init(&g_bg_light, &g_effect_root);
-        ego_bg_val_set_level(&g_bg_light, 0.5f);
+        light_set_target(&g_bg_light, 0.5f);
         ego_bg_val_start_fade(&g_bg_light, 0, 0.03f);
         ego_se_init(&w->sound, &g_scene_root, &w->target, &g_root_pos, g_effect_oef2, 0);
         ego_se_start(&w->sound, 0);
         jecht_bomber_hit_start(&w->hit, &w->targets.chrs[0]);
-        w->state = JECHT_BOMBER_SCENE_SET_DELAY;
+        w->state = 20;
         goto again; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
 
-    case JECHT_BOMBER_SCENE_SET_DELAY:
+    case 20:
         w->timer = 45;
-        w->state = JECHT_BOMBER_SCENE_WAITS;
+        w->state = 21;
         /* fallthrough */
-    case JECHT_BOMBER_SCENE_WAITS:
+    case 21:
         if (w->timer > 0) {
             break;
         }
-        ego_bg_val_set_level(&g_bg_light, 1.0f);
+        light_set_target(&g_bg_light, 1.0f);
         ego_bg_val_start_fade_with_threshold(&g_bg_light, 0, 0.03f, 1.0f);
-        w->state = JECHT_BOMBER_SCENE_END;
+        w->state = 10000;
         goto again; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
 
-    case JECHT_BOMBER_SCENE_END:
+    case 10000:
         ego_tgts_detach(&w->targets);
         ego_tgts_free(&w->targets);
         ego_chr_detach(&w->character);

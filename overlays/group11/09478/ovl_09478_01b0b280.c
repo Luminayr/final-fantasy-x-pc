@@ -1,5 +1,3 @@
-/* Effect 09478 (Zanmato): the tasks of the scene. One function runs all tasks of a group, the other takes a new one
- * from the ring of free tasks. */
 #include "p8_types.h"
 
 extern P8Task *g_task_list_head;
@@ -8,14 +6,14 @@ extern P8Task *g_task_run_cursor;
 extern u16 g_task_free_count;
 
 s32 effect_task_run_group(u8 group) {
-    s32 count = 0;
+    s32 cnt = 0;
     P8Task *task;
     g_task_run_cursor = g_task_list_head;
     task = g_task_run_cursor;
     while (task != 0) {
         if (task->group == group) {
             task->top->fn(task);
-            count++;
+            cnt++;
         }
         if (task == g_task_run_cursor) {
             g_task_run_cursor = task->next;
@@ -23,7 +21,7 @@ s32 effect_task_run_group(u8 group) {
         task = g_task_run_cursor;
     }
     g_task_run_cursor = 0;
-    return count;
+    return cnt;
 }
 
 P8Task *effect_task_alloc(P8TaskFn fn) {

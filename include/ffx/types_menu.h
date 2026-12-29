@@ -1,10 +1,7 @@
 #ifndef FFX_TYPES_MENU_H
 #define FFX_TYPES_MENU_H
 
-/* Part of types.h: drawing environment of the GS, windows, shapes and lists of the menu, and records of commands and
- * items. */
-
-/* ---- GS registers and the drawing environment ---- */
+/* ======== types from the 0x1F9xxx-0x2237B0 GS packet builders, text and UI (w6) ======== */
 
 /* One GIF A+D entry: GS register data followed by the register address. */
 typedef struct {
@@ -13,67 +10,67 @@ typedef struct {
 } GsAdPacket;
 
 typedef struct {
-    u64 NLOOP : 15;
-    u64 EOP : 1;
-    u64 pad16 : 16;
-    u64 id : 14;
-    u64 PRE : 1;
-    u64 PRIM : 11;
-    u64 FLG : 2;
-    u64 NREG : 4;
-    u64 REGS0 : 4;
-    u64 REGS1 : 4;
-    u64 REGS2 : 4;
-    u64 REGS3 : 4;
-    u64 REGS4 : 4;
-    u64 REGS5 : 4;
-    u64 REGS6 : 4;
-    u64 REGS7 : 4;
-    u64 REGS8 : 4;
-    u64 REGS9 : 4;
-    u64 REGS10 : 4;
-    u64 REGS11 : 4;
-    u64 REGS12 : 4;
-    u64 REGS13 : 4;
-    u64 REGS14 : 4;
-    u64 REGS15 : 4;
+    unsigned long long NLOOP : 15;
+    unsigned long long EOP : 1;
+    unsigned long long pad16 : 16;
+    unsigned long long id : 14;
+    unsigned long long PRE : 1;
+    unsigned long long PRIM : 11;
+    unsigned long long FLG : 2;
+    unsigned long long NREG : 4;
+    unsigned long long REGS0 : 4;
+    unsigned long long REGS1 : 4;
+    unsigned long long REGS2 : 4;
+    unsigned long long REGS3 : 4;
+    unsigned long long REGS4 : 4;
+    unsigned long long REGS5 : 4;
+    unsigned long long REGS6 : 4;
+    unsigned long long REGS7 : 4;
+    unsigned long long REGS8 : 4;
+    unsigned long long REGS9 : 4;
+    unsigned long long REGS10 : 4;
+    unsigned long long REGS11 : 4;
+    unsigned long long REGS12 : 4;
+    unsigned long long REGS13 : 4;
+    unsigned long long REGS14 : 4;
+    unsigned long long REGS15 : 4;
 } SgGifTag;
 
 typedef struct {
-    u64 FBP : 9;
-    u64 pad09 : 7;
-    u64 FBW : 6;
-    u64 pad22 : 2;
-    u64 PSM : 6;
-    u64 pad30 : 2;
-    u64 FBMSK : 32;
+    unsigned long long FBP : 9;
+    unsigned long long pad09 : 7;
+    unsigned long long FBW : 6;
+    unsigned long long pad22 : 2;
+    unsigned long long PSM : 6;
+    unsigned long long pad30 : 2;
+    unsigned long long FBMSK : 32;
 } SgFrameBits;
 
 typedef struct {
-    u64 ZBP : 9;
-    u64 pad09 : 15;
-    u64 PSM : 4;
-    u64 pad28 : 4;
-    u64 ZMSK : 1;
-    u64 pad33 : 31;
+    unsigned long long ZBP : 9;
+    unsigned long long pad09 : 15;
+    unsigned long long PSM : 4;
+    unsigned long long pad28 : 4;
+    unsigned long long ZMSK : 1;
+    unsigned long long pad33 : 31;
 } SgZbufBits;
 
 typedef struct {
-    u64 OFX : 16;
-    u64 pad16 : 16;
-    u64 OFY : 16;
-    u64 pad48 : 16;
+    unsigned long long OFX : 16;
+    unsigned long long pad16 : 16;
+    unsigned long long OFY : 16;
+    unsigned long long pad48 : 16;
 } SgXyoffsetBits;
 
 typedef struct {
-    u64 SCAX0 : 11;
-    u64 pad11 : 5;
-    u64 SCAX1 : 11;
-    u64 pad27 : 5;
-    u64 SCAY0 : 11;
-    u64 pad43 : 5;
-    u64 SCAY1 : 11;
-    u64 pad59 : 5;
+    unsigned long long SCAX0 : 11;
+    unsigned long long pad11 : 5;
+    unsigned long long SCAX1 : 11;
+    unsigned long long pad27 : 5;
+    unsigned long long SCAY0 : 11;
+    unsigned long long pad43 : 5;
+    unsigned long long SCAY1 : 11;
+    unsigned long long pad59 : 5;
 } SgScissorBits;
 
 typedef struct GsVideoMode {
@@ -166,7 +163,7 @@ typedef struct SgDBuff {
     } page[2];
 } SgDBuff;
 
-/* One quadword of a packet: a register value of PACKED mode in four words (TOAdpXY2, TOAdpWords4). */
+/* Four-word GS/GIF-style quad (vertex coordinates etc.). */
 typedef struct {
     s32 w[4];
 } Quad32;
@@ -174,8 +171,6 @@ typedef struct {
 typedef struct V4Rgba4 {
     u8 c[4];
 } V4Rgba4;
-
-/* ---- windows of the message code ---- */
 
 struct MenuSlot;
 typedef s32 (*WindowHandler)(struct MenuSlot *window);
@@ -190,9 +185,6 @@ typedef struct WindowCallbacks {
     WindowHandler draw;
 } WindowCallbacks;
 
-/* MenuSlot.state */
-enum { WINDOW_STATE_NONE = 0, WINDOW_STATE_OPENING = 1, WINDOW_STATE_OPEN = 2, WINDOW_STATE_CLOSING = 3, WINDOW_STATE_CLOSED = 4 };
-
 /* TOSetExeWindowArea selects one of two banks of eight windows.
  * Rectangles store left, top, right and bottom in screen coordinates. */
 typedef struct MenuSlot {
@@ -200,7 +192,7 @@ typedef struct MenuSlot {
     s16 id;
     s16 style;
     s16 progress; /* 0..4096 for the horizontal reveal */
-    s16 state;    /* WINDOW_STATE_... */
+    s16 state;
     u8 pad0A[2];
     s16 timer;
     s16 duration;
@@ -223,8 +215,6 @@ typedef struct MenuSlot {
     WindowHandler update;
     WindowHandler draw;
 } MenuSlot;
-
-/* ---- shapes and scenes ---- */
 
 /* Each shape consists of a count and consecutive texture regions.
  * The three banks contain 85, 110 and 25 shapes respectively. */
@@ -263,7 +253,8 @@ typedef struct MenuScene {
 } MenuScene;
 
 typedef struct MenuParameter {
-    u32 nameAndCount; /* Low 24 bits locate the name, high byte counts the values, u32 each, that follow the record. */
+    u32 nameAndCount; /* Low 24 bits locate the name, high byte counts the values. */
+    u32 values[0];
 } MenuParameter;
 
 #define MENU_SCENE(base, off) ((MenuScene *)((u8 *)(base) + (off)))
@@ -275,27 +266,24 @@ typedef struct U3Rect {
     s16 y1;
 } U3Rect;
 
-/* ---- text ---- */
-
 /* Font packet state also saved in the current and previous page slots. */
 typedef struct TextItem {
     V4Rgba4 col;
     U3Rect box;
     u8 pad0C[6];
-    u8 fontMode; /* FONT_MODE_... */
-    u8 clut;     /* low half: the character, 8 and up from the second palette; high half: its shadow or edge */
+    u8 fontMode; /* 0, 1 or 3, see TOMsgWindow */
+    u8 clut;     /* low half: edge, high half: fill (guess) */
 } TextItem;
-
-/* What is drawn with a character of the large font, TextItem.fontMode and TOMsgWindow.fontMode */
-enum { FONT_MODE_SHADOW = 0, FONT_MODE_EDGE = 1, FONT_MODE_ITALIC = 3 /* slanted, with an edge */ };
-
-/* ---- the turn order window ---- */
 
 /* CTB window rows move horizontally and vertically in four-frame steps. */
 typedef struct CtbWindowEntry {
     s8 active, id;
+#if !defined(FFX_MSG_US) && !defined(FFX_MSG_EARLY)
     u8 pad2[2];
     s32 displayedCtb, targetCtb;
+#else
+    u16 displayedCtb, targetCtb;
+#endif
     s8 targetRow, previousRow;
     u8 flags;
     s8 frame;
@@ -307,7 +295,11 @@ typedef struct CtbSlideSteps {
     s8 dx[4];
 } CtbSlideSteps;
 
-/* ---- windows of the main menu ---- */
+
+/* ======== types from the 0x2237B0-0x24CC70 UI/menu state handlers (w7) ======== */
+
+/* Area 0x2237B0-0x24CC70: UI/menu state-handler callbacks (Task/FlagRec objects), pad-flag toggles,
+   party-slot accessors (PartySlot) and GS packet helpers. No source-file name string found. */
 
 /* Vertical bounds used by the animated menu scissor. */
 typedef struct MenuClipBounds {
@@ -345,12 +337,10 @@ typedef union MenuWindowData {
     struct { struct Task *source; } child; /* window that opened this one */
     struct {
         s32 mode;
-        s32 chr;
-        struct Task *background; /* face of the character */
-        struct Task *panel;      /* side column with the pages */
-    } nameEntry;
-    struct { s32 chr; } face;
-    struct { s32 index; } upgradeList; /* argument of MenuKaizou_BuildItemList */
+        s32 color;
+        struct Task *background;
+        struct Task *panel;
+    } status;
     struct {
         s32 player;
         s32 active;
@@ -360,15 +350,8 @@ typedef union MenuWindowData {
         s32 sub;
         s32 page;
         s32 mode;
-        s32 heading; /* cell of TkMn2DrawSheetCellPlateShade */
+        s32 width;
     } page;
-    struct {
-        s32 kind;   /* TK_TARGET_PLAYER or summons */
-        s32 effect; /* TK_EFFECT_... */
-        s32 side;   /* TK_TARGET_LEFT or right */
-        s32 x0C;
-        s32 width;  /* of the longest name */
-    } target;
     struct {
         s32 positions[15]; /* columns followed by the scroll row for each selection */
         s32 count;
@@ -405,7 +388,7 @@ typedef union MenuWindowData {
     } map;
 } MenuWindowData;
 
-/* Event/task (UI element) record of the main menu, handled by its state functions.
+/* Event/task (UI element) record handled by the 0x22xxxx-0x24xxxx state-handler callbacks.
    x00, x04 and x50 are only cleared, by MenuMain_ResetWindow. */
 typedef struct Task {
     /* 0x00 */ s32 x00;
@@ -415,12 +398,15 @@ typedef struct Task {
     /* 0x10 */ MenuWindowCallback draw;
     /* 0x14 */ MenuWindowCloseCheck canClose;
     /* 0x18 */ MenuWindowCallback close;
-    /* 0x1C */ MenuSelectionCheck check; /* selection filter for a list window */
-    /* 0x20 */ s32 x20;
+    /* 0x1C */ union {
+        s32 step; /* controller state for a full menu */
+        MenuSelectionCheck check; /* selection filter for a list window */
+    } control;
+    /* 0x20 */ s32 startArg; /* argument of MenuStatus_Start, 0: the main menu comes back at the end */
     /* 0x24 */ u8 *message;
     /* 0x28 */ s32 state;
     /* 0x2C */ s16 results[2];
-    /* 0x30 */ u16 itemCount;
+    /* 0x30 */ s16 itemCount;
     /* 0x32 */ s16 firstRow;
     /* 0x34 */ s16 targetRow;
     /* 0x36 */ u8 group;
@@ -434,7 +420,7 @@ typedef struct Task {
     /* 0x41 */ u8 closeRequested;
     /* 0x42 */ u8 requiredSelections;
     /* 0x43 */ u8 listMode; /* argument of MenuItem_OpenListWindow, 0: items, 1: important items, 2: abilities */
-    /* 0x44 */ u8 switchMode; /* what L1 and R1 change in a command window, SUBCMD_SWITCH_... */
+    /* 0x44 */ u8 switchMode; /* what L1 and R1 change in a command window, 0: the player, 1: the summon */
     /* 0x45 */ s8 selectionStep; /* negative on cancellation */
     /* 0x46 */ s16 transition;
     /* 0x48 */ s16 selection;
@@ -453,25 +439,23 @@ typedef struct Task {
 #define MENU_SHOP(window) (&(window)->data.shop)
 #define MENU_MAP(window) (&(window)->data.map)
 #define MENU_RAW(window) (&(window)->data.raw)
-#define MENU_TARGET(window) (&(window)->data.target)
 #define MENU_CHILD(window) (&(window)->data.child)
 
-/* ---- rows, positions and timers ---- */
-
-/* Row of the config menu. The rows are initialized data of the main program; selection is written. */
+/* Eleven configuration records at 0x325D60, spaced 0x30 bytes apart. */
 typedef struct MenuConfigItem {
-    s32 x00; /* 0 in every row, no reader */
-    s32 count; /* options of the row */
+    s32 x00;
+    s32 count;
     s32 selection;
     s32 enabled;
     void (*initialize)(struct MenuConfigItem *);
     void (*apply)(struct MenuConfigItem *);
     u16 title;
-    u16 h1A; /* 3 in every row, no reader */
+    u16 pad1A;
     struct {
         u16 msg;
         u16 pad;
-    } options[5]; /* every row uses two; the number is guessed from the size of the record */
+    } options[2];
+    u8 unknown24[0xC];
 } MenuConfigItem;
 
 typedef struct FlagRec {
@@ -490,53 +474,22 @@ typedef struct MenuPos {
 
 /* One row of the list that TkMn2BuildItemList and the menus fill at 0x1D57300, g_TkMn2ListMax rows are in use. */
 typedef struct MenuListRow {
-    u16 id;   /* item, command, equipment or ability */
-    u8 state; /* TK_ROW_... */
-    union {
-        u8 choosable;    /* 1 if the row can be chosen */
-        u8 upgradeIndex; /* in TK_LIST_SUMMON_GROW and TK_LIST_KAIZOU: row of the upgrade table, 0xFF for none */
-    } u;
+    u16 id; /* item, command, equipment or ability */
+    u8 b2;  /* DEBT(NAME): state of the row, but the number of items in the item list */
+    u8 b3;  /* DEBT(NAME): 1 if the row can be chosen, but the index in the upgrade table (0xFF none) in the upgrade lists */
 } MenuListRow;
-
-/* The same table as TkMenuItemRefresh fills it: the items at hand. */
-typedef struct MenuItemRow {
-    u16 id;
-    u8 count;
-    u8 usable;
-} MenuItemRow;
 
 /* The live and saved timer records each span 0x38 bytes. */
 typedef struct SgTimer {
     s32 counters[14];
 } SgTimer;
 
-/* ---- commands, targets and the records of commands and items ---- */
 
 typedef struct MenuCommandEntry {
     u8 group;  /* character or Sphere Grid category, 0xFF terminates the table */
     u8 subgroup;
     u16 id;
 } MenuCommandEntry;
-
-/* BattleActionData.menuFlags: a command that opens a submenu */
-enum {
-    COMMAND_MENU_KIND = 0xF8,       /* the bits that hold one of these */
-    COMMAND_MENU_LIST = 8,          /* not shown when the list is empty */
-    COMMAND_MENU_LIST_ALWAYS = 0x10 /* shown, but cannot be chosen then */
-};
-/* BattleActionData.targeting, bit numbers */
-enum {
-    TARGETING_CHOOSE = 0,       /* the player chooses the target */
-    TARGETING_ENEMIES = 1,      /* the cursor begins at the enemies */
-    TARGETING_MODE = 2,         /* two bits, TARGET_MODE_... */
-    TARGETING_SWITCH_SIDE = 5,
-    TARGETING_DEAD = 6,         /* also the dead */
-    TARGETING_NORMAL_CHR = 10, TARGETING_EVENT_CHR = 11 /* MsGetChrEventFlag 0 and 1 */
-};
-/* What is chosen together, also groupMode and targetMode of the battle menu */
-enum { TARGET_MODE_SINGLE = 0, TARGET_MODE_GROUP = 1, TARGET_MODE_SIDE = 2, TARGET_MODE_SELF = 3 };
-/* side and targetSide of the battle menu */
-enum { TARGET_SIDE_ALLIES = 0, TARGET_SIDE_ENEMIES = 1 };
 
 /* PAL group 13, tables 19 and 20. Player commands and items extend this record. */
 typedef struct BattleActionData {
@@ -545,17 +498,16 @@ typedef struct BattleActionData {
     /* 0x10 */ u16 magicEffect[2];
     /* 0x14 */ u8 icon;
     /* 0x15 */ u8 motionType;
-    /* 0x16 */ u8 menuFlags; /* COMMAND_MENU_... */
+    /* 0x16 */ u8 menuFlags;
     /* 0x17 */ u8 submenu;
     /* 0x18 */ u8 commandGroup;
     /* 0x19 */ u8 commandOwner;
-    /* 0x1A */ u16 targeting; /* TARGETING_... */
+    /* 0x1A */ u16 targeting;
     /* 0x1C */ u32 flags;
-    /* bits 0-1 physical/magical, 2 can crit, 3 weapon crit, 4 heals, 5 cures status, 6 9999 limit, 7 99999 limit, 8 steals gil */
-    /* 0x20 */ u16 attackFlags;
+    /* 0x20 */ u16 attackFlags; /* 0-1 physical/magical, 2 can crit, 3 weapon crit, 4 heals, 5 cures status, 6 9999 limit, 7 99999 limit, 8 steals gil */
     /* 0x22 */ u8 menuTargetFlags;
-    /* 0x23 */ u8 damageFlags; /* ACTION_DAMAGE_... */
-    /* 0x24 */ u8 ctbRank; /* turn delay class (MsCalcCostCTB), 3 if there is no command or this is 0 */
+    /* 0x23 */ u8 damageFlags;
+    /* 0x24 */ u8 ctbRank; /* turn delay class (MsGetNextCTB), 3 by default */
     /* 0x25 */ u8 mpCost;
     /* 0x26 */ u8 overdriveCost;
     /* 0x27 */ u8 critBonus;
@@ -573,9 +525,6 @@ typedef struct BattleActionData {
     /* 0x5A */ u8 specialBuffs;
     /* 0x5B */ u8 pad5B;
 } BattleActionData;
-
-/* BattleActionData.damageFlags: what the damage or healing goes to. ACTION_DAMAGE_CTB: the turn counter changes. */
-enum { ACTION_DAMAGE_HP = 1, ACTION_DAMAGE_MP = 2, ACTION_DAMAGE_CTB = 4 };
 
 typedef struct PlayerCommandData {
     BattleActionData action;

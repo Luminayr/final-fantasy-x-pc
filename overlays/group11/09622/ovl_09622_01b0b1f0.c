@@ -1,18 +1,19 @@
 #include "p6_beam.h"
 #include "externs.h"
-#include "power_wave_steps.h"
 
 void power_wave_caster_motion_task(EgoTaskCall *);
 
-void power_wave_caster_motion_start(EgoPair9622 *pair, EgoPairActor *actor, int side, EgoVec *origin)
+void power_wave_caster_motion_start(EgoPair9622 *w, EgoPairActor *actor, int side, EgoVec *origin)
 {
-    ego_task_init(&pair->common.task, power_wave_caster_motion_task, pair);
-    ego_task_push_back(&g_task_tag, &pair->common.task);
+    ego_task_init((EgoTask *)w, power_wave_caster_motion_task, w);
+    ego_task_push_back(&g_task_tag, (EgoTask *)w);
 
-    pair->common.secondOrigin = origin;
-    pair->common.side = side;
-    pair->common.actor = actor;
-    pair->common.state = POWER_WAVE_CASTER_PLAY_178;
+    w->common.secondOrigin = origin;
+    w->common.side = side;
+    w->common.actor = actor;
+    w->common.state = 0;
 }
 
-#include "shared/power_wave_orb_decay_task.inc.c"
+#define SHARED_FN power_wave_orb_decay_task
+#include "shared/func_01B0B278_09622.inc.c"
+#undef SHARED_FN

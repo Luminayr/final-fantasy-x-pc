@@ -1,8 +1,7 @@
 #ifndef FFX_FUNCS_ABM_H
 #define FFX_FUNCS_ABM_H
 
-/* Part of funcs.h: functions of sqs, abm, particle and menu. */
-
+/* ---- functions of the w8 chunks, 0x24E1B0-0x2754F8 ---- */
 int MenuItem_TargetWindowCanClose(Task *window);
 int MenuItem_TargetWindowCheck(Task *window, int index, int action);
 void MenuItem_HoldImportantWindow(Task *obj);
@@ -25,8 +24,7 @@ void MenuHdd_DrawNop_Inner(void);
 void MenuHdd_DrawNop(void);
 void MenuHdd_RegistNop(void);
 int func_00251080(void);
-struct V5Proc;
-void MenuHdd_WindowReset(struct V5Proc *task);
+void MenuHdd_WindowReset(int *p);
 void MenuHdd_SleepNop(void);
 void MenuHdd_RemoveNop(void);
 int SqsDataSendingCompleted(int a);
@@ -178,7 +176,6 @@ void abmap_set_node_costs(u16 val);
 void abmap_store_save_and_para(void);
 void abmap_update_all_para(void);
 float AbmapNodeRadius(int i);
-int AbmapScaledLevelValue(int a0, int a1, int a2);
 void abmap_load_cd_file(int id, void *buf);
 u8 *abmap_copy_bytes(u8 *dst, u8 *src, int n);
 void abmap_init_ppp(void);
@@ -220,7 +217,6 @@ int AbmapGetDummyCtrlPulsePolls(void);
 void AbmapQuitMenu(void);
 int NkzGetMonsterListNum(void);
 u8 *NkzGetAuronLimitButtonData(int i);
-int NkzGetWeaponSellPrice(int a, int b);
 void pppCallbackListRun(ObjTable *tbl);
 void pppCallbackListInit(ObjTable *tbl);
 void pppEffectInitStub(void);
@@ -342,7 +338,7 @@ void abmap_state_cursor_mode(void);
 void AbmapMarkEmptyMenus(void);
 void AbmapFillUseItemMenu(int a, int b);
 void AbmapMarkLockedEntries(int a);
-void _pppInitData(HeapCfg *cfg, PppPropOps *ops);
+void _pppInitData(HeapCfg *cfg, T6_PrOps *ops);
 void pppSetMatrix(Slot80 *slot);
 int _pppRunPart(Slot80 *slot, int flags);
 void _pppAllFreePObject(Slot80 *s);

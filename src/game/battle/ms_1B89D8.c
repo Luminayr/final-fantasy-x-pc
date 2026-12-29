@@ -178,7 +178,9 @@ void MsSetRamChrData(void)
         c->existFlag = 1;
         c->blowExistFlag = 1;
         c->commandUseOn = 1;
+#ifndef FFX_BTL_LEGACY
         c->eventFlag = 0xFF;
+#endif
         c->opacity = 1.0f;
         c->specular = 1.0f;
         c->shown = 1;
@@ -189,6 +191,10 @@ void MsSetRamChrData(void)
             c->visible[j] = 1;
         }
         c->bodyHitFlag = 1;
+#ifdef FFX_BTL_LEGACY
+
+        (void)0;
+#endif
         for (j = 0; j < 4; j++) {
             c->bodyHitRequests[j] = 1;
         }
@@ -284,7 +290,9 @@ void MsSetRamChrData(void)
     }
     for (i = 0; i < 0x12; i++) {
         c = MsGetChr(i);
+#ifndef FFX_BTL_LEGACY
         c->nameConvertOn = 1;
+#endif
         c->chrNum = i;
         MsGetChrID(c);
         MsSetRamChr(0, i);
@@ -330,7 +338,9 @@ void MsSetRamChrData(void)
             c->battlePosition.index = j++;
             c->autoInput = 1;
             c->inUse = 1;
+#ifndef FFX_TARGET_JP
             c->motionRequestOn = 1;
+#endif
             c->actionOn = 1;
             c->effectTargetFlag = 1;
             c->ctbListOn = 1;
@@ -552,8 +562,10 @@ void MsSetRamChr(int unused, int id)
         c->overkillRemaining = params->overkillThreshold;
         params->iconType = id;
         params->iconNumber = 0;
+#ifndef FFX_BTL_EARLY
         params->apMultiplier = 1.0f;
         params->gilStealRate = 0xFF;
+#endif
         MsSetRamChrParam(id);
         params->statusFlags = 0;
         params->statusFlags2 = 0;
@@ -582,7 +594,11 @@ void MsSetRamChr(int unused, int id)
         }
     } else {
         MonsterData *m = c->monsterData[0];
+#ifdef FFX_BTL_EARLY
+        MonsterData *lang = m;
+#else
         MonsterData *lang = c->monsterData[MsGetSaveConfigEnglish()];
+#endif
         BattleMonsterFile *m48 = c->file.monsterFile;
         int cnt;
         int i;
@@ -593,7 +609,7 @@ void MsSetRamChr(int unused, int id)
 
             c->motionGroupId = m->motionGroupId;
             name = lang->text + (u16)lang->name;
-            for (j = 0; j < 0x28; j++) {
+            for (j = 0; j < BTL_NAME_SIZE; j++) {
                 params->name[j] = name[j];
             }
             for (j = 0; j < 2; j++) {
@@ -661,8 +677,10 @@ void MsSetRamChr(int unused, int id)
             params->iconType = m->iconType;
             params->iconNumber = 0;
         }
+#ifndef FFX_BTL_EARLY
         params->gilStealRate = 0xFF;
         params->apMultiplier = 1.0f;
+#endif
         MsSetChrImageDamageAttack(c);
         cnt = 0;
         btl_ply_win[id].commands[cnt++] = 0x3001;

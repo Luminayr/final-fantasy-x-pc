@@ -1,5 +1,3 @@
-/* Effect 09621 (Ultimate Jecht Shot): constructor of a matrix that can move from one parent to another (EgoMovMat).
- * It starts without rotation, at scale 1 and under its first parent. */
 #include "ego_init.h"
 #include "p6_attach.h"
 #include "ovl_resident.h"
@@ -9,10 +7,10 @@
 typedef struct {
     EgoNode node;
     u8 pad1C[4];
-    EgoFloat4 localMatrix[4];   /* 0x020 */
-    EgoFloat4 localRotationMatrix[4]; /* 0x060 */
-    EgoFloat4 worldMatrix[4];   /* 0x0A0 */
-    EgoFloat4 worldRotationMatrix[4]; /* 0x0E0 */
+    EgoFloat4 m20[4];           /* 0x020 local matrix */
+    EgoFloat4 m60[4];           /* 0x060 local rotation matrix */
+    EgoFloat4 mA0[4];           /* 0x0A0 world matrix */
+    EgoFloat4 mE0[4];           /* 0x0E0 world rotation matrix */
     int angleX, angleY, angleZ; /* 0x120 world rotation */
     EgoStdMat *parent;          /* 0x12C */
     EgoFloat4 worldScale;       /* 0x130 */
@@ -24,9 +22,9 @@ typedef struct {
     u8 pad14E[2];
     EgoStdMat *newParent;       /* 0x150 */
     u8 pad154[0x0C];
-    EgoFloat4 turn[4];          /* 0x160 rotation from the old parent to the new one */
+    EgoFloat4 m160[4];          /* 0x160 rotation from the old parent to the new one */
     EgoFloat4 origin;           /* 0x1A0 position under the parent */
-    float f1B0;                 /* only set here, to 1.0 */
+    float f1B0;
     float scaleFactor;          /* 0x1B4 for the scale and the position */
     float newScaleFactor;       /* 0x1B8 after the move */
     EgoChr *character;          /* 0x1BC */
@@ -70,14 +68,14 @@ void EgoMovMat_init_scaled(EgoMovMatInit *arg)
     mov_mat_set_components(mat, &g_root_pos.node, arg->rotation, arg->scale, arg->parent);
     mat->character = arg->character;
     mat->scaleFactor = mat->newScaleFactor = mat->f1B0 = 1.0f;
-    mat->worldMatrix[1].x = 0.0f;
-    mat->worldMatrix[1].y = 1.0f;
-    mat->worldMatrix[1].z = 0.0f;
-    mat->worldMatrix[1].w = 0.0f;
+    mat->mA0[1].x = 0.0f;
+    mat->mA0[1].y = 1.0f;
+    mat->mA0[1].z = 0.0f;
+    mat->mA0[1].w = 0.0f;
     mat->angleX = mat->angleY = mat->angleZ = 0;
-    sceVu0UnitMatrix(mat->turn);
-    sceVu0UnitMatrix(mat->localRotationMatrix);
-    sceVu0CopyMatrix(mat->worldRotationMatrix, mat->localRotationMatrix);
-    sceVu0CopyMatrix(mat->localMatrix, mat->localRotationMatrix);
+    sceVu0UnitMatrix(mat->m160);
+    sceVu0UnitMatrix(mat->m60);
+    sceVu0CopyMatrix(mat->mE0, mat->m60);
+    sceVu0CopyMatrix(mat->m20, mat->m60);
     vec_copy(&mat->worldScale, &g_ego_unit_scale_vec);
 }

@@ -1,7 +1,4 @@
-/* 09533 (battle on the S.S. Liki): holds the effect back until its resources are loaded, reports it as ready, and
- * waits until the battle lets it start. Unlike the others of its kind it does so while the game stands still, too. */
 #include "common.h"
-#include "ffx/oef2.h"
 
 #include "ovl_resident.h"
 extern int g_cue_done;
@@ -12,7 +9,7 @@ extern int g_effect_id;
 int timed_effect_ready_poll_ungated(void)
 {
     if (g_cue_done == 0) {
-        if (op_et_cue_busy_check(OEF2_USER_TIMED_EFFECT) != 0) {
+        if (op_et_cue_busy_check(0x2000) != 0) {
             return 1;
         }
         g_cue_done = g_cue_done + 1;

@@ -29,20 +29,4 @@ typedef struct {
 
 extern DarkBahamutWork *g_scene_work;
 
-/* The particles of the effect, named after the functions that start them. */
-enum BahamutParticle {
-    BAHAMUT_PARTICLE_LANDING = 0,        /* on the ground, after LANDING_DUST */
-    BAHAMUT_PARTICLE_DESCENT = 1,
-    BAHAMUT_PARTICLE_LANDING_DUST = 2,
-    BAHAMUT_PARTICLE_ASCENT_BURST = 3,
-    BAHAMUT_PARTICLE_EMBLEM_BURST = 4,
-    BAHAMUT_PARTICLE_LIT_DESCENT_0 = 6,  /* both start together; what makes them differ is not known */
-    BAHAMUT_PARTICLE_LIT_DESCENT_1 = 7
-};
-
-/* Sprites in the particle file. */
-enum {
-    BAHAMUT_SPRITE_TRAIL = 8
-};
-
 #endif

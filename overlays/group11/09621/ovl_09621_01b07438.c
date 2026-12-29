@@ -13,5 +13,5 @@ void jecht_shot_caster_motion_start(CasterMotion *w, EgoChr *actor, EgoStdMat *f
     w->frame = frame;
     w->actor = actor;
     w->angle = 0;
-    w->state = JECHT_CASTER_WAIT;
+    w->state = 0;
 }

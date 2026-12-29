@@ -12,27 +12,27 @@ void scene_sprite_step_anim(SceneSlot80 *, ShapeFrame *);
 /* Puts up to `count` sprites on random bones of the actor. */
 void scene_sprite_pool_spawn_on_bones(SceneActor *actor, ShapeAnimation *animation, int count, float scale)
 {
-    int boneCount;
-    SceneSlot80 *sprite;
-    float random;
+    int nbones;
+    SceneSlot80 *p;
+    float r;
 
-    boneCount = Ch_GetNbElem(actor->handle);
+    nbones = Ch_GetNbElem(actor->handle);
     while (--count != -1) {
-        sprite = scene_slot80_pool_alloc();
-        if (sprite == 0) {
+        p = scene_slot80_pool_alloc();
+        if (p == 0) {
             break;
         }
-        sprite->inViewSpace = 0;
-        sprite->cb = scene_sprite_step_anim;
-        sprite->animation = animation;
-        sprite->color = 0x40808080;
-        random = frnd() - 1.0f;
-        sprite->frame = 0;
-        sprite->timer = 0;
-        sprite->scale = scale * random;
-        sprite->rotation = MsRnd();
-        random = frnd() - 1.0f;
-        Ch_ElemGetPos(actor->handle, (int)(random * (float)boneCount), 0, (struct Vec4 *)sprite->pos);
-        sprite->pos[3] = 1.0f;
+        p->inViewSpace = 0;
+        p->cb = scene_sprite_step_anim;
+        p->animation = animation;
+        p->color = 0x40808080;
+        r = frnd() - 1.0f;
+        p->frame = 0;
+        p->timer = 0;
+        p->scale = scale * r;
+        p->rotation = MsRnd();
+        r = frnd() - 1.0f;
+        Ch_ElemGetPos(actor->handle, (int)(r * (float)nbones), 0, (struct Vec4 *)p->pos);
+        p->pos[3] = 1.0f;
     }
 }

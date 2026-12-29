@@ -1,15 +1,15 @@
-/* Effect 09641 (Aerospark under water): the task that directs the scene. The caster, hidden at first, is shown and
- * a frame later placed near the first target; it plays two motions and gets particles and sounds on its bones. Then the
- * picture blurs and the dark background turns normal again; at the end both characters are restored. */
+/* Effect 09641 (Aerospark under water): the task that directs the scene. The caster, hidden at first, comes to the
+ * first target, plays two motions and gets particles and sounds on its bones. Then the picture blurs and the dark
+ * background turns normal again; at the end both characters are restored. Beware: here and in the camera task of
+ * ovl_09641_b828.c, "target" is the caster and "caster" is the first target. */
 #include "../../ego_scene_calls.h"
 #include "aerospark_uw_work.h"
-#include "aerospark_uw_steps.h"
 #include "ovl_resident.h"
 #include "ffx/oef2.h"
 
 extern struct Oef2Hdr *g_effect_oef2;  /* resources of the effect */
-extern int g_spark_bones[];        /* bones of the caster that get a particle */
-extern int g_caster_id;          /* battle id of the caster */
+extern int g_spark_bones[];        /* bones that are hit */
+extern int g_caster_id;          /* target */
 extern EgoVec g_root_pos;       /* position 0 */
 extern EgoVec g_ego_unit_scale;       /* scale 1 */
 extern EgoIVec g_root_rot;      /* rotation 0 */
@@ -19,7 +19,7 @@ extern EgoNode g_effect_root;      /* parent of the blur and the particles */
 extern BlurNode g_scene_blur;
 extern EgoBoneMat g_caster_bone_mat;
 extern ModelLight g_bg_light;
-extern EgoChr g_target_ego_chr[];     /* 0: the first target, 1: the caster */
+extern EgoChr g_target_ego_chr[];     /* caster, target */
 extern SceneTranslation g_offset_positions[];
 extern EgoVec g_caster_bone_part_scale;
 extern EgoVec g_scene_vecs_tail[];
@@ -35,69 +35,69 @@ extern void Ch_MotionSetHokan(Chr *, int);
 
 void aerospark_uw_scene_task(EgoTaskCall *call)
 {
-    EgoFloat4 matrix[4];        /* DEBT(PADDING): not used; the scene of 09114 turns a position with it */
+    EgoFloat4 matrix[4];        /* not used */
     EgoFloat4 position;
-    EgoFloat4 vector;           /* DEBT(PADDING): not used */
+    EgoFloat4 vector;           /* not used */
     s32 i;
-    EgoChr *target = &g_target_ego_chr[0];
-    EgoChr *caster = &g_target_ego_chr[1];
-    EgoStdMat *targetMat = &g_scene_mats[3];
+    EgoChr *caster = &g_target_ego_chr[0];
+    EgoChr *target = &g_target_ego_chr[1];
+    EgoStdMat *casterMat = &g_scene_mats[3];
     SceneTranslation *focus = &g_offset_positions[1];
-    EgoIVec *casterAngles = &g_scene_rots[3];
+    EgoIVec *targetAngles = &g_scene_rots[3];
     SceneWork *work = call->context;
     BlurNode *blur = &g_scene_blur;
 
 loop:
     switch (work->state) {
-    case AEROSPARK_SCENE_START:
-        ego_rt_pos2_init(&g_offset_positions[0], &g_scene_root, targetMat);
+    case 0:
+        ego_rt_pos2_init(&g_offset_positions[0], &g_scene_root, casterMat);
         g_offset_positions[0].translation[0] = 0.0f;
         g_offset_positions[0].translation[1] = -50.0f;
         g_offset_positions[0].translation[2] = 70.0f;
         work->stateFrames = 0;
         work->state++;
         break;
-    case AEROSPARK_SCENE_START_WAITS:
+    case 1:
         if (work->stateFrames >= 2) {
-            work->state = AEROSPARK_SCENE_SHOW_CHR;
+            work->state = 90;
         }
         break;
-    case AEROSPARK_SCENE_SHOW_CHR:
+    case 90:
         TkSetVibrateStream(7, 2, op_oef2_a_get(g_effect_oef2, OEF2_TABLE_VIBRATIONS, 0));
         {
-            EgoVec *casterPosition = &g_scene_vecs_tail[4];
+            EgoVec *targetPosition = &g_scene_vecs_tail[4];
             EgoIVec *angles = &g_scene_rots[3];
             EgoVec *scale = &g_scene_vecs_tail[5];
             EgoStdMat *mat = &g_scene_mats[4];
             SceneTranslation *start = &g_offset_positions[0];
-            EgoFloat4 unused; /* DEBT(PADDING): 16 bytes of the stack, nothing uses them */
+            EgoFloat4 unused;
 
-            ego_vec_init(casterPosition, &g_scene_root);
-            casterPosition->v.x = start->translation[0];
-            casterPosition->v.y = start->translation[1] + 5.0f;
-            casterPosition->v.z = start->translation[2] + 45.0f;
-            casterPosition->v.w = 1.0f;
+            ego_vec_init(targetPosition, &g_scene_root);
+            targetPosition->v.x = start->translation[0];
+            targetPosition->v.y = start->translation[1] + 5.0f;
+            targetPosition->v.z = start->translation[2] + 45.0f;
+            targetPosition->v.w = 1.0f;
             ego_ivec_init(angles, &g_scene_root);
             angles->v.x = -0x1800;
             angles->v.y = 0;
             angles->v.z = 0;
             ego_vec_init(scale, &g_scene_root);
-            ego_std_mat_init(mat, &g_scene_root, targetMat, casterPosition, angles, scale);
+            ego_std_mat_init(mat, &g_scene_root, casterMat, targetPosition, angles, scale);
 
-            ego_chr_init(caster, &g_scene_root, g_caster_id, 0);
-            ego_chr_set_org_mtx(caster, mat);
-            ego_chr_play_motion(caster, 176);
-            ego_chr_get_scale(caster, &scale->v);
-            ego_chr_set_hide(caster, 0);
-            ego_chr_set_draw_en_effect(caster, 1);
-            op_et_bindeff((Chr *)caster->chr);
+            ego_chr_init(target, &g_scene_root, g_caster_id, 0);
+            ego_chr_set_org_mtx(target, mat);
+            ego_chr_play_motion(target, 176);
+            ego_chr_get_scale(target, &scale->v);
+            ego_chr_set_hide(target, 0);
+            ego_chr_set_draw_en_effect(target, 1);
+            op_et_bindeff(target->chr);
         }
         {
             EgoBoneMat *boneMat = &g_caster_bone_mat;
 
             ego_bone_mat_init(boneMat, &g_scene_root, &g_root_pos, &g_root_rot, &g_ego_unit_scale);
             boneMat->bone = 114;
-            boneMat->chr = caster->chr;
+            boneMat->chr = target->chr;
             ego_rt_pos2_init(focus, &g_scene_root, &boneMat->base);
             focus->translation[0] = 0.5f;
             focus->translation[1] = 5.0f;
@@ -115,21 +115,21 @@ loop:
         ego_blur_start_fade(blur, 0, 1.0f, 1.0f);
         work->state++;
         break;
-    case AEROSPARK_SCENE_PLACE_CHR: {
-        EgoVec *casterPosition = &g_scene_vecs_tail[4];
+    case 91: {
+        EgoVec *targetPosition = &g_scene_vecs_tail[4];
 
-        casterPosition->v.x = -10.0f;
-        casterPosition->v.y = 0.0f;
-        casterPosition->v.z = -60.0f;
-        casterPosition->v.w = 1.0f;
-        casterAngles->v.x = 0;
+        targetPosition->v.x = -10.0f;
+        targetPosition->v.y = 0.0f;
+        targetPosition->v.z = -60.0f;
+        targetPosition->v.w = 1.0f;
+        targetAngles->v.x = 0;
         MsEffectSetMotion(g_caster_id, 179);
-        Ch_MotionSetHokan((Chr *)caster->chr, 0);
+        Ch_MotionSetHokan(target->chr, 0);
         work->stateFrames = 0;
         work->state++;
         break;
     }
-    case AEROSPARK_SCENE_BONE_PARTICLES:
+    case 92:
         if (work->stateFrames >= 32) {
             EgoVec *scale = &g_scene_vecs_tail[3];
 
@@ -142,7 +142,7 @@ loop:
                 EgoNdPart *part = &g_caster_bone_part[5 + i];
 
                 ego_vec_init(spark, &g_scene_root);
-                ego_chr_get_bone_pos(caster, g_spark_bones[i], &spark->v);
+                ego_chr_get_bone_pos(target, g_spark_bones[i], &spark->v);
                 spark->v.w = 1.0f;
                 ego_std_mat_init(mat, &g_scene_root, &g_root_mat, spark, &g_root_rot, scale);
                 mat->order = 1;
@@ -152,7 +152,7 @@ loop:
             work->state++;
         }
         break;
-    case AEROSPARK_SCENE_START_BLUR:
+    case 93:
         if (work->stateFrames >= 50) {
             blur->fade.currentColor[3] = 0.0f;
             blur->fade.targetColor[3] = 80.0f;
@@ -163,7 +163,7 @@ loop:
             work->state++;
         }
         break;
-    case AEROSPARK_SCENE_PLAY_SOUND_2:
+    case 94:
         if (work->stateFrames >= 53) {
             EgoVec *scale = &g_caster_bone_part_scale;
             EgoStdMat *mat = &g_scene_mats[0];
@@ -180,7 +180,7 @@ loop:
             work->state++;
         }
         break;
-    case AEROSPARK_SCENE_LAST_PARTICLE:
+    case 95:
         if (work->stateFrames >= 60) {
             EgoStdMat *mat = &g_scene_mats[0];
 
@@ -190,7 +190,7 @@ loop:
             work->state++;
         }
         break;
-    case AEROSPARK_SCENE_BRIGHTEN:
+    case 96:
         if (work->stateFrames >= 100) {
             g_bg_light.factors[0] = g_bg_light.factors[1] = g_bg_light.factors[2] = g_bg_light.factors[3] = 1.0f;
             g_bg_light.color[0] = g_bg_light.color[1] = g_bg_light.color[2] = 1.0f;
@@ -198,33 +198,33 @@ loop:
             work->state++;
         }
         break;
-    case AEROSPARK_SCENE_WAIT_END:
+    case 97:
         if (work->stateFrames >= 125) {
-            work->state = AEROSPARK_SCENE_END;
+            work->state = 10000;
             goto loop; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
         }
         break;
-    case AEROSPARK_SCENE_END:
-        work->state = AEROSPARK_SCENE_END_CAMERA;
+    case 10000:
+        work->state = 10001;
         work->stateFrames = 0;
         /* fallthrough */
-    case AEROSPARK_SCENE_END_CAMERA:
-        g_camera_task.state = AEROSPARK_CAMERA_END;
+    case 10001:
+        g_camera_task.state = 10000;
         work->state++;
         break;
-    case AEROSPARK_SCENE_FREE:
+    case 10002:
         ego_node_detach(&blur->node);
         ego_part_free(&g_caster_bone_part[0]);
         ego_part_stop(&g_caster_bone_part[0]);
-        ego_chr_get_btl_pos(target, &position);
-        ego_chr_set_pos(target, &position);
-        ego_chr_detach(target);
-        ego_chr_restore(target);
         ego_chr_get_btl_pos(caster, &position);
         ego_chr_set_pos(caster, &position);
-        caster->i6C = 0;
         ego_chr_detach(caster);
         ego_chr_restore(caster);
+        ego_chr_get_btl_pos(target, &position);
+        ego_chr_set_pos(target, &position);
+        target->i6C = 0;
+        ego_chr_detach(target);
+        ego_chr_restore(target);
         ego_task_unlink(call->task);
         break;
     }

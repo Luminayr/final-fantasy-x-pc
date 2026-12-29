@@ -9,15 +9,6 @@
 /* The trail that the tip of the blade leaves */
 #define TRAIL_SPRITES 96
 
-/* Steps of the trail. */
-enum TrailStep {
-    TRAIL_SET_DELAY = 0,
-    TRAIL_WAITS = 1,
-    TRAIL_RUNS = 10,
-    TRAIL_END = 10000,          /* set by the scene */
-    TRAIL_FINISHED = 20000
-};
-
 typedef struct TrailWork {
     EgoFloat4 previous;         /* 0x000 place of the tip in the last frame */
     EgoFloat4 position[TRAIL_SPRITES];  /* 0x010 */
@@ -32,15 +23,7 @@ typedef struct TrailWork {
     EgoChr *caster;             /* 0xE78 */
 } TrailWork;
 
-/* Steps of FpEnableWork and AuraFpWork. */
-enum FpStep {
-    FP_SET_DELAY = 0,
-    FP_WAITS = 1,
-    FP_ENABLE = 10,
-    FP_FINISHED = 20000
-};
-
-/* Turns on the first field particle of a pair at the start and the second one 119 frames later */
+/* Turns on one field particle at the start and a second one 119 frames later */
 typedef struct FpEnableWork {
     EgoTask task;
     u32 state;                  /* 0x18 */

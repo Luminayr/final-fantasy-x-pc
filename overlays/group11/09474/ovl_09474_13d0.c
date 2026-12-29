@@ -1,4 +1,3 @@
-/* Texture coordinates of a grid of 32 by 32 cells, bent by sines. `phase` sets the strength; the picture ends at v = 0.8125. */
 #include "common.h"
 
 extern float sinf(float);

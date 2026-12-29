@@ -1,19 +1,23 @@
-/* Effect 09656 (Hellfire, underwater): the caster stands 60 units further forward, turned aside by 30 degrees. After
- * 40 frames the screen shakes for 101 and is blurred from its center. */
 #include "model_particle_scene.h"
 #include "vector_ops.h"
 #include "p8_math.h"
-#include "p8_api.h"
 
 extern ParticleScene9607 *g_scene_work;
 
-void dark_hellfire_short_front_stance_start(void) {
+extern void effect_target_make_scale_rot_mtx(int, void *, void *);
+extern void effect_screen_shake_start(ParticleShake *, int);
+extern void effect_zoom_blur_start(Burst *, int);
+
+void dark_hellfire_short_rear_stance_start(void) {
     ParticleScene9607 *scene = g_scene_work;
     ParticleShake *shake;
+    Burst *impact;
+    float heading;
 
     scene->facing[0] = 0.0f;
-    scene->facing[1] = wrapped_angle(scene->heading - 0.52359879f);
+    heading = wrapped_angle(scene->heading - 0.52359879f);
     scene->facing[2] = 0.0f;
+    scene->facing[1] = heading;
     effect_target_make_scale_rot_mtx(-1, scene->transform, &scene->facing[0]);
     copy_vec(scene->source, scene->offsetPoint);
 
@@ -28,6 +32,7 @@ void dark_hellfire_short_front_stance_start(void) {
     shake->delay = 0x28;
     shake->flags |= 3;
 
-    SetImpactBurst(&scene->impact, 40);
-    effect_zoom_blur_start(&scene->impact, 80);
+    impact = &scene->impact;
+    SetImpactBurst(impact, 40);
+    effect_zoom_blur_start(impact, 0x50);
 }

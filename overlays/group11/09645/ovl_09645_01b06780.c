@@ -1,10 +1,9 @@
 #include "anima_summon.h"
-#include "anima_summon_steps.h"
 
 #include "ovl_resident.h"
 #include "ffx/oef2.h"
 
-/* Camera of the summoning of Anima, started by unused_anima_summon_init. */
+/* Camera of the summoning of Anima; no code of the overlay starts this version. */
 
 extern struct Oef2Hdr *g_sound_oef2;
 extern s32 g_caster_id;                  /* battle id of the caster */
@@ -23,7 +22,7 @@ extern EgoStdMat g_anima_mat;
 extern EgoIVec g_caster_rot;
 extern EgoVec g_caster_bone_pos;
 extern EgoStdMat g_target_mat;
-extern EgoChr g_target_ego_chr;               /* the summoner */
+extern EgoChr g_target_ego_chr;               /* Anima */
 extern ModelLight g_bg_light;
 extern BlurNode g_screen_blur;
 
@@ -39,14 +38,14 @@ extern void MsScreenOffset(float, float);
 
 static __inline__ void blur_detach(BlurNode *blur)
 {
-    BlurNode *object = blur;
-    EgdBlur2_detach(&object);
+    BlurNode *m = blur;
+    EgdBlur2_detach(&m);
 }
 
 static __inline__ void blur_free(BlurNode *blur)
 {
-    BlurNode *object = blur;
-    EgdBlur2_free(&object);
+    BlurNode *m = blur;
+    EgdBlur2_free(&m);
 }
 
 static __inline__ void chr_set_hide(EgoChr *chr, int hide)
@@ -67,11 +66,8 @@ void unused_anima_summon_camera_task(EgoTaskCall *call)
     camera->phaseTime += (1.0f / 30.0f);
     camera->frames++;
 
-    /* The scene task (ovl_09645_01b07100.c) starts each path: the start with the scene, the shot of the bone 1.2
-     * seconds after the extra model is in its place, the fade of the blur after 4.45 seconds, the last shot after 178
-     * frames; it ends 126 frames later. */
     switch (g_camera_state) {
-    case ANIMA_CAMERA_START:
+    case 60:
         MsEffectSetSpeed(g_caster_id, 0x100);
         TkSetVibrateStream(7, 2, op_oef2_a_get(g_sound_oef2, OEF2_TABLE_VIBRATIONS, 0));
         MsSetChrVisibleAppear(g_caster_id, 1);
@@ -90,7 +86,6 @@ void unused_anima_summon_camera_task(EgoTaskCall *call)
         ego_vec_init(&camera->targetOffset, &g_precam_scene_root);
         camera->targetOffset.v.w = 1.0f;
 
-        /* first path: from the front to Anima, the caster; the point it looks at begins 30 units lower and rises */
         ego_cam_mat_init(&g_camera_mat, &g_precam_scene_root, &g_root_mat, 0, 0, 0, &camera->targetOffset,
                          &g_anima_mat, &camera->eyeOffset, &g_root_mat);
         g_camera_mat.damp = 1.0f;
@@ -109,6 +104,7 @@ void unused_anima_summon_camera_task(EgoTaskCall *call)
         g_camera_mat.target = &camera->casterFrame;
         g_camera_mat.eye = &g_scene_origin_mat;
         switch (MsGetBattleScene()) {
+#ifndef FFX_EFFECT_JP
             case 0x01BE0000:
             case 0x01BE0001:
             case 0x01BE0002:
@@ -117,6 +113,7 @@ void unused_anima_summon_camera_task(EgoTaskCall *call)
             case 0x01BE0005:
             case 0x01BE0006:
             case 0x01BE0007:
+#endif
             case 0x02050000:
                 camera->eyeOffset.v.x = 30.0f;
                 camera->eyeOffset.v.y = -90.0f;
@@ -139,7 +136,7 @@ void unused_anima_summon_camera_task(EgoTaskCall *call)
         g_camera_state++;
         break;
 
-    case ANIMA_CAMERA_START_BLUR:
+    case 61:
         ego_screen_blur_init(&camera->blur, &g_effect_root);
         camera->blur.alpha = 0x30;
         camera->blur.zoom = 1.0f;
@@ -147,13 +144,12 @@ void unused_anima_summon_camera_task(EgoTaskCall *call)
         g_camera_state++;
         break;
 
-    case ANIMA_CAMERA_RISE:
-        /* half a unit a frame until the scene task goes on */
+    case 62:
         camera->targetOffset.v.y -= 0.5f;
         g_camera_state++;
         break;
 
-    case ANIMA_CAMERA_FADE_BLUR_IN:
+    case 63:
         g_screen_blur.bufferOffset = 0;
         g_screen_blur.fade.currentColor[0] = g_screen_blur.fade.currentColor[1] = g_screen_blur.fade.currentColor[2] = 128.0f;
         g_screen_blur.fade.currentColor[3] = 0.0f;
@@ -165,12 +161,11 @@ void unused_anima_summon_camera_task(EgoTaskCall *call)
         camera->targetOffset.v.y -= 0.5f;
         g_camera_state++;
 
-    case ANIMA_CAMERA_RISES:
+    case 64:
         camera->targetOffset.v.y -= 0.5f;
         break;
 
-    case ANIMA_CAMERA_BONE_SHOT:
-        /* second path: looks at the bone of the caster from 80 units in front of the origin, without a move */
+    case 70:
         camera->casterFrame.parent = &g_root_mat;
         camera->casterFrame.n0 = &g_caster_bone_pos;
         camera->eyeOffset.v.x = 30.0f;
@@ -178,11 +173,10 @@ void unused_anima_summon_camera_task(EgoTaskCall *call)
         camera->eyeOffset.v.z = -80.0f;
         camera->targetOffset.v.y = 0.0f;
         camera->phaseTime = 0.0f;
-        g_camera_state = ANIMA_CAMERA_SHOW_SUMMONER;
+        g_camera_state = 71;
         break;
 
-    case ANIMA_CAMERA_SHOW_SUMMONER:
-        /* the summoner appears after 2 seconds, in a picture of his own */
+    case 71:
         if (camera->phaseTime >= 2.0f) {
             chr_set_hide(anima, 0);
             MsEffectSetMotion(g_target_ids, 0xB8);
@@ -191,10 +185,10 @@ void unused_anima_summon_camera_task(EgoTaskCall *call)
         }
         break;
 
-    case ANIMA_CAMERA_BONE_SHOT_HOLDS:
+    case 72:
         break;
 
-    case ANIMA_CAMERA_FADE_BLUR_OUT:
+    case 80:
         g_screen_blur.fade.targetColor[0] = g_screen_blur.fade.targetColor[1] = g_screen_blur.fade.targetColor[2] = 128.0f;
         g_screen_blur.fade.targetColor[3] = 0.0f;
         ego_blur_start_fade(&g_screen_blur, 1, 0.05f, 0.05f);
@@ -202,14 +196,13 @@ void unused_anima_summon_camera_task(EgoTaskCall *call)
         break;
 
     case 81:
-        g_camera_state = ANIMA_CAMERA_BLUR_HOLDS;
+        g_camera_state = 82;
         break;
 
-    case ANIMA_CAMERA_BLUR_HOLDS:
+    case 82:
         break;
 
-    case ANIMA_CAMERA_LAST_SHOT:
-        /* last path: high in front of Anima; the camera goes there, and the background gets its light back */
+    case 110:
         MsCameraSetScrDpt(g_camera_mat.id, 1024.0f);
         MsScreenOffset(0.0f, 0.0f);
         camera->targetOffset.v.x = 0.0f;
@@ -227,7 +220,7 @@ void unused_anima_summon_camera_task(EgoTaskCall *call)
         g_camera_state++;
         break;
 
-    case ANIMA_CAMERA_START_LAST_BLUR:
+    case 111:
         g_screen_blur.fade.currentColor[3] = 32.0f;
         g_screen_blur.fade.targetColor[0] = g_screen_blur.fade.targetColor[1] = g_screen_blur.fade.targetColor[2] = 128.0f;
         g_screen_blur.fade.targetColor[3] = 60.0f;
@@ -237,8 +230,7 @@ void unused_anima_summon_camera_task(EgoTaskCall *call)
         camera->frames = 0;
         g_camera_state++;
 
-    case ANIMA_CAMERA_LAST_BLUR_WAITS:
-        /* the blur comes, stays until frame 75 and is gone 15 frames later */
+    case 112:
         if (camera->frames >= 0x4B) {
             g_screen_blur.fade.targetScalar = 0.9f;
             g_screen_blur.fade.targetColor[3] = 0.0f;
@@ -248,10 +240,10 @@ void unused_anima_summon_camera_task(EgoTaskCall *call)
         }
         break;
 
-    case ANIMA_CAMERA_LAST_SHOT_HOLDS:
+    case 113:
         break;
 
-    case ANIMA_CAMERA_END:
+    case 10000:
         blur_detach(&g_screen_blur);
         blur_free(&g_screen_blur);
         ego_screen_blur_detach(&camera->blur);

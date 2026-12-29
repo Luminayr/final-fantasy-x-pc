@@ -9,5 +9,5 @@ void draws_sword_fp_enable_start(FpEnableWork *work, int index)
     ego_task_push_back(&g_task_tag, &work->task);
     pppFpIDon(g_fp_id_pairs[index].first);
     work->index = index;
-    work->state = FP_SET_DELAY;
+    work->state = 0;
 }

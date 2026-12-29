@@ -1,8 +1,7 @@
 #ifndef FFX_FUNCS_ATEL_H
 #define FFX_FUNCS_ATEL_H
 
-/* Part of funcs.h: functions of atel. */
-
+/* ---- functions of the w1 chunks, 0x127900-0x12DD60 ---- */
 u8 *AtelGetSaveDicName(int idx, int b);
 int Native_003b_MoveSetTargetWorker(Actor *a, AtelOpState *op, ScriptCtx *ctx);
 int Native_003c_TurnToWorker(Actor *a, AtelOpState *op, ScriptCtx *ctx);
@@ -224,7 +223,6 @@ void Sg_SetTkAntiXYB(int a, int b, int c);
 void Sg_GetTkAntiXYB(int *a, int *b, int *c);
 int TkGetEventNewGame(void);
 void TkSetEventNewGame(int v);
-float TkGetMessageSpeed(int i);
 int Native_0084_MsgWaitEx_Poll(Actor *a, AtelOpState *op);
 int Native_0084_MsgWaitEx_Result(Actor *a, AtelOpState *op, ScriptCtx *ctx);
 int Native_00f6_WaitWorkerSignal_Poll(Actor *a, AtelOpState *op);
@@ -273,8 +271,17 @@ EvGameState *AtelGetCurCtrlWork(void);
 ActorState *AtelGetPosWorkAdrs(Actor *a);
 void AtelCloseMesWinWork(int v);
 char *Msg_Text(int v);
+#ifdef FFX_TARGET_JP
+void AtelActorSetUp(u8 *actorWork, ScrBlobQ *b, AtelTextEntry *messages, int e, AtelDbgWork *dbg, int g);
+#else
+void AtelActorSetUp2(u8 *actorWork, ScrBlobQ *b, AtelTextEntry *messages, AtelTextEntry *secondary, int e, AtelDbgWork *dbg, int g);
+#endif
 char *Msg_Text1(int v);
+#ifdef FFX_TARGET_JP
+int AtelGetMessageOptions(int index);
+#else
 int AtelGetMessageOptions(int index, int unused);
+#endif
 int AtelGetPadHeld(void);
 int AtelGetControlerRept(void);
 int AtelGetPadRept2(void);
@@ -338,7 +345,7 @@ float AtelSetTurnAlternateSpeed(Actor *a, int slot, float v);
 float AtelSetTurnPitchStep(Actor *a, int slot, float v);
 float AtelSetTurnRollStep(Actor *a, int slot, float v);
 void AtelSetMoveYawStepAll(Actor *a, float f);
-float AtelSetTurnAlternateSpeedAll(Actor *a, float f); /* returns f */
+float AtelSetTurnAlternateSpeedAll(Actor *a, float f); /* returns f (asm leaves it in $f0) */
 void AtelSetMovePitchStepAll(Actor *a, float f);
 void AtelSetTurnSpeedAll(Actor *a, float f);
 void AtelSetTurnPitchStepAll(Actor *a, float f);
@@ -351,7 +358,7 @@ void Atel_CopyTurnAngles(Actor *a, int v);
 ActorBind *AtelGetSlotBind(Actor *a, int slot);
 void AtelPushStackFloat(Actor *a, ScriptCtx *ctx, float f);
 void AtelPushStackInteger(Actor *a, ScriptCtx *ctx, sptr v);
-/* Take an operand of the script from its stack. */
+/* NAME guess: script operand fetchers */
 sptr AtelPopStackInteger(Actor *a, ScriptCtx *ctx);
 float AtelPopStackFloat(Actor *a, ScriptCtx *ctx);
 void Atel_SetLevelTarget(Actor *a, int v);
@@ -396,7 +403,7 @@ int AtelSetGuideMapDrawFlag(int v);
 int AtelSetGuideMapForceDrawFlag(int v);
 s32 AtelEventGetMotionIndex(s32 a, s32 b);
 void AtelSetBindObject(Actor *a);
-int Atel_EffectEndPoll(int id); /* the function does not read its parameter */
+int Atel_EffectEndPoll(int id); /* callee asm reads no argument register (unused parameter); C callers c_12C948.c:94 pass 1 */
 void TkChSetBattleChrNum(Actor *a);
 void AtelAllClearEffectFlag(void);
 int AtelGetWaterBattleEffect(void);

@@ -1,7 +1,4 @@
-/* Effect 09559 (Delta Attack): shows and hides the characters of the scene, their shadows and the effects bound to
- * them. An actor with the number 0xFF is an empty place. The two loops for the bound effects do not go on to the next
- * actor: they take the first one every time. */
-#include "p8_math.h"
+/* Overlay 09559: rank 134 actor batch helpers (0x01B04B18..0x01B04E08). */
 #include "scene_objects.h"
 
 extern int g_target_count;
@@ -60,5 +57,5 @@ void scene_actors_restore_shadows(void) {
 }
 
 u16 atan2_to_u16_angle(float y, float x) {
-    return (u16)(atan2f(y, x) * 32768.0f / PI);
+    return (u16)(atan2f(y, x) * 32768.0f / 3.1415927f);
 }

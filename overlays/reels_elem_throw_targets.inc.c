@@ -1,5 +1,4 @@
-/* Throws one element ball at every target of the current script. The including file defines REELS_ELEM_FLIGHT_TASK,
- * the task of a ball, and declares P8Task, ReelsScene, TrailFlight, TrailGroup and what else is used here. */
+/* Throws one element ball at every target of the current script. The including file defines REELS_ELEM_FLIGHT_TASK, the task of a ball. */
 void reels_elem_throw_selected_targets(void) {
     float startPos[4];
     ReelsScene *scene = g_scene;

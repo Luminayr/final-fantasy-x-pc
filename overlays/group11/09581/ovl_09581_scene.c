@@ -2,10 +2,15 @@
  * "s1_shitai". The first copy starts at frame 65, the second at frame 120, each with a random size, and a copy that
  * ends starts again. The event script drives it: effect flag 0 lets the timeline run, flag 1 stops both copies and
  * ends the effect. The callbacks of the part are in ovl_09581_scene_a.c. */
+/* EE Battle-Effect Overlay: group 0x11, file 09337
+ * Load base: 0x01B00000, .text: 0x01B00618..0x01B00EB4
+ *
+ * Particle scene shell ("tt_scene"): ppp part start/run/free, a small timed-callback ring
+ * (24-byte entries, 8-byte slots) and debug-print stubs.
+ */
 #include "particle_scene_setup.h"
 #include "ffx/oef2.h"
 #include "timed_effect.h"
-#include "p8_api.h"
 
 extern int g_cue_done;
 extern int g_ready_sent;
@@ -14,7 +19,10 @@ extern TtRing g_tt_scene;
 extern TtEnt g_effect_timeline[];
 extern char g_msg_op_effect_init[];
 
-extern u8 *g_pppPacketPtr;
+extern void *g_pppPacketPtr;
+
+int effect_debug_log(char *fmt, ...);
+void timed_effect_ring_init(TtRing *r, TtEnt *tbl, int n);
 
 void home_pyreflies_lerp_origin(void);
 
@@ -53,6 +61,10 @@ int effect_callback08_stub(void)
 extern int g_effect_frame;
 extern char g_msg_time[];
 extern char g_msg_effect_terminate_time[];
+int effect_debug_screen_print(char *fmt, ...);
+void effect_debug_screen_locate(int, int);
+int timed_effect_ring_update(TtRing *r);
+int timed_effect_ring_end_quiet(TtRing *r);
 
 int home_pyreflies_update(void)
 {

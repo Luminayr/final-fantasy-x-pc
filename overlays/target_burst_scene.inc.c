@@ -1,29 +1,13 @@
 /* The scene of the item and mix effects that treat their targets one after the other (09442 and its relatives): the map
  * gets darker, each target gets a particle and a sound, then the map gets its light back.
  * The includer defines SHARED_FN and
- *   BURST_INTERVAL  limit of the count between two targets. `frame` goes up by two a frame, so with 15 the targets
- *                   follow 8 frames apart; with BURST_DAMAGE 15, 25 and 45 make 12, 13 and 23 frames
+ *   BURST_INTERVAL  frames between two targets
  *   BURST_SCALE     size of the particle
  *   BURST_PART      number of the particle
- *   BURST_DAMAGE    (optional) the numbers come 11 frames after the particle of a target
+ *   BURST_DAMAGE    (optional) the numbers come 20 frames after the particle of a target
  *   BURST_FLYING    (optional, in place of BURST_PART) particle 1 for flying targets, 0 on the ground for the others */
 #include "ego_objects.h"
 #include "ego_tgts.h"
-#include "ovl_resident.h"
-
-/* Steps of the scene. With BURST_DAMAGE a step for the damage comes behind each particle. */
-enum TargetBurstStep {
-    TARGET_BURST_SETUP = 0,             /* and dims the light */
-    TARGET_BURST_FIRST_TARGET = 10,
-    TARGET_BURST_START_PART = 11,       /* at one target after the other */
-#ifdef BURST_DAMAGE
-    TARGET_BURST_DAMAGE = 12,
-    TARGET_BURST_BRIGHTEN = 13,
-#else
-    TARGET_BURST_BRIGHTEN = 12,
-#endif
-    TARGET_BURST_END = 10000
-};
 
 typedef struct {
     EgoTask task;
@@ -68,7 +52,7 @@ void SHARED_FN(EgoTaskCall *call)
     scene->frame++;
 
     switch (scene->state) {
-    case TARGET_BURST_SETUP:
+    case 0:
         ego_tgts_init(&g_target_group, &g_scene_root, g_effect_id, 0, 0);
         ego_bg_val_init(light, &g_effect_root);
         light->factors[3] = 0.5f;
@@ -79,14 +63,14 @@ void SHARED_FN(EgoTaskCall *call)
         light->color[1] = 0.5f;
         light->color[0] = 0.5f;
         ego_bg_val_start_fade(light, 0, 0.1f);
-        scene->state = TARGET_BURST_FIRST_TARGET;
+        scene->state = 10;
         /* fallthrough */
-    case TARGET_BURST_FIRST_TARGET:
+    case 10:
         scene->frame = 100;
         scene->state++;
         scene->target = 0;
         /* fallthrough */
-    case TARGET_BURST_START_PART:
+    case 11:
         if (scene->frame > BURST_INTERVAL) {
             int i = scene->target;
             EgoTgts *targets = &g_target_group;
@@ -128,7 +112,7 @@ void SHARED_FN(EgoTaskCall *call)
             scene->frame = 0;
         }
         break;
-    case TARGET_BURST_DAMAGE:
+    case 12:
         if (scene->frame > 20) {
             EgoTgts *targets = &g_target_group;
 
@@ -141,7 +125,7 @@ void SHARED_FN(EgoTaskCall *call)
             }
         }
         break;
-    case TARGET_BURST_BRIGHTEN:
+    case 13:
 #else
             scene->target++;
             if (scene->target >= targets->count) {
@@ -150,7 +134,7 @@ void SHARED_FN(EgoTaskCall *call)
             scene->frame = 0;
         }
         break;
-    case TARGET_BURST_BRIGHTEN:
+    case 12:
 #endif
         if (scene->frame > 80) {
             light->factors[3] = 1.0f;
@@ -161,10 +145,10 @@ void SHARED_FN(EgoTaskCall *call)
             light->color[1] = 1.0f;
             light->color[0] = 1.0f;
             ego_bg_val_start_fade_with_threshold(light, 0, 0.025f, 1.0f);
-            scene->state = TARGET_BURST_END;
+            scene->state = 10000;
         }
         break;
-    case TARGET_BURST_END:
+    case 10000:
         ego_task_unlink(call->task);
         break;
     }

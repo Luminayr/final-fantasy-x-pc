@@ -1,8 +1,7 @@
 #ifndef FFX_GLOBALS_H
 #define FFX_GLOBALS_H
 
-/* Globals that more than one area uses, nearly all in the order of their addresses. The others are declared in the
- * headers of their area. */
+/* Every global of the image, declared exactly once, sorted by address. */
 
 #include "ffx/types.h"
 
@@ -56,12 +55,12 @@ extern int g_RcefMainColorActive;
 extern int g_RcefMainShakeActive;
 extern int g_RcefMainBlurActive;
 extern u8 g_ScreenMatrix[];
-extern u8 ms_camera_matrix[]; /* camera matrix, from MsCameraMatrix or MsSetCameraMatrix; MsCopyCameraMatrix copies it */
+extern u8 ms_camera_matrix[]; /* camera matrix: MsCameraMatrix writes it, MsCopyCameraMatrix copies it */
 extern MsScreen ms_screen[3];
 extern MsCameraState g_MsCameras[];
 extern MsCameraState *ms_camera_now;
 extern s32 ms_effect_camera_flag;
-extern s32 g_MsRndSeed; /* seed of the LCG in ms_1AC0B8.c, MsRnd (x * 0x5D588B65 + 0x3C35) */
+extern s32 g_MsRndSeed; /* seed of the LCG in c_1ABFD8.c (x * 0x5D588B65 + 0x3C35) */
 extern s8 g_MsMenuTextPreloadIds[];
 extern GameState btl;
 extern s8 g_BtlStatus;
@@ -93,7 +92,7 @@ extern s32 g_BtlGilAmount;
 extern u8 g_BtlReadCueCount;
 extern u8 g_BtlMainPhaseStarted;
 extern s32 g_BtlStreamStandbyId;
-extern u8 g_BtlParty[]; /* 7 entries, the three at the front first; Native_70a1_btlGetChrNum2 reads 18 and runs into the two arrays behind */
+extern u8 g_BtlParty[]; /* party order: 3 front slots first; MsSetLimitParty scans 7 entries, battle_1EA000 18 */
 extern u8 g_MsPartyReserveList[17];
 extern s32 g_BtlScriptTargets;
 extern s32 g_BtlParsedCommand;
@@ -154,18 +153,18 @@ extern BattleRewards btlgetdata_mes;
 extern volatile int g_TkMenuHddCopyTaskActive; /* DEBT(VOLATILE): set by another menu task, not by an interrupt; the only evidence is the code of TkMenuCtrlHdd */
 extern int g_SqsPlayMode;
 extern int g_SqsDebugFlags;
-extern volatile int g_SqsStandbyCounts[2]; /* requests sent and done; SqsReportStandbyEndFunc (interrupt) stores the second */
+extern volatile int g_SqsStandbyCounts[2]; /* requests sent and done; the SIF RPC end callback (interrupt) advances it */
 extern int *g_SqsRpcSendBuf;
 extern int *g_SqsStandbyRpcSendBuf;
 extern int *g_SqsRpcRecvBuf;
 extern int *g_SqsStandbyRpcRecvBuf;
 extern void (*g_SaDecodeMethods[])(u8 *p, void *dst, int *out);
 extern s8 g_ReadChgNameInited;
-extern PppPropOps g_AbmapPppProps;
+extern T6_PrOps g_AbmapPppProps;
 extern int g_AbmapRunning;
 extern int g_AbmapPppInitDone;
 extern HeapCfg g_AbmapPppHeapCfg;
-extern u8 g_NkzAuronLimitButtonDataTable[][0x20]; /* 0x20 bytes for each number, NkzGetAuronLimitButtonData */
+extern u8 g_NkzAuronLimitButtonDataTable[][0x20]; /* 0x20-byte entries (asm indexes with sll 5) */
 extern ObjTable g_pppOtList;
 extern int g_pppFpDispFlag;
 extern int g_pppFpPointLightNext;
@@ -183,7 +182,6 @@ extern u8 g_KeLnsLpTPhaseCounter;
 extern OpCharacterStatus owu_chr_status[OP_CHARACTER_COUNT];
 extern ScriptThread *g_OpActiveThread; /* active script thread during command execution */
 extern OpEffectStatus owu_eff_status[OP_EFFECT_STATUS_COUNT];
-/* Handles, a Chr * each. The original keeps them as numbers: with Chr * opus_get_chr_status_index is 5 instructions off. */
 extern sptr owu_chr_hd[OP_CHARACTER_COUNT];
 extern u8 owu_chr_drawoff_back[OP_CHARACTER_COUNT];
 extern u8 owu_chr_drawoff[OP_CHARACTER_COUNT];
@@ -192,10 +190,11 @@ extern int g_TkIopModLoadedMask;
 extern int g_TkHddEnable;
 extern s8 ffx_debugmode;
 extern GsGParam g_SceGsGParam;
-/* DEBT(VOLATILE): ffx_2D9730.c reads them with lbu and two shifts instead of lb, reads the video mode again right after
- * storing it, and keeps every access out of the jr delay slot. Each of the three needs volatile. No interrupt user is known. */
-extern volatile s8 g_TkLang;
-extern volatile s8 g_FFXVideoMode;
+/* DEBT(FAKE): the original codegen keeps the access out of the jr delay slot, which only a volatile
+ * access gives (decomp-permuter, ~700k iterations without type mutations: no plain form matches).
+ * No interrupt user known for these sound-module bytes. */
+extern volatile u8 g_TkLang;
+extern volatile u8 g_FFXVideoMode;
 extern u8 g_TkTGSFlag;
 extern volatile u8 g_FFXAsiaMode;
 extern struct _reent *_impure_ptr;
@@ -237,7 +236,7 @@ extern SgPointLight *g_SgPLightList; /* entry array */
 extern s32 g_SgPLightCount; /* entry count */
 extern s32 g_SgMfifoSide;
 extern s32 g_SgMfifoBase;
-extern volatile s32 g_SgMfifoBusyWaits; /* volatile: counts the turns of the loops that wait for the DMA from the scratchpad */
+extern volatile s32 g_SgMfifoBusyWaits; /* volatile: DMA fromSPR busy-wait spin counter */
 extern s32 g_SgMfifoFullWaits;
 extern s8 g_ChrPacketCull;
 extern s8 g_ChrPacketShadow;
@@ -257,7 +256,7 @@ extern s8 g_ChrPacketSpecColorB;
 extern s8 g_ChrPacketSpecColorA;
 extern s32 D_0057EB58;
 extern u8 D_0057EB74;
-extern u32 g_ChrPacketMaterialTable; /* address of a table with the addresses of the materials */
+extern u32 g_ChrPacketMaterialTable; /* addresses of the materials */
 extern float g_ChrEffectColorR;
 extern float g_ChrEffectColorG;
 extern float g_ChrEffectColorB;
@@ -332,7 +331,7 @@ extern u8 g_SgMemCheck;
 extern u8 g_SgMemFast;
 extern s32 g_SgGsPacketIndex;
 extern GsDmaPkt *g_SgGsPacket;
-extern u8 *g_SgDbBufferCur; /* write cursor of a record stream (sg_11E2C8.c) */
+extern u8 *g_SgDbBufferCur; /* write cursor of a record stream (advanced by 4 in c_11E180.c) */
 extern s32 g_SgPcReadSize;
 extern s8 g_SgCaptureSelect;
 extern s8 g_SgCaptureGui;
@@ -381,7 +380,7 @@ extern s8 g_MsEventEffectState;
 extern BattleEffectScript *g_MsDebugEffectScript;
 extern s32 g_MsEventEffectId;
 extern struct Oef2Hdr *g_MsEtEffectBuf;
-extern void *g_TOPktCursor; /* write cursor of the display list of the menus: the next free place */
+extern void *g_TOPktCursor; /* GS display-list write cursor: lw, store packet words, sw advanced pointer (238 loads, 413 stores) */
 extern Task *g_TkMenuItemGearWindow;
 extern u8 g_MenuAbilityStatusPlateTick;
 extern Task *g_TkMenuItemListWindow;
@@ -419,7 +418,7 @@ extern Vec4 g_pppWorldViewMatrix[4]; /* particle view matrix */
 extern Vec4 g_pppWorldScreenMatrix[4]; /* projected particle matrix */
 extern Vec4 g_pppChrScale; /* particle axis scale */
 extern int g_pppUpdatePaused;
-extern u8 *g_pppPacketPtr; /* write cursor of a packet buffer (read at start, written back at end: abmap_256098.c) */
+extern u8 *g_pppPacketPtr; /* write cursor of a packet buffer (read at start, written back at end: c_2567F0.c) */
 extern Slot80 g_pppFpSlotTable[];
 extern HeapMgr g_pppFpHeapMgr;
 extern HeapMgr g_OpPartHeapMgr;
@@ -442,14 +441,14 @@ extern SemaParam g_TkSyncVSemaParam;
 extern s32 g_TkThreadIds[3];
 extern void (*g_TkThreadFuncs[3])(void); /* handlers installed by TkSetSyncVCallback */
 extern s32 g_TkBusyWaitCounter;
-extern s32 g_TkControlerOpenMask[2]; /* for each port: bit n is set while slot n is open (TkOpenControler, Pad_PortClose) */
+extern s32 g_TkControlerOpenMask[2]; /* per-port bit mask of connected slots */
 extern TkControler g_TkControlerPads[2][1]; /* [port][slot] */
 extern u8 g_TkPadInfo[2][1][32]; /* [port][slot] data of scePadRead */
 extern PadBuffer g_TkPadBuffers[2][1]; /* [port][slot] DMA buffers */
 extern u8 g_TkPadButtonMap[2][1][16]; /* [port][slot] button-bit remap tables */
-/* volatile: shared with VsyncHandler, the vertical blank interrupt handler, and with a thread that it wakes. The handler reads
- * g_TkSyncVActive and g_TkSyncVDICount and counts g_TkSyncVCounter and g_TkTotalSyncVCounter; the thread stores GS_CSR in
- * g_TkGsCsrLatest (TkSyncVCallback). TkSyncV waits for the counter and copies the value to g_TkGsCsrSaved. */
+/* volatile: shared with the vblank interrupt handler VsyncHandler (sync ... ei, registered via
+ * TkSetVsyncHandler), which bumps B100/B110 in TkIncSyncVCounter and stores GS_CSR into B134; TkSyncV
+ * polls B100 and reads B130/B134 in the main thread. */
 extern volatile s32 g_TkSyncVDICount;
 extern volatile s32 g_TkSyncVActive;
 extern volatile s32 g_TkSyncVCounter;
@@ -478,7 +477,7 @@ extern AtelSoundRecord *g_SndFoot3dCtrl;
 extern u32 *g_SndEventSoundTable; /* table: word 0 = entry count, entries follow (SndKickFootEvent) */
 extern int g_SndIopSoundStatus[];
 extern s32 g_SndPcToActorFoot[16];
-extern s32 g_SndNowPlayMusic[1]; /* single handle slot, -1 = none (the loops in snd_2D5B90.c run i < 1) */
+extern s32 g_SndNowPlayMusic[1]; /* single handle slot, -1 = none (c_2D6260.c loops run i < 1) */
 extern SndClearQueEntry g_SndClearQueue[17];
 extern s32 g_SndClearQueueCount; /* number of queued commands */
 extern SndStreamState g_SndStandbyState;
@@ -509,7 +508,7 @@ extern fp_number_sf g_FpTheNanSf; /* libgcc fp-bit.c __thenan_sf, the single-pre
 extern HwRegs2008250 g_OpDebugControls;
 
 /* DMA from scratchpad channel control register; hardware clears STR (bit 8). */
-#define DMA_FROM_SPR_CHCR (*(volatile u32 *)EE_ADDR(0x1000D000)) /* volatile: DMA D8_CHCR (fromSPR) (HW MMIO) */
+#define DMA_FROM_SPR_CHCR (*(volatile u32 *)0x1000D000) /* volatile: DMA D8_CHCR (fromSPR) (HW MMIO) */
 
 extern s32 g_TOAlbhedFlg;
 
@@ -539,13 +538,9 @@ extern s16 g_MenuMainOptionRowStep;
 extern s16 g_TkMenuMainPlateAX;
 extern s16 g_TkMenuMainPlateAY;
 extern s16 g_TkMenuMainPlateAW;
-extern s32 g_TkMenuMainPlateAColor0;
-extern s32 g_TkMenuMainPlateAColor1;
 extern s16 g_TkMenuMainPlateBX;
 extern s16 g_TkMenuMainPlateBY;
 extern s16 g_TkMenuMainPlateBW;
-extern s32 g_TkMenuMainPlateBColor0;
-extern s32 g_TkMenuMainPlateBColor1;
 extern s16 g_TkMenuMainPlateBIconOfsX;
 extern s16 g_TkMenuMainPlateBIconOfsY;
 extern s16 g_TkMenuMainPlateBTextOfsX;

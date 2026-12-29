@@ -12,7 +12,7 @@ void opus_ovl_run_post_unchecked(void)
 {
     OvlR6Obj *o = g_OpusPools[1];
 
-    (void)*(volatile u32 *)EE_ADDR(0x10000000); /* volatile: EE T0_COUNT (HW MMIO) */
+    (void)*(volatile u32 *)0x10000000; /* volatile: EE T0_COUNT (HW MMIO) */
     if (o->w58 == 0) {
         o->w54 = g_OpEffectPacketCursor;
     }

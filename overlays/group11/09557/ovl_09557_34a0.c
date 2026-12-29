@@ -1,7 +1,4 @@
-/* Effect 09557 (Camisade): the hit. After 3 frames the particle starts, the target takes the damage and the pad
- * vibrates. */
 #include "camisade.h"
-#include "camisade_steps.h"
 #include "ovl_resident.h"
 
 void camisade_impact_hit_task(EgoTaskCall *call)
@@ -11,28 +8,27 @@ void camisade_impact_hit_task(EgoTaskCall *call)
 
 loop:
     switch (burst->state) {
-    case CAMISADE_BURST_START:
+    case 0:
         burst->timer = 3;
         burst->state++;
         break;
-    case CAMISADE_BURST_WAIT_START:
+    case 1:
         if (burst->timer <= 0) {
-            ego_part_init(&burst->part, &g_effect_root, &burst->mat, g_particle_cfg,
-                          &g_particle_heap_mgr, CAMISADE_PARTICLE_HIT);
-            MsSetDamage(g_caster_id, g_target_ids, 0);
-            TkSetVibrateStream(7, 2, op_oef2_a_get(g_effect_oef2, OEF2_TABLE_VIBRATIONS, 0));
+            ego_part_init(&burst->part, &g_effect_root, &burst->mat, D_01B1055C, &g_particle_heap_mgr, 1);
+            MsSetDamage(g_caster_id, D_01B00658, 0);
+            TkSetVibrateStream(7, 2, op_oef2_a_get(g_effect_oef2, 5, 0));
             burst->state++;
         }
         break;
-    case CAMISADE_BURST_WAIT_PARTICLE:
+    case 2:
         if (burst->part.flags & 4) {
-            burst->state = CAMISADE_BURST_END;
+            burst->state = 10000;
             goto loop; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
         }
         break;
-    case CAMISADE_BURST_END:
+    case 10000:
         ego_task_unlink(call->task);
-        burst->state = CAMISADE_BURST_DONE;
+        burst->state = 20000;
         break;
     }
     burst->timer--;

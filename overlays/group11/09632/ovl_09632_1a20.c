@@ -9,13 +9,20 @@
 #include "scene.h"
 #include "vu0.h"
 #include "scene_scripts.h"
-#include "ovl_resident.h"
-#include "vector_ops.h"
+
+static inline void copy_vec(void *dst, void *src)
+{
+    MMI_COPY_VEC_A3(dst, src);
+}
 
 extern P8Motion g_caster_motion_seq;
 extern P8Motion g_gate_motion_seq;
 
+extern void MsEffectTerminate(int);
 extern void dark_yojimbo_summon_scene_cleanup(void);
+extern int effect_motion_seq_update(P8Motion *);
+extern int particle_mgr_update(void *, void *);
+extern void effect_camera_update_all(void);
 
 void dark_yojimbo_summon_script_task(P8Task *task)
 {
@@ -24,8 +31,8 @@ void dark_yojimbo_summon_script_task(P8Task *task)
 
     finished = run_scene_scripts();
     if (finished == 0) {
-        copy_vec4_a3(scene->casterMatrix[3], scene->casterPosition);
-        copy_vec4_a3(scene->gateMatrix[3], scene->gatePosition);
+        copy_vec(scene->casterMatrix[3], scene->casterPosition);
+        copy_vec(scene->gateMatrix[3], scene->gatePosition);
         effect_motion_seq_update(&g_caster_motion_seq);
         effect_motion_seq_update(&g_gate_motion_seq);
         effect_camera_update_all();
@@ -40,7 +47,7 @@ void yojimbo_summon_particle_task(P8Task *task)
 {
     YojimboScene *scene = g_scene_work;
 
-    if (particle_mgr_update(&g_particle_mgr, g_ppp_packet_buf) == 1 && scene->finished == 1) {
+    if (particle_mgr_update(g_particle_mgr, g_ppp_packet_buf) == 1 && scene->finished == 1) {
         MsEffectTerminate(g_effect_id);
     }
 }

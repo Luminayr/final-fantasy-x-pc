@@ -1,8 +1,5 @@
-/* Overlay 09609: Wakka's Reels, draws one reel: four symbols, cut off at the window of the reel, and the shade over
- * them. */
 #include "common.h"
 
-#include "p8_math.h"
 #include "externs.h"
 #include "reels_slot.h"
 #include "gs_packet.h"
@@ -10,18 +7,18 @@
 
 extern void reels_slot_draw_reel_shade(s32, s32);
 
-void reels_slot_draw_reel(Reel *reel, s32 x, s32 y) {
+void reels_slot_draw_reel(Reel *r, s32 x, s32 y) {
     DmaChannel *ch;
-    Qword *packet;
+    Qword *p;
     s32 x0, x1, y0, y1;
-    s32 index, symbolY, i;
+    s32 idx, draw_y, i;
     ReelStrip *strip;
     u8 *symbols;
 
     sceGsSyncPath(0, 0);
     ch = sceDmaGetChan(2);
 
-    packet = GS_PACKET;
+    p = GS_PACKET;
     x0 = x;
     x1 = x + REEL_WIDTH;
     y0 = y;
@@ -42,50 +39,51 @@ void reels_slot_draw_reel(Reel *reel, s32 x, s32 y) {
         if (y1 > 0x1A0) y1 = 0x1A0;
     }
 
-    /* GS_PACKET_BEGIN(packet, 1), but packet is set above, before the clipping. */
-    packet->q = 0;
-    packet->w[0] = DMA_TAG_END(2);
-    packet++;
-    packet->q = 0;
-    packet->d[0] = SCE_GIF_SET_TAG(1, 1, 0, 0, 0, 1);
-    packet->d[1] = GIF_REG_AD;
-    packet++;
-    GS_PACKET_ADD(packet, SCE_GS_SET_SCISSOR(x0, x1, y0, y1), GS_REG_SCISSOR_1);
+    /* GS_PACKET_BEGIN(p, 1), but p is set above, before the clipping. */
+    p->q = 0;
+    p->w[0] = 0x70000002;
+    p++;
+    p->q = 0;
+    p->d[0] = SCE_GIF_SET_TAG(1, 1, 0, 0, 0, 1);
+    p->d[1] = 0xE; /* address and data */
+    p++;
+    GS_PACKET_ADD(p, SCE_GS_SET_SCISSOR(x0, x1, y0, y1), GS_REG_SCISSOR_1);
     GS_PACKET_SEND(ch);
 
-    index = reel->pos >> 16;
-    symbolY = (y << 4) - (((reel->pos & 0xFFFF) * REEL_SYMBOL_HEIGHT) >> 12);
-    strip = reel->strip;
+    idx = r->pos >> 16;
+    draw_y = (y << 4) - (((r->pos & 0xFFFF) * REEL_SYMBOL_HEIGHT) >> 12);
+    strip = r->strip;
     symbols = strip->symbols;
 
-    reel->pulse_phase++;
-    if (reel->pulse_phase > 3) {
-        reel->pulse_phase = -3;
+    r->pulse_phase++;
+    if (r->pulse_phase > 3) {
+        r->pulse_phase = -3;
     }
 
     for (i = 0; i < 4; i++) {
-        s32 symbol = symbols[index];
+        s32 sym = symbols[idx];
         s32 gray;
-        if (symbol == 10) {
-            gray = reel->pulse_phase;
+        if (sym == 10) {
+            s32 d = 3;
+            gray = r->pulse_phase;
             if (gray < 0) gray = -gray;
-            gray = fade_level(0x80, 0xF0, gray, 3);
+            gray = (gray * 0x80 + (d - gray) * 0xF0) / d;
         } else {
             gray = 0x80;
         }
-        reels_slot_draw_symbol(symbol, x, symbolY, REEL_WIDTH, REEL_SYMBOL_HEIGHT, gray, 0x80);
-        index++;
-        if (index >= strip->count) {
-            index = 0;
+        reels_slot_draw_symbol(sym, x, draw_y, REEL_WIDTH, REEL_SYMBOL_HEIGHT, gray, 0x80);
+        idx++;
+        if (idx >= strip->count) {
+            idx = 0;
         }
-        symbolY += REEL_SYMBOL_HEIGHT * 16;
+        draw_y += REEL_SYMBOL_HEIGHT * 16;
     }
 
     sceGsSyncPath(0, 0);
     ch = sceDmaGetChan(2);
 
-    GS_PACKET_BEGIN(packet, 1);
-    GS_PACKET_ADD(packet, g_GsEnvInitPacket[10], GS_REG_SCISSOR_1);
+    GS_PACKET_BEGIN(p, 1);
+    GS_PACKET_ADD(p, g_GsEnvInitPacket[10], GS_REG_SCISSOR_1);
     GS_PACKET_SEND(ch);
 
     reels_slot_draw_reel_shade(x, y);

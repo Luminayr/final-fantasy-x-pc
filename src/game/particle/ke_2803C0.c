@@ -99,46 +99,6 @@ extern union {
 /* Offset of the vertex before v[0] in KeThBP: 0x10 on the EE */
 #define KE_BP_BEFORE_V (offsetof(KeThBP, v) - sizeof(KeThVtx))
 
-/* first triangle of the strip: projects the points in $vf11/$vf12, loads the third */
-#define KE_STAGE_STRIP_START \
-    { \
-        KeQw *tags = g_KeThGifTagTable; \
-        KeStrip *s = st; \
-        KE_STRIP_START(s, tags); \
-        s->left--; \
-    }
-/* strip body: one segment (two vertices) per pass */
-#define KE_STAGE_STRIP_BODY \
-    { \
-        KeQw *tags = g_KeThGifTagTable; \
-        KeStrip *s = st; \
-        KE_STRIP_BODY(s, tags); \
-    }
-/* strip end */
-#define KE_STAGE_STRIP_END \
-    { \
-        KeQw *tags = g_KeThGifTagTable; \
-        KeStrip *s; \
-        st->tagAt = st->pkt; \
-        s = st; \
-        KE_STRIP_END(s, tags); \
-        s->pkt = (KeQw *)((u8 *)s->pkt + 0xD0); \
-    }
-/* next segment position into $vf11 */
-#define KE_STAGE_LOAD_FIRST \
-    { \
-        KE_STRIP_LOAD_FIRST(st->cur); \
-        st->cur += st->stride; \
-        st->left--; \
-    }
-/* next segment position into $vf12 */
-#define KE_STAGE_LOAD_SECOND \
-    { \
-        KE_STRIP_LOAD_SECOND(st->cur); \
-        st->cur += st->stride; \
-        st->left--; \
-    }
-
 /*
  * Draws one trail as a triangle strip.  The five stages below are GNU C nested functions: each is entered with the
  * static chain in $v0 (`daddu $v0, $sp, $zero` in front of every call) and reaches the strip state `st`, which lives
@@ -153,11 +113,48 @@ int KeThBP_MkGifPk(KeThDrawArg *a)
     u8 *start;
     KeStripEnd *end;
 
-#define KeThBP_MkGifPkStripStart() KE_STAGE_STRIP_START
-#define KeThBP_MkGifPkStripBody() KE_STAGE_STRIP_BODY
-#define KeThBP_MkGifPkStripEnd() KE_STAGE_STRIP_END
-#define KeThBP_MkGifPkLoadFirst() KE_STAGE_LOAD_FIRST
-#define KeThBP_MkGifPkLoadSecond() KE_STAGE_LOAD_SECOND
+    /* first triangle of the strip: projects the points in $vf11/$vf12, loads the third */
+    void KeThBP_MkGifPkStripStart(void)
+    {
+        KeQw *tags = g_KeThGifTagTable;
+        KeStrip *s = st;
+
+        KE_STRIP_START(s, tags);
+        s->left--;
+    }
+    /* strip body: one segment (two vertices) per pass */
+    void KeThBP_MkGifPkStripBody(void)
+    {
+        KeQw *tags = g_KeThGifTagTable;
+        KeStrip *s = st;
+
+        KE_STRIP_BODY(s, tags);
+    }
+    /* strip end */
+    void KeThBP_MkGifPkStripEnd(void)
+    {
+        KeQw *tags = g_KeThGifTagTable;
+        KeStrip *s;
+
+        st->tagAt = st->pkt;
+        s = st;
+        KE_STRIP_END(s, tags);
+        s->pkt = (KeQw *)((u8 *)s->pkt + 0xD0);
+    }
+    /* next segment position into $vf11 */
+    void KeThBP_MkGifPkLoadFirst(void)
+    {
+        KE_STRIP_LOAD_FIRST(st->cur);
+        st->cur += st->stride;
+        st->left--;
+    }
+    /* next segment position into $vf12 */
+    void KeThBP_MkGifPkLoadSecond(void)
+    {
+        KE_STRIP_LOAD_SECOND(st->cur);
+        st->cur += st->stride;
+        st->left--;
+    }
 
     if (a->bp->activeTail + a->bp->activeHead < 3) {
         return 0;
@@ -1964,7 +1961,6 @@ int KeBornPtDir_Step(ScriptWork *base, const ParticlePointEvent *event, T6_PrEnt
             }
         }
     }
-    HOST_ONLY(return 0;)
 }
 
 void KeBornPtDir_Con(ScriptWork *base, T6_PrEnt *ctx) {
@@ -2015,7 +2011,6 @@ int KeBornPtOri_Step(ScriptWork *base, const ParticlePointEvent *event, T6_PrEnt
             }
         }
     }
-    HOST_ONLY(return 0;)
 }
 
 void KeBornPtOri_Con(ScriptWork *base, T6_PrEnt *ctx) {

@@ -1,4 +1,5 @@
-/* The start of the bubble at the head of Tidus. The includer defines SHARED_FN and has included splash_part.h. */
+/* The start of the bubble at the head of Tidus: one function of 09521 and 09530. The includer defines SHARED_FN and has
+ * included splash_part.h. */
 int SHARED_FN(void)
 {
     effect_debug_log(g_msg_s1_bubble_init);

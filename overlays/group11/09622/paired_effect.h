@@ -2,11 +2,10 @@
 #define FFX_09622_PAIRED_EFFECT_H
 
 #include "ego_init.h"
-#include "ego_th.h"
 #include "p6_pair.h"
 
 typedef struct {
-    EgoTask task;
+    u8 pad00[0x18];
     u32 state;
     float fade;
     int timer, count, side;
@@ -19,7 +18,7 @@ typedef struct {
     EgoStdMat transform[2];
     EgoNdPart effect[2];
     PairEmitter emitter[2];
-    EgoThTgt shared;            /* where both beams end */
+    PairOrigin shared;
     u8 buffer0[0x18B0];
     u8 buffer1[0x2430];
 } PairedEffect;

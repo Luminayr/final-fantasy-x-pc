@@ -24,8 +24,7 @@ typedef struct EgoTrwGdHitInit {
     float ground;
     float gravity;
     int pickLater;              /* 0x14 the later of the two solutions */
-    float minTime;              /* 0x18 the flight takes longer than this; if none of the start
-                                 * speeds fits, flightTime is 1 */
+    float minTime;              /* 0x18 the flight takes longer than this; if none of the start speeds fits, flightTime is 1 */
     float *speed;               /* 0x1C receives the vertical start speed */
 } EgoTrwGdHitInit;
 

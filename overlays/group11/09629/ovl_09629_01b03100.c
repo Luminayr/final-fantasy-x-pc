@@ -6,20 +6,20 @@ void draws_sword_fp_enable_task(EgoTaskCall *call)
     FpEnableWork *work = call->context;
 
     switch (work->state) {
-    case FP_SET_DELAY:
+    case 0:
         work->timer = 119;
         work->state++;
-    case FP_WAITS:
+    case 1:
         if (work->timer <= 0) {
-            work->state = FP_ENABLE;
+            work->state = 10;
             draws_sword_fp_enable_task(call);
             return;
         }
         break;
-    case FP_ENABLE:
+    case 10:
         pppFpIDon(g_fp_id_pairs[work->index].second);
         ego_task_unlink(call->task);
-        work->state = FP_FINISHED;
+        work->state = 20000;
         break;
     }
     work->timer--;

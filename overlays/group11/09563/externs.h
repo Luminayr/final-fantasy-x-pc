@@ -5,7 +5,7 @@
 
 /* Shared extern declarations for overlay container 09563. */
 extern int g_effect_id;
-extern struct Oef2Hdr *g_effect_oef2;
+extern void *g_effect_oef2;
 extern int g_effect_frame;
 extern int g_particle_env_ready;
 extern int g_flag0_frame;

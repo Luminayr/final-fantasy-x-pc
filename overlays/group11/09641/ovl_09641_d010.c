@@ -1,11 +1,9 @@
 #include "common.h"
 #include "ovl_resident.h"
-#include "effect_start_states.h"
 #include "../../ego_visit.h"
-#include "ffx/oef2.h"
 
 extern int g_start_state;
-extern u8 *g_ego_packet_ptr;
+extern void *g_ego_packet_ptr;
 extern void *g_packet_buf_start;
 extern int g_effect_id;
 extern struct HeapMgr g_particle_heap_mgr;
@@ -18,31 +16,33 @@ extern void *g_refract_cache_start;
 extern void *g_refract_cache_ptr;
 extern int g_debris_particle_index;
 
+extern int op_oef2_tex_clut_cue_check(int);
+
 int aerospark_uw_pre_update(void)
 {
     /* Loading steps: go on to the next step in the same frame as soon as the present one is done. */
     for (;;) {
         switch (g_start_state) {
-        case EFFECT_START_WAIT_CUE:
-            if (op_et_cue_busy_check(OEF2_USER_EGO) == 0) {
+        case 0:
+            if (op_et_cue_busy_check(2) == 0) {
                 g_start_state++;
                 continue;
             }
             return 0;
-        case EFFECT_START_WAIT_TEXTURES:
-            if (op_oef2_tex_clut_cue_check(OEF2_USER_EGO) == 0) {
+        case 1:
+            if (op_oef2_tex_clut_cue_check(2) == 0) {
                 g_start_state++;
                 continue;
             }
             return 0;
-        case EFFECT_START_WAIT_SOUNDS:
-            if (op_oef2_sound_cue_check(OEF2_USER_EGO) == 0) {
+        case 2:
+            if (op_oef2_sound_cue_check(2) == 0) {
                 MsEffectReady(g_effect_id, 1);
                 g_start_state++;
                 continue;
             }
             return 0;
-        case EFFECT_START_WAIT_MOTION:
+        case 3:
             if (MsEffectMotionLevel(g_effect_id) <= 0) {
                 return 0;
             }
@@ -52,7 +52,7 @@ int aerospark_uw_pre_update(void)
         break;
     }
 
-    if (g_start_state < EFFECT_START_READY) {
+    if (g_start_state < 4) {
         return 0;
     }
 

@@ -1,7 +1,7 @@
 #ifndef FFX_P5_OVERLAY_H
 #define FFX_P5_OVERLAY_H
 
-/* Package p5: the battle-effect character
+/* Package p5: TU rank 1 (family F2) of docs/overlay-tus.tsv, the battle-effect character
  * command library shared by 113 containers (reference file09047, .text 0x01B04A98..0x01B07238).
  * This code is compiled with -O0 (s8 frame pointer, unfilled delay slots, every local on the
  * stack); the first parameter of every function is declared `register` (kept in s0). */

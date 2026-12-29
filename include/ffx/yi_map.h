@@ -1,14 +1,18 @@
 #ifndef FFX_Q3_H
 #define FFX_Q3_H
 
-/* The map: objects, texture swaps, palettes, the work of its drawer; the movie player; the hard disk; and functions
- * of yi, sqs, chr, menu and rc. */
-
 #include "common.h"
 #include "ffx/rcef_obj.h"
 #include "ffx/types.h"
 #include "ffx/globals.h"
 #include "ffx/funcs.h"
+
+/* JP omits the debug traps but keeps the surrounding control flow. */
+#ifdef FFX_TARGET_JP
+#define YI_BREAK() ((void)0)
+#else
+#define YI_BREAK() BREAK()
+#endif
 
 extern int g_MovieFrameNo;
 
@@ -91,7 +95,7 @@ typedef struct YiPacketNode {
 /* Map object ("DObj", see yiSetMatrixDObj); YiRenderWork.w687B8 of them are in use. */
 typedef struct YiDObj {
     u32 vifCode[4]; /* sent to VIF1 with the matrix: three NOPs and an UNPACK of it (yiObjInit) */
-    Blk64 m10[1]; /* 64-byte block copied as a whole by yiGetMatrixDObj & co. (a Blk64) */
+    Blk64 m10[1]; /* 64-byte block copied as a whole by yiGetMatrixDObj & co. (a Blk64, see ffx/v1.h) */
     float v50[4];
     float v60[4];
     float v70[4];
@@ -320,7 +324,7 @@ typedef struct YiRenderWork {
     float boundsMin[4]; /* yiRender_calcBounds */
     float boundsMax[4];
     float boundsSize[4];
-    float scaleFactor[4]; /* scale vector: yiGetBattleCenter multiplies by all four, yiSetScaleFactor sets three */
+    float scaleFactor[4]; /* scale vector: yiGetBattleCenter multiplies by all four, c_172DA0 sets three */
     u8 b68220[4];
     u8 pad_68224[0xC];
     float f68230[4];
@@ -538,6 +542,8 @@ extern SaTaskGroup *g_CdTaskGroup;
 
 int yiAnimInfo_init(YiAnimInfo *info);
 
+/* memory-mapped EE register (DMA channel registers at 0x1000A000 / 0x1000B400) */
+
 extern s8 g_ChrMovieActive;
 
 extern s8 g_ChrMovieIndex;
@@ -552,8 +558,6 @@ extern u32 *g_CdFileSectorTable;
 
 extern int g_CdSectorBase;
 
-/* The way out of the help menu: a mode and a value for the rest of the menu code. After SENT the menu takes no more input. */
-enum { SA_REQUEST_NONE = 0, SA_REQUEST_POSTED = 1, SA_REQUEST_SENT = 2 };
 extern s8 g_SaMenuRequest;
 
 extern int g_KernelPostRequestArg;
@@ -581,13 +585,22 @@ typedef struct MovieAc3Block {
 } MovieAc3Block;
 
 /* The work of the movie player in movie_str.c: g_MovieWork, g_MovieStrWork. (MovieWork belongs to the movies played from memory.) */
+/* JP streams fixed-size PCM blocks. Later players reserve room for the
+ * larger block size and keep the active size in the stream state. */
+#ifdef FFX_TARGET_JP
+#define MOVIE_PCM_CAPACITY 0x6400
+#define MOVIE_PCM_BYTES(s) MOVIE_PCM_CAPACITY
+#else
+#define MOVIE_PCM_CAPACITY 0x7800
+#define MOVIE_PCM_BYTES(s) ((s)->w50758)
+#endif
 typedef struct MovieStrWork {
     u8 quantMatrix[2][0x40];     /* intra and non-intra, in the scan order of the IPU */
     u8 taskStack[0x10000];       /* for MovieViewer_PlayLoop */
     u8 quantFile[2][0x40];       /* start of the size file: the two matrices, then the frame sizes up to a 0 */
     s32 frameBytes[0x7730];
-    u8 buf2DDC0[0xF000]; /* handed to AudioDecodeBlocks by MovieViewer_Audio */
-    u8 buf3CDC0[2][0x7800]; /* PCM that waits for the stream, see audioDma */
+    u8 buf2DDC0[2 * MOVIE_PCM_CAPACITY]; /* handed to AudioDecodeBlocks by MovieViewer_Audio */
+    u8 buf3CDC0[2][MOVIE_PCM_CAPACITY]; /* PCM that waits for the stream, see audioDma */
     MovieAc3Block buf4BDC0[2]; /* the AC3 data that belongs to it */
     sptr w503C0[2]; /* the six addresses divide the buffer at p506F4, see MovieViewer_AllocBuffers */
     sptr w503C8;
@@ -620,7 +633,11 @@ typedef struct MovieStrWork {
     s32 w5054C[5];
     u8 *p50560[5];
     s32 w50574[5];
+#ifdef FFX_TARGET_JP
+    u8 w50588[5];
+#else
     s32 w50588[5];
+#endif
     u8 *p5059C;
     s32 w505A0;
     s8 b505A4;
@@ -660,8 +677,12 @@ typedef struct MovieStrWork {
         s32 words[8];
     } stream;
     s32 w50750;
+#ifdef FFX_TARGET_JP
+    s8 w50754;
+#else
     s32 w50754;
     s32 w50758;
+#endif
     s8 b5075C;
     s8 b5075D;
     s8 b5075E;
@@ -679,12 +700,16 @@ typedef struct MovieStrWork {
     s8 b5076C;
     s8 b5076D;
     s8 b5076E;
-    u8 b5076F;
-    u8 b50770;
-    u8 b50771;
+    s8 b5076F;
+    s8 b50770;
+    s8 b50771;
     u8 b50772;
     s8 b50773;
+#ifdef FFX_TARGET_JP
+    u8 pad_4B761[0x1F];
+#else
     u8 pad_50774[0xC];
+#endif
     u8 buf50780[1]; /* the read buffers p50560 start here */
 } MovieStrWork;
 
@@ -738,6 +763,7 @@ void yiRender_initfog(YiRenderWork *s);
 void yiScreff_draw(YiRenderWork *s);
 void yiScreff_entry(YiRenderWork *s, int a);
 
+/* Data used by the newly recovered script/debug helpers. */
 extern s32 D_0030D3F4;
 extern s32 D_0030D3F8;
 extern s32 g_CdReadId;

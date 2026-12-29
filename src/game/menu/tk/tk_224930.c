@@ -2,8 +2,7 @@
 /* Base of the TkMn2 menu screens. One part builds the list a screen shows, by a mode number: items, commands,
  * overdrive modes, equipment, the abilities an aeon can learn or the abilities for Customize, each row with its
  * state. The other part writes the draw packet of these screens, double-buffered and sent by DMA: rectangles,
- * clipping, faces, character plates, scroll bars, texts and names with icon. Most menu screens of tk/ draw with it.
- * Nothing in the sources calls TkMn2GetDrawUsedMax, TkMn2DrawHLine, TkMn2DrawMesM and TkMn2DrawMesLR. */
+ * clipping, faces, character plates, scroll bars, texts and names with icon. Most menu screens of tk/ draw with it. */
 #include "common.h"
 #include "ffx/gs_regs.h"
 #include "ffx/menu_packet.h"
@@ -19,7 +18,6 @@
 #include "ffx/particle_tables.h"
 #include "ffx/menu_draw.h"
 #include "ffx/menu_screens.h"
-#include "ffx/battle_codes.h"
 
 void *TkMn2GetDrawEndMax(void)
 {
@@ -53,7 +51,7 @@ int TkMn2IsLastAbilitySlotFree(SaveEquipment *equipment)
     if (value == 0) {
         result |= 1;
     }
-    if (value == MENU_ABILITY_NONE) {
+    if (value == 0xFF) {
         result = 1;
     }
     return result;
@@ -71,7 +69,9 @@ void TkMn2BuildItemList(int mode, sptr arg)
 {
     int groups[4];
     u32 ranks[4];
+#ifndef FFX_MSG_EARLY
     int variants[4];
+#endif
     u8 *commandText;
     int i;
     MenuListRow *row;
@@ -87,8 +87,8 @@ void TkMn2BuildItemList(int mode, sptr arg)
     chr = TkMenuGetCurrentPlayer();
     for (i = 0; i < 512; i++, row++, itemCount++) {
         row->id = 0;
-        row->state = 0;
-        row->u.choosable = 0;
+        row->b2 = 0;
+        row->b3 = 0;
         *itemCount = 0;
     }
     row = SYS_TBL;
@@ -107,20 +107,20 @@ void TkMn2BuildItemList(int mode, sptr arg)
             SaveEquipment *weapon = MsGetSaveWeapon(id, &name);
 
             if (id != 0) {
-                if (weapon->occupied == 0 || ((weapon->flags >> EQUIPMENT_BIT_HIDDEN) & 1)) {
+                if (weapon->occupied == 0 || ((weapon->flags >> 1) & 1)) {
                     row->id = id;
-                    row->u.choosable = 0;
-                    row->state = TK_ROW_EMPTY;
+                    row->b3 = 0;
+                    row->b2 = TK_ROW_EMPTY;
                 } else {
                     row->id = id;
-                    if (((weapon->flags >> EQUIPMENT_BIT_LEGEND) & 1) || ((weapon->flags >> EQUIPMENT_BIT_FIXED) & 1) || ((weapon->flags >> EQUIPMENT_BIT_NOT_FOR_SALE) & 1)) {
-                        row->u.choosable = 0;
-                    } else if (weapon->equippedBy != MENU_CHR_NONE) {
-                        row->u.choosable = 0;
+                    if (((weapon->flags >> 2) & 1) || ((weapon->flags >> 3) & 1) || (weapon->flags & 1)) {
+                        row->b3 = 0;
+                    } else if (weapon->equippedBy != 0xFF) {
+                        row->b3 = 0;
                     } else {
-                        row->u.choosable = 1;
+                        row->b3 = 1;
                     }
-                    row->state = TK_ROW_NORMAL;
+                    row->b2 = TK_ROW_NORMAL;
                 }
             }
         }
@@ -133,8 +133,8 @@ void TkMn2BuildItemList(int mode, sptr arg)
         if (i <= 0) {
             i = 1;
             SYS_TBL[0].id = 0;
-            SYS_TBL[0].u.choosable = 0;
-            SYS_TBL[0].state = TK_ROW_EMPTY;
+            SYS_TBL[0].b3 = 0;
+            SYS_TBL[0].b2 = TK_ROW_EMPTY;
         }
         end = &SYS_TBL[i];
         break;
@@ -149,20 +149,20 @@ void TkMn2BuildItemList(int mode, sptr arg)
             SaveEquipment *weapon = MsGetSaveWeapon(id, &name);
 
             if (id != 0) {
-                if (weapon->occupied == 0 || ((weapon->flags >> EQUIPMENT_BIT_HIDDEN) & 1)) {
+                if (weapon->occupied == 0 || ((weapon->flags >> 1) & 1)) {
                     row->id = 0;
-                    row->u.choosable = 0;
-                    row->state = TK_ROW_EMPTY;
+                    row->b3 = 0;
+                    row->b2 = TK_ROW_EMPTY;
                 } else {
                     row->id = id;
-                    if (((weapon->flags >> EQUIPMENT_BIT_LEGEND) & 1) || ((weapon->flags >> EQUIPMENT_BIT_FIXED) & 1) || ((weapon->flags >> EQUIPMENT_BIT_NOT_FOR_SALE) & 1)) {
-                        row->u.choosable = 0;
-                    } else if (weapon->equippedBy != MENU_CHR_NONE) {
-                        row->u.choosable = 0;
+                    if (((weapon->flags >> 2) & 1) || ((weapon->flags >> 3) & 1) || (weapon->flags & 1)) {
+                        row->b3 = 0;
+                    } else if (weapon->equippedBy != 0xFF) {
+                        row->b3 = 0;
                     } else {
-                        row->u.choosable = 1;
+                        row->b3 = 1;
                     }
-                    row->state = TK_ROW_NORMAL;
+                    row->b2 = TK_ROW_NORMAL;
                 }
             }
         }
@@ -175,8 +175,8 @@ void TkMn2BuildItemList(int mode, sptr arg)
         if (i <= 0) {
             i = 1;
             SYS_TBL[0].id = 0;
-            SYS_TBL[0].u.choosable = 0;
-            SYS_TBL[0].state = TK_ROW_EMPTY;
+            SYS_TBL[0].b3 = 0;
+            SYS_TBL[0].b2 = TK_ROW_EMPTY;
         }
         end = &SYS_TBL[i];
         break;
@@ -197,7 +197,7 @@ void TkMn2BuildItemList(int mode, sptr arg)
                 int ok;
 
                 if (item->action.flags & 1) {
-                    if ((item->action.menuTargetFlags >> MENU_TARGET_SUMMON_BIT) == 0 || ((item->action.menuTargetFlags >> MENU_TARGET_PLAYER_BIT) & 1) || TkMenuSummonEnableMask() != 0) {
+                    if ((item->action.menuTargetFlags >> 7) == 0 || ((item->action.menuTargetFlags >> 6) & 1) || TkMenuSummonEnableMask() != 0) {
                         ok = 1;
                     } else {
                         ok = 0;
@@ -212,8 +212,8 @@ void TkMn2BuildItemList(int mode, sptr arg)
                     ok = 0;
                 }
                 row->id = id;
-                row->state = TK_ROW_ITEM;
-                row->u.choosable = ok;
+                row->b2 = TK_ROW_ITEM;
+                row->b3 = ok;
             }
         }
         end = row;
@@ -227,14 +227,14 @@ void TkMn2BuildItemList(int mode, sptr arg)
         int offset;
 
         switch (chr) {
-        case 1: { /* Yuna: her aeons */
+        case 1: {
             int mask = TkMenuSummonEnableMask();
 
-            for (i = SUMMON_ID_FIRST; i < 16; i++) {
+            for (i = 8; i < 16; i++) {
                 if ((mask >> i) & 1) {
                     row->id = i;
-                    row->state = TK_ROW_SUMMON;
-                    row->u.choosable = 1;
+                    row->b2 = TK_ROW_SUMMON;
+                    row->b3 = 1;
                     row++;
                 }
             }
@@ -253,8 +253,8 @@ void TkMn2BuildItemList(int mode, sptr arg)
 
                 if (MsGetSaveCommand(chr, command) != 0) {
                     row->id = command;
-                    row->state = TK_ROW_NORMAL;
-                    row->u.choosable = 1;
+                    row->b2 = TK_ROW_NORMAL;
+                    row->b3 = 1;
                 } else if (hideUnlearned != 0) {
                     row--;
                 } else if (MsGetSaveCommandMenuPanel(command) == 0) {
@@ -277,27 +277,27 @@ void TkMn2BuildItemList(int mode, sptr arg)
         for (i = 0; i < count; i++, row++, upgrade++) {
             u16 command = upgrade->resultId;
 
-            row->u.upgradeIndex = MENU_UPGRADE_NONE;
+            row->b3 = 0xFF;
             if (MsGetSaveCommand(chr, command) != 0) {
                 row->id = command;
-                row->state = TK_ROW_GROW_LEARNED;
-                row->u.upgradeIndex = i;
+                row->b2 = TK_ROW_GROW_LEARNED;
+                row->b3 = i;
             } else {
                 int have = MsGetSaveItemNum(upgrade->materialId);
 
                 if (have != 0) {
                     row->id = command;
                     if (have >= upgrade->amount) {
-                        if ((((upgrade->targetMask >> (chr - SUMMON_ID_FIRST)) & 1) == 0) && hasKeyItem == 0) {
-                            row->u.upgradeIndex = i;
-                            row->state = TK_ROW_GROW_LOCKED;
+                        if ((((upgrade->targetMask >> (chr - 8)) & 1) == 0) && hasKeyItem == 0) {
+                            row->b3 = i;
+                            row->b2 = TK_ROW_GROW_LOCKED;
                         } else {
-                            row->u.upgradeIndex = i;
-                            row->state = TK_ROW_GROW;
+                            row->b3 = i;
+                            row->b2 = TK_ROW_GROW;
                         }
                     } else {
-                        row->state = TK_ROW_GROW_TOO_FEW;
-                        row->u.upgradeIndex = i;
+                        row->b2 = TK_ROW_GROW_TOO_FEW;
+                        row->b3 = i;
                     }
                 } else {
                     row--;
@@ -315,8 +315,8 @@ void TkMn2BuildItemList(int mode, sptr arg)
 
             if ((mask >> chr) & 1) {
                 row->id = chr;
-                row->state = TK_ROW_OVERDRIVE_MODE;
-                row->u.choosable = 1;
+                row->b2 = TK_ROW_OVERDRIVE_MODE;
+                row->b3 = 1;
                 row++;
             }
         }
@@ -334,15 +334,15 @@ void TkMn2BuildItemList(int mode, sptr arg)
 
             if (MsGetSaveWeapon(id, &name)->occupied != 0) {
                 row->id = id;
-                row->u.choosable = 1;
-                row->state = TK_ROW_NORMAL;
+                row->b3 = 1;
+                row->b2 = TK_ROW_NORMAL;
                 row++;
             }
         }
-        if (arg == 1) { /* armor: an empty row at the end */
-            row->u.choosable = 1;
+        if (arg == 1) {
+            row->b3 = 1;
             row->id = 0;
-            row->state = TK_ROW_EMPTY;
+            row->b2 = TK_ROW_EMPTY;
             row++;
         }
         end = row;
@@ -353,7 +353,9 @@ void TkMn2BuildItemList(int mode, sptr arg)
         int count = TkMn2GetKaizouMax();
         int slotCount;
         int kindMask = 1;
+#ifndef FFX_MSG_LEGACY
         int hasFinalVariant = 0;
+#endif
         int hidden;
         SaveEquipment *equipment = (SaveEquipment *)arg;
         u16 *slots = equipment->abilities;
@@ -370,17 +372,21 @@ void TkMn2BuildItemList(int mode, sptr arg)
         for (i = 0; i < 4; i++) {
             u16 ability = slots[i];
 
-            if (ability != 0 && ability != MENU_ABILITY_NONE) {
+            if (ability != 0 && ability != 0xFF) {
                 u8 *text;
                 BattleAutoAbility *data = MsGetRomAbility(ability, &text);
 
                 groups[slotCount] = data->group;
                 ranks[slotCount] = data->rank;
+#ifndef FFX_MSG_EARLY
                 variants[slotCount] = data->variant;
+#endif
                 slotCount++;
+#ifndef FFX_MSG_LEGACY
                 if (data->variant == 0xFF) {
                     hasFinalVariant = 1;
                 }
+#endif
             }
         }
         hidden = 0;
@@ -396,16 +402,22 @@ void TkMn2BuildItemList(int mode, sptr arg)
 
                     for (j = 0; j < slotCount; j++) {
                         if (groups[j] == data->group) {
-                            if (data->rank < ranks[j]) {
+                            if ((u32)data->rank < (u32)ranks[j]) {
                                 state = TK_ROW_KAIZOU_WEAKER;
                             }
                             if (ranks[j] == data->rank) {
+#ifndef FFX_MSG_EARLY
                                 state = (variants[j] == data->variant) ? TK_ROW_KAIZOU_PRESENT : TK_ROW_KAIZOU_WEAKER;
+#else
+                                state = TK_ROW_KAIZOU_PRESENT;
+#endif
                             }
                         }
+#ifndef FFX_MSG_LEGACY
                         if (hasFinalVariant != 0 && data->variant == 0xFE) {
                             state = TK_ROW_KAIZOU_WEAKER;
                         }
+#endif
                     }
                     if (state == TK_ROW_KAIZOU && have < upgrade->amount) {
                         state = TK_ROW_KAIZOU_TOO_FEW;
@@ -414,8 +426,8 @@ void TkMn2BuildItemList(int mode, sptr arg)
                         state = TK_ROW_KAIZOU_NO_SLOT;
                     }
                     row->id = ability;
-                    row->u.upgradeIndex = i;
-                    row->state = state;
+                    row->b3 = i;
+                    row->b2 = state;
                     row++;
                 } else {
                     hidden++;
@@ -425,8 +437,8 @@ void TkMn2BuildItemList(int mode, sptr arg)
         end = row;
         while (hidden > 0) {
             row->id = 0;
-            row->u.upgradeIndex = MENU_UPGRADE_NONE;
-            row->state = TK_ROW_KAIZOU_UNKNOWN;
+            row->b3 = 0xFF;
+            row->b2 = TK_ROW_KAIZOU_UNKNOWN;
             row++;
             hidden--;
         }
@@ -453,14 +465,11 @@ int TkMn2SetFontShade(s32 red, s32 green, s32 blue, s32 alpha)
     NO_RESULT;
 }
 
-/* The colors of the text, g_TkMn2FontShade0 to 3: the present ones and one saved set */
-#define FONT_SHADE_DEPTH 2
-
 void TkMn2SaveFontShade(void)
 {
     int i;
 
-    for (i = FONT_SHADE_DEPTH - 1; i > 0; i--) {
+    for (i = 1; i > 0; i--) {
         g_TkMn2FontShade0[i] = g_TkMn2FontShade0[i - 1];
         g_TkMn2FontShade1[i] = g_TkMn2FontShade1[i - 1];
         g_TkMn2FontShade2[i] = g_TkMn2FontShade2[i - 1];
@@ -472,7 +481,7 @@ void TkMn2RestoreFontShade(void)
 {
     int i;
 
-    for (i = 0; i < FONT_SHADE_DEPTH - 1; i++) {
+    for (i = 0; i < 1; i++) {
         g_TkMn2FontShade0[i] = g_TkMn2FontShade0[i + 1];
         g_TkMn2FontShade1[i] = g_TkMn2FontShade1[i + 1];
         g_TkMn2FontShade2[i] = g_TkMn2FontShade2[i + 1];
@@ -492,14 +501,14 @@ void Menu_CursorEase(int summon, s32 *ratio, s32 *from, s32 *to, s32 *current)
     }
     old = *current;
     if (*ratio > 0) {
-        *ratio -= MENU_RATIO_STEP(10);
+        *ratio -= 0x199;
         if (*ratio <= 0) {
             *ratio = 0;
             *from = pos;
             *to = pos;
         }
     } else if (*ratio != 0) {
-        *ratio += MENU_RATIO_STEP(10);
+        *ratio += 0x199;
         if (*ratio >= 0) {
             *ratio = 0;
             *from = pos;
@@ -610,7 +619,7 @@ void TkMn2DrawScissorRect(int x, int y, int w, int h)
     packet = g_TkMn2DrawCursor;
     cur = packet + 1;
     cur[0].data = SCE_GIF_SET_TAG(1, 1, 0, 0, 0, 2);
-    cur[0].reg = MENU_REGS_AD2;
+    cur[0].reg = GIF_REGS2(GIF_REG_AD, GIF_REG_AD);
     cur[1].data = SCE_GS_SET_SCISSOR(x0, x1, y0, y1);
     cur[1].reg = GS_REG_SCISSOR_1;
     cur[2].data = SCE_GS_SET_TEST(0, 6, 0, 0, 0, 0, 1, 1);
@@ -644,18 +653,36 @@ void TkMn2DrawEndTag(void)
 {
     TkDmaTag *tag = (TkDmaTag *)g_TkMn2DrawCursor;
 
+#ifdef FFX_TARGET_JP
+    /* JP ends the chain with a quadword of VIF NOPs. */
+    u32 *padding;
+
+    tag->control = 0x70;
+    tag->vifNop = 0;
+    tag->vifDirect = 0;
+    padding = (u32 *)(tag + 1);
+    padding[0] = 0;
+    padding[1] = 0;
+    padding[2] = 0;
+    padding[3] = 0;
+    padding += 4;
+    g_TkMn2DrawCursor = (GsAdPacket *)padding;
+    tag->qwc = 1;
+    tag->address = 0;
+#else
     tag->control = 0x70;
     g_TkMn2DrawCursor = (GsAdPacket *)(tag + 1);
     tag->address = 0;
     tag->vifNop = 0;
     tag->vifDirect = 0;
     tag->qwc = 0;
+#endif
 }
 
 void TkMn2SendDmaVif1(const void *chain) {
     DmaChannel *channel = sceDmaGetChan(1);
 
-    channel->chcr.word |= 0x40; /* tag transfer */
+    DMA_ENABLE_TAG_TRANSFER(channel);
     FlushCache(0);
     sceDmaSend(channel, chain);
 }
@@ -785,7 +812,7 @@ void TkMn2DrawChrStatusPlate(int x, int y, int chr)
 
     if ((TkMenuGetPartyBits() >> chr) & 1) {
         TkMn2DrawRect(x + g_TkMn2MainPlatePos.x, y + g_TkMn2MainPlatePos.y,
-                      MENU_SCREEN_W, g_TkMn2MainPlateHeight, g_TkMn2MainPlateColor0, g_TkMn2MainPlateColor1);
+                      0x200, g_TkMn2MainPlateHeight, g_TkMn2MainPlateColor0, g_TkMn2MainPlateColor1);
     }
     packet = g_TkMn2DrawCursor;
     g_TkMn2DrawCursor = packet + 1;
@@ -799,7 +826,7 @@ int TkMn2DrawChrSmallPlate(int x, int y, int chr)
 
     if ((TkMenuGetPartyBits() >> chr) & 1) {
         TkMn2DrawRect(x + g_TkMn2MainPlatePos.x, y + g_TkMn2MainPlatePos.y,
-                      MENU_SCREEN_W, g_TkMn2MainPlateHeight, g_TkMn2MainPlateColor0, g_TkMn2MainPlateColor1);
+                      0x200, g_TkMn2MainPlateHeight, g_TkMn2MainPlateColor0, g_TkMn2MainPlateColor1);
     }
     packet = g_TkMn2DrawCursor;
     g_TkMn2DrawCursor = packet + 1;
@@ -894,8 +921,8 @@ void MenuDrawChrNameOrCommand(int id, int x, int y, int color)
 {
     GsAdPacket *packet;
 
-    if (id == SUMMON_ID_TRIO) {
-        TkMn2DrawMesL(x, y, TkMn2GetCommandName(BTL_COMMAND_MAGUS_SISTERS), color);
+    if (id == 100) {
+        TkMn2DrawMesL(x, y, TkMn2GetCommandName(0x30FF), color);
         return;
     }
     packet = g_TkMn2DrawCursor;

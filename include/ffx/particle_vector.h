@@ -1,8 +1,6 @@
 #ifndef FFX_R6_H
 #define FFX_R6_H
 
-/* Keys and work of vector values of a particle, spread in a cone, and a few functions of op, particle and abm. */
-
 #include "common.h"
 #include "ffx/types.h"
 
@@ -23,7 +21,7 @@ static inline ScriptSub *opusSlotAt(OpusPool *pool, int index)
 }
 
 
-/* The work keeps the key: pppPointLoopCon2 takes its delta off again. */
+/* The slot retains the key whose delta is subtracted at teardown. */
 typedef struct ParticleFloatVectorKey { s32 frameTime; u8 pad4[0xC]; float delta[3]; } ParticleFloatVectorKey;
 typedef struct ParticleIntVectorKey { s32 frameTime; u8 pad4[0xC]; int delta[3]; } ParticleIntVectorKey;
 
@@ -98,7 +96,7 @@ void AbmapDrawGridTexture(int a, int b);
 typedef struct Oef2SoundRef { int id; int flags; } Oef2SoundRef;
 extern Oef2SoundRef g_OpOef2SepRefTable[OEF2_CUE_CAPACITY];
 
-extern float g_pppScreenMatrix[4][4];
+extern u8 g_pppScreenMatrix[];
 
 
 extern char g_OpOvlEffectInitMsg[];

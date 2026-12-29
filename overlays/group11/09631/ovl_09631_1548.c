@@ -2,8 +2,6 @@
  * camera and sound. The map is switched off in front of a dark blue background. The caster flies in turning, with
  * trails on four bones, shoots up, falls back from high above and lands on the map, which is visible again; the
  * landing brings particles, blur and a camera shake. */
-#include "common.h"
-#include "ffx/types.h"
 #include "vector_ops.h"
 #include "p8_particle_setup.h"
 #include "p8_motion.h"
@@ -13,15 +11,15 @@
 #include "scene.h"
 #include "scene_scripts.h"
 
-extern struct Oef2Hdr g_stream_oef2_data;
+extern u8 g_stream_oef2_data[];
 extern u8 g_work_mem[];
-extern struct Oef2Hdr g_effect_oef2_data;
-extern PppPropOps g_particle_prop_ops[];
+extern u8 g_effect_oef2_data[];
+extern u8 g_particle_prop_ops[];
 extern EffectScriptWord g_scene_script_code[];
 extern EffectScriptWord g_camera_script_code[];
 extern P8PppMgr g_particle_mgr;
 extern P8Motion g_caster_motion_seq;
-extern int g_effect_id;
+extern u32 g_effect_id;
 extern void *g_particle_heap_buf;
 extern void *g_ppp_packet_buf;
 extern u32 g_caster_motion_seq_done;
@@ -53,26 +51,17 @@ void effect_target_set_org_mtx(int idx, void *dst);
 void effect_target_make_scale_rot_mtx(int idx, void *dst, void *angles);
 void effect_target_set_visible_appear(int idx, int visible);
 void effect_target_set_visible(int idx, int visible);
-void bahamut_summon_back_color_lerp_start(int *color, int frames);
+void bahamut_summon_back_color_lerp_start(void *color, int frames);
 void effect_camera_init(int a0);
 EffectCamera *effect_camera_get_slot(int id);
 void sceVu0UnitMatrix(void *dst);
 void sceVu0RotMatrixY(void *dst, void *src, float angle);
 void effect_target_set_draw_en_effect(int idx, int on);
 void effect_target_set_shadow(int idx, int on);
-void effect_target_set_transparent(int idx, float alpha, int frames);
+void effect_target_set_transparent(int idx, int frames, float alpha);
 void effect_camera_free(void);
 void effect_target_bindeff_on(int idx);
 void effect_set_map_render(int on);
-
-/* Places in the work memory; the particle heap is at its start. */
-enum {
-    WORK_HEAP_SIZE = 0x40000,
-    WORK_PPP_PACKETS = WORK_HEAP_SIZE,
-    WORK_SHAPE_PACKETS = 0x140000,
-    WORK_BAHAMUT_MDC = 0x180000,
-    WORK_SCENE = 0x1C0000
-};
 
 int dark_bahamut_summon_scene_init(void)
 {
@@ -80,16 +69,16 @@ int dark_bahamut_summon_scene_init(void)
     P8PppMgr *mgr;
     P8Task *task;
 
-    op_oef2_set2(&g_stream_oef2_data);
+    op_oef2_set2(g_stream_oef2_data);
     base = g_work_mem;
     g_particle_heap_buf = 0;
-    g_ppp_packet_buf = base + WORK_PPP_PACKETS;
-    g_shape_packet_buf = base + WORK_SHAPE_PACKETS;
-    g_bahamut_mdc = base + WORK_BAHAMUT_MDC;
-    g_scene_work = (DarkBahamutWork *)(base + WORK_SCENE);
+    g_ppp_packet_buf = base + 0x40000;
+    g_shape_packet_buf = base + 0x140000;
+    g_bahamut_mdc = base + 0x180000;
+    g_scene_work = (DarkBahamutWork *)(base + 0x1C0000);
     mgr = &g_particle_mgr;
-    mgr->cfg = P8ParticleConfig(&g_effect_oef2_data, 0);
-    particle_mgr_init(mgr, g_particle_prop_ops, base, WORK_HEAP_SIZE);
+    mgr->cfg = P8ParticleConfig(g_effect_oef2_data, 0);
+    particle_mgr_init(mgr, g_particle_prop_ops, base, 0x40000);
     dark_bahamut_summon_work_init();
     bahamut_summon_build_mdc_model();
     bahamut_summon_camera_init();
@@ -186,7 +175,7 @@ void dark_bahamut_summon_scene_cleanup(void)
 {
     effect_target_set_draw_en_effect(-1, 0);
     effect_target_set_shadow(-1, -1);
-    effect_target_set_transparent(-1, 1.0f, 1);
+    effect_target_set_transparent(-1, 1, 1.0f);
     effect_camera_free();
     op_et_tex_load_triger(1);
     MsPauseChrEffectAll(1);
@@ -194,7 +183,7 @@ void dark_bahamut_summon_scene_cleanup(void)
     effect_set_map_render(1);
 }
 
-void bahamut_summon_back_color_lerp_start(int *color, int frames)
+void bahamut_summon_back_color_lerp_start(void *color, int frames)
 {
     ModelColorFade *fade = &g_scene_work->backColor;
 

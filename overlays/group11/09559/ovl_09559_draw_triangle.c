@@ -1,5 +1,3 @@
-/* Effect 09559 (Delta Attack): a debug aid: draws a grey triangle that turns at the point the camera looks at.
- * Nothing is drawn as long as g_camera_marker_enabled is 0. */
 #include "gs_packet.h"
 #include "p8_math.h"
 #include "ffx/gs_psm.h"
@@ -7,9 +5,10 @@
 
 #include "scene_camera.h"
 #include "vu0_overlay.h"
-#include "p8_api.h"
 extern int g_camera_marker_enabled;
 extern float g_camera_marker_triangle[3][4], g_camera_marker_yaw;
+extern void effect_copy_screen_camera_mtx(void *, void *);
+extern SceneCamera *scene_camera_get_slot(int);
 extern int sceVu0ClipScreen3(void *, void *, void *);
 
 #define MARKER_PRIM (3 | 8)     /* a triangle with smooth colours */

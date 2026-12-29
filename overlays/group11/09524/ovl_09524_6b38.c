@@ -1,5 +1,4 @@
 #include "light_mgr.h"
-#include "p8_types.h"
 #include "p8_math.h"
 
 #include "ovl_resident.h"
@@ -14,10 +13,10 @@ void effect_light_mgr_restore(LightMgr *mgr)
     int i;
 
     for (i = 0; i < 3; i++) {
-        Sg_LightSetDir(i, mgr->orig_dir[i]);
-        Sg_LightSetColor(i, mgr->orig_col[i]);
+        Sg_LightSetDir(i, mgr->originalDir[i]);
+        Sg_LightSetColor(i, mgr->originalColor[i]);
     }
-    Sg_LightSetColor(i, mgr->orig_col[i]);
+    Sg_LightSetColor(i, mgr->originalColor[i]);
     if (mgr->task != 0) {
         effect_task_free(mgr->task);
         mgr->task = 0;
@@ -26,7 +25,7 @@ void effect_light_mgr_restore(LightMgr *mgr)
 
 void effect_light_mgr_set_dir(LightMgr *mgr, int idx, float *target, int duration)
 {
-    LightSlot *s = &mgr->dir[idx];
+    LightFade *s = &mgr->dir[idx];
 
     copy_vec(s->start, s->cur);
     copy_vec(s->end, target);
@@ -36,7 +35,7 @@ void effect_light_mgr_set_dir(LightMgr *mgr, int idx, float *target, int duratio
 
 void effect_light_mgr_set_color(LightMgr *mgr, int idx, float *target, int duration)
 {
-    LightSlot *s = &mgr->col[idx];
+    LightFade *s = &mgr->color[idx];
 
     copy_vec(s->start, s->cur);
     copy_vec(s->end, target);
@@ -51,8 +50,8 @@ void effect_light_mgr_task(P8Task *task)
     float base[4];
     float out[4];
     LightMgr *mgr = task->arg.work;
-    LightSlot *dir = mgr->dir;
-    LightSlot *color = mgr->col;
+    LightFade *d = mgr->dir;
+    LightFade *c = mgr->color;
     int i;
     int j;
     float t;
@@ -64,40 +63,40 @@ void effect_light_mgr_task(P8Task *task)
     sceVu0UnitMatrix(identity);
 
     for (i = 0; i < 3; i++) {
-        if (dir->timer > 0) {
-            dir->timer--;
+        if (d->timer > 0) {
+            d->timer--;
         }
-        t = (float)dir->timer / (float)dir->duration;
+        t = (float)d->timer / (float)d->duration;
         for (j = 0; j < 2; j++) {
-            dir->cur[j] = lerp_ang(angle_unwrap_signed(dir->start[j], dir->end[j]), dir->start[j], t);
+            d->cur[j] = lerp_ang(angle_unwrap_signed(d->start[j], d->end[j]), d->start[j], t);
         }
-        sceVu0RotMatrixX(rot, identity, dir->cur[0]);
-        sceVu0RotMatrixY(rot, rot, dir->cur[1]);
-        dir++;
+        sceVu0RotMatrixX(rot, identity, d->cur[0]);
+        sceVu0RotMatrixY(rot, rot, d->cur[1]);
+        d++;
         sceVu0ApplyMatrix(out, rot, base);
         Sg_LightSetDir(i, out);
 
-        if (color->timer > 0) {
-            color->timer--;
+        if (c->timer > 0) {
+            c->timer--;
         }
-        t = (float)color->timer / (float)color->duration;
+        t = (float)c->timer / (float)c->duration;
         for (j = 0; j < 3; j++) {
-            color->cur[j] = color->end[j] * (1.0f - t) + color->start[j] * t;
+            c->cur[j] = c->end[j] * (1.0f - t) + c->start[j] * t;
         }
-        color->cur[3] = 1.0f;
-        Sg_LightSetColor(i, color->cur);
-        color++;
+        c->cur[3] = 1.0f;
+        Sg_LightSetColor(i, c->cur);
+        c++;
     }
 
     {
-        if (color->timer > 0) {
-            color->timer--;
+        if (c->timer > 0) {
+            c->timer--;
         }
-        t = (float)color->timer / (float)color->duration;
+        t = (float)c->timer / (float)c->duration;
         for (j = 0; j < 3; j++) {
-            color->cur[j] = color->end[j] * (1.0f - t) + color->start[j] * t;
+            c->cur[j] = c->end[j] * (1.0f - t) + c->start[j] * t;
         }
-        color->cur[3] = 1.0f;
-        Sg_LightSetColor(i, color->cur);
+        c->cur[3] = 1.0f;
+        Sg_LightSetColor(i, c->cur);
     }
 }

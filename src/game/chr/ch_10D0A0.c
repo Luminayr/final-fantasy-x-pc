@@ -4,6 +4,7 @@
  * Particle effects and ATEL scripts call the upload directly. The rest is loose helpers: the VIF1 interrupt that
  * counts finished chains, a GS screen clear, and the save flag that forces projected shadows in battle. */
 #include "common.h"
+#include "ch_func_check.h"
 #include "ffx/gs_regs.h"
 #include "ffx/dma_channel.h"
 #include "ffx/chr_cmd.h"
@@ -15,12 +16,12 @@
 
 
 extern char g_ChrVu1Label[];
-extern void func_0011EDA8(int addr, int size, void *p);
+extern void func_0011EDA8(u32 *addr, int size, void *p);
 extern void Sg_Break(void);
 
 int func_0010D008(void)
 {
-    func_0011EDA8(0x1100C000, 0x4000, g_ChrVu1Label);
+    func_0011EDA8((u32 *)0x1100C000, 0x4000, g_ChrVu1Label);
     SYNC();
     EI();
     Sg_Break();
@@ -31,7 +32,7 @@ extern volatile int g_ChrVif1ChainEndCount; /* volatile: VIF1 interrupt counter 
 
 int Ch_Vif1ChainEndHandler(void)
 {
-    if ((*(volatile u32 *)EE_ADDR(0x10009000) & 0xFFFF0000) == 0xF0000000) { /* volatile: DMA D1_CHCR (VIF1) (HW MMIO) */
+    if ((*(volatile u32 *)0x10009000 & 0xFFFF0000) == 0xF0000000) { /* volatile: DMA D1_CHCR (VIF1) (HW MMIO) */
         g_ChrVif1ChainEndCount++;
         Sg_StoreVif1IntrTime();
     }
@@ -54,6 +55,15 @@ s32 Ch_TextureSetBase(ChrTextureUpload *tbl, int cnt, int base, int idx)
             }
         }
     } else {
+#ifdef FFX_TARGET_OPM
+        extern char g_ChDrawTextureRangeFmt[];
+        void DebugPrintf(char *fmt, ...);
+
+        if (cnt < idx) {
+            DebugPrintf(g_ChDrawTextureRangeFmt, idx, cnt);
+            return base;
+        }
+#endif
         tbl += idx;
         tbl->fixedBase = base;
         tbl->tbp = base;
@@ -156,19 +166,24 @@ void Ch_TextureLoadAnim(Chr *chr) {
     u64 sp[0xA00 / 8];
     u64 *temp_2;
 
+    CH_CHECK_LOCAL(g_ChDraw, chr, 1280);
     if (chr->textureAnim != 0) {
         if (g_ChrTextureAnimOn != 0) {
             temp_2 = chr_texanim_draw(chr->textureAnimSlot, sp, Ch_TextureGetImageAddr(chr, 0));
             if (temp_2 != sp) {
+#ifdef FFX_TARGET_OPM
+                extern char g_ChDrawPacketLimitExpr[];
+                CH_ASSERT(g_ChDraw, (sptr)temp_2 < (sptr)(sp + 0x140), g_ChDrawPacketLimitExpr, 1285, 0);
+#endif
                 temp_2[1] = 0;
                 temp_2[0] = 0x70000000;
                 FlushCache(0);
                 do {
-                } while (*(volatile s32 *)EE_ADDR(0x10009000) & 0x100); /* volatile: DMA D1_CHCR (VIF1) (HW MMIO) */
+                } while (*(volatile s32 *)0x10009000 & 0x100); /* volatile: DMA D1_CHCR (VIF1) (HW MMIO) */
                 sceDmaSend(dmaVif1, sp);
                 do {
 
-                } while (*(volatile s32 *)EE_ADDR(0x10009000) & 0x100); /* volatile: DMA D1_CHCR (VIF1) (HW MMIO) */
+                } while (*(volatile s32 *)0x10009000 & 0x100); /* volatile: DMA D1_CHCR (VIF1) (HW MMIO) */
             }
         }
     }
@@ -176,12 +191,14 @@ void Ch_TextureLoadAnim(Chr *chr) {
 
 void Ch_TextureLoadImage(Chr *chr, int v)
 {
+    CH_CHECK(g_ChDraw, chr, 1295);
     ch_TextureLoad(chr->imageUploads, chr->imageCount, v);
     Ch_TextureLoadAnim(chr);
 }
 
 void Ch_TextureLoadClut(Chr *chr, int v)
 {
+    CH_CHECK(g_ChDraw, chr, 1301);
     ch_TextureLoad(chr->clutUploads, chr->clutCount, v);
 }
 
@@ -228,7 +245,7 @@ int Ch_IsShadowHidden(Chr *chr)
     p = (u8 *)TkGetSaveEventAddress();
     ptr = p + 0xD2;
     g_ChrShadowHideFlagPtr = ptr;
-    *(void **)EE_ADDR(0x00100000) = ptr;
+    *(void **)0x00100000 = ptr;
     if (MsBattleCheck() == 0) {
         return 0;
     }

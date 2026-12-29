@@ -4,6 +4,7 @@
  * builds draw packets from character models (MDC) and breaks them into triangles for a command in opu_2A43D8.c. The
  * encounter code draws a grid of one model, models that fly off, a lit surface and rays from the screen center. */
 #include "common.h"
+#include "ffx/op_debug.h"
 #include "ffx/gs_regs.h"
 #include "ffx/oef2_sound.h"
 #include "ffx/opus_operand.h"
@@ -195,7 +196,7 @@ static inline MdcTransferCue *opFindTransferCue(Chr *chr)
             return cue;
         }
     }
-    DebugPrintf(g_OpMdcMakeCueOverMsg);
+    OpDebugPrintf(g_OpMdcMakeCueOverMsg);
     func_002EA328(1);
     return cue;
 }
@@ -229,7 +230,7 @@ void op_mdc_mem_transfer(void)
     MdcTransferCue *cue;
     int i;
 
-    if (g_OpSysFlags.ovlEffect == 0) {
+    if (g_OpSysFlags.bA == 0) {
         return;
     }
     cue = g_OpMdcTransferCues;
@@ -288,11 +289,11 @@ int opus_motion_set(int character, int motion, int isSequence)
             NO_RESULT;
         }
         if (character < OP_BATTLE_HANDLES) {
-            DebugPrintf(g_OpusMotionSetBattleFmt, character, motion);
+            OpDebugPrintf(g_OpusMotionSetBattleFmt, character, motion);
             frames = MsEffectSetMotion(character, motion);
-            goto out; /* goto: shared exit; gcc keeps two copies apart when a call stands in front of the end */
+            goto out; /* DEBT(GOTO): preserve ee-gcc CFG */
         } else if (chr != 0) {
-            DebugPrintf(g_OpusMotionSetExMotionFmt, chr, motion);
+            OpDebugPrintf(g_OpusMotionSetExMotionFmt, chr, motion);
             Ch_ResetMotion(chr);
             Ch_SetSysMotion(chr, 1, motion);
         }
@@ -301,25 +302,24 @@ int opus_motion_set(int character, int motion, int isSequence)
             NO_RESULT;
         }
         if (chr != 0) {
-            DebugPrintf(g_OpusMotionSetEventFmt, chr, motion);
+            OpDebugPrintf(g_OpusMotionSetEventFmt, chr, motion);
             Ch_ResetMotion(chr);
             Ch_SetSequence(chr, motion);
             frames = Ch_GetSeqFrame(chr);
-            goto out; /* goto: shared exit; gcc keeps two copies apart when a call stands in front of the end */
+            goto out; /* DEBT(GOTO): preserve ee-gcc CFG */
         }
     }
     if (chr != 0) {
         frames = Ch_GetSeqFrame(chr);
     } else {
-        DebugPrintf(g_OpusMotionSetNoHandleMsg);
+        OpDebugPrintf(g_OpusMotionSetNoHandleMsg);
     }
 out:
     return frames;
 }
 
 /* Makes a piece of each triangle, at most 0xFFF: corners relative to its centre, speeds from the parameters plus a random part.
- * NOTE: needs `-Btools/cc/ee-as-delay-r5900/` for this unit in config/cflags.txt (the period assembler moves the
- * `cvt.s.w` of the int->float conversions into the unfilled `jal` delay slots); the rest of the unit is unchanged by it. */
+ * The Japanese assembler leaves a nop after jal. Later builds schedule the int-to-float conversions there. */
 void opus_mdc_break_make_VitaSafe(MdcHdr *mdc, MdcBreakWork *work, MdcBreakParams *params, void *placement, u_long128 *center, float ground)
 {
     u8 matrix[0x40];
@@ -613,7 +613,7 @@ u16 *opu_weapon_etc(ScriptThread *th, u16 *pc)
         break;
     case 6: {
         int flag = 2;
-        goto set_shadow; /* goto: shared tail: the case only sets a value and meets the others in one body */
+        goto set_shadow; /* DEBT(GOTO): preserve ee-gcc CFG */
     case 7:
         flag = 0;
     set_shadow:
@@ -1038,7 +1038,7 @@ u16 *opu_et_ovl(ScriptThread *th, u16 *pc)
         break;
     case 0x1000:
         sub->a8.h = operand;
-        sub->jumpTarget = target;
+        sub->pAC = target;
         sub->drawSelector = 11;
         opus_draw_on(&th->pool.slots, th->slotIndex);
         break;
@@ -1137,16 +1137,16 @@ u16 *opu_et_etc(ScriptThread *th, u16 *pc)
     }
     case 13:
         mask = 0x100;
-        goto check_status; /* goto: shared tail: five cases only set the mask and meet in one body */
+        goto check_status; /* DEBT(GOTO): preserve ee-gcc CFG */
     case 14:
         mask = 0x200;
-        goto check_status; /* goto: shared tail: five cases only set the mask and meet in one body */
+        goto check_status; /* DEBT(GOTO): preserve ee-gcc CFG */
     case 15:
         mask = 0x2000;
-        goto check_status; /* goto: shared tail: five cases only set the mask and meet in one body */
+        goto check_status; /* DEBT(GOTO): preserve ee-gcc CFG */
     case 16:
         mask = 0x1000;
-        goto check_status; /* goto: shared tail: five cases only set the mask and meet in one body */
+        goto check_status; /* DEBT(GOTO): preserve ee-gcc CFG */
     case 17:
         mask = 0x800;
 check_status:
@@ -1195,7 +1195,7 @@ u16 *opu_bind2(ScriptThread *th, u16 *pc)
     if (((s16)th->flags & 0xF000) == 0) {
         ground = Ch_IdGetEffectTable(chr);
         if (ground >= 10) {
-            DebugPrintf(g_OpuBind2NoGroundIdFmt, ground);
+            OpDebugPrintf(g_OpuBind2NoGroundIdFmt, ground);
             func_002EA328(1);
         }
         entry = opusJumpAt(pc, 1) + ground;
@@ -1238,7 +1238,7 @@ u16 *opu_mdmap(ScriptThread *th, u16 *pc)
         op_rt_m(th->modelMatrix, th->modelMatrix, sub->params[0].xyz, sub->pos);
         op_mul_m(th->modelMatrix, opus_local_get(th, sub), th->modelMatrix);
         op_mul_m(th->drawMatrix, th->screenMatrix, th->modelMatrix);
-        op_md_draw_map_test((OmdH *)EE_ADDR(0x6800000), th->drawMatrix, (void *)EE_ADDR(0x1F00000));
+        op_md_draw_map_test((OmdH *)0x6800000, th->drawMatrix, (void *)0x1F00000);
         break;
     case 0x2000:
         break;
@@ -1911,7 +1911,6 @@ void *op_ota_encount1_surface_make(ScriptSub *shape, ScriptSub *wave, Oef2Textur
             quad->vertex[2] = index + ENC_RING_POINTS;
             quad->vertex[3] = index + ENC_RING_POINTS + 1;
             index = 0x80 - (j << 7) / ENC_SEGMENTS;
-            HOST_ONLY(alpha = index;)
             alpha = index;
             alpha = (alpha & 0xFF) << 24;
             color = 0x808080;
@@ -2542,11 +2541,15 @@ u16 *opu_dvd(ScriptThread *th, u16 *pc)
     case 5:
         id = cmd->id;
         i = opus_get_chr_status_index_by_chrno(id);
+#ifdef FFX_OP_EARLY
+        if (owu_chr_status[i].chr != 0) {
+#else
         if (i >= 0) {
             if (owu_chr_status[i].chr == 0) {
                 pc += 4;
                 break;
             }
+#endif
             Ch_Dispose(owu_chr_status[i].chr);
             ChN_DataDispose(id, 1);
             ChN_DisposeSystemMGRP(id, cmd->group);
@@ -2585,10 +2588,16 @@ u16 *opu_file(ScriptThread *th, u16 *pc)
     int clutColors;
     int characterNumber;
     int idx;
+#ifdef FFX_TARGET_JP
+
+    Chr *chr EE_ONLY();
+#else
     Chr *chr;
+#endif
     int expectedImages;
     int expectedCluts;
     int count;
+    int clutCount;
     int i;
     void *pixels;
     int fd;
@@ -2601,16 +2610,16 @@ u16 *opu_file(ScriptThread *th, u16 *pc)
             if (chr != 0) {
                 expectedImages = cmd->imageCount;
                 expectedCluts = cmd->clutCount;
-                DebugPrintf(g_OpuFileTcWriteFmt, characterNumber);
+                OpDebugPrintf(g_OpuFileTcWriteFmt, characterNumber);
                 count = Ch_TextureGetNbImage(chr);
                 if (count != expectedImages) {
-                    DebugPrintf(g_OpuFileTexCountChangeFmt, count);
+                    OpDebugPrintf(g_OpuFileTexCountChangeFmt, count);
                 } else {
-                    DebugPrintf(g_OpuFileTexCountFmt, count);
+                    OpDebugPrintf(g_OpuFileTexCountFmt, count);
                 }
                 for (i = 0; i < count; i++) {
                     pixels = Ch_TextureGetImagePtr(chr, i, &width, &height);
-                    DebugPrintf(g_OpuFileTexWriteFmt, i, width * height);
+                    OpDebugPrintf(g_OpuFileTexWriteFmt, i, width * height);
                     sprintf(path, g_OpuFileTexPathFmt, characterNumber, i);
                     fd = sceOpen(path, 0x602);
                     if (fd >= 0) {
@@ -2618,15 +2627,15 @@ u16 *opu_file(ScriptThread *th, u16 *pc)
                         sceClose(fd);
                     }
                 }
-                count = Ch_TextureGetNbClut(chr);
-                if (count != expectedCluts) {
-                    DebugPrintf(g_OpuFileClutCountChangeFmt, count);
+                clutCount = Ch_TextureGetNbClut(chr);
+                if (clutCount != expectedCluts) {
+                    OpDebugPrintf(g_OpuFileClutCountChangeFmt, clutCount);
                 } else {
-                    DebugPrintf(g_OpuFileClutCountFmt, count);
+                    OpDebugPrintf(g_OpuFileClutCountFmt, clutCount);
                 }
-                for (i = 0; i < count; i++) {
+                for (i = 0; i < clutCount; i++) {
                     pixels = Ch_TextureGetClutPtr(chr, i, &clutColors);
-                    DebugPrintf(g_OpuFileClutWriteFmt, i, clutColors);
+                    OpDebugPrintf(g_OpuFileClutWriteFmt, i, clutColors);
                     sprintf(path, g_OpuFileClutPathFmt, characterNumber, i);
                     fd = sceOpen(path, 0x602);
                     if (fd >= 0) {
@@ -2725,11 +2734,11 @@ u16 *opu_mimic(ScriptThread *th, u16 *instruction)
         buffer = (void *)MsGetEffectMemory(0);
         if (buffer == 0) {
             if (g_OpDebugMode == 0) {
-                DebugPrintf(g_OpuMdcMakeMallocErrMsg);
+                OpDebugPrintf(g_OpuMdcMakeMallocErrMsg);
                 func_002EA328(1);
             }
-            DebugPrintf(g_OpuMdcMakeMallocFallbackMsg);
-            buffer = (void *)EE_ADDR(0x01E80000);
+            OpDebugPrintf(g_OpuMdcMakeMallocFallbackMsg);
+            buffer = (void *)0x01E80000;
         }
         mimic->mdcBuf = buffer;
         op_mdc_all_make_main(buffer, chr, 2, 0, 0, th->pool.slots.workBuffer);

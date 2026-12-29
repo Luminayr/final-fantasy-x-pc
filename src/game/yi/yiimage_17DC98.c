@@ -655,7 +655,7 @@ u32 yiImage_readonlyTIM2(void *unused, char *name, YiImage *img)
         return 0xFFFFFFFFU;
     }
     sceRead(fd, &tim.fileHdr, sizeof(tim.fileHdr));
-    while (tim.fileHdr.pictureCount != 0) {
+    if (tim.fileHdr.pictureCount != 0) {
         sceRead(fd, &tim.pic, sizeof(tim.pic));
         if (tim.pic.headerSize != sizeof(tim.pic)) {
             yiAssert(0, g_YiImageLoadTim2AssertNameA, g_YiImageTim2InvalidParamMsg);
@@ -664,9 +664,13 @@ u32 yiImage_readonlyTIM2(void *unused, char *name, YiImage *img)
         if (tim.pic.imageSize != 0) {
             sceRead(fd, img->texData, tim.pic.imageSize);
         }
-        img->w = tim.pic.width;
-        img->h = tim.pic.height;
-        img->psm = g_YiTim2ImagePsmTable[tim.pic.imageType & 0x7F];
+        {
+            u32 *psmTbl = g_YiTim2ImagePsmTable;
+
+            img->w = tim.pic.width;
+            img->h = tim.pic.height;
+            img->psm = psmTbl[tim.pic.imageType & 0x7F];
+        }
         if ((tim.pic.clutType & 0x1F) != 0) {
             img->clutFlag = 1;
             img->clutPsm = g_YiTim2ClutPsmTable[tim.pic.clutType & 0x1F];
@@ -701,7 +705,6 @@ u32 yiImage_readonlyTIM2(void *unused, char *name, YiImage *img)
                 return 0xFFFFFFFFU;
             }
         }
-        break; /* only the first picture is loaded */
     }
     sceClose(fd);
     return 0;

@@ -3,14 +3,14 @@
 
 extern void vu0_project_points_keep_w(float *matrix, float *src, float *dst, int n);
 
-static __inline__ void extendBounds(float *low, float *high, float *point)
+static __inline__ void extendBounds(float *low, float *high, float *v)
 {
-    if (low[0] > point[0]) low[0] = point[0];
-    if (low[1] > point[1]) low[1] = point[1];
-    if (low[2] > point[2]) low[2] = point[2];
-    if (high[0] < point[0]) high[0] = point[0];
-    if (high[1] < point[1]) high[1] = point[1];
-    if (high[2] < point[2]) high[2] = point[2];
+    if (low[0] > v[0]) low[0] = v[0];
+    if (low[1] > v[1]) low[1] = v[1];
+    if (low[2] > v[2]) low[2] = v[2];
+    if (high[0] < v[0]) high[0] = v[0];
+    if (high[1] < v[1]) high[1] = v[1];
+    if (high[2] < v[2]) high[2] = v[2];
 }
 
 s32 kozuka_project_target_bounds(MdcHdr *model, Matrix transform, Vec *projected, float *low, float *high) {
@@ -36,7 +36,7 @@ s32 kozuka_project_target_bounds(MdcHdr *model, Matrix transform, Vec *projected
 
     total = 0;
     {
-
+        /* Declared here, behind the other variables: its number decides the order of the registers in the loop (gcse). */
         MdcModelEntry *entry = model->entries;
 
         for (i = 0; i < model->count; i++) {

@@ -7,7 +7,6 @@
 #include "p6_short_visit.h"
 
 #include "ovl_resident.h"
-#include "effect_start_states.h"
 
 struct HeapMgr;
 
@@ -18,7 +17,7 @@ extern void EgoCtrl_visit(EgoShortVisit *);
 extern s32 g_start_state;
 extern void *g_ego_packet_ptr;
 extern void *g_packet_buf_start;
-extern int g_effect_id;                      /* key of the effect */
+extern u32 g_effect_id;                      /* key of the effect */
 extern EgoStdMat g_root_mat;
 extern EgoTaskTag g_task_tag;
 extern u8 g_ego_visit_mark;                       /* mark of the current visit */
@@ -29,23 +28,23 @@ extern struct HeapMgr *g_PppCurrentHeapMgr;
 
 static __inline__ void ego_task_tag_run_tasks(EgoTaskTag *tag)
 {
-    EgoTaskTag *arg = tag;
-    EgoTaskTag_run_tasks(&arg);
+    EgoTaskTag *m = tag;
+    EgoTaskTag_run_tasks(&m);
 }
 
 static __inline__ void ego_ctrl_visit(EgoNode *node, u8 mark)
 {
-    EgoShortVisit args;
-    args.cur = node;
-    args.mark = mark;
-    EgoCtrl_visit(&args);
+    EgoShortVisit m;
+    m.cur = node;
+    m.mark = mark;
+    EgoCtrl_visit(&m);
 }
 
 /* One frame of the effect; it ends when no task and no drawn object is left. */
 s32 vitality_update(void)
 {
     func_002B37A0();
-    if (g_start_state < EFFECT_START_READY) {
+    if (g_start_state < 4) {
         return 0;
     }
     g_PppCurrentHeapMgr = &g_particle_heap_mgr;

@@ -1,5 +1,3 @@
-/* Effect 09465 (Aqua Breath): the first step. The farthest target decides how long the breath travels, the angles to
- * the targets how far it sweeps, at least 25 degrees to each side. */
 #include "aqua_breath.h"
 
 void aqua_breath_init_bone0b_seq(W3Task *task)

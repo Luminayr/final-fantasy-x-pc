@@ -37,7 +37,7 @@ typedef struct {
     u8 pad14D[3];
 } ComponentTransformNode;
 
-/* This constructor also installs componentData, the parent transform (EgoStdMat.parent), at object offset 0x12C. */
+/* This constructor also installs componentData at object offset 0x12C. */
 typedef struct {
     ComponentTransformNode *object;
     void *parent;

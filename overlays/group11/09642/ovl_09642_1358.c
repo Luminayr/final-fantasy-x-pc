@@ -3,8 +3,10 @@
 
 #include "vector_ops.h"
 #include "ovl_resident.h"
-#include "p8_api.h"
 extern Scene9642 *g_scene_work;
+
+extern void effect_camera_init(int);
+extern EffectCamera *effect_camera_get_slot(int);
 
 void shiva_summon_camera_init(void)
 {

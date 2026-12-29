@@ -1,11 +1,10 @@
-/* Effect 09435 (Slice & Dice): starts the dash to the next target, at 3.5 units per frame and with at most 301 frames.
- * Before the first one the way is computed, the caster turns in 6 frames and his run begins. The dash goes to the point
- * beside the target first, or with fixed points to the middle between the two; the end behind it is kept for later. */
 #include "motion.h"
-#include "p8_api.h"
 
 extern const P8MotCmd g_dash_motion_cmds[];
 
+extern void effect_motion_seq_init(int, P8Motion *, const P8MotCmd *);
+
+/* Starts the dash to the next target: 3.5 units per frame, at most 300 frames. */
 void slice_dice_dash_setup(TargetMotion_09435 *motion)
 {
     float position[4];

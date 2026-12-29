@@ -2,12 +2,10 @@
 /* Start, frame hooks and sound of the op effect system. The main loop (sg_11A538.c) and the Sphere Grid call the
  * frame hooks, which set up the GS state, pads, random seed and packet buffers. The sound part queues the sound and
  * stream cues of an OEF2 effect resource, moves them to sound memory step by step and plays them with volume and pan
- * from the 3D position. Also here: the heap of the effect scripts and the fog values. Nothing calls op_dvd_debug_print,
- * op_dvd_debug_print2, op_oef2_sep_wave_load_all, op_battle_stream_on_get, func_00293DE8, func_00294180,
- * func_002943E0 and func_00294618. */
+ * from the 3D position. Also here: the heap of the effect scripts and the fog values. */
 #include "common.h"
+#include "ffx/op_debug.h"
 #include "ffx/disc_ptr.h"
-#include "ffx/gs_env.h"
 #include "ffx/oef2_sound.h"
 #include "ffx/oef2_range.h"
 #include "vu0.h"
@@ -28,7 +26,7 @@ extern int g_OpFrameCounter2;
 extern sptr g_OpGlobalPacketBufPtr;
 
 int TkGetControlerHist(s32 a, s32 b, s32 c);
-void op_pad_set(int pad, int unused_arg, u16 buttons);
+void op_pad_set(int a, int b, u16 c);
 void opu_debug_check(void);
 void func_2058390(void);
 
@@ -60,7 +58,6 @@ void func_002B45E0(void);
 void func_206C380(void);
 void op_et_tex_load_triger(s32);
 
-/* Starts the effect system, once. */
 void op_init_ffx(void)
 {
     HwRegs2008250 *controls = &g_OpDebugControls;
@@ -80,35 +77,45 @@ void op_init_ffx(void)
             g_OpRuntimeState.debugMode44 = 0;
         }
     } else {
-        g_OpRuntimeState.debugMode = 0;
+        g_OpRuntimeState.mirror = 0;
     }
     op_init_draw();
-    if (g_OpRuntimeState.standalone != 0) {
-        g_OpRuntimeState.debugMode = 0;
+    if (g_OpRuntimeState.primary != 0) {
+        g_OpRuntimeState.mirror = 0;
     }
-    op_vram_clear(OP_TEXTURE_BASE, GS_BLOCK_COUNT - OP_TEXTURE_BASE);
+    op_vram_clear(0x3400, 0xC00);
     srand(0x3F4CF27B);
-    VU0_RAND_SEED(0xBFBFBFBFU);
-    if (g_OpRuntimeState.debugMode != 0) {
-        if (controls->padEnabled != 0) {
-            g_OpRuntimeState.debugControls = 1;
-            TkSetDebugMenuStatus(0);
-        }
-        if (controls->printNumbers != 0) {
-            func_002B4220(controls->h42 << 8);
-        }
-        func_2069D88();
+    {
+        u32 seed = 0xBFBFBFBFU;
+        VU0_RAND_SEED(seed);
     }
-    if (g_OpRuntimeState.standalone == 0) {
+    {
+        if (g_OpRuntimeState.mirror != 0) {
+            if (controls->b8 != 0) {
+                g_OpRuntimeState.b3F = 1;
+                TkSetDebugMenuStatus(0);
+            }
+            if (controls->b2 != 0) {
+                func_002B4220(controls->h42 << 8);
+            }
+            func_2069D88();
+        }
+    }
+    if (g_OpRuntimeState.primary == 0) {
+        int (*start)(s32);
+        s32 mirror;
         opu_et_init();
-        g_OpusCallbacks.effect.start(0);
+        start = g_OpusCallbacks.effect.start;
+        start(0);
         g_OpusHandlePool.encounter = (struct Oef2Hdr *)g_OpEncounterOef2Buf;
-        if (g_OpRuntimeState.debugMode != 0) {
+        mirror = g_OpRuntimeState.mirror;
+        if (mirror != 0) {
             EE_PROTO(s32 (*)(int), opu_test_data_read)(0);
             if (g_OpRuntimeState.userNameMatch != 0) {
                 if (controls->resourceMask & OP_TEST_BATTLE) {
-                    g_OpusHandlePool.cur = controls->battle.header;
-                    op_et_battle_init(g_OpusHandlePool.cur);
+                    struct Oef2Hdr *battle = controls->battle.header;
+                    g_OpusHandlePool.cur = battle;
+                    op_et_battle_init(battle);
                 }
                 if (controls->resourceMask & OP_TEST_ENCOUNTER) {
                     g_OpusHandlePool.encounter = controls->encounter.header;
@@ -117,7 +124,7 @@ void op_init_ffx(void)
         }
         op_et_ffx_init(g_OpusHandlePool.encounter);
     }
-    if (g_OpRuntimeState.initTestPrint != 0) {
+    if (g_OpRuntimeState.w1C != 0) {
         func_002B4220(0x3000);
         func_002B4340();
         op_num(g_OpInitTestStr);
@@ -127,10 +134,10 @@ void op_init_ffx(void)
         func_002B4580(0);
         func_002B45E0();
     }
-    if (g_OpRuntimeState.debugMode != 0) {
+    if (g_OpRuntimeState.mirror != 0) {
         func_206C380();
     }
-    if (g_OpRuntimeState.standalone != 0) {
+    if (g_OpRuntimeState.primary != 0) {
         controls->h42 = 0x2C00;
         func_002B4220(0x2C0000);
         op_et_tex_load_triger(0);
@@ -138,33 +145,34 @@ void op_init_ffx(void)
     }
 }
 
-/* Resets the work of the effects. userNameMatch: the name of the user begins as g_OpUserNameYonishi. */
 void ops_init_work(void)
 {
-    s8 standalone;
+    s8 primary;
+    u8 *p;
     int i;
     char *name;
 
     if (FFXIsPC() != 0) {
-        standalone = g_OpRuntimeState.standalone;
+        primary = g_OpRuntimeState.primary;
     } else {
-        standalone = 0;
+        primary = 0;
     }
     memset(&g_OpRuntimeState, 0, sizeof(g_OpRuntimeState));
-    g_OpRuntimeState.standalone = standalone;
-    g_OpRuntimeState.fileReadEnabled = 1;
+    g_OpRuntimeState.primary = primary;
+    g_OpRuntimeState.mode15 = 1;
     ops_init_spr();
     memset(&g_OpusHandlePool, 0, sizeof(g_OpusHandlePool));
-    for (i = 0; i < OP_WEAPON_FILES; i++) {
-        g_OpusHandlePool.flags[i] = OP_SCRIPT_NO_CHARACTER;
+    p = &g_OpusHandlePool.flags[3];
+    for (i = 3; i >= 0; i--, p--) {
+        *p = 0xFF;
     }
     op_et_eff_init_all();
     opus_chr_handles_clear();
     op_et_chr_reset_all();
     memset(&g_OpSysFlags, 0, 0x40);
-    g_OpSysFlags.etTexLoadTrigger = 1;
-    g_OpSysFlags.texVdispLoadTrigger = 1;
-    g_OpSysFlags.frameTexFullSize = 1;
+    g_OpSysFlags.b[3] = 1;
+    g_OpSysFlags.b[6] = 1;
+    g_OpSysFlags.b[4] = 1;
     op_et_bind_default_water();
     op_view_screen_set();
     op_oef2_tex_clut_init();
@@ -187,15 +195,24 @@ void op_loop_ffx_before(void)
 {
     HwRegs2008250 *controls = &g_OpDebugControls;
 
-    if (g_OpRuntimeState.debugMode != 0 && controls->printNumbers != 0) {
+#if defined(FFX_TARGET_JP) || defined(FFX_TARGET_OPM) || defined(FFX_TARGET_EUDEMO) || defined(FFX_TARGET_EUBETA)
+    if (g_OpDebugMode != 0 && controls->b2 != 0) {
         func_002B4340();
     }
-    if (g_OpRuntimeState.standalone != 0) {
+#else
+    if (g_OpRuntimeState.mirror != 0 && controls->b2 != 0) {
         func_002B4340();
     }
+    if (g_OpRuntimeState.primary != 0) {
+        func_002B4340();
+    }
+#endif
 }
 
-/* Sets up the next frame: draw buffers, pads, random numbers and the packet buffers. */
+#ifdef FFX_TARGET_INTL
+int op_deferred_reset(void);
+#endif
+
 void op_loop_ffx_after(void)
 {
     SgDBuff drawBuffers;
@@ -213,15 +230,18 @@ void op_loop_ffx_after(void)
     op_random_seed();
     g_OpEffectPacketCursor = g_OpEffectPacketBufPtr;
     g_OpGlobalPacketCursor = g_OpGlobalPacketBufPtr;
-    if (g_OpRuntimeState.debugMode != 0) {
+#ifdef FFX_TARGET_INTL
+    op_deferred_reset();
+#endif
+    if (g_OpRuntimeState.mirror != 0) {
         opu_debug_check();
-        if (g_OpRuntimeState.debugMode != 0) {
+        if (g_OpRuntimeState.mirror != 0) {
             func_2058390();
         }
     }
 }
 
-extern s16 g_OpLoopEndSyncH[3];
+extern s16 g_OpLoopEndSyncH;
 extern char g_OpLoopEndOverlayMsg[];
 extern char g_OpLoopEndSoundWaitMsg[];
 extern char g_OpLoopEndSepCountFmt[];
@@ -246,42 +266,25 @@ int op_oef2_tex_clut_cue_check(int);
 void TODapsString(char *);
 void func_2058398(void);
 
-/* What op_oef2_sound_cue_check finds, by the messages of op_loop_end_ffx: a stream whose data is on the way, or one whose
- * transfer has not started. The channel, 0 or 1, is added. A smaller number counts the waiting SEP cues. */
-enum {
-    CUE_CHECK_STREAM_CUE = 0x1000,
-    CUE_CHECK_STREAM_TRANS = 0x2000,
-    CUE_CHECK_CHANNEL = 1
-};
-
-/* The lines of the memory display in debug mode */
-enum {
-    HEAP_DISPLAY_SCRIPT = 0x800,   /* g_OpuEtHeapBuf */
-    HEAP_DISPLAY_PARTICLE = 0x801, /* g_OpPartHeapMgr */
-    HEAP_DISPLAY_PACKET = 0x802    /* the shared packet buffer */
-};
-
-/* End of a frame: in debug mode the displays; while an effect overlay is loaded and the pad print flag is set, a list of what the
- * loader still waits for. */
 void op_loop_end_ffx(void)
 {
     char buf[0x400];
     HwRegs2008250 *controls = &g_OpDebugControls;
     int cue;
 
-    if (g_OpRuntimeState.debugMode != 0) {
+    if (g_OpRuntimeState.mirror != 0) {
         HHead *heap;
+        s16 sync;
 
         TkFlushSyncH(3);
-        g_OpLoopEndSyncH[0] = TkGetSyncH(3);
+        sync = TkGetSyncH(3);
+        g_OpLoopEndSyncH = sync;
         TkRestartSyncH(3);
-        opd_heap_display_set_par(opd_heap_seg_size_sum((u8 *)g_OpusResidentStorage.header.pool.heap), OPUS_HEAP_SIZE,
-                                 HEAP_DISPLAY_SCRIPT);
+        opd_heap_display_set_par(opd_heap_seg_size_sum((u8 *)g_OpusResidentStorage.header.pool.heap), 0x60000, 0x800);
         heap = &g_OpPartHeapMgr.main;
-        /* DEBT(FAKE): the size of the heap in the variable of the queue state; with its own or without one 4 instructions off */
         cue = (sptr)heap->last - (sptr)heap->first;
-        opd_heap_display_set_par(heap->used, cue / 2, HEAP_DISPLAY_PARTICLE);
-        opd_heap_display_set_par(g_OpEffectPacketCursor - g_OpEffectPacketBufPtr, 0xC0000, HEAP_DISPLAY_PACKET);
+        opd_heap_display_set_par(heap->used, cue / 2, 0x801);
+        opd_heap_display_set_par(g_OpEffectPacketCursor - g_OpEffectPacketBufPtr, 0xC0000, 0x802);
         if (controls->b1 != 0) {
             if (g_OpRuntimeState.b0C == 0) {
                 if (controls->b3 != 0) {
@@ -310,7 +313,7 @@ void op_loop_end_ffx(void)
             func_20694D0();
         }
     }
-    if (g_OpSysFlags.ovlEffect != 0 && TODebugGetPadPrintFlag() != 0) {
+    if (g_OpSysFlags.b[0xA] != 0 && TODebugGetPadPrintFlag() != 0) {
         char *p;
 
         p = buf + sprintf(buf, g_OpLoopEndOverlayMsg);
@@ -319,14 +322,14 @@ void op_loop_end_ffx(void)
             p += sprintf(p, g_OpLoopEndSoundWaitMsg);
             p += sprintf(p, g_OpLoopEndSepCountFmt, g_OpOef2SoundQueue.count);
             p += sprintf(p, g_OpLoopEndSepTransFmt, g_OpOef2SoundQueue.phase);
-            if (cue & CUE_CHECK_STREAM_CUE) {
-                if (cue & CUE_CHECK_CHANNEL) {
+            if (cue & 0x1000) {
+                if (cue & 1) {
                     p += sprintf(p, g_OpLoopEndStreamCue1Msg);
                 } else {
                     p += sprintf(p, g_OpLoopEndStreamCue0Msg);
                 }
-            } else if (cue & CUE_CHECK_STREAM_TRANS) {
-                if (cue & CUE_CHECK_CHANNEL) {
+            } else if (cue & 0x2000) {
+                if (cue & 1) {
                     p += sprintf(p, g_OpLoopEndStreamTrans1Msg);
                 } else {
                     p += sprintf(p, g_OpLoopEndStreamTrans0Msg);
@@ -336,13 +339,13 @@ void op_loop_end_ffx(void)
         if (op_oef2_tex_clut_cue_check(0xFFFF) != 0) {
             p += sprintf(p, g_OpLoopEndTextureWaitMsg);
         }
-        if (g_OpSysFlags.prayEffectWait != 0) {
+        if (g_OpSysFlags.b[1] != 0) {
             sprintf(p, g_OpLoopEndPrayEffectWaitMsg);
         }
         TODapsSetPos(0x10, 0x28);
         TODapsString(buf);
     }
-    if (g_OpRuntimeState.debugMode != 0) {
+    if (g_OpRuntimeState.mirror != 0) {
         func_2058398();
     }
 }
@@ -356,9 +359,9 @@ typedef struct OpHeapSeg {
         struct {
             s16 prev;
             s16 next;
-        } segment;
-        s32 word; /* 0: the entry is free */
-    } link;
+        } s;
+        s32 link;
+    } u;
     s16 max_idx;
     u16 count;
 } OpHeapSeg;
@@ -366,7 +369,6 @@ typedef struct OpHeapSeg {
 /* Segment index of the heap that ends at heapEnd */
 #define OP_HEAP_SEG(heapEnd, index) ((OpHeapSeg *)(heapEnd) - (index))
 
-/* Clears the buffer and returns its end, by which the other functions know the heap. */
 u8 *op_heap_init(u8 *buf, int size)
 {
     int off;
@@ -389,54 +391,56 @@ u8 *op_heap_init(u8 *buf, int size)
 extern char g_OpMallocHeapOverMsg[];
 extern char g_OpFreeNoAddressMsg[];
 
-/* Takes the first gap between two segments that is large enough, else the end. A full heap stops the program by a write to address 0. */
-void *op_malloc(void *heapEnd, int size)
+void *op_malloc(void *a, int size)
 {
-    u8 *heap = (u8 *)heapEnd;
+    u8 *heap = (u8 *)a;
     OpHeapSeg *seg;
     OpHeapSeg *next_seg;
     int next;
     int prev_idx;
     u8 *start;
+    OpHeapSeg *cur;
+    u8 *end;
     int i;
 
     size = (size + 0xF) & 0x0FFFFFF0;
     seg = OP_HEAP_SEG(heap, 1);
-    for (;;) {
-        next = seg->link.segment.next;
+    do {
+        cur = seg;
+        next = cur->u.s.next;
         if (next != 0) {
-            u8 *cur_end = seg->end;
+            u8 *cur_end = cur->end;
             next_seg = OP_HEAP_SEG(heap, next);
             if (next_seg->start - cur_end >= size) {
                 prev_idx = (heap - (u8 *)seg) / (int)sizeof(OpHeapSeg);
                 start = cur_end;
-                goto alloc; /* goto: a break makes gcc move the test to the end of the loop (77 instructions off) */
+                end = start + size;
+                goto alloc; /* DEBT(GOTO): a break makes gcc move the test to the end of the loop */
             }
             seg = next_seg;
         } else {
             prev_idx = (heap - (u8 *)seg) / (int)sizeof(OpHeapSeg);
             start = seg->end;
             if (start + size >= heap) {
-                DebugPrintf(g_OpMallocHeapOverMsg);
-                /* stops the program; a host compiler would leave the write out and go on */
-                EE_ONLY(*(int *)0 = 0;) HOST_ONLY(__builtin_trap();)
+                OpDebugPrintf(g_OpMallocHeapOverMsg);
+                *(int *)0 = 0;
             }
             break;
         }
-    }
+    } while (1);
 alloc:
     for (i = 2; ; i++) {
         seg = OP_HEAP_SEG(heap, i);
-        if (seg->link.segment.prev == 0) {
-            seg->link.segment.next = next;
+        if (seg->u.s.prev == 0) {
+            seg->u.s.next = next;
             seg->end = start + size;
-            seg->link.segment.prev = prev_idx;
+            seg->u.s.prev = prev_idx;
             seg->start = start;
             seg = OP_HEAP_SEG(heap, prev_idx);
-            seg->link.segment.next = i;
+            seg->u.s.next = i;
             if (next != 0) {
                 seg = OP_HEAP_SEG(heap, next);
-                seg->link.segment.prev = i;
+                seg->u.s.prev = i;
             }
             if (((OpHeapSeg *)heap)[-1].max_idx < i) {
                 ((OpHeapSeg *)heap)[-1].max_idx = i;
@@ -447,18 +451,12 @@ alloc:
     }
 }
 
-/* Marks a segment as free and sets the number of segments in use. */
-static inline void opHeapSegClear(u8 *heap, OpHeapSeg *seg, u16 count)
+void op_free(void *a, void *ptr)
 {
-    seg->link.word = 0;
-    ((OpHeapSeg *)heap)[-1].count = count;
-}
-
-/* An address that is not in the heap stops the program in the same way. */
-void op_free(void *heapEnd, void *ptr)
-{
+    u8 *heap = (u8 *)a;
     int max_idx;
     int i;
+    u8 *p;
     OpHeapSeg *seg;
     u8 *base;
     int prev;
@@ -466,31 +464,33 @@ void op_free(void *heapEnd, void *ptr)
     if (ptr == 0) {
         return;
     }
-    base = heapEnd;
+    base = heap;
     max_idx = ((OpHeapSeg *)base)[-1].max_idx;
     for (i = 2; i <= max_idx; i++) {
         seg = OP_HEAP_SEG(base, i);
-        if (seg->link.word != 0 && seg->start == ptr) {
+        p = (u8 *)ptr;
+        if (seg->u.link != 0 && seg->start == p) {
             if (i >= max_idx) {
                 ((OpHeapSeg *)base)[-1].max_idx = max_idx - 1;
             }
-            prev = seg->link.segment.prev;
-            /* DEBT(FAKE): the counter takes the index of the next segment; with a variable of its own 21 instructions off */
-            i = seg->link.segment.next;
-            OP_HEAP_SEG(base, prev)->link.segment.next = i;
+            prev = seg->u.s.prev;
+            i = seg->u.s.next;
+            OP_HEAP_SEG(base, prev)->u.s.next = i;
             if (i != 0) {
-                OP_HEAP_SEG(base, i)->link.segment.prev = prev;
+                OP_HEAP_SEG(base, i)->u.s.prev = prev;
             }
-            opHeapSegClear(base, seg, ((OpHeapSeg *)base)[-1].count - 1);
+            {
+                u16 cnt = ((OpHeapSeg *)base)[-1].count;
+                seg->u.link = 0;
+                ((OpHeapSeg *)base)[-1].count = cnt - 1;
+            }
             return;
         }
     }
-    DebugPrintf(g_OpFreeNoAddressMsg);
-    /* stops the program, as in op_malloc */
-    EE_ONLY(*(void **)0 = ptr;) HOST_ONLY(__builtin_trap();)
+    OpDebugPrintf(g_OpFreeNoAddressMsg);
+    *(void **)0 = ptr;
 }
 
-/* Bytes in the segments of the list from entry 2 on; entry 1 is the empty head. */
 int opd_heap_seg_size_sum(u8 *heap)
 {
     int count = OP_HEAP_SEG(heap, 1)->count;
@@ -505,7 +505,7 @@ int opd_heap_seg_size_sum(u8 *heap)
     seg = OP_HEAP_SEG(heap, 2);
     for (i = 0; i < count; i++) {
         total += seg->end - seg->start;
-        next = seg->link.segment.next;
+        next = seg->u.s.next;
         if (next == 0) {
             break;
         }
@@ -514,11 +514,10 @@ int opd_heap_seg_size_sum(u8 *heap)
     return total;
 }
 
-/* Entries of the memory display in debug mode. label chooses the line. */
-void op_heap_display_set_heap(sptr heap, int label) {
+void op_heap_display_set_heap(sptr a, int b) {
     if (g_OpDebugMode != 0) {
-        opd_heap_display_set(label);
-        func_206C440(heap, label);
+        opd_heap_display_set(b);
+        func_206C440(a, b);
     }
 }
 
@@ -528,9 +527,9 @@ void op_heap_display_set_par(s32 used, s32 capacity, s32 label) {
     }
 }
 
-void op_heap_display_set(int label) {
+void op_heap_display_set(int a) {
     if (g_OpDebugMode != 0) {
-        opd_heap_display_set(label);
+        opd_heap_display_set(a);
     }
 }
 
@@ -559,7 +558,6 @@ void op_fog_param_init(void)
     param->constantScale.max = 128.0f;
 }
 
-/* Takes the color and the range of the fog from the field. */
 void op_fog_param_set(void)
 {
     OpFogParam *param = &g_OpFogParam;
@@ -577,9 +575,6 @@ void op_fog_param_set(void)
     param->fog.slope = -(255.0f / (param->farDepth - param->nearDepth));
 }
 
-/* Bit of owu_chr_drawoff_back: while the upload of the textures is off, the units of these characters are not drawn. */
-enum { DRAWOFF_NO_TEXTURE = 2 };
-
 void op_et_tex_load_triger(int on)
 {
     OpCharacterStatus *character;
@@ -590,14 +585,14 @@ void op_et_tex_load_triger(int on)
     character = owu_chr_status;
     if (on) {
         for (i = 0; i < 208; i++, character++) {
-            if (character->chr != 0 && character->characterIndex < OP_CHARACTER_COUNT) {
-                owu_chr_drawoff_back[character->characterIndex] &= ~DRAWOFF_NO_TEXTURE;
+            if (character->chr != 0 && character->characterIndex < 0xF0) {
+                owu_chr_drawoff_back[character->characterIndex] &= ~2;
             }
         }
     } else {
         for (i = 0; i < 208; i++, character++) {
-            if (character->chr != 0 && character->characterIndex < OP_CHARACTER_COUNT) {
-                owu_chr_drawoff_back[character->characterIndex] |= DRAWOFF_NO_TEXTURE;
+            if (character->chr != 0 && character->characterIndex < 0xF0) {
+                owu_chr_drawoff_back[character->characterIndex] |= 2;
             }
         }
     }
@@ -607,19 +602,19 @@ void opd_exit_from_ovl(void) {
     op_oef2_tex_clut_ovl_clear(0xFFFFFFFF);
 }
 
-void op_dvd_debug_print(int value)
+void op_dvd_debug_print(int a)
 {
     char buf[1024];
 
-    sprintf(buf, g_OpDvdDebugPrintFmt, value);
+    sprintf(buf, g_OpDvdDebugPrintFmt, a);
     AtelPs2DebugString(buf);
 }
 
-void op_dvd_debug_print2(int value)
+void op_dvd_debug_print2(int a)
 {
     char buf[1024];
 
-    sprintf(buf, g_OpDvdDebugPrintFmt, value);
+    sprintf(buf, g_OpDvdDebugPrintFmt, a);
     AtelPs2DebugString2(buf);
 }
 
@@ -640,7 +635,6 @@ typedef struct {
 
 extern Op3dSoundParam g_Op3dSoundParam;
 
-/* Oef2SoundQueue.phase: what the cue at the head of the queue waits for */
 enum {
     CUE_IDLE = 0,
     CUE_START_TRANSFER = 1,
@@ -648,15 +642,7 @@ enum {
     CUE_WAIT_WAVE = 3
 };
 
-#define CUE_STREAM_PENDING ((Oef2SoundCue *)-1) /* the data is on the way to the sound memory */
-
-/* Pan and volume of the sound library */
-enum { SND_PAN_CENTER = 64, SND_VOLUME_MAX = 127 };
-
-/* Angles of op_deg_get count 4096 for a full turn. */
-#define TURN_QUARTER 1024.0f
-#define TURN_HALF 2048.0f
-#define TURN_FULL 4096.0f
+#define CUE_STREAM_PENDING ((Oef2SoundCue *)-1)
 
 extern Oef2SoundRef g_OpOef2SoundRefTableAlt[OEF2_CUE_CAPACITY];
 
@@ -699,7 +685,7 @@ int op_oef2_sep_is_loaded(Oef2SoundCue *cue) {
     int i;
     int id;
 
-    if (cue->data.address <= DISC_FIRST_ADDRESS) {
+    if (cue->data.address <= 0x100000) {
         return 0;
     }
     id = DISC_PTR(SepHeader, cue->data.address)->id;
@@ -715,8 +701,6 @@ int func_00294180(void) {
     return 0;
 }
 
-/* Sends the SEP data of a cue, unless it is loaded, and its wave bank. flags: the users of the SEP data, see op_oef2_sep_free_all;
- * they are not added if the data is loaded already. Returns 1 if there is a wave bank. */
 int op_oef2_sep_wave_load(Oef2SoundCue *cue, int flags)
 {
     Oef2SoundRef *ref;
@@ -751,7 +735,7 @@ int op_oef2_sep_wave_load(Oef2SoundCue *cue, int flags)
 
 void op_oef2_sep_wave_load_all(Oef2Hdr *res, int flags)
 {
-    int count = res->cnt[OEF2_TABLE_SOUNDS];
+    int count = res->cnt[6];
     int i;
     Oef2SoundCue *cue;
 
@@ -763,7 +747,6 @@ void op_oef2_sep_wave_load_all(Oef2Hdr *res, int flags)
     }
 }
 
-/* Sends the data of a stream cue to one of the two channels. */
 void op_oef2_stream_load(Oef2SoundCue *cue, int channel, int unused)
 {
     void *stream;
@@ -771,7 +754,9 @@ void op_oef2_stream_load(Oef2SoundCue *cue, int channel, int unused)
     if (cue != 0) {
         stream = DISC_PTR(void, cue->data.address);
         if (cue->type == OEF2_CUE_STREAM) {
+#ifndef FFX_TARGET_JP
             g_OpBattleStreamOn = 1;
+#endif
             if (channel == 0) {
                 V6_D76F0((sptr)stream, 0);
                 g_OpOef2StreamCueRefs[0] = cue;
@@ -783,17 +768,18 @@ void op_oef2_stream_load(Oef2SoundCue *cue, int channel, int unused)
     }
 }
 
-/* Gives back the SEP data of the users in flags; without users left it is stopped and cleared. */
 void op_oef2_sep_free_all(int flags)
 {
     Oef2SoundRef *ref = g_OpOef2SepRefTable;
     int i;
+    int rest;
     int id;
 
     for (i = 0; i < OEF2_CUE_CAPACITY; i++, ref++) {
         if (ref->flags & flags) {
             ref->flags &= ~flags;
-            if (ref->flags == 0) {
+            rest = ref->flags;
+            if (rest == 0) {
                 id = ref->id;
                 SndSepStop(id);
                 SndSepClear(id);
@@ -805,18 +791,17 @@ void op_oef2_sep_free_all(int flags)
 
 /* Only relocated SEP pointers carry a readable sound ID. */
 int op_oef2_sep_number_get(Oef2SoundCue *cue) {
-    if (cue->data.address <= DISC_FIRST_ADDRESS) {
+    if (cue->data.address <= 0x100000) {
         return -1;
     }
     return DISC_PTR(SepHeader, cue->data.address)->id;
 }
 
-/* A number of the sound bank of a cue. */
-int func_002943E0(Oef2SoundCue *cue) {
-    if (cue->bankRef.address <= DISC_FIRST_ADDRESS) {
+int func_002943E0(PtrHolderC *h) {
+    if ((uptr)h->pC <= 0x100000) {
         return -1;
     }
-    return DISC_PTR(SqsBankHdr, cue->bankRef.address)->h2;
+    return h->pC->v2;
 }
 
 int op_oef2_sound_cue_push(Oef2SoundCue *cue, int flags)
@@ -830,7 +815,7 @@ fail:
         return -1;
     }
     if (cue->data.address == 0) {
-        goto fail; /* goto: with a second return gcc keeps that one, the original keeps the first (5 instructions off) */
+        goto fail; /* DEBT(GOTO): with a second return gcc keeps that one, the original keeps the first */
     }
     queue->count = count + 1;
     slot = (queue->head + count) & (OEF2_CUE_CAPACITY - 1);
@@ -850,19 +835,18 @@ int op_oef2_stream_cue(Oef2SoundCue *cue, int channel, int unusedMask) {
     return 0;
 }
 
-/* Puts the SEP cues from to to of a file into the queue. */
 int op_oef2_sound_cue_multi(Oef2Hdr *res, u16 from, u16 to, int flags)
 {
     u16 end;
     int i;
     Oef2SoundCue *cue;
 
-    if (res->cnt[OEF2_TABLE_SOUNDS] == 0) {
+    if (res->cnt[6] == 0) {
         return 0;
     }
     end = to + 1;
-    if (end >= res->cnt[OEF2_TABLE_SOUNDS]) {
-        end = res->cnt[OEF2_TABLE_SOUNDS];
+    if (end >= res->cnt[6]) {
+        end = res->cnt[6];
     }
     for (i = from; i < end; i++) {
         cue = op_oef2_a_get(res, OEF2_TABLE_SOUNDS, i);
@@ -873,7 +857,6 @@ int op_oef2_sound_cue_multi(Oef2Hdr *res, u16 from, u16 to, int flags)
     NO_RESULT;
 }
 
-/* 0 if nothing waits, else CUE_CHECK_* or the number of cues. A stream whose data has arrived leaves its channel here. */
 int op_oef2_sound_cue_check(int unused)
 {
     Oef2SoundQueue *queue = &g_OpOef2SoundQueue;
@@ -881,23 +864,22 @@ int op_oef2_sound_cue_check(int unused)
 
     if (queue->streams[0] != 0) {
         if (queue->streams[0] != CUE_STREAM_PENDING) {
-            return CUE_CHECK_STREAM_TRANS;
+            return 0x2000;
         }
         if (SndDataSendSync(0)) {
-            return CUE_CHECK_STREAM_CUE;
+            return 0x1000;
         }
         queue->streams[0] = 0;
     }
     if (queue->streams[1] != 0) {
         if (queue->streams[1] != CUE_STREAM_PENDING) {
-            return CUE_CHECK_STREAM_TRANS + 1;
+            return 0x2001;
         }
         if (SndDataSendSync(0)) {
-            return CUE_CHECK_STREAM_CUE + 1;
+            return 0x1001;
         }
         queue->streams[1] = 0;
     }
-    /* DEBT(FAKE): the test changes nothing; return queue->count or two returns 11 instructions off */
     if (queue->count != 0) {
         count = queue->count;
     }
@@ -908,14 +890,12 @@ int func_00294618(void) {
     return 0;
 }
 
-/* Works off everything that waits before it returns. */
 void op_oef2_sound_cue_trans(int mask) {
     while (op_oef2_sound_cue_check(mask)) {
         op_oef2_sound_cue_loop();
     }
 }
 
-/* One step of the transfers, once per frame or repeated by op_oef2_sound_cue_trans: the SEP cues first, then the two streams. */
 void op_oef2_sound_cue_loop(void)
 {
     Oef2SoundQueue *queue = &g_OpOef2SoundQueue;
@@ -940,7 +920,7 @@ void op_oef2_sound_cue_loop(void)
             queue->phase = CUE_IDLE;
             queue->head++;
             if (--queue->count != 0) {
-                goto do_next; /* DEBT(GOTO): starts the next cue as from the idle state; gcc does not join two copies (32 instructions off) */
+                goto do_next; /* DEBT(GOTO): the next cue starts as it does from the idle state */
             }
         } else if (state != CUE_START_TRANSFER) {
         do_next:
@@ -977,25 +957,20 @@ void op_oef2_sound_cue_loop(void)
 extern float g_OpCameraMatrix[];
 void op_apply_m_w1(Vec4 *dst, const Vec4 *matrix, const Vec4 *src);
 
-/* Distance from the camera to pos. rows[0] is the position in view space, rows[1] the origin. */
-static inline float opViewDistance(Vec4 *rows, const float *pos)
-{
-    op_apply_m_w1(&rows[0], (const Vec4 *)g_OpCameraMatrix, (const Vec4 *)pos);
-    MMI_SQ_ZERO(0x10, rows); /* rows[1] */
-    return op_length_get(&rows[0].x, &rows[1].x);
-}
-
-/* Volume and pan (the result) of a sound at a point: the volume from the distance to the camera, the pan from the direction. The
- * half turn behind the camera mirrors the one in front. volumeScale: 256 is 1. */
 int op_3d_vol_pan_get(const float *pos, int volumeScale, int *volume)
 {
-    Vec4 work[4]; /* DEBT(PADDING): two rows for opViewDistance; rows 2 and 3 are unused, only the size of the frame shows them */
+    /* The position in view space, then the origin: the original stores the second through the pointer to the first.
+     * DEBT(PADDING): rows 2 and 3 are unused, only the size of the frame shows them. */
+    Vec4 work[4];
     Op3dSoundParam *param = &g_Op3dSoundParam;
+    Vec4 *rows = work;
     float value;
     int scaled;
     float angle;
 
-    value = opViewDistance(work, pos) * param->volumeSlope + param->volumeIntercept;
+    op_apply_m_w1(&work[0], (const Vec4 *)g_OpCameraMatrix, (const Vec4 *)pos);
+    MMI_SQ_ZERO(0x10, rows); /* rows[1] */
+    value = op_length_get(&work[0].x, &work[1].x) * param->volumeSlope + param->volumeIntercept;
     if (value > param->maxVolume) {
         value = param->maxVolume;
     }
@@ -1004,25 +979,25 @@ int op_3d_vol_pan_get(const float *pos, int volumeScale, int *volume)
     }
     scaled = (int)value;
     scaled = (scaled * volumeScale) / 256;
-    if (scaled >= SND_VOLUME_MAX + 1) {
-        scaled = SND_VOLUME_MAX;
+    if (scaled >= 0x80) {
+        scaled = 0x7F;
     }
     *volume = scaled;
     angle = op_deg_get(0, 0.0f, 0.0f, work[0].x, work[0].z);
-    if (angle > TURN_QUARTER && angle < TURN_HALF + TURN_QUARTER) {
-        if (angle < TURN_HALF) {
-            value = (TURN_HALF - angle) * param->panScale;
+    if (angle > 1024.0f && angle < 3072.0f) {
+        if (angle < 2048.0f) {
+            value = (2048.0f - angle) * param->panScale;
         } else {
-            value = -((angle - TURN_HALF) * param->panScale);
+            value = -((angle - 2048.0f) * param->panScale);
         }
     } else {
-        if (angle < TURN_QUARTER) {
+        if (angle < 1024.0f) {
             value = angle * param->panScale;
         } else {
-            value = -((TURN_FULL - angle) * param->panScale);
+            value = -((4096.0f - angle) * param->panScale);
         }
     }
-    value += SND_PAN_CENTER;
+    value += 64.0f;
     if (value < param->minPan) {
         value = param->minPan;
     }
@@ -1032,56 +1007,48 @@ int op_3d_vol_pan_get(const float *pos, int volumeScale, int *volume)
     return (int)value;
 }
 
-/* Plays a cue: a SEP by its number, a stream on each channel that holds it. Returns 0 if the cue has no known type. The volume comes by
- * address, as op_3d_vol_pan_get gives it; by value op_oef2_se_3d_on is 29 instructions off. */
-static inline int opSoundCuePlay(Oef2SoundCue *cue, int pan, const int *volume)
+int op_oef2_se_3d_on(Oef2SoundCue *cue, const float *position, int volumeScale)
 {
+    int pan;
+    int volume;
     int id;
     int started;
 
+    if (position != 0) {
+        pan = op_3d_vol_pan_get(position, volumeScale, &volume);
+    } else {
+        volume = volumeScale * 127 / 256;
+        pan = 64;
+    }
     if (cue->type == OEF2_CUE_SEP) {
         id = op_oef2_sep_number_get(cue);
         if (id >= 0) {
-            SndSepPlay(id, pan, *volume);
+            SndSepPlay(id, pan, volume);
         }
         return 1;
     }
     if (cue->type == OEF2_CUE_STREAM) {
         started = 0;
+#ifndef FFX_TARGET_JP
         g_OpBattleStreamOn = 1;
+#endif
         SndStopBattleStream();
         if (g_OpOef2StreamCueRefs[0] == cue) {
-            SndStartBattleStream(0, pan, *volume);
+            SndStartBattleStream(0, pan, volume);
             started++;
         }
         if (g_OpOef2StreamCueRefs[1] == cue) {
-            SndStartBattleStream(1, pan, *volume);
+            SndStartBattleStream(1, pan, volume);
             started++;
         }
         if (started == 0) {
-            DebugPrintf(g_OpStreamFalseFmt, cue);
+            OpDebugPrintf(g_OpStreamFalseFmt, cue);
         }
         return 1;
     }
     return 0;
 }
 
-/* Plays a cue at a point, or in the middle without one. Returns 0 if the cue has no known type. */
-int op_oef2_se_3d_on(Oef2SoundCue *cue, const float *position, int volumeScale)
-{
-    int pan;
-    int volume;
-
-    if (position != 0) {
-        pan = op_3d_vol_pan_get(position, volumeScale, &volume);
-    } else {
-        volume = volumeScale * SND_VOLUME_MAX / 256;
-        pan = SND_PAN_CENTER;
-    }
-    return opSoundCuePlay(cue, pan, &volume);
-}
-
-/* Moves a cue that plays. Returns 0 if a SEP cue does not play any more or the type is unknown, always 1 for a stream. */
 int op_oef2_se_3d_move(Oef2SoundCue *cue, const float *position, int volumeScale)
 {
     int pan;
@@ -1091,8 +1058,8 @@ int op_oef2_se_3d_move(Oef2SoundCue *cue, const float *position, int volumeScale
     if (position != 0) {
         pan = op_3d_vol_pan_get(position, volumeScale, &volume);
     } else {
-        volume = volumeScale * SND_VOLUME_MAX / 256;
-        pan = SND_PAN_CENTER;
+        volume = volumeScale * 127 / 256;
+        pan = 64;
     }
     if (cue->type == OEF2_CUE_SEP) {
         id = op_oef2_sep_number_get(cue);
@@ -1113,12 +1080,39 @@ int op_oef2_se_3d_move(Oef2SoundCue *cue, const float *position, int volumeScale
     return 0;
 }
 
-/* Plays a cue with a given pan. */
 int op_oef2_se_on(Oef2SoundCue *cue, int pan, int volumeScale)
 {
-    int volume = volumeScale * SND_VOLUME_MAX / 256;
+    int volume = volumeScale * 127 / 256;
+    int id;
+    int started;
 
-    return opSoundCuePlay(cue, pan, &volume);
+    if (cue->type == OEF2_CUE_SEP) {
+        id = op_oef2_sep_number_get(cue);
+        if (id >= 0) {
+            SndSepPlay(id, pan, volume);
+        }
+        return 1;
+    }
+    if (cue->type == OEF2_CUE_STREAM) {
+        started = 0;
+#ifndef FFX_TARGET_JP
+        g_OpBattleStreamOn = 1;
+#endif
+        SndStopBattleStream();
+        if (g_OpOef2StreamCueRefs[0] == cue) {
+            SndStartBattleStream(0, pan, volume);
+            started++;
+        }
+        if (g_OpOef2StreamCueRefs[1] == cue) {
+            SndStartBattleStream(1, pan, volume);
+            started++;
+        }
+        if (started == 0) {
+            OpDebugPrintf(g_OpStreamFalseFmt, cue);
+        }
+        return 1;
+    }
+    return 0;
 }
 
 void op_oef2_se_fade_out(Oef2SoundCue *cue, int duration)
@@ -1128,6 +1122,8 @@ void op_oef2_se_fade_out(Oef2SoundCue *cue, int duration)
     }
 }
 
+#ifndef FFX_TARGET_JP
 u8 op_battle_stream_on_get(void) {
     return g_OpBattleStreamOn;
 }
+#endif

@@ -1,5 +1,4 @@
 #include "thors_hammer.h"
-#include "thors_hammer_steps.h"
 
 extern void thors_hammer_short_caster_task(EgoTaskCall *);
 
@@ -10,5 +9,5 @@ void thors_hammer_short_caster_start(ShortCaster *work, EgoChr *chr)
     ego_chr_play_motion_thunk(chr, 0xBC);
     work->chr = chr;
     work->stateFrames = 0;
-    work->state = THOR_CASTER_IDLE;
+    work->state = 0;
 }

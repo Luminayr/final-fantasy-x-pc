@@ -1,4 +1,3 @@
-/* One frame of a piece of debris. The includer defines ACTIVATION_AGE, the frame in which the piece starts to fly. */
 #include "vu0.h"
 #include "vu0_overlay.h"
 #include "debris_particle.h"
@@ -13,30 +12,30 @@ typedef struct {
     void *data;
 } Model;
 
-extern DebrisParticle g_debris_particles[];
-extern int g_debris_particle_index;
-extern u8 g_refract_cache_ptr[];
-extern int MsRnd(void);
+extern DebrisParticle PARTICLES[];
+extern int PARTICLE_INDEX;
+extern u8 MODEL_DATA[];
+extern u32 MsRnd(void);
 
 /* Normalize the model direction, then vary its speed and vertical component
  * with two successive values from the VU random generator. */
 #define RANDOM_VELOCITY(out, dir, params) \
     OVL_RANDOM_VELOCITY(out, dir, params)
 
-void ego_random_debris_particle_step(Model *model)
+void UPDATE_PARTICLE(Model *model)
 {
-    DebrisParticle *p = &g_debris_particles[g_debris_particle_index];
+    DebrisParticle *p = &PARTICLES[PARTICLE_INDEX];
     float params[4];
     float *position;
     int *rotation;
 
 again:
     switch (p->state) {
-    case DEBRIS_SET_MODEL:
-        model->data = g_refract_cache_ptr;
-        p->state = DEBRIS_LAUNCH;
+    case 0:
+        model->data = MODEL_DATA;
+        p->state = 1;
         break;
-    case DEBRIS_LAUNCH: {
+    case 1: {
         int random;
         int shift;
         params[0] = 12.0f;
@@ -53,16 +52,16 @@ again:
         p->acceleration[1] = 0.0f;
         p->acceleration[2] = -0.9f;
         p->age = 0;
-        p->state = DEBRIS_WAITS;
+        p->state = 2;
         break;
     }
-    case DEBRIS_WAITS:
+    case 2:
         if (p->age >= ACTIVATION_AGE) {
-            p->state = DEBRIS_FLIES;
+            p->state = 3;
             goto again; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
         }
         break;
-    case DEBRIS_FLIES:
+    case 3:
         position = model->position;
         rotation = model->rotation;
         RC_VEC3_ADD(p->velocity, p->velocity, p->acceleration);
@@ -75,5 +74,5 @@ again:
         break;
     }
     p->age++;
-    g_debris_particle_index++;
+    PARTICLE_INDEX++;
 }

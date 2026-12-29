@@ -8,7 +8,7 @@ void banishing_blade_three_paths_start(void)
     Vec offset;
     Vec rotation;
     EffectWork *work = g_scene_work;
-    void *shape = *particle_mgr_get_shape_anim(&g_particle_mgr, SPRITE_PATH_TRAIL);
+    void *shape = *particle_mgr_get_shape_anim(&g_particle_mgr, 3);
     CurvedPath *path;
     P8Task *task;
     int delay, i;
@@ -23,11 +23,11 @@ void banishing_blade_three_paths_start(void)
     delay = 0;
     for (i = 0; i < 3; i++, path++, delay += 6) {
         copyPathPoint(point, work->origin);
-        particle_mgr_start(&g_particle_mgr, &path->moving, PARTICLE_PATH, 0.008f, 0, 0, 0);
+        particle_mgr_start(&g_particle_mgr, &path->moving, 0, 0.008f, 0, 0, 0);
         path->moving.rot.f[1] = work->angle;
         switch (i) {
         case 0:
-            /* Middle path: from 20 units in front of the origin, then a high arc straight to the target. */
+            /* Middle path: behind the origin, then a high arc straight to the target. */
             offset[0] = 0.0f;
             offset[2] = -20.0f;
             vec3_add_rotated_offset(rotation, point, offset);

@@ -1,11 +1,12 @@
 /* Switches the open message windows to the other language after the English setting was changed in the menu. For each
  * of the eight windows it picks the native or the international text, measures it again and corrects the window
  * position and size. Called by TOMenuOpen when the menu closes. */
+/* Switches the open message windows between the native text and the English one. */
 #include "common.h"
 #include "ffx/menu_queue.h"
 #include "ffx/menu_layout.h"
-#include "ffx/menu_popup.h"
 
+#ifndef FFX_MSG_LEGACY
 static inline void set_message_text(TOMsgWindow *message, u8 *start, u8 *page, u8 *end)
 {
     message->messageStart = start;
@@ -16,12 +17,12 @@ static inline void set_message_text(TOMsgWindow *message, u8 *start, u8 *page, u
 void TOSwapInternationalMessageWindow(void)
 {
     int i;
-    MessageWindowSet **window = g_TOMessageWindows;
+    R4Ptrs **window = g_TOMessageWindows;
 
-    for (i = 0; i < MESSAGE_WINDOW_COUNT; i++, window++) {
+    for (i = 0; i < 8; i++, window++) {
         TOMsgWindow *message = (*window)->message;
 
-        if ((message->state >= MESSAGE_STATE_REVEAL && message->state <= MESSAGE_STATE_END) && message->pageStart != 0) {
+        if ((unsigned)((u16)message->state - 1) < 3 && message->pageStart != 0) {
             if (MsGetSaveConfigEnglish() == 0) {
                 set_message_text((*window)->message, (*window)->message->primaryText, (*window)->message->primaryPage, (*window)->message->primaryEnd);
             } else {
@@ -38,3 +39,4 @@ void TOSwapInternationalMessageWindow(void)
         }
     }
 }
+#endif

@@ -1,5 +1,3 @@
-/* Overlay 09609: Wakka's Reels, the balls of Attack Reels. Each flies to its target, hits it and rebounds; the last
- * one, bounce.mode 1, is the caster's own ball and comes back. */
 #include "p8_motion.h"
 #include "scene.h"
 #include "vu0.h"
@@ -10,25 +8,31 @@
 extern s32 g_attack_hit_particle_ids[];
 extern float g_attack_hit_scales[];
 extern const P8MotCmd g_ball_return_motion_cmds[];
+extern void particle_apply_damage(P8PObj *);
 extern P8Motion g_caster_motion_seq;
-extern struct Oef2Hdr g_effect_oef2_data;
-extern struct Oef2Hdr g_tex_se_oef2_data;
+extern u8 g_effect_oef2_data[];
+extern u8 g_tex_se_oef2_data[];
 
 extern s32 MsGetSaveChrWeaponModel(s32);
 extern void blitz_weapon_draw_mdc(void *, void *, s32);
+extern void effect_target_get_opt_pos(s32, s32, void *);
+extern void effect_motion_seq_init(int, P8Motion *, const P8MotCmd *);
+extern float bezier_eval_quad(float, float, float, float);
+extern void vec3_dir_to_pitch_yaw(void *, void *, void *);
+extern void effect_color_flash_start(void *, s32);
 
 void reels_attack_aura_start(void) {
     ReelsScene *scene = g_scene;
-    P8PObj *aura = &scene->objects[13];
+    P8PObj *w = &scene->objects[13];
     P8Vec *dst;
     P8Vec *src;
 
-    particle_mgr_start(&g_particle_mgr, aura, REELS_ATTACK_AURA, 0.5f, 0, 0, 0);
-    dst = &aura->trans;
+    particle_mgr_start(&g_particle_mgr, w, 0xD, 0.5f, 0, 0, 0);
+    dst = &w->trans;
     src = &scene->origin;
     MMI_COPY_VEC_A3(dst, src);
     scene->bounce.mode = 0;
-    aura->rot.v.y = scene->yaw;
+    w->rot.v.y = scene->yaw;
 }
 
 #include "../../reels_attack_hit_start.inc.c"
@@ -36,53 +40,52 @@ void reels_attack_aura_start(void) {
 #define REELS_REBOUND_TASK reels_attack_ball_rebound_task_ungated
 #define REELS_FRAME_RUNS 1
 #include "../../reels_attack_rebound.inc.c"
-#include "color_flash.h"
 
 void reels_attack_ball_return_task(P8Task *task) {
     EffectVec pos;
-    TrailFlight *flight;
-    BounceGroup *balls;
-    float left;
+    TrailFlight *obj;
+    BounceGroup *group;
+    float t;
     s32 i;
 
-    flight = task->arg.work;
-    balls = &g_scene->bounce;
+    obj = task->arg.work;
+    group = &g_scene->bounce;
 
-    if (flight->remaining > 0) {
-        flight->remaining--;
-        if (flight->remaining == 8) {
+    if (obj->remaining > 0) {
+        obj->remaining--;
+        if (obj->remaining == 8) {
             effect_motion_seq_init(-1, &g_caster_motion_seq, g_ball_return_motion_cmds);
-            balls->delay = 0x1F;
+            group->delay = 0x1F;
         }
-        if (flight->remaining == 0) {
+        if (obj->remaining == 0) {
             effect_caster_weapon_show();
         }
     }
 
     {
         float *dst = &pos.x;
-        float *from = flight->end;
-        float *to = flight->start;
-        left = (float)flight->remaining / (float)flight->duration;
+        float *from = obj->end;
+        float *to = obj->start;
+        t = (float)obj->remaining / (float)obj->duration;
         for (i = 0; i < 3; i++) {
-            *dst++ = *to++ * (1.0f - left) + *from++ * left;
+            *dst++ = *to++ * (1.0f - t) + *from++ * t;
         }
     }
 
-    pos.y = bezier_eval_quad(flight->start[1], flight->start[1] - 15.0f, flight->end[1], left);
+    pos.y = bezier_eval_quad(obj->start[1], obj->start[1] - 15.0f, obj->end[1], t);
     pos.w = 1.0f;
 
-    if (flight->remaining <= 0) {
-        balls->delay--;
+    if (obj->remaining <= 0) {
+        group->delay--;
         effect_target_get_opt_pos(-1, 5, &pos);
     }
 
-    if (flight->remaining > 0) {
-        blitz_weapon_draw_mdc(flight->angles, &pos, 0x80);
+    if (obj->remaining > 0) {
+        blitz_weapon_draw_mdc(obj->angles, &pos, 0x80);
     }
 
-    if (flight->remaining <= 0 && balls->delay <= 0) {
-        balls->completed++;
+    if (obj->remaining <= 0 && group->delay <= 0) {
+        group->completed++;
         effect_task_free(task);
     }
 }
@@ -91,31 +94,31 @@ void reels_attack_ball_flight_task_with_return(P8Task *task) {
     EffectVec pos;
     EffectVec rot;
     EffectVec zero;
-    TrailFlight *flight;
+    TrailFlight *obj;
     ReelsScene *scene;
-    BounceGroup *balls;
+    BounceGroup *group;
     float *end;
     float *start;
     float *angles;
     float t;
     s32 i;
 
-    flight = task->arg.work;
+    obj = task->arg.work;
     scene = g_scene;
-    balls = &scene->bounce;
+    group = &scene->bounce;
 
-    if (flight->remaining > 0) {
-        flight->remaining--;
+    if (obj->remaining > 0) {
+        obj->remaining--;
     }
 
-    end = flight->end;
-    start = flight->start;
-    angles = flight->angles;
+    end = obj->end;
+    start = obj->start;
+    angles = obj->angles;
     {
         float *dst = &pos.x;
         float *from = start;
         float *to = end;
-        t = (float)flight->remaining / (float)flight->duration;
+        t = (float)obj->remaining / (float)obj->duration;
         for (i = 0; i < 3; i++) {
             *dst++ = *to++ * (1.0f - t) + *from++ * t;
         }
@@ -124,19 +127,28 @@ void reels_attack_ball_flight_task_with_return(P8Task *task) {
 
     blitz_weapon_draw_mdc(angles, &pos, 0x80);
 
-    if (flight->remaining <= 0) {
-        reels_attack_hit_start_with_se(flight, angles);
+    if (obj->remaining <= 0) {
+        reels_attack_hit_start_with_se(obj, angles);
 
-        /* the caster's own ball makes the picture flash and comes back, 8 frames slower */
-        if (balls->mode == 1) {
+        if (group->mode == 1) {
             ColorTrack *flash = &scene->flash;
-            set_flash(flash, 0x80, 0x80, 0, 0);
+            flash->blend = 0x48;
+            flash->start[3] = 0x80;
+            flash->start[2] = 0x80;
+            flash->start[1] = 0x80;
+            flash->start[0] = 0x80;
+            flash->end[0] = 0x80;
+            flash->end[1] = 0x80;
+            flash->end[2] = 0x80;
+            flash->end[3] = 0;
+            flash->delay = 0;
+            flash->fix = 0;
             effect_color_flash_start(flash, 0x14);
-            flight->remaining = flight->duration = flight->duration + 8;
+            obj->remaining = obj->duration = obj->duration + 8;
             effect_target_get_opt_pos(-1, 0xB, start);
             task->top->fn = reels_attack_ball_return_task;
         } else {
-            float speed;
+            float len;
 
             MMI_COPY_VEC_A3(start, &pos);
 
@@ -144,10 +156,8 @@ void reels_attack_ball_flight_task_with_return(P8Task *task) {
             zero.y = 0.0f;
             zero.z = 0.0f;
             zero.w = 1.0f;
-            MMI_COPY_VEC_A3(flight->velocity, &zero);
+            MMI_COPY_VEC_A3(obj->velocity, &zero);
 
-            /* The rebound: up with 2 to 4 units a frame, forwards or backwards and to the side by chance, but never
-             * straight up. `pos` is the velocity now, not the place. */
             pos.x = op_random(1.0f);
             pos.y = -(op_random(1.0f) + 3.0f);
             t = op_random(0.2f) + 0.1f;
@@ -156,26 +166,25 @@ void reels_attack_ball_flight_task_with_return(P8Task *task) {
             }
             pos.z = -(t * 10.0f);
             pos.w = 1.0f;
-            vec3_add_rotated_offset(angles, flight->velocity, &pos);
+            vec3_add_rotated_offset(angles, obj->velocity, &pos);
             vec3_dir_to_pitch_yaw(&rot, &zero, &pos);
 
             pos.x = 0.0f;
             pos.y = 0.0f;
             pos.z = -0.7f;
             pos.w = 1.0f;
-            MMI_COPY_VEC_A3(flight->direction, &zero);
-            vec3_add_rotated_offset(&rot, flight->direction, &pos);
+            MMI_COPY_VEC_A3(obj->direction, &zero);
+            vec3_add_rotated_offset(&rot, obj->direction, &pos);
 
-            /* from here on `end` holds the first velocity and its length */
-            MMI_COPY_VEC_A3(end, flight->velocity);
+            MMI_COPY_VEC_A3(end, obj->velocity);
 
-            VU0_LENGTH_XYZ_A3(speed, flight->velocity);
-            flight->end[3] = speed;
+            VU0_LENGTH_XYZ_A3(len, obj->velocity);
+            obj->end[3] = len;
 
-            flight->angularVelocity[0] = (op_random(0.1f) + 0.05f) * PI;
-            flight->angularVelocity[1] = -(op_random_p(0.1f) + 0.05f) * PI;
-            flight->angularVelocity[2] = 0.0f;
-            flight->remaining = 0x28;
+            obj->angularVelocity[0] = (op_random(0.1f) + 0.05f) * 3.1415927f;
+            obj->angularVelocity[1] = -(op_random_p(0.1f) + 0.05f) * 3.1415927f;
+            obj->angularVelocity[2] = 0.0f;
+            obj->remaining = 0x28;
             task->top->fn = reels_attack_ball_rebound_task_ungated;
         }
     }

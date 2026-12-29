@@ -1,11 +1,10 @@
-/* Effect 09631 (Summon, Bahamut): one frame of the approach. He flies level and trembles a little while he spins by
- * 3.6 degrees a frame; particle 5 moves along at its own speed and goes dark. */
 #include "common.h"
 #include "p8_math.h"
 
 #include "ovl_resident.h"
 #include "scene.h"
-#include "p8_api.h"
+
+void effect_target_make_scale_rot_mtx(int idx, void *dst, void *angles);
 
 void bahamut_summon_approach_spin_step(void)
 {

@@ -1,9 +1,6 @@
 #ifndef FFX_T6_H
 #define FFX_T6_H
 
-/* Records of the particle scripts: lights, models, texture motion, fades, lens; globals of the item menu; functions
- * of abm, op, particle, battle and menu. */
-
 #include "ffx/gs_regs.h"
 #include "common.h"
 #include "ffx/oef2.h"
@@ -15,7 +12,7 @@
 #include "ffx/status_history.h"
 #include "ffx/gs_image.h"
 
-/* ---- the ability menu (tk_24B828.c), callees of MenuAbility_Step ---- */
+/* ---- callees of TkMenuCtrlAbility (battle menu state machine) ---- */
 extern s32 g_TkMenuFaceSlideRatio;
 extern s32 g_TkMenuFaceSlideFromPos;
 extern s32 g_TkMenuFaceSlideToPos;
@@ -113,6 +110,8 @@ float op_random_p(float range);
 extern char g_PrcTex0TextureFmt[]; /* "TBP0:%04xh TBW:%d PSM:%xh TW:%d TH:%d TCC:%d TFX:%d\n" */
 extern char g_PrcTex0ClutFmt[]; /* "CBP:%04xh CPSM:%xh CSM:%d CSA:%d CLD:%d\n" */
 
+/* ---- pppDrawShapeFieldAlloc ---- */
+
 /* ---- pppFpPointLight ---- */
 /* Keys of the point light programs. Members as in Sg_PLightDefine: radius, colour, attenuation, light group. */
 typedef struct PointLightKey { u8 pad0[4]; float radius; u8 light; u8 pad9[3]; float attenuation; u32 modelId; } PointLightKey; /* 0xFFFF: no model */
@@ -134,8 +133,8 @@ extern char g_pppFpDispDebugRuleMsg[];   /* table rule */
 extern char g_pppFpDispDebugRowFmt[];   /* "%02d %02d %d %s %s  %s %08x %04x %04x\n" */
 extern char g_pppFpDispDebugOnPaddedStr[];   /* "ON " */
 extern char g_pppFpDispDebugEndMsg[];   /* "\n---- FP Disp Status End\n" */
-extern char *g_pppFpDebugStateNameTable[];  /* "STOP", "RUN ", "END " */
-extern char *g_pppFpDebugKindNameTable[];  /* "-----", "CHR  ", "MAP-G", "MAT  ", "MAP-D" */
+extern char *g_pppFpDebugStateNameTable[];  /* "END ", "RUN ", "STOP" */
+extern char *g_pppFpDebugKindNameTable[];  /* "-----", "MAP-D", ... */
 
 /* ---- pppAngleLoop ---- */
 void pppAngleLoopRestart(ParticleIntVectorKey *key, ParticleIntVectorWork *w);
@@ -371,7 +370,7 @@ typedef struct ParticleLensMessage {
     u8 directional;
 } ParticleLensMessage;
 
-extern float g_pppScreenMatrix[4][4];
+extern u8 g_pppScreenMatrix[];
 void pppKeLnsLpDraw(ScriptWork *base, ParticleLensMessage *msg, T6_PrEnt *ctx);
 
 /* ---- KeLnsAttach_Step ---- */
@@ -407,7 +406,7 @@ typedef struct ParticleAxisEmitter {
 } ParticleAxisEmitter;
 
 /* ---- pppKeLnsLpTDraw ---- */
-/* The sampler puts width and height into the two tail padding bytes of the base message and a number behind it. */
+/* Sampling uses the two tail padding bytes of the base message. */
 typedef union ParticleLensSampleMessage {
     ParticleLensMessage lens;
     struct {
@@ -475,6 +474,7 @@ typedef struct ParticlePullField {
     Vec4 *center;
 } ParticlePullField;
 
+/* ---- pppKeDMatFrDraw ---- */
 /* ---- pppKeDMatPhtFrDraw ---- */
 typedef float T6_Row[4]; /* one matrix row / vector */
 
@@ -489,6 +489,8 @@ int op_oef2_sep_wave_load(Oef2SoundCue *cue, int flags);
 
 /* ---- op_oef2_sound_cue_multi ---- */
 int op_oef2_sound_cue_push(Oef2SoundCue *cue, int flags);
+
+/* ---- op_oef2_sound_cue_check ---- */
 
 /* ---- op_oef2_se_3d_on ---- */
 void DebugPrintf(char *fmt, ...);
@@ -514,9 +516,9 @@ void MsEffectTerminate(int key);
 /* ---- opu_wait_cond ---- */
 int op_irandom_p(int n);
 /* ---- opus_cscale_get ---- */
-float MsGetChrHeight(int id);
+float MsGetChrHeight(int id); /* same as q4.h */
 float MsGetChrWidth(int id);
-/* DEBT(CAST): the original called Ch_GetFixHeight without a prototype and converted the int left in v0 (opus_fix_height) */
+/* DEBT(CAST): the original called these two without a prototype and converted the int left in v0 */
 #define T6_INTCALL(f, a) (EE_PROTO(int (*)(Chr *), f)(a))
 
 /* ---- opu_damage ---- */
@@ -539,6 +541,8 @@ void op_rot_m_y_apply(void *dst, void *src, float angle);
 float MsGetChrGround(int id);
 float op_length_get(float *a, float *b);
 int op_deg_in_check(float v, float lo, float hi);
+
+/* ---- opu_s_div ---- */
 
 /* ---- opu_v_rev ---- */
 extern s16 g_OpuVRevOffsetTable[]; /* byte offsets of the vectors inside ScriptSub */
@@ -575,7 +579,7 @@ void sa_HddExFileRead(void);
 
 /* ---- abmap_send_line ---- */
 #ifndef GIF_CHCR
-#define GIF_CHCR (*(volatile u32 *)EE_ADDR(0x1000A000)) /* volatile: GIF DMA D2_CHCR, bit 8 = STR (HW MMIO) */
+#define GIF_CHCR (*(volatile u32 *)0x1000A000) /* volatile: GIF DMA D2_CHCR, bit 8 = STR (HW MMIO) */
 #endif
 
 /* ---- abmap_draw_window_bg ---- */
@@ -597,6 +601,9 @@ int AbmapCalcMoveCost(u16 id, u16 dist);
 /* ---- AbmapCalcLinkPoints ---- */
 AbmGridPoint *AbmapInitPlyTag(int i, int idx, float f, int a2, int a3, int a4);
 AbmGridPoint *AbmapPositionPlyTag(int i);
+#ifdef FFX_ABM_FIXED_TAGS
+void AbmapRefreshTagShapes(void);
+#endif
 u16 AbmapFindNextConnectingNode(u16 start, u16 cur, AbmLink **out);
 AbmLinkSample *abmap_calc_one_link_points(AbmLink *l);
 
@@ -619,7 +626,10 @@ void abmap_draw_chr_rings_and_labels(void);
 void AbmapDrawPanels(void);
 
 /* ---- AbmapPadCommandHandler ---- */
+#if !defined(FFX_ABM_FOUR_LINKS) && !defined(FFX_TARGET_JP_INTL)
+#define FFX_ABM_LANGUAGE_WINDOWS
 extern int g_AbmapCjkText;
+#endif
 void AbmapInitChoosingMoveTarget(void);
 void AbmapEnterItemMenu(void);
 void abmap_start_window_tween(int i, int a, int b, int c, int d);
@@ -628,6 +638,7 @@ void abmap_start_window_tween(int i, int a, int b, int c, int d);
 void AbmapEnterCommandMenu(void);
 void AbmapWaitMoveEnterCommandMenu(void);
 
+/* ---- AbmapMarkLockedEntries ---- */
 /* ---- eiAbmDraw ---- */
 extern int g_OpGs1DBuffIndex;
 extern SgDBuff g_OpGs1DBuff;
@@ -640,7 +651,7 @@ extern SifClientData g_SqsIopRpcClient[2];
 extern int *g_SqsRpcRecvBuf;
 
 /* ---- Sqs_CallRpc2 ---- */
-extern SifClientData g_SqsIopRpcClient2; /* the same as &g_SqsIopRpcClient[1], for Sqs_CallRpc2 */
+extern SifClientData g_SqsIopRpcClient2; /* second client, also addressed directly by the command sender */
 
 /* ---- SqsSifDmaState ---- */
 int sceSifDmaStat(int a);
@@ -655,6 +666,8 @@ extern SqsCmdPkt *g_SqsCmdPacketCursor;
 
 extern char g_SqsMusicHeadErrFmt[]; /* "Music Data Head Error !! ( Head = %2.2X %2.2X %2.2X %2.2X )\n" */
 extern char g_SqsMusicSizeErrFmt[]; /* "Music Data Size Error !! ( Size = 0x%8.8X )\n" */
+
+/* @@T6_INSERT@@ */
 
 extern DISC_WORD(PppPdt) *g_AbmapPppPartTable;
 

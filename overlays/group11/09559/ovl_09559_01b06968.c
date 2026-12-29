@@ -15,5 +15,4 @@ int scene_camera_seq_step(void)
             return scene_camera_apply_keyframe(g_camera_keyframe);
         }
     }
-    HOST_ONLY(return 0;)
 }

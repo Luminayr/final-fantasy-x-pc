@@ -9,40 +9,46 @@ extern P8Targets g_targets;
 #define ADD_VELOCITY(velocity, acceleration)                                                       \
     VU0_ADD_XYZ_INPLACE(velocity, acceleration)
 
+extern void effect_target_set_org_mtx(s32, void *);
+extern s32 effect_target_get_chr_id(s32);
+extern s32 effect_apply_damage(s32, s32);
+
+extern void effect_target_set_pos(int, void *);
+
 void energy_rain_targets_knockback_task(P8Task *task)
 {
     float mat[16];
-    EnergyRainWork *work = g_scene_work;
-    EnergyRainTarget *target = work->targets;
+    EnergyRainWork *w = g_scene_work;
+    EnergyRainTarget *target = w->targets;
     int i;
 
     for (i = 0; i < g_targets.count; i++, target++) {
         float *velocity = target->velocity.f;
-        if (target->frames > 0) {
-            target->frames--;
-            if (target->jumps == 1) {
+        if (target->remaining > 0) {
+            target->remaining--;
+            if (target->moves == 1) {
                 float t;
 
                 ADD_VELOCITY(velocity, target->acceleration.f);
                 VU0_ADD_XYZ(target->start.r[3].f, target->start.r[3].f, velocity);
 
-                t = (float)target->frames / (float)target->duration;
-                target->angle.f[0] = lerp_ang(target->spin.f[0], 0.0f, t);
-                target->angle.f[1] = lerp_ang(target->spin.f[1], 0.0f, t);
-                target->angle.f[2] = lerp_ang(target->spin.f[2], 0.0f, t);
+                t = (float)target->remaining / (float)target->duration;
+                target->angles.f[0] = lerp_ang(target->endAngles.f[0], 0.0f, t);
+                target->angles.f[1] = lerp_ang(target->endAngles.f[1], 0.0f, t);
+                target->angles.f[2] = lerp_ang(target->endAngles.f[2], 0.0f, t);
 
-                if (target->turns == 1) {
+                if (target->rotates == 1) {
                     sceVu0UnitMatrix(mat);
-                    sceVu0RotMatrixZ(mat, mat, target->angle.f[2]);
-                    sceVu0RotMatrixX(mat, mat, target->angle.f[0]);
-                    sceVu0RotMatrixY(mat, mat, target->angle.f[1]);
+                    sceVu0RotMatrixZ(mat, mat, target->angles.f[2]);
+                    sceVu0RotMatrixX(mat, mat, target->angles.f[0]);
+                    sceVu0RotMatrixY(mat, mat, target->angles.f[1]);
                     sceVu0MulMatrix(&target->matrix, &target->start, mat);
                 }
                 copy_vec(&target->matrix.r[3], target->start.r[3].f);
             }
-            if (target->frames == 0) {
+            if (target->remaining == 0) {
                 effect_target_set_org_mtx(i, 0);
-                effect_target_set_pos(i, target->matrix.r[3].f);
+                effect_target_set_pos(i, &target->matrix.r[3]);
                 effect_apply_damage(effect_target_get_chr_id(i), 0);
             }
         }

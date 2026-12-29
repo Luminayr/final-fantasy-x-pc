@@ -2,15 +2,16 @@
 #include "p6_beam.h"
 #include "ovl_resident.h"
 #include "externs.h"
-#include "power_wave_steps.h"
 
 extern s32 g_beam_origin_particle_ids[];
 
-void power_wave_side_beam_start(SideEffect *effect, EgoPairActor *lead, EgoPairActor *actor, s32 side, EgoVec *anchor, EgoStdMat *parent) {
-    ego_task_init(&effect->task, power_wave_side_beam_task, effect);
-    ego_task_push_back(&g_task_tag, &effect->task);
+extern float MsGetChrWidth(s32);
 
-    ego_optpos_init(&effect->origin, &g_scene_root, (Chr *)lead->chr, CHR_OPT_POINT_BODY);
+void power_wave_side_beam_start(SideEffect *effect, EgoPairActor *lead, EgoPairActor *actor, s32 side, EgoVec *anchor, EgoStdMat *parent) {
+    ego_task_init((EgoTask *)effect, power_wave_side_beam_task, effect);
+    ego_task_push_back(&g_task_tag, (EgoTask *)effect);
+
+    ego_optpos_init(&effect->origin, &g_scene_root, lead->chr, CHR_OPT_POINT_BODY);
     ego_ivec_init(&effect->rotation, &g_scene_root);
     ego_chr_get_yaw16(lead, &effect->rotation.v);
     effect->rotation.v.y += (side * 2 - 1) * 0x3000;
@@ -27,9 +28,9 @@ void power_wave_side_beam_start(SideEffect *effect, EgoPairActor *lead, EgoPairA
 
     ego_rt_pos_init(&effect->attachment, &g_scene_root, anchor, parent);
     ego_th_tgt_init(&effect->shared, &g_scene_root, &effect->attachment, 0);
-    effect->shared.homingRadius = 100.0f;
-    effect->shared.homingGain = 1.0f;
-    effect->shared.arrivalRadius = 5.0f;
+    effect->shared.offset.x = 100.0f;
+    effect->shared.offset.y = 1.0f;
+    effect->shared.offset.z = 5.0f;
     KeThResHd_Init(effect->buffer, 2, 0x40);
     ego_th_cst_init(&effect->emitter, &g_effect_root, &effect->shared, &effect->origin, effect->buffer, &g_beam_path_cfgs[side],
                     &effect->transform);
@@ -39,5 +40,5 @@ void power_wave_side_beam_start(SideEffect *effect, EgoPairActor *lead, EgoPairA
     effect->side = side;
     effect->lead = lead;
     effect->actor = actor;
-    effect->state = POWER_WAVE_BEAM_RAMP;
+    effect->state = 0;
 }

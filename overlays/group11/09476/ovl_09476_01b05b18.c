@@ -8,29 +8,31 @@ float cubic_spline_1d_eval(float u, float (*pts)[4], float *t, float *z, int axi
 void cubic_spline_3d_init(float *work, float (*pts)[4], float *t, float *zx, float *zy, float *zz, int n)
 {
     int i;
-    float total;
 
     t[0] = 0.0f;
     for (i = 1; i < n; i++) {
         float dx = pts[i][0] - pts[i - 1][0];
         float dy = pts[i][1] - pts[i - 1][1];
         float dz = pts[i][2] - pts[i - 1][2];
-        t[i] = t[i - 1] + sqrt((double)(dx * dx + dy * dy + dz * dz));
+        double before = t[i - 1];
+        t[i] = before + sqrt((double)(dx * dx + dy * dy + dz * dz));
     }
-    total = t[n - 1];
-    for (i = 1; i < n; i++) {
-        t[i] /= total;
+    {
+        float total = t[n - 1];
+        for (i = 1; i < n; i++) {
+            t[i] /= total;
+        }
     }
     cubic_spline_1d_solve(pts, t, zx, work, work + n, 0, n);
     cubic_spline_1d_solve(pts, t, zy, work, work + n, 1, n);
     cubic_spline_1d_solve(pts, t, zz, work, work + n, 2, n);
 }
 
-void cubic_spline_3d_eval(EffectVec *out, float (*pts)[4], float *t, float *zx, float *zy, float *zz, int n, float u)
+void cubic_spline_3d_eval(EffectVec *out, EffectVec *pts, float *t, float *zx, float *zy, float *zz, int n, float u)
 {
-    out->x = cubic_spline_1d_eval(u, pts, t, zx, 0, n);
-    out->y = cubic_spline_1d_eval(u, pts, t, zy, 1, n);
-    out->z = cubic_spline_1d_eval(u, pts, t, zz, 2, n);
+    out->x = cubic_spline_1d_eval(u, (float (*)[4])pts, t, zx, 0, n);
+    out->y = cubic_spline_1d_eval(u, (float (*)[4])pts, t, zy, 1, n);
+    out->z = cubic_spline_1d_eval(u, (float (*)[4])pts, t, zz, 2, n);
     out->w = 1.0f;
 }
 

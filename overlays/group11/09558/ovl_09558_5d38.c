@@ -1,29 +1,27 @@
-/* Effect 09558 (Passado): chooses how the copy over a character (EgoChrOvr) is textured: mode 0 needs no TEX0, modes
- * 1 and 2 bring one. What the difference between 1 and 2 looks like is not known. */
 #include "model_node.h"
 
 typedef struct {
     CharacterDraw *obj;
     int mode;
-    u32 *tex0;
+    int *pair;
 } ModeMessage;
 
-void EgoChrOvr_set_mode(ModeMessage *message)
+void EgoChrOvr_set_mode(ModeMessage *a0)
 {
-    CharacterDraw *draw = message->obj;
-    int mode = message->mode;
+    CharacterDraw *o = a0->obj;
+    int mode = a0->mode;
 
-    draw->flags &= ~2;
+    o->flags &= ~2;
     switch (mode) {
     case 0:
-        draw->flags |= 2;
+        o->flags |= 2;
         break;
     case 2:
-        draw->flags |= 2;
+        o->flags |= 2;
     case 1:
-        draw->tex0[0] = message->tex0[0];
-        draw->tex0[1] = message->tex0[1];
+        o->pair[0] = a0->pair[0];
+        o->pair[1] = a0->pair[1];
         break;
     }
-    draw->mode = message->mode;
+    o->mode = a0->mode;
 }

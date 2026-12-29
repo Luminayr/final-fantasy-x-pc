@@ -1,19 +1,17 @@
 /* Effect 09530: an event effect of bubbles and splashes at Tidus that no battle command uses. Effect flag 1 shows
  * bubbles that follow one of his bones for 32 frames. Flag 2 plays a small splash and 28 frames later a second one,
  * each at the place where he is when it starts, and flag 3 ends the effect. The flags are set by the event script. */
-#include "timed_effect.h"
 #include "particle_step.h"
 #include "p8_particle_setup.h"
 #include "particle_runtime.h"
 
 #include "ovl_resident.h"
 #include "splash_part.h"
-#include "p8_api.h"
-extern u8 *g_pppPacketPtr;
+extern void *g_pppPacketPtr;
 
-extern PppPropOps g_particle_prop_ops[];
-extern TtEnt g_s1_effect_timeline[];
-extern TtEnt g_s2_effect_timeline[];
+extern T6_PrOps g_particle_prop_ops[];
+extern u8 g_s1_effect_timeline[];
+extern u8 g_s2_effect_timeline[];
 extern int g_cue_done;
 extern int g_ready_sent;
 extern int g_motion_ready;
@@ -22,15 +20,15 @@ extern void *g_ppp_packet_buf;
 extern void *g_anim_particle_packet_buf;
 extern void *g_anim_particle_packet_ptr;
 extern int g_effect_id;
-extern struct Oef2Hdr *g_effect_oef2;
+extern void *g_effect_oef2;
 extern Slot80 g_bubble_part;
 extern Slot80 g_smallsplash_part;
 extern Slot80 g_splash_part;
 extern struct Chr *g_tidus_chr;
 extern int g_effect_frame;
-extern TtRing g_s1_tt_scene;
-extern TtRing g_s2_tt_scene;
-extern Vec4 g_bubble_pos;
+extern u8 g_s1_tt_scene[];
+extern u8 g_s2_tt_scene[];
+extern float g_bubble_pos[4];
 extern float g_smallsplash_base_pos[4];
 extern float g_splash_base_pos[4];
 extern char g_msg_s1_bubble_init[];
@@ -42,9 +40,14 @@ extern char g_msg_s2_splash_close[];
 extern char g_msg_op_effect_init[];
 extern char g_msg_pc_tidus[];
 extern char g_msg_effect_terminate_time[];
-extern struct Oef2Hdr g_effect_oef2_data;
+extern u8 g_effect_oef2_data[];
 extern u8 g_work_mem[];
 
+int effect_debug_log(char *, ...);
+void effect_debug_error(char *, ...);
+void timed_effect_ring_init(void *, void *, int);
+void timed_effect_ring_update(void *);
+int timed_effect_ring_end_quiet(void *);
 struct Chr;
 void Ch_ElemGetPos(struct Chr *chr, int bone, struct Vec4 *in, struct Vec4 *out);
 struct Chr *AtelGetCharHandleFromBindPC(int id);
@@ -136,15 +139,15 @@ int oasis_splash_init(int effect_id)
     g_anim_particle_packet_buf = (u8 *)g_ppp_packet_buf + 0x80000;
     effect_debug_log(g_msg_op_effect_init);
     g_effect_id = effect_id;
-    g_effect_oef2 = &g_effect_oef2_data;
-    op_oef2_set2(&g_effect_oef2_data);
-    op_oef2_tex_clut_cue_multi(g_effect_oef2, 0, 1000, OEF2_USER_TIMED_EFFECT);
+    g_effect_oef2 = g_effect_oef2_data;
+    op_oef2_set2(g_effect_oef2_data);
+    op_oef2_tex_clut_cue_multi(g_effect_oef2, 0, 1000, 0x2000);
     g_particle_cfg = P8ParticleConfig(g_effect_oef2, 0);
     _pppInitData(g_particle_cfg, g_particle_prop_ops);
     pppInitEnv(&g_particle_heap_mgr, g_particle_cfg, g_particle_heap_buf, 0x80000);
     BindParticleResources(&g_particle_heap_mgr, g_particle_cfg);
-    timed_effect_ring_init(&g_s1_tt_scene, g_s1_effect_timeline, 1);
-    timed_effect_ring_init(&g_s2_tt_scene, g_s2_effect_timeline, 2);
+    timed_effect_ring_init(g_s1_tt_scene, g_s1_effect_timeline, 1);
+    timed_effect_ring_init(g_s2_tt_scene, g_s2_effect_timeline, 2);
     g_tidus_chr = AtelGetCharHandleFromBindPC(0);
     if (g_tidus_chr == 0) {
         effect_debug_error(g_msg_pc_tidus);
@@ -165,7 +168,7 @@ int effect_callback08_stub(void)
 int oasis_splash_ready_check(void)
 {
     if (g_cue_done == 0) {
-        if (op_et_cue_busy_check(OEF2_USER_TIMED_EFFECT) != 0) {
+        if (op_et_cue_busy_check(0x2000) != 0) {
             return 1;
         }
         g_cue_done++;
@@ -209,14 +212,14 @@ int oasis_splash_update(void)
     g_pppPacketPtr = g_ppp_packet_buf;
     g_anim_particle_packet_ptr = g_anim_particle_packet_buf;
     if (AtelGetEffectFlag(1) != 0) {
-        timed_effect_ring_update(&g_s1_tt_scene);
+        timed_effect_ring_update(g_s1_tt_scene);
     }
     if (AtelGetEffectFlag(2) != 0) {
-        timed_effect_ring_update(&g_s2_tt_scene);
+        timed_effect_ring_update(g_s2_tt_scene);
     }
     if (AtelGetEffectFlag(3) != 0) {
-        timed_effect_ring_end_quiet(&g_s1_tt_scene);
-        timed_effect_ring_end_quiet(&g_s2_tt_scene);
+        timed_effect_ring_end_quiet(g_s1_tt_scene);
+        timed_effect_ring_end_quiet(g_s2_tt_scene);
         effect_debug_log(g_msg_effect_terminate_time, g_effect_frame);
         MsEffectTerminate(g_effect_id);
         return 1;

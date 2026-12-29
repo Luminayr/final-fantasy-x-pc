@@ -1,5 +1,3 @@
-/* Effect 09734 (Candle of Life): plays a list of system motions one after the other. Each one lasts until its end or
- * until a given frame, and may have a function that is called in every frame. */
 #include "sys_motion_seq.h"
 
 extern void Ch_SetSysMotion(struct Chr *, int, int);
@@ -19,6 +17,7 @@ static __inline__ int motion_done(SysMotionSeq *seq, SysMotionEntry *entry)
 void effect_sys_motion_seq_update(SysMotionSeq *seq)
 {
     SysMotionEntry *entries = seq->entries;
+    int done;
 
     if (entries[seq->index].motion == 0) {
         return;
@@ -34,7 +33,9 @@ void effect_sys_motion_seq_update(SysMotionSeq *seq)
         }
     }
 
-    if (motion_done(seq, &entries[seq->index])) {
+    done = motion_done(seq, &entries[seq->index]);
+
+    if (done) {
         seq->index++;
         if (entries[seq->index].motion == 0) {
             return;

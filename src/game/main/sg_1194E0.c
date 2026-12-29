@@ -122,9 +122,9 @@ void Sg_SetMouseCameraEnable(s32 v)
 }
 
 /* mouse state at fixed addresses, like the clock at 0x2004A1C */
-extern s32 g_SgMouseButtons __asm__(PORT_SYMBOL("0x2004ABC"));
-extern float g_SgMouseMoveX __asm__(PORT_SYMBOL("0x2004AC0"));
-extern float g_SgMouseMoveY __asm__(PORT_SYMBOL("0x2004AC4"));
+extern s32 g_SgMouseButtons __asm__("0x2004ABC");
+extern float g_SgMouseMoveX __asm__("0x2004AC0");
+extern float g_SgMouseMoveY __asm__("0x2004AC4");
 
 void Sg_ControlMouseCamera(void)
 {

@@ -3,8 +3,7 @@
 
 extern s32 g_animated_particle_next_index;
 
-void *animated_particle_pool_init(void *buf, s32 count) {
-    AnimatedParticleSlot *slots = buf;
+P8Task *animated_particle_pool_init(AnimatedParticleSlot *slots, s32 count) {
     s32 i;
     P8Task *task;
 

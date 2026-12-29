@@ -19,7 +19,7 @@ void op_trans_m(void *dst, void *src, float *v);
 void op_rt_m(void *dst, void *src, void *a, void *b);
 void op_xyz_scale(float *dst, float *src, float s);
 void op_unit_m_scale(void *m, float s);
-void op_md_draw_map_test(void *model, void *matrix, void *packet);
+void op_md_draw_map_test(int model, void *matrix, int packet);
 void *opus_local_get(ScriptThread *th, ScriptSub *sub);
 
 s16 *opus_cmd_map_tex(MapTextureThread *th, s16 *pc)
@@ -54,7 +54,7 @@ s16 *opus_cmd_map_tex(MapTextureThread *th, s16 *pc)
         op_rt_m(th->thread.modelMatrix, th->thread.modelMatrix, prm->params[0].xyz, prm->pos);
         op_mul_m(th->thread.modelMatrix, opus_local_get(&th->thread, prm), th->thread.modelMatrix);
         op_mul_m(th->thread.drawMatrix, th->thread.screenMatrix, th->thread.modelMatrix);
-        op_md_draw_map_test((void *)EE_ADDR(0x06800000), th->thread.drawMatrix, (void *)EE_ADDR(0x01F00000));
+        op_md_draw_map_test(0x06800000, th->thread.drawMatrix, 0x01F00000);
         break;
     case 0x2000:
         opu_code_name_print(th, pc);

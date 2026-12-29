@@ -7,7 +7,7 @@
 #include "particle_slot_pose.h"
 #include "particle_step.h"
 
-/* Particles of the scenes with one heap and one configuration. */
+/* Particles of the scenes with one heap and one configuration (09580, 09581, 09583, 09584, 09702, 09705, 09708 to 09710, 09713). */
 extern HeapCfg *g_particle_cfg;
 extern HeapMgr g_particle_heap_mgr;
 

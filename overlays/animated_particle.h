@@ -1,16 +1,7 @@
 #ifndef FFX_ANIMATED_PARTICLE_H
 #define FFX_ANIMATED_PARTICLE_H
 
-#include "common.h"
 #include "ffx/types.h"
-
-/* Flags of AnimatedParticle: what the step of the particle does with it. */
-enum {
-    ANIM_PARTICLE_ENDLESS = 1,  /* `remaining` does not count down */
-    ANIM_PARTICLE_FADE = 2,     /* alpha falls with the life */
-    ANIM_PARTICLE_COLOR = 4,    /* from color0 to color1 */
-    ANIM_PARTICLE_SCALE = 8     /* from scale0 to scale1 */
-};
 
 /* The draw step advances the current frame in units of 0x200 ticks. */
 typedef struct {
@@ -34,8 +25,7 @@ typedef struct {
     u8 pad04[12];
     float pos[4];
     float velocity[4];
-    int life, remaining;
-    int flags;                  /* ANIM_PARTICLE_* */
+    int life, remaining, flags;
     u8 pad3C[4];
     ParticleAnimation anim;
     int color0[4], color1[4];
@@ -56,7 +46,7 @@ typedef struct {
     float matrix[16];
 } AnimatedParticlePool;
 
-void *memset(void *, int, LIBC_SIZE(int));
+void *memset(void *, int, int);
 void *op_shape_draw(void *, ShapeDrawParams *);
 void sceVu0CopyMatrix(void *, void *);
 void sceVu0CopyVector(void *, void *);

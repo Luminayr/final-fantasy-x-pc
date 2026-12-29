@@ -1,13 +1,10 @@
-/* Effect 09622 (Power Wave): three functions of the copy that is drawn over a character (EgoChrOvr): one marks it as
- * done, one sets the height at which it fades out and how that height moves, one builds its model with the texture of
- * the effect. */
 #include "ego_chr_ovr.h"
 #include "ffx/model_work.h"
 #include "ovl_resident.h"
 
 typedef struct {
     EgoChrOvr *overlay;
-    float fogBlendHeight, fogEdgeY, fogEdgeYGoal, fogEdgeYStep;
+    float unk04, unk08, unk0C, unk10;
 } ChrOvrFadeRange;
 
 /* Arguments of EgoChrOvr_build_mdc, see ego_chr_ovr_build_mdc. */
@@ -15,7 +12,7 @@ typedef struct {
     EgoChrOvr *overlay;
     void *buffer;
     int size;                   /* of the buffer, then of the model in it */
-    int imageBase, clutBase;    /* in video memory, in words of 32 bits; not read here */
+    int unk0C, unk10;
     int mode;                   /* 0x14 */
     void *work;                 /* 0x18 */
     int hidden;                 /* 0x1C */
@@ -30,11 +27,11 @@ void EgoChrOvr_set_fade_range(ChrOvrFadeRange *arg)
 {
     EgoChrOvr *overlay = arg->overlay;
 
-    overlay->fogBlendHeight = arg->fogBlendHeight;
+    overlay->unk80 = arg->unk04;
     overlay->flags |= 4;
-    overlay->fogEdgeY = arg->fogEdgeY;
-    overlay->fogEdgeYGoal = arg->fogEdgeYGoal;
-    overlay->fogEdgeYStep = arg->fogEdgeYStep;
+    overlay->unk7C = arg->unk08;
+    overlay->unk84 = arg->unk0C;
+    overlay->unk88 = arg->unk10;
 }
 
 /* One half of the GS register TEX0; the base of the texels is in the first one, the base of the CLUT in the second. */
@@ -47,7 +44,7 @@ static __inline__ u32 tex0_word(Oef2Texture *texture, int index)
 int EgoChrOvr_build_mdc(ChrOvrBuild *arg)
 {
     EgoChrOvr *overlay = arg->overlay;
-    struct Chr *chr = (Chr *)overlay->source->chr;
+    struct Chr *chr = overlay->source->chr;
     int size = op_mdc_size_get(chr, arg->mode, 0);
 
     if (arg->size < size) {

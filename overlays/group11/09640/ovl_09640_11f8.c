@@ -1,16 +1,15 @@
-/* Overlay 09640: a ring of black rocks with a swirl above them; the burst with shake and blur, darker and brighter picture. */
 #include "vu0.h"
 #include "rock_swirl.h"
 #include "ovl_resident.h"
 
 #define VEC_COPY(dst, src) MMI_COPY_VEC_A3(dst, src)
 
-extern P8PppMgr g_particle_mgr;
+extern u8 g_particle_mgr[];
 
-extern void *particle_mgr_start(void *, void *, int, float, int, int, void *);
+extern void *particle_mgr_start(void *, void *, int, float, int, int, int);
 extern void effect_screen_blur_start(BlurTrack *, int);
 extern void effect_screen_shake_start(ParticleShake *, int);
-extern void effect_screen_fade_gray_start(void *, float, float, int, int);
+extern void effect_screen_fade_gray_start(void *, int, int, float, float);
 extern void effect_zoom_blur_start(void *, int);
 
 void rock_swirl_darken_and_focus(void)
@@ -19,7 +18,7 @@ void rock_swirl_darken_and_focus(void)
 
     Sg_SetFocus(0, 0x10000);
     Sg_SetFocus(1, 0x20000);
-    effect_screen_fade_gray_start(&work->darken, 1.0f, 0.5f, 20, 0);
+    effect_screen_fade_gray_start(&work->darken, 20, 0, 1.0f, 0.5f);
 }
 
 void rock_swirl_burst_and_zoom_blur(void)
@@ -32,7 +31,7 @@ void rock_swirl_burst_and_zoom_blur(void)
     float ground;
     float y;
 
-    particle_mgr_start(&g_particle_mgr, burst, 2, 0.3f, 21, 0, 0);
+    particle_mgr_start(g_particle_mgr, burst, 2, 0.3f, 21, 0, 0);
     VEC_COPY(&work->burst.trans, &work->targetStart);
     y = burst->trans.v.y - 2.0f;
     burst->rot.v.y = work->targetYaw;
@@ -72,7 +71,7 @@ void rock_swirl_burst_and_zoom_blur(void)
     zoom_blur->params[0] = 0;
     zoom_blur->params[2] = 0;
     effect_zoom_blur_start(zoom_blur, 48);
-    effect_screen_fade_gray_start(&work->brighten, 0.5f, 1.0f, 16, 180);
+    effect_screen_fade_gray_start(&work->brighten, 16, 180, 0.5f, 1.0f);
 }
 
 void rock_swirl_sync_anchor_y(void)

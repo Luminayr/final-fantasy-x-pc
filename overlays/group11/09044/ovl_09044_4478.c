@@ -23,7 +23,7 @@ void op_mul_m(void *dst, void *a1, void *a2);
 void opus_rt_m_chara(void *dst, u32 a1, float f0, float *a2, float *a3, s32 t0);
 void op_oef2_tex0_get_thunk(void *res, s16 id, void *out);
 void opus_md_draw_ref_fog(void *a0, ReflectionDraw *a1, ScriptSub *a2, ScriptSub *a3, void *t0);
-sptr op1_mdc_ref_nolight(MdcHdr *mdc, ReflectionDraw *req, void *m2, void *m3, void *m4, void *a5, float scale, void *m6);
+int op1_mdc_ref_nolight(MdcHdr *mdc, ReflectionDraw *req, void *m2, void *m3, void *m4, void *a5, float scale, void *m6);
 
 s16 *opus_cmd_md_ref(ScriptThread *ctx, s16 *cmd)
 {

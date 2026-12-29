@@ -2,10 +2,11 @@
 #include "common.h"
 
 #include "ovl_resident.h"
-#include "p8_api.h"
 extern void *g_blade_mdc;
 
 struct Chr;
+extern struct Chr *effect_target_get_handle(int);
+extern void effect_target_set_calc_norm(int, int);
 
 void zanmato_capture_blade_mdc(void)
 {

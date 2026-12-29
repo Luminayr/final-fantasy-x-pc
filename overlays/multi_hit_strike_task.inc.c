@@ -11,13 +11,13 @@ void STRIKE_TASK(EgoTaskCall *call)
 
     strike->time += 1.0f / 30.0f;
     switch (strike->state) {
-    case STRIKE_BEFORE_DAMAGE:
+    case 0:
         if (strike->time >= DAMAGE_TIME) {
             MsSetDamage(g_caster_id, strike->target->id, 32);
             strike->state++;
         }
         break;
-    case STRIKE_AFTER_DAMAGE:
+    case 1:
         if (strike->part.flags & 4) {
             ego_vec_detach(&strike->position);
             ego_vec_free(&strike->position);
@@ -28,7 +28,7 @@ void STRIKE_TASK(EgoTaskCall *call)
             ego_se_detach_thunk(&strike->se);
             ego_se_free_thunk(&strike->se);
             ego_task_unlink(call->task);
-            strike->state = STRIKE_FREE;
+            strike->state = 255;
         }
         break;
     }

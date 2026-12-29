@@ -163,9 +163,9 @@ void TexAnim_SetTrxDir(int *p, u32 b) {
 
 void GsGifDmaStartChain(sptr a)
 {
-    *(volatile int *)EE_ADDR(0x1000A030) = a; /* volatile: DMA D2_TADR (GIF) (HW MMIO) */
-    *(volatile int *)EE_ADDR(0x1000A020) = 0; /* volatile: DMA D2_QWC (GIF) (HW MMIO) */
-    *(volatile int *)EE_ADDR(0x1000A000) = 0x105; /* volatile: DMA D2_CHCR (GIF) (HW MMIO) */
+    *(volatile int *)0x1000A030 = a; /* volatile: DMA D2_TADR (GIF) (HW MMIO) */
+    *(volatile int *)0x1000A020 = 0; /* volatile: DMA D2_QWC (GIF) (HW MMIO) */
+    *(volatile int *)0x1000A000 = 0x105; /* volatile: DMA D2_CHCR (GIF) (HW MMIO) */
 }
 
 void MovieViewer_TiledUpload(uptr tag, uptr data, int stride, int w, int h, int tbp, int psm, int flag)

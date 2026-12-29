@@ -1,7 +1,4 @@
-/* Effect 09489 (Ultima Fury): starts one blast with its sound, at the center or beside it: up to 40 units
- * along x and z and up to 20 in height. */
 #include "ultima_fury_blast.h"
-#include "ultima_fury_steps.h"
 #include "ovl_resident.h"
 
 extern struct Oef2Hdr *g_effect_oef2;
@@ -26,10 +23,9 @@ void ultima_fury_blast_start(UltimaFuryBlast *blast, EgoTgts *targets, EgoFloat4
     blast->scale.v.w = size * 0.56f;
 
     ego_std_mat_init(&blast->transform, &g_scene_root, &g_root_mat, &blast->position, &g_root_rot, &blast->scale);
-    ego_part_init(&blast->part, &g_effect_root, &blast->transform, g_particle_cfg,
-                  &g_particle_heap_mgr, FURY_PARTICLE_BLAST);
+    ego_part_init(&blast->part, &g_effect_root, &blast->transform, g_particle_cfg, &g_particle_heap_mgr, 0);
 
-    ego_se_init(&blast->se, &g_scene_root, &g_root_mat, &blast->position, g_effect_oef2, FURY_SOUND_BLAST);
+    ego_se_init(&blast->se, &g_scene_root, &g_root_mat, &blast->position, g_effect_oef2, 2);
     ego_se_start(&blast->se, 0);
 
     if (exact == 0) {
@@ -42,5 +38,5 @@ void ultima_fury_blast_start(UltimaFuryBlast *blast, EgoTgts *targets, EgoFloat4
     blast->targets = targets;
     blast->w2D4 = 0;
     blast->timer = 0;
-    blast->state = FURY_BLAST_WAIT_DAMAGE;
+    blast->state = 0;
 }

@@ -3,14 +3,14 @@
 extern float g_OpViewScreenMatrix[];
 
 s8 MsGetAnimaChainOff(void);
-void op_oef2_tex0_get(void *res, short id, void *out);
+void op_oef2_tex0_get(int res, short id, void *out);
 void op_unit_m_scale(void *m, float scale);
 
 s16 *opus_cmd_ring_wave(P3Thread *th, s16 *pc)
 {
     int buf[8];
     ScriptSub *sub = th->sub;
-    void *res = th->res[sub->resourceIndex];
+    int res = th->res[sub->resourceIndex];
     ScriptSub *o;
     void *loc;
 

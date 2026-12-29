@@ -14,75 +14,73 @@
 #include "ffx/gs_psm.h"
 #include "ffx/globals.h"
 #include "ffx/menu_screens.h"
-#include "ffx/menu_sound.h"
-#include "ffx/menu_vram.h"
-#include "ffx/menu_work_addr.h"
-#include "ffx/menu_files.h"
 
-/* Steps of TkMenuCtrlWorldMap */
-enum {
-    WORLD_MAP_START, WORLD_MAP_DISC_WAIT, WORLD_MAP_READ, WORLD_MAP_READ_WAIT, WORLD_MAP_OPEN, WORLD_MAP_FADE_IN,
-    WORLD_MAP_ENTER, WORLD_MAP_SHOWN, WORLD_MAP_LEAVE, WORLD_MAP_FADE_OUT, WORLD_MAP_END
-};
+#ifdef FFX_MSG_EARLY
+void TOReadMessageFileAsync(int id, void *buf, int unused);
+#endif
 
-void TkMenuCtrlWorldMap(V5Proc *window)
+void TkMenuCtrlWorldMap(Task *window)
 {
-    s32 *state = &window->state;
+    s32 *state = &window->control.step;
     u16 trigger;
 
     TOMenuGetControlPad();
     TOMenuGetControlPadRep();
     trigger = TOMenuGetControlPadTrg();
-    switch (window->state) {
-    case WORLD_MAP_START:
-        *state = WORLD_MAP_DISC_WAIT;
+    switch (window->control.step) {
+    case 0:
+        *state = 1;
         break;
-    case WORLD_MAP_DISC_WAIT:
+    case 1:
         if (TODVDFileReadPoll() == 0) {
-            *state = WORLD_MAP_READ;
+            *state = 2;
         }
         break;
-    case WORLD_MAP_READ:
-        TODVDFileStartRead(MENU_FILES_MAIN, MENU_FILE_WORLD_MAP_TEX, (void *)TO_BUF_WORK_ADDR);
-        *state = WORLD_MAP_READ_WAIT;
+    case 2:
+#ifdef FFX_MSG_EARLY
+        TOReadMessageFileAsync(0x17, (void *)0x800000, 0);
+#else
+        TODVDFileStartRead(0x12, 0x17, (void *)0x800000);
+#endif
+        *state = 3;
         break;
-    case WORLD_MAP_READ_WAIT:
+    case 3:
         if (TODVDFileReadPoll() == 0) {
-            TOTransImageHL((void *)TO_BUF_WORK_ADDR, TO_VRAM_SUMMON_FACE, SCE_GS_PSMT8, 0, 0, MENU_SCREEN_W, MENU_SCREEN_H);
-            *state = WORLD_MAP_OPEN;
+            TOTransImageHL((void *)0x800000, 0x3800, SCE_GS_PSMT8, 0, 0, 0x200, 0x1A0);
+            *state = 4;
         }
         break;
-    case WORLD_MAP_OPEN:
+    case 4:
         TOMenuOpenWorldMapWindow();
-        *state = WORLD_MAP_FADE_IN;
+        *state = 5;
         break;
-    case WORLD_MAP_FADE_IN:
+    case 5:
         if (TkMenuWorldMapWindowWord64() == 0x80) {
-            *state = WORLD_MAP_ENTER;
+            *state = 6;
         }
         break;
-    case WORLD_MAP_ENTER:
-        *state = WORLD_MAP_SHOWN;
+    case 6:
+        *state = 7;
         break;
-    case WORLD_MAP_SHOWN:
+    case 7:
         if (trigger & OP_PAD_CROSS) {
-            PLAY_SE(MENU_SE_CANCEL);
-            *state = WORLD_MAP_LEAVE;
+            PLAY_SE(0x80000004);
+            *state = 8;
         }
         break;
-    case WORLD_MAP_LEAVE:
-        TOSeqStopScene(SEQ_BANK_MENU, g_TOMenuWorldMapSeqScene30);
+    case 8:
+        TOSeqStopScene(1, g_TOMenuWorldMapSeqScene30);
         TkMenuWorldMapWindowSetWord68(-6);
-        *state = WORLD_MAP_FADE_OUT;
+        *state = 9;
         break;
-    case WORLD_MAP_FADE_OUT:
+    case 9:
         if (TkMenuWorldMapWindowWord64() == 0) {
-            *state = WORLD_MAP_END;
+            *state = 10;
         }
         break;
-    case WORLD_MAP_END:
+    case 10:
         MenuWorldMap_CloseWindow();
-        TkMenuMainSleepMenu(TK_MENU_WORLD_MAP);
+        TkMenuMainSleepMenu(0x17);
         break;
     }
 }
@@ -93,7 +91,7 @@ void MenuWorldMap_DrawNop(void) {
 void MenuWorldMap_RegistNop(void) {
 }
 
-void MenuWorldMap_ResetStep(V5Proc *window) { window->state = WORLD_MAP_START; }
+void MenuWorldMap_ResetStep(Task *window) { window->control.step = 0; }
 
 void MenuWorldMap_SleepNop(void) {
 }
@@ -107,7 +105,10 @@ Task * TOMenuOpenWorldMapWindow(void)
 
     g_TOMenuWorldMapTask = window;
     window->canClose = 0;
-    window->check = 0;
+    {
+        s32 *step = &window->control.step;
+        *step = 0;
+    }
     MENU_MAP(window)->alpha = 0;
     window->onRegister = MenuWorldMap_WindowInitNop;
     window->update = Menu_FadeStep;
@@ -142,6 +143,11 @@ void Menu_FadeStep(Task *window) {
     }
 }
 
+extern s32 g_TkMenuMainPlateAColor0;
+extern s32 g_TkMenuMainPlateAColor1;
+extern s32 g_TkMenuMainPlateBColor0;
+extern s32 g_TkMenuMainPlateBColor1;
+
 void TOMenuDrawWorldMapWindow(Task *window)
 {
     int rgba;
@@ -157,12 +163,13 @@ void TOMenuDrawWorldMapWindow(Task *window)
         int rightA;
         int rightB;
         int place;
+        u8 *placeName;
 
         if (mapX != 0 || mapY != 0) {
             mapX /= 2;
             mapY = mapY / 2 - 0x10;
-            TOSeqStartScene(SEQ_BANK_MENU, g_TOMenuWorldMapSeqScene30);
-            TOSeqSetScenePosByName(SEQ_BANK_MENU, g_TOMenuWorldMapSeqScene30, mapX, mapY);
+            TOSeqStartScene(1, g_TOMenuWorldMapSeqScene30);
+            TOSeqSetScenePosByName(1, g_TOMenuWorldMapSeqScene30, mapX, mapY);
         }
         if (g_TkMenuMainPlateAX < g_TkMenuMainPlateBX) {
             minX = g_TkMenuMainPlateAX;
@@ -171,12 +178,17 @@ void TOMenuDrawWorldMapWindow(Task *window)
         }
         rightA = g_TkMenuMainPlateAX + g_TkMenuMainPlateAW;
         rightB = g_TkMenuMainPlateBX + g_TkMenuMainPlateBW;
-        minX = (MENU_SCREEN_W - (((rightA < rightB) ? rightA : rightB) - minX)) / 2 - minX;
+        minX = (0x200 - (((rightA < rightB) ? rightA : rightB) - minX)) / 2 - minX;
         TOMkpShapePair(MENU_SHAPE_PLACE_SUB_PLATE_A2, MENU_SHAPE_PLACE_SUB_PLATE_BAR_A2, g_TkMenuMainPlateAX + minX, g_TkMenuMainPlateAY, g_TkMenuMainPlateAW, g_TkMenuMainPlateAColor0, g_TkMenuMainPlateAColor1);
         TOMkpShapePair(MENU_SHAPE_PLACE_PLATE_A2, MENU_SHAPE_PLACE_PLATE_BAR_A2, g_TkMenuMainPlateBX + minX, g_TkMenuMainPlateBY, g_TkMenuMainPlateBW, g_TkMenuMainPlateBColor0, g_TkMenuMainPlateBColor1);
-        TOMkpShapeXY(MENU_SHAPE_A2(MENU_SHAPE_PLACE), g_TkMenuMainPlateBX + g_TkMenuMainPlateBIconOfsX + minX, g_TkMenuMainPlateBY + g_TkMenuMainPlateBIconOfsY);
+        TOMkpShapeXY(0xEF, g_TkMenuMainPlateBX + g_TkMenuMainPlateBIconOfsX + minX, g_TkMenuMainPlateBY + g_TkMenuMainPlateBIconOfsY);
         place = AtelGetPlaceId();
-        TODrawPlainTextDefault(AtelGetSaveDicName(place, MsGetSaveConfigEnglish()), g_TkMenuMainPlateBX + g_TkMenuMainPlateBTextOfsX + minX, g_TkMenuMainPlateBY + g_TkMenuMainPlateBTextOfsY);
+#ifdef FFX_MSG_EARLY
+        placeName = EE_PROTO(u8 *(*)(int), AtelGetSaveDicName)(place HOST_ONLY(, 0));
+#else
+        placeName = AtelGetSaveDicName(place, MsGetSaveConfigEnglish());
+#endif
+        TODrawPlainTextDefault(placeName, g_TkMenuMainPlateBX + g_TkMenuMainPlateBTextOfsX + minX, g_TkMenuMainPlateBY + g_TkMenuMainPlateBTextOfsY);
     }
     TOMenuDrawKickTmp();
 }

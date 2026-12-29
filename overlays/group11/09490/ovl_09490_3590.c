@@ -1,52 +1,57 @@
-/* Overlay 09490: Power Shot, the three balls of Aurochs Shot that are thrown at once: throw, flight and impact. Only
- * the first of them deals the damage, to all targets. */
 #include "trail_scene.h"
 #include "vu0.h"
 
 #include "ovl_resident.h"
 #include "vu0_overlay.h"
+extern void effect_apply_damage_all(P8PObj *);
+
+extern float effect_target_get_ground_y(s32);
+extern void effect_targets_get_center_pos(float *);
+extern void vec3_dir_to_pitch_yaw(void *, float *, float *);
+extern void vec3_add_rotated_offset(float *, float *, float *);
+extern float vec3_distance(float *, float *);
 
 void reels_aurochs_ball_flight_task(P8Task *task) {
     float pos[4];
-    TrailFlight *flight = task->arg.work;
-    TrailScene *scene = g_scene;
-    TrailBurst *burst = &scene->burst;
+    TrailFlight *item = task->arg.work;
+    TrailScene *work = g_scene;
+    TrailBurst *blk = &work->burst;
     float t;
     s32 i;
 
-    if (flight->remaining > 0) {
+    if (item->remaining > 0) {
         if (Sg_GetCurExecFrames() != 0) {
-            flight->remaining--;
+            item->remaining--;
         }
     }
 
-    t = (float)flight->remaining / (float)flight->duration;
+    t = (float)item->remaining / (float)item->duration;
     for (i = 0; i < 3; i++) {
-        pos[i] = flight->end[i] * (1.0f - t) + flight->start[i] * t;
+        pos[i] = item->end[i] * (1.0f - t) + item->start[i] * t;
     }
     pos[3] = 1.0f;
 
-    blitz_weapon_draw_mdc(flight->angles, pos, 0x80);
-    MMI_COPY_VEC_A3(flight->moving.trans.f, pos);
+    blitz_weapon_draw_mdc(item->angles, pos, 0x80);
+    MMI_COPY_VEC_A3(item->moving.trans.f, pos);
 
-    if (flight->remaining <= 0) {
-        s32 particle;
-        P8PObjFn onImpact;
-        P8PObj *impact;
-        if (flight->target == 0) {
-            particle = REELS_AUROCHS_HIT_DAMAGE;
-            onImpact = &effect_apply_damage_all;
+    if (item->remaining <= 0) {
+        s32 id;
+        P8PObjFn cb;
+        P8PObj *sub;
+        if (item->target == 0) {
+            id = 0x1A;
+            cb = &effect_apply_damage_all;
         } else {
-            particle = REELS_AUROCHS_HIT;
-            onImpact = 0;
+            id = 4;
+            cb = 0;
         }
-        impact = &flight->impact;
-        particle_mgr_start(&g_particle_mgr, impact, particle, 0.4f, 0, 0, onImpact);
-        MMI_COPY_VEC_A3(flight->impact.trans.f, flight->end);
-        impact->rot.v.y = scene->yaw;
-        impact->trans.f[1] -= 0.5f;
-        particle_mgr_free(&g_particle_mgr, &flight->moving);
-        burst->completed++;
+        sub = &item->impact;
+        particle_mgr_start(&g_particle_mgr, sub, id, 0.4f, 0, 0, cb);
+        MMI_COPY_VEC_A3(item->impact.trans.f, item->end);
+        sub->rot.v.y = work->yaw;
+        sub->trans.f[1] -= 0.5f;
+        particle_mgr_free(&g_particle_mgr, &item->moving);
+        blk->completed++;
         effect_task_free(task);
     }
 }
@@ -56,29 +61,27 @@ void reels_aurochs_throw_triple(void) {
     float target_pos[4];
     float yaw_rot[4];
     float offset[4];
-    TrailScene *scene = g_scene;
-    TrailBurst *burst = &scene->burst;
-    P8PObj *weaponAura = &scene->objects[34];
-    TrailFlight *flight;
+    TrailScene *work = g_scene;
+    TrailBurst *blk = &work->burst;
+    P8PObj *source = &work->objects[34];
+    TrailFlight *item;
     s32 i;
 
     effect_caster_weapon_get_pos(start_pos);
     yaw_rot[0] = 0.0f;
-    yaw_rot[1] = scene->yaw;
+    yaw_rot[1] = work->yaw;
     yaw_rot[2] = 0.0f;
     yaw_rot[3] = 0.0f;
     offset[3] = 1.0f;
     effect_targets_get_center_pos(target_pos);
     target_pos[1] = effect_target_get_ground_y(0);
 
-    flight = burst->items;
-    for (i = 0; i < 3; i++, flight++) {
+    item = blk->items;
+    for (i = 0; i < 3; i++, item++) {
         P8Task *task;
 
-        MMI_COPY_VEC_A3(flight->start, start_pos);
-        MMI_COPY_VEC_A3(flight->end, target_pos);
+        OVL_COPY_VEC2_A3(item->start, start_pos, item->end, target_pos);
 
-        /* the first ball goes 25 units above the middle of the targets, the others 40 units to its sides */
         switch (i) {
             case 0:
                 offset[0] = 0.0f;
@@ -97,27 +100,29 @@ void reels_aurochs_throw_triple(void) {
                 break;
         }
 
-        vec3_add_rotated_offset(yaw_rot, flight->end, offset);
-        vec3_dir_to_pitch_yaw(flight->angles, flight->start, flight->end);
-        flight->remaining = (s32)(vec3_distance(flight->start, flight->end) / 10.0f);
-        if (flight->remaining < 0) {
-            flight->remaining = 1;
+        vec3_add_rotated_offset(yaw_rot, item->end, offset);
+        vec3_dir_to_pitch_yaw(item->angles, item->start, item->end);
+        item->remaining = (s32)(vec3_distance(item->start, item->end) / 10.0f);
+        if (item->remaining < 0) {
+            item->remaining = 1;
         }
-        /* 10 units a frame; the first one takes 2 frames longer */
         if (i == 0) {
-            flight->remaining += 2;
+            item->remaining += 2;
         }
-        flight->duration = flight->remaining;
-        particle_mgr_start(&g_particle_mgr, &flight->moving, REELS_AUROCHS_BALL_TRAIL, 0.08f, 0, 0, 0);
-        MMI_COPY_VEC_A3(flight->moving.rot.f, flight->angles);
-        flight->target = i;
+        item->duration = item->remaining;
+        particle_mgr_start(&g_particle_mgr, &item->moving, 3, 0.08f, 0, 0, 0);
+        {
+            float *moving_rot = item->moving.rot.f;
+            MMI_COPY_VEC_A3(moving_rot, item->angles);
+        }
+        item->target = i;
         task = effect_task_alloc(reels_aurochs_ball_flight_task);
-        task->arg.work = flight;
+        task->arg.work = item;
         effect_task_enqueue(task);
     }
 
-    burst->completed = 0;
-    burst->count = 3;
-    particle_mgr_free(&g_particle_mgr, weaponAura);
+    blk->completed = 0;
+    blk->count = 3;
+    particle_mgr_free(&g_particle_mgr, source);
     effect_caster_weapon_hide();
 }

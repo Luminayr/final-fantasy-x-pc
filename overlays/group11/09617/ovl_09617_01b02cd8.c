@@ -1,27 +1,26 @@
 #include "triumphant_grasp.h"
-#include "triumphant_grasp_steps.h"
 #include "externs.h"
 
 void triumphant_grasp_scale_task(EgoTaskCall *call) {
-    GraspScale *grow = call->context;
+    GraspScale *o = call->context;
 
-    switch (grow->state) {
-    case GRASP_SCALE_START:
-        grow->size = 0.0f;
-        grow->state++;
+    switch (o->state) {
+    case 0:
+        o->size = 0.0f;
+        o->state++;
         /* fallthrough */
-    case GRASP_SCALE_GROWS:
-        grow->size += 0.008f;
-        if (grow->size >= 1.0f) {
-            grow->state = GRASP_SCALE_WAIT_PARTICLE;
+    case 1:
+        o->size += 0.008f;
+        if (o->size >= 1.0f) {
+            o->state = 10000;
         }
         break;
-    case GRASP_SCALE_WAIT_PARTICLE:
-        if (grow->particle.flags & 4) {
+    case 10000:
+        if (o->particle.flags & 4) {
             ego_task_unlink(call->task);
-            grow->state = GRASP_SCALE_DONE;
+            o->state = 20000;
         }
         break;
     }
-    grow->scale.v.w = (grow->size + grow->minSize) * 0.02f * 4.5f;
+    o->scale.v.w = (o->size + o->minSize) * 0.02f * 4.5f;
 }

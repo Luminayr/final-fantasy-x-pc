@@ -1,4 +1,14 @@
-/* Overlay 09487: the light in front of the reaper. */
-#include "reaper_particles.h"
+#include "particle_runtime.h"
 
-#include "shared/reaper_light_part3_init.inc.c"
+extern float g_reaper_scale;
+extern float g_reaper_part3_scale;
+extern HeapCfg *particle_data;
+extern HeapMgr g_particle_heap_mgr;
+extern float g_reaper_anchor_pos[4];
+extern float g_reaper_part3_local_pos[4];
+
+extern void sceVu0CopyVector(void *, void *);
+
+#define SHARED_FN reaper_orbit_part3_init
+#include "shared/func_01B03DB8_09487.inc.c"
+#undef SHARED_FN

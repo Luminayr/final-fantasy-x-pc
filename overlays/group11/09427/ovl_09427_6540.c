@@ -1,4 +1,3 @@
-/* Overlay 09427: the ice of Lake Macalania cracks. Commands of the effect script (targets, camera, map, vibration) and its start. */
 #include "effect_script_commands.h"
 
 void effect_target_bindeff_off(int target);

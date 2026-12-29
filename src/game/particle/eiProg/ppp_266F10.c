@@ -269,10 +269,10 @@ typedef union PdtClass {
     DISC_WORD(T6_PrDef) def;
 } PdtClass;
 
-/* DEBT(TYPE): the original parameter was probably u32 *, it steps itself through the header; the shared prototype keeps PppPdt * */
 void _pppStartPart(T6_ColMgr *mng, s32 a1, PppPdt *part, s32 a3)
 {
-    u8 *base = (u8 *)part;
+    u32 *pdt = (u32 *)part;
+    u8 *base;
     u32 *callbackWords;
     u32 *classWords;
     s32 cnt;
@@ -287,14 +287,15 @@ void _pppStartPart(T6_ColMgr *mng, s32 a1, PppPdt *part, s32 a3)
     mng->scale[1] = 0x1000;
     mng->scale[2] = 0x1000;
     mng->scale[3] = 0x1000;
-    mng->duration = *(s32 *)part;
-    part = (PppPdt *)((u32 *)part + 1);
-    mng->looping = *(u8 *)part;
-    part = (PppPdt *)((u32 *)part + 1);
-    callbackWords = (u32 *)(base + *(u32 *)part);
-    part = (PppPdt *)((u32 *)part + 1);
-    classWords = (u32 *)(base + *(u32 *)part);
-    part = (PppPdt *)((u32 *)part + 1);
+    base = (u8 *)pdt;
+    mng->duration = *pdt++;
+    mng->looping = *(u8 *)pdt;
+    pdt++;
+    {
+        u32 off = *pdt++;
+        callbackWords = (u32 *)(base + off);
+    }
+    classWords = (u32 *)(base + *pdt++);
     mng->callbackCount = *callbackWords++;
     mng->callbacks = (DISC_WORD(T6_PrOps) *)callbackWords;
     cnt = *classWords++;
@@ -310,7 +311,7 @@ void _pppStartPart(T6_ColMgr *mng, s32 a1, PppPdt *part, s32 a3)
     } else {
         mng->classes = 0;
     }
-    node = (T6_PrDef *)part;
+    node = (T6_PrDef *)pdt;
     if (node->next != 0) {
         mng->p2C = 0;
     }

@@ -5,7 +5,6 @@
 #include "color_track.h"
 #include "model_trail.h"
 #include "p8_effects.h"
-#include "yojimbo_particles.h"
 
 /* Work memory of the Dark Yojimbo summon scene. emitter_init.inc.c declares its own view of the part from 0xB10 on. */
 typedef struct {

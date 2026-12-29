@@ -1,8 +1,6 @@
 #ifndef FFX_EFFECT_OVERLAY_H
 #define FFX_EFFECT_OVERLAY_H
 
-/* Head of a battle effect overlay: its script and its entry functions. */
-
 #include "common.h"
 
 /* ATEL event script of the effect, not the EffectScript VM of overlays/effect_script.h.

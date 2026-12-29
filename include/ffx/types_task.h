@@ -1,11 +1,12 @@
 #ifndef FFX_TYPES_TASK_H
 #define FFX_TYPES_TASK_H
 
-/* Part of types.h: models (OMD), the background (rcbg) and the tasks of rcef. */
+/* ======== types from the 0x14xxxx-0x17xxxx (w2) ======== */
 
-/* ---- files of rc and objects of a scene ---- */
+/* ======== types from the 0x19Bxxx-0x1A2xxx voice/pool/task code (w3) ======== */
 
-/* The types are named after the functions that work on them (rcdtChunk*, rcdtParse*, rcbgTrx*, rcbgLayer*, rcbgScene*).
+/* Voice/pool/task code, owner reached through g_pMainWork (area 0x19Bxxx-0x19Dxxx).
+   The types are named after the functions that work on them (rcdtChunk*, rcdtParse*, rcbgTrx*, rcbgLayer*, rcbgScene*).
    DEBT(NAME): the names W3Task, W3TaskFn, W3Frame and W3ObjBig, and the members that are named by offset or only by use. */
 typedef struct RcdtChunk { /* memory buffer (8 bytes), allocated by rcdtChunkNew */
     u8 *ptr;
@@ -46,8 +47,6 @@ typedef struct RcbgTrx {
     u8 *buf;             /* 0x38 */
     int pendingFrame;
 } RcbgTrx;
-
-/* ---- models (OMD) ---- */
 
 /* GS TEX0 register (sceGsTex0 layout) */
 typedef struct V2Tex0 {
@@ -146,8 +145,6 @@ static inline T6_LtPt *omdVertices(OmdH *model)
     return (T6_LtPt *)((u8 *)model + model->va);
 }
 
-/* ---- textures, palettes, sea and picture animations ---- */
-
 /* Shared by resource types 0x20003 and 0x20006. */
 typedef struct RcbgTrxTex {
     u32 id;
@@ -203,8 +200,6 @@ typedef struct R2Anim {
     s32 frac;       /* 18 */
     u8 pad1C[4];
 } R2Anim; /* 0x20 */
-
-/* ---- layers, scenes and the main work ---- */
 
 typedef struct RcbgLayer {
     u32 flags;
@@ -309,8 +304,6 @@ typedef struct RcbgMainWork {
     RcdtChunk *extraChunk; /* Zeroed at startup. Only rcbgFini tests, deletes and clears it. */
 } RcbgMainWork; /* 0x1C bytes, allocated by rcbgInit */
 
-/* ---- tasks of rcef ---- */
-
 /* rcefTaskCallSeq pushes a handler, rcefTaskRetSeqCont pops it and
  * rcefTaskProc runs fn[sp] again while the handler requests continuation. */
 struct W3Task;
@@ -331,7 +324,7 @@ typedef struct W3Task {
     W3TaskFn fn[8];          /* 0x0C: handler stack */
     W3Frame frame[8];        /* 0x2C: per-handler data */
     int sp;                  /* 0xAC */
-    W3TaskFn fnExit;         /* 0xB0: runs after the handlers each time, until flag 4 is set (rcefTaskProc) */
+    W3TaskFn fnExit;         /* 0xB0 */
     W3TaskFn fnCleanup;      /* 0xB4 */
     int prio;                /* 0xB8 */
 } W3Task; /* 0xBC */

@@ -1,9 +1,7 @@
 #ifndef FFX_V3_H
 #define FFX_V3_H
 
-/* The number that rises from a hit character (BattleNumberEvent), the work of special attacks, and functions of
- * battle and op. */
-
+/* Declarations added by worker v3 (chunks listed under "v3" in config/ws_assign8.json). */
 #include "ffx/types.h"
 #include "ffx/battle_excel.h"
 
@@ -39,8 +37,8 @@ typedef struct BattleSpecialWork {
 extern BattleSpecialWork *g_BtlSpecialMem;
 void MsTransSpPos(int a, float *pos);
 void MsSetNormalUpVector(Vec4 *p);
-void op_et_encount_effect_on(int a, int b);
-void MsScreenResetShake(u32 a);
+void op_et_encount_effect_on(int a, u32 b);
+void MsScreenResetShake(int a);
 
 extern char g_MsEtEffectIdErrMsg[];
 void MsBattleError(char *name);

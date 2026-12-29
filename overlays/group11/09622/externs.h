@@ -10,7 +10,7 @@ extern EgoVec g_root_pos;
 extern EgoVec g_ego_unit_scale;
 extern EgoIVec g_root_rot;
 extern EgoStdMat g_root_mat;
-extern float g_ego_world_screen_mtx[4][4];
+extern unsigned char g_ego_world_screen_mtx[];
 extern EgoTaskTag g_task_tag;
 extern EgoNode g_scene_root;
 extern EgoNode g_effect_root;

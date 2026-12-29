@@ -1,20 +1,12 @@
-/* Overlay 09630: Summon of Shiva, camera, the two extra models, and the end of the scene. */
 #include "effect_camera.h"
 #include "three_pass_mesh_state.h"
 
 #include "vector_ops.h"
 #include "ovl_resident.h"
 #include "effect_target_table.h"
-#include "p8_motion.h"
-
-enum {
-    SHIVA_MODEL_PROP = 0x3011,    /* drawn together with Shiva while she appears, g_prop_mdc */
-    SHIVA_MODEL_CLOAK = 0x3013
-};
-
 extern EffectTargetTable g_targets;
 extern P8PppMgr g_particle_mgr;
-extern P8Motion g_caster_motion_seq;
+extern u8 g_caster_motion_seq[];
 extern MeshEffect09630 *g_scene_work;
 
 
@@ -25,7 +17,7 @@ extern void effect_target_set_visible(int, int);
 extern void effect_set_other_allies_visible(int);
 extern void effect_set_opponents_visible(int);
 extern int effect_target_set_calc_norm(int, int);
-extern void effect_target_set_org_mtx(int, void *);
+extern void effect_target_set_org_mtx(int, int);
 extern void effect_chr_load_start(int);
 extern void *effect_chr_alloc_with_mgrp(int);
 extern void effect_chr_dispose_with_mgrp(int);
@@ -54,10 +46,10 @@ void dark_shiva_summon_scene_cleanup(void)
 {
     Ch_Dispose(effect_target_get_handle(1));
     Ch_Dispose(effect_target_get_handle(2));
-    effect_chr_dispose_with_mgrp(SHIVA_MODEL_PROP);
-    effect_chr_dispose_with_mgrp(SHIVA_MODEL_CLOAK);
+    effect_chr_dispose_with_mgrp(0x3011);
+    effect_chr_dispose_with_mgrp(0x3013);
     effect_target_set_org_mtx(-1, 0);
-    effect_motion_seq_end(&g_caster_motion_seq, 0);
+    effect_motion_seq_end(g_caster_motion_seq, 0);
     effect_target_set_visible(-1, 1);
     effect_target_set_calc_norm(-1, 0);
     effect_target_set_effect_level(-1, 1);
@@ -73,8 +65,8 @@ void dark_shiva_summon_scene_cleanup(void)
 
 void shiva_summon_load_props(void)
 {
-    effect_chr_load_start(SHIVA_MODEL_PROP);
-    effect_chr_load_start(SHIVA_MODEL_CLOAK);
+    effect_chr_load_start(0x3011);
+    effect_chr_load_start(0x3013);
 }
 
 void shiva_summon_alloc_props(void)
@@ -82,12 +74,12 @@ void shiva_summon_alloc_props(void)
     EffectTargetTable *targets = &g_targets;
     void *chr;
 
-    chr = effect_chr_alloc_with_mgrp(SHIVA_MODEL_PROP);
+    chr = effect_chr_alloc_with_mgrp(0x3011);
     targets->handles[0x20] = (uptr)chr;
     targets->ids[1] = 0x20;
     Ch_EnClip(chr, 0);
 
-    chr = effect_chr_alloc_with_mgrp(SHIVA_MODEL_CLOAK);
+    chr = effect_chr_alloc_with_mgrp(0x3013);
     targets->handles[0x21] = (uptr)chr;
     targets->ids[2] = 0x21;
     Ch_EnClip(chr, 0);

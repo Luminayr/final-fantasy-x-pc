@@ -2,61 +2,61 @@
 #include "ovl_resident.h"
 
 extern EgoTaskTag g_task_tag;
-extern int g_effect_id;                  /* key of the effect: character, kind and serial */
+extern int g_effect_id;                  /* the command */
 
 extern void MsEffectEndMotion(s32, s32);
 
 /* Motions of a target: hit, knocked down, and the end with the damage. */
 void jecht_shot_target_hit_task(EgoTaskCall *call)
 {
-    TargetHit *hit = call->context;
+    TargetHit *w = call->context;
 
-    switch (hit->state) {
-    case JECHT_HIT_FIRST_PLAY_24:
-        if (MsEffectCheckMotion(hit->target->id)) {
-            MsEffectSetMotion(hit->target->id, 24);
-            hit->state++;
+    switch (w->state) {
+    case 0:
+        if (MsEffectCheckMotion(w->target->id)) {
+            MsEffectSetMotion(w->target->id, 24);
+            w->state++;
         }
         break;
-    case JECHT_HIT_SECOND:
-        MsEffectSetMotion(hit->target->id, 64);
-        hit->state++;
+    case 50:
+        MsEffectSetMotion(w->target->id, 64);
+        w->state++;
         break;
-    case JECHT_HIT_SECOND_PLAY_24:
-        if (MsEffectCheckMotion(hit->target->id)) {
-            MsEffectSetMotion(hit->target->id, 24);
-            hit->state++;
+    case 51:
+        if (MsEffectCheckMotion(w->target->id)) {
+            MsEffectSetMotion(w->target->id, 24);
+            w->state++;
         }
         break;
-    case JECHT_HIT_FIRST_PLAY_25:
-    case JECHT_HIT_SECOND_PLAY_25:
-        if (MsEffectCheckMotion(hit->target->id)) {
-            MsEffectSetMotion(hit->target->id, 25);
-            hit->state++;
+    case 1:
+    case 52:
+        if (MsEffectCheckMotion(w->target->id)) {
+            MsEffectSetMotion(w->target->id, 25);
+            w->state++;
         }
         break;
-    case JECHT_HIT_DAMAGE:
-        MsSetDamage(g_effect_id, hit->target->id, 2);
-        MsDamageSetMotion(hit->target->id, 15, 1);
-        hit->state++;
+    case 10000:
+        MsSetDamage(g_effect_id, w->target->id, 2);
+        MsDamageSetMotion(w->target->id, 15, 1);
+        w->state++;
         /* fallthrough */
-    case JECHT_HIT_WAIT_END:
-        if (MsEffectCheckMotion(hit->target->id)) {
-            MsEffectEndMotion(hit->target->id, 0);
-            MsEffectEndMotion(hit->target->id, 5);
+    case 10001:
+        if (MsEffectCheckMotion(w->target->id)) {
+            MsEffectEndMotion(w->target->id, 0);
+            MsEffectEndMotion(w->target->id, 5);
             ego_task_unlink(call->task);
-            hit->state = JECHT_TASK_FINISHED;
+            w->state = 20000;
         }
         break;
     }
-    hit->timer--;
+    w->timer--;
 }
 
-void jecht_shot_target_hit_start(TargetHit *hit, EgoChr *target)
+void jecht_shot_target_hit_start(TargetHit *w, EgoChr *target)
 {
-    ego_task_init(&hit->task, jecht_shot_target_hit_task, hit);
-    ego_task_push_back(&g_task_tag, &hit->task);
+    ego_task_init(&w->task, jecht_shot_target_hit_task, w);
+    ego_task_push_back(&g_task_tag, &w->task);
     MsEffectSetMotion(target->id, 64);
-    hit->target = target;
-    hit->state = JECHT_HIT_FIRST_PLAY_24;
+    w->target = target;
+    w->state = 0;
 }

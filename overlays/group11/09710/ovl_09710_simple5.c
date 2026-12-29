@@ -1,11 +1,11 @@
 #include "looping_particle.h"
-#include "p8_api.h"
 
 extern int g_effect_frame;
+int effect_debug_log(char *fmt, ...);
 extern char g_msg_s2_floatmove_close[];
 
-int macalania_spring3_floatmove_close(Slot80 *part)
+int macalania_spring3_floatmove_close(Slot80 *p)
 {
     effect_debug_log(g_msg_s2_floatmove_close, g_effect_frame);
-    return FreePart(part);
+    return FreePart(p);
 }

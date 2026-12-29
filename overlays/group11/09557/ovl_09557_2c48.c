@@ -1,7 +1,4 @@
-/* Effect 09557 (Camisade): starts the task for the motions of Cindy; and the task of the burst at the leap, which
- * ends with its particle. */
 #include "camisade.h"
-#include "camisade_steps.h"
 #include "ovl_resident.h"
 
 void camisade_cindy_anim_start(CasterMotion *motion, EgoChr *caster, EgoVec *position, EgoFloat4 *start)
@@ -11,22 +8,22 @@ void camisade_cindy_anim_start(CasterMotion *motion, EgoChr *caster, EgoVec *pos
     sceVu0CopyVector(&motion->start, start);
     motion->position = position;
     motion->caster = caster;
-    motion->state = CAMISADE_CASTER_MOTION_184;
+    motion->state = 0;
 }
 
 static inline void camisade_leap_burst_step(EgoTaskCall *call, Burst *burst)
 {
     switch (burst->state) {
-    case CAMISADE_BURST_RUNS:
+    case 0:
         if (burst->part.flags & 4) {
-            burst->state = CAMISADE_BURST_END;
+            burst->state = 10000;
             camisade_leap_burst_step(call, burst);
             return;
         }
         break;
-    case CAMISADE_BURST_END:
+    case 10000:
         ego_task_unlink(call->task);
-        burst->state = CAMISADE_BURST_DONE;
+        burst->state = 20000;
         break;
     }
     burst->timer--;

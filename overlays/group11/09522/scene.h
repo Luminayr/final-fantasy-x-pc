@@ -4,47 +4,18 @@
 #include "ego_objects.h"
 #include "ego_tgts.h"
 
-/* Objects of Jecht Bomber: the scene darkens the map and lifts the target. */
+/* Objects of Jecht Bomber: the scene darkens the map and squashes the target. */
 
-/* Steps of the scene. A step that waits sets its counter in one step and tests it in the next. */
-enum JechtBomberSceneStep {
-    JECHT_BOMBER_SCENE_SETUP = 0,
-    JECHT_BOMBER_SCENE_SET_DELAY = 20,
-    JECHT_BOMBER_SCENE_WAITS = 21,          /* then brings the light back */
-    JECHT_BOMBER_SCENE_END = 10000
-};
-
-/* Steps of the hit, in the order in which they run. */
-enum JechtBomberHitStep {
-    JECHT_BOMBER_HIT_SHAKE = 0,
-    JECHT_BOMBER_HIT_SHAKES = 1,
-    JECHT_BOMBER_HIT_LIFT = 20,
-    JECHT_BOMBER_HIT_LIFTS = 21,
-    JECHT_BOMBER_HIT_SHAKE_LIFTED = 10,
-    JECHT_BOMBER_HIT_SHAKES_LIFTED = 11,
-    JECHT_BOMBER_HIT_FALL = 30,             /* shows the damage */
-    JECHT_BOMBER_HIT_FALLS = 31,
-    JECHT_BOMBER_HIT_END = 10000,
-    JECHT_BOMBER_HIT_FINISHED = 20000
-};
-
-/* HitEffect.reaction */
-enum JechtBomberReaction {
-    JECHT_BOMBER_REACTION_PLAY_24 = 0,
-    JECHT_BOMBER_REACTION_PLAY_25 = 1,      /* after motion 24 */
-    JECHT_BOMBER_REACTION_DAMAGE = 10
-};
-
-/* The hit on the target. Its model stands on a matrix of the effect, whose origin rises as `lowered` gets smaller. */
+/* The hit on the target. Its model stands on a matrix of the effect, whose origin sinks as `squash` gets smaller. */
 typedef struct {
     EgoTask task;
-    u32 state;                  /* 0x18 */
-    u32 reaction;               /* 0x1C; motions of the target and the damage */
+    u32 state;                  /* 0x18; 20000: finished */
+    u32 reaction;               /* 0x1C; motions of the target; 10: show the damage */
     s32 timer;
-    s32 delay;                  /* 0x24; frames since the shake changed its direction: it does so in every frame */
+    s32 delay;                  /* 0x24; frames until the shake changes its direction */
     s32 direction;              /* 0x28; the lowest bit is the direction of the shake */
     float height;               /* 0x2C; of the target */
-    float lowered;              /* 0x30; 1: on the ground, 0: up by its whole height */
+    float squash;               /* 0x30; 1: normal */
     float groundY;              /* 0x34 */
     float scaleY;               /* 0x38 */
     float speed;                /* 0x3C */
@@ -62,7 +33,7 @@ typedef struct {
     u8 pad24[12];
     EgoTgts targets;            /* 0x030 */
     EgoChr character;           /* 0x570 */
-    EgoVec origin, scale;       /* 0x610, 0x640; of the particle at the first target */
+    EgoVec origin, scale;       /* 0x610, 0x640; of the first target */
     EgoIVec rotation;           /* 0x670 */
     EgoStdMat source;           /* 0x6A0; not used, the name is a guess */
     EgoStdMat target;           /* 0x7F0 */
@@ -72,7 +43,7 @@ typedef struct {
 } EffectScene;
 
 extern struct Oef2Hdr *g_effect_oef2;
-extern s32 g_caster_id;           /* battle id of the caster */
+extern s32 g_caster_id;           /* id of the effect */
 extern EgoVec g_root_pos;
 extern EgoStdMat g_root_mat;
 extern EgoTaskTag g_task_tag;

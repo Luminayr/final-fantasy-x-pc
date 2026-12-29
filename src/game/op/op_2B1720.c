@@ -4,6 +4,7 @@
  * cue queues first, copies the current camera matrices and draws. The particle functions start, step and free the ppp
  * particle systems of scripts in 256 slots that share one heap. */
 #include "common.h"
+#include "ffx/op_debug.h"
 #include "ffx/op_trail.h"
 #include "ffx/op_packed_resource.h"
 #include "ffx/particle_slot.h"
@@ -46,7 +47,7 @@ void op_effect_run_before(void)
     HwRegs2008250 *debug = &g_OpDebugControls;
     OpusPool *pool;
 
-    if (g_OpDebugMode != 0 && debug->printNumbers != 0) {
+    if (g_OpDebugMode != 0 && debug->b2 != 0) {
         func_002B4280(debug->h42 << 8);
     }
     pool = g_OpusPools[0];
@@ -79,7 +80,7 @@ void op_effect_run_after(void)
     op_oef2_tex_clut_ovl_trans(0xFFFFFFFF);
     op_oef2_sound_cue_loop();
     debug = &g_OpDebugControls;
-    if (g_OpDebugMode != 0 && debug->printNumbers != 0) {
+    if (g_OpDebugMode != 0 && debug->b2 != 0) {
         func_002B4280(debug->h42 << 8);
     }
     pool = g_OpusPools[0];
@@ -161,7 +162,7 @@ void op_part_init(ScriptSub *sub)
             goto found; /* DEBT(GOTO): preserve ee-gcc CFG */
         }
     }
-    DebugPrintf(g_OpPartAllUsedMsg);
+    OpDebugPrintf(g_OpPartAllUsedMsg);
     func_002EA328(1);
 found:
     g_PppCurrentHeapMgr = &g_OpPartHeapMgr;

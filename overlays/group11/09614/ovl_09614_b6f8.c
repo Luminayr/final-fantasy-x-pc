@@ -1,13 +1,20 @@
-/* Group 11 effect 09614 (summon of Dark Ixion): the camera, the places of the character that is visible from the start,
- * blur and flash. That character is the first target of the effect; Dark Ixion is the caster. */
+/* Group 11 effect 09614 (summon of Dark Ixion): the camera, the anchors of the caster, blur and flash. */
 #include "../../ego_scene_calls.h"
 #include "../../ego_screen_blur.h"
-#include "ixion_summon_steps.h"
-#include "dark_ixion_work.h"
 #include "ovl_resident.h"
 
-extern int g_caster_id;          /* Dark Ixion */
-extern u8 g_target_ids;           /* the visible character */
+typedef struct CameraWork {
+    EgoTask task;
+    u32 state;                  /* 0x18 */
+    float speed;                /* 0x1C */
+    u8 pad20[0x14];
+    s32 totalFrames;            /* 0x34 */
+    s32 stateFrames;            /* 0x38 */
+    s32 angularStep;            /* 0x3C */
+} CameraWork;
+
+extern int g_caster_id;          /* target */
+extern u8 g_target_ids;           /* caster */
 extern EgoVec g_root_pos;       /* position 0 */
 extern EgoVec g_ego_unit_scale;       /* scale 1 */
 extern EgoStdMat g_root_mat;    /* world */
@@ -40,53 +47,52 @@ void dark_ixion_summon_camera_task(EgoTaskCall *call)
     EgoIVec *eyeAngles = &g_scene_rots[4];
     EgdBlur *picture = &g_opening_blur;
     EgoVec *eye = &g_scene_vecs_tail[9];
-    EgoChr *target = &g_target_ego_chr;
+    EgoChr *caster = &g_target_ego_chr;
     ColorTransition *flash = &g_camera_flash;
     EgoStdMat *eyeMat = &g_scene_mats[7];
     SceneTranslation *blurPoint = &g_offset_positions[1];
     CameraWork *work = call->context;
     EgoCam *cam = &g_ego_cam;
     BlurNode *blur = &g_camera_blur;
-    EgoStdMat *targetMat = &g_scene_mats[3];
+    EgoStdMat *casterMat = &g_scene_mats[3];
 
     switch (work->state) {
-    case IXION_CAMERA_START:
+    case 0:
         work->state++;
         break;
-    case IXION_CAMERA_START_HOLDS:
+    case 1:
         break;
-    case IXION_CAMERA_OPENING: {
-        EgoVec *targetPosition = &g_scene_vecs_tail[0];
-        EgoIVec *targetAngles = &g_scene_rots[0];
+    case 150: {
+        EgoVec *casterPosition = &g_scene_vecs_tail[0];
+        EgoIVec *casterAngles = &g_scene_rots[0];
         SceneTranslation *eyePoint = &g_offset_positions[2];
         s32 count;
         s32 i;
         u8 *id;
 
-        ego_chr_init(target, &g_precam_scene_root, g_target_ids, 0);
+        ego_chr_init(caster, &g_precam_scene_root, g_target_ids, 0);
 
         MsGetMapCenter(&position);
-        ego_chr_set_pos(target, &position);
-        ego_chr_set_rot(target, 0.0f);
-        ego_chr_visit(target, g_ego_visit_mark);
+        ego_chr_set_pos(caster, &position);
+        ego_chr_set_rot(caster, 0.0f);
+        ego_chr_visit(caster, g_ego_visit_mark);
 
-        ego_vec_init(targetPosition, &g_precam_scene_root);
-        ego_chr_get_ground_pos(target, &targetPosition->v);
-        targetPosition->v.w = 1.0f;
-        ego_ivec_init(targetAngles, &g_precam_scene_root);
-        ego_chr_get_yaw16(target, &targetAngles->v);
-        ego_std_mat_init(targetMat, &g_precam_scene_root, &g_root_mat, targetPosition, targetAngles, &g_ego_unit_scale);
-        ego_std_mat_visit(targetMat, g_ego_visit_mark);
+        ego_vec_init(casterPosition, &g_precam_scene_root);
+        ego_chr_get_ground_pos(caster, &casterPosition->v);
+        casterPosition->v.w = 1.0f;
+        ego_ivec_init(casterAngles, &g_precam_scene_root);
+        ego_chr_get_yaw16(caster, &casterAngles->v);
+        ego_std_mat_init(casterMat, &g_precam_scene_root, &g_root_mat, casterPosition, casterAngles, &g_ego_unit_scale);
+        ego_std_mat_visit(casterMat, g_ego_visit_mark);
 
         ego_vec_init_origin(&g_target_org_pos, &g_precam_scene_root);
         ego_vec_init(&g_target_org_scale, &g_precam_scene_root);
-        ego_chr_get_scale(target, &g_target_org_scale.v);
+        ego_chr_get_scale(caster, &g_target_org_scale.v);
         ego_ivec_init_zero(&g_target_org_rot, &g_precam_scene_root);
-        ego_std_mat_init(&g_target_org_mat, &g_precam_scene_root, targetMat, &g_target_org_pos, &g_target_org_rot,
-                         &g_target_org_scale);
+        ego_std_mat_init(&g_target_org_mat, &g_precam_scene_root, casterMat, &g_target_org_pos, &g_target_org_rot, &g_target_org_scale);
         ego_std_mat_visit(&g_target_org_mat, g_ego_visit_mark);
-        ego_chr_set_org_mtx(target, &g_target_org_mat);
-        ego_chr_cloth_reset(target);
+        ego_chr_set_org_mtx(caster, &g_target_org_mat);
+        ego_chr_cloth_reset(caster);
 
         {
             EgoFloat4 vector;
@@ -100,7 +106,7 @@ void dark_ixion_summon_camera_task(EgoTaskCall *call)
             vector.y = -16.0f;
             vector.z = -4.0f;
             vector.w = 1.0f;
-            sceVu0ApplyMatrix(&vector, targetMat->mA0, &vector);
+            sceVu0ApplyMatrix(&vector, casterMat->mA0, &vector);
             ego_cam_set_target(cam, &vector);
             vector.x = 10.0f;
             vector.y = 0.0f;
@@ -108,7 +114,7 @@ void dark_ixion_summon_camera_task(EgoTaskCall *call)
             ego_cam_set_screen_offset(cam, &vector);
         }
 
-        id = MsGetBattleList(BATTLE_LIST_ALL, &count);
+        id = MsGetBattleList(16, &count);
         for (i = 0; i < count; i++, id++) {
             if (*id != g_target_ids && *id != g_caster_id && *id != 0xFF) {
                 MsSetChrVisible(*id, 0);
@@ -118,12 +124,12 @@ void dark_ixion_summon_camera_task(EgoTaskCall *call)
         work->state++;
     }
         /* fallthrough */
-    case IXION_CAMERA_OPENING_MOVES:
+    case 151:
         position.x = 0.0f;
         position.y = -1.0f;
         position.z = -50.0f;
         position.w = 1.0f;
-        sceVu0ApplyMatrix(&position, targetMat->mA0, &position);
+        sceVu0ApplyMatrix(&position, casterMat->mA0, &position);
         ego_cam_set_target_goal(cam, &position);
         ego_cam_set_target_damp(cam, 0.985f);
         ego_screen_blur_init(picture, &g_effect_root);
@@ -134,22 +140,22 @@ void dark_ixion_summon_camera_task(EgoTaskCall *call)
         work->state++;
         break;
 
-    case IXION_CAMERA_OPENING_BLUR_FADES:
+    case 152:
         picture->alpha = (float)(70 - work->stateFrames) / 70.0f * 110.0f;
         if (picture->alpha == 0) {
             work->state++;
         }
         break;
 
-    case IXION_CAMERA_OPENING_HOLDS:
+    case 153:
         break;
 
-    case IXION_CAMERA_FLASH:
+    case 160:
         work->state++;
         work->stateFrames = 0;
         break;
 
-    case IXION_CAMERA_FLASH_WAITS:
+    case 161:
         if (work->stateFrames >= 25) {
             ego_flash_init(flash, &g_effect_root);
             flash->current.r = flash->current.g = flash->current.b = 255.0f;
@@ -161,25 +167,25 @@ void dark_ixion_summon_camera_task(EgoTaskCall *call)
             position.y = -30.0f;
             position.z = -43.0f;
             position.w = 1.0f;
-            sceVu0ApplyMatrix(&position, targetMat->mA0, &position);
+            sceVu0ApplyMatrix(&position, casterMat->mA0, &position);
             ego_cam_set_target_goal(cam, &position);
             ego_cam_set_target_damp(cam, 0.0f);
-            work->state = IXION_CAMERA_APPROACH;
+            work->state = 200;
         }
         break;
 
     case 162:
         break;
 
-    /* A turn or an offset has three parts. In the steps APPROACH, TURN_SHIFTS_PICTURE, BONE_SHOT and ARRIVAL only x
-     * and y of some of them are set, z keeps an earlier value of the stack. */
-    case IXION_CAMERA_APPROACH:
+    /* A turn or an offset has three parts. In the states 200, 411, 700 and 900 only x and y of some of them are set, z
+     * keeps an earlier value of the stack. */
+    case 200:
         ego_ivec_init(eyeAngles, &g_precam_scene_root);
         eyeAngles->v.x = 0;
         eyeAngles->v.y = 0x6000;
         eyeAngles->v.z = 0;
         ego_vec_init_origin(eye, &g_precam_scene_root);
-        ego_std_mat_init(eyeMat, &g_precam_scene_root, targetMat, eye, eyeAngles, &g_ego_unit_scale);
+        ego_std_mat_init(eyeMat, &g_precam_scene_root, casterMat, eye, eyeAngles, &g_ego_unit_scale);
         eyeMat->order = 2;
         ego_rt_pos2_init(focus, &g_precam_scene_root, eyeMat);
         focus->translation[0] = 0.0f;
@@ -203,26 +209,26 @@ void dark_ixion_summon_camera_task(EgoTaskCall *call)
         work->state++;
         break;
 
-    case IXION_CAMERA_APPROACH_MOVES:
+    case 201:
         focus->translation[2] -= work->speed;
         work->speed *= 0.975f;
         if (focus->translation[2] <= 23.0f) {
             focus->translation[2] = 23.0f;
-            work->state = IXION_CAMERA_APPROACH_HOLDS;
+            work->state = 202;
         }
         break;
 
-    case IXION_CAMERA_APPROACH_HOLDS:
+    case 202:
         break;
 
-    case IXION_CAMERA_STOP_APPROACH:
-        work->state = IXION_CAMERA_APPROACH_STOPPED;
+    case 180:
+        work->state = 181;
         break;
 
-    case IXION_CAMERA_APPROACH_STOPPED:
+    case 181:
         break;
 
-    case IXION_CAMERA_TURN:
+    case 410:
         ego_blur_init(blur, &g_effect_root, &g_root_pos, &g_root_mat);
         blur->fade.currentColor[0] = blur->fade.currentColor[1] = blur->fade.currentColor[2] = 128.0f;
         blur->fade.currentColor[3] = 0.0f;
@@ -235,7 +241,7 @@ void dark_ixion_summon_camera_task(EgoTaskCall *call)
         work->state++;
         break;
 
-    case IXION_CAMERA_TURN_SHIFTS_PICTURE:
+    case 411:
         if (work->stateFrames >= 10) {
             position.x = -200.0f;
             position.y = -20.0f;
@@ -254,14 +260,14 @@ void dark_ixion_summon_camera_task(EgoTaskCall *call)
         }
         break;
 
-    case IXION_CAMERA_TURN_WAITS:
+    case 412:
         if (work->stateFrames >= 25) {
             work->angularStep = 0x10;
             work->speed = 0.0f;
             work->state++;
         }
         /* fallthrough */
-    case IXION_CAMERA_TURN_MOVES:
+    case 413:
         work->speed += 0.05f;
         if (focus->translation[2] < 30.0f) {
             focus->translation[2] += work->speed;
@@ -270,18 +276,18 @@ void dark_ixion_summon_camera_task(EgoTaskCall *call)
         eyeAngles->v.y += work->angularStep;
         break;
 
-    case IXION_CAMERA_TILT:
+    case 400:
         work->state++;
         work->stateFrames = 0;
         /* fallthrough */
-    case IXION_CAMERA_TILT_BLUR_ENDS:
+    case 401:
         if (work->stateFrames >= 4) {
             blur->fade.targetColor[3] = 0.0f;
             ego_blur_start_fade(blur, 0, 0.05f, 1.0f);
             work->state++;
         }
         /* fallthrough */
-    case IXION_CAMERA_TILT_MOVES:
+    case 402:
         work->speed += 0.05f;
         if (focus->translation[2] < 30.0f) {
             focus->translation[2] += work->speed;
@@ -295,7 +301,7 @@ void dark_ixion_summon_camera_task(EgoTaskCall *call)
         }
         break;
 
-    case IXION_CAMERA_BONE_SHOT:
+    case 700:
         position.x = -200.0f;
         position.y = -20.0f;
         rate.x = 0.0f;
@@ -317,7 +323,7 @@ void dark_ixion_summon_camera_task(EgoTaskCall *call)
         position.y = -9.0f;
         position.z = -25.0f;
         position.w = 0.0f;
-        sceVu0ApplyMatrix(&position, targetMat->mA0, &position);
+        sceVu0ApplyMatrix(&position, casterMat->mA0, &position);
         sceVu0AddVector(&position, &g_offset_positions[0].node.v, &position);
         ego_cam_set_target_goal(cam, &position);
         ego_cam_set_target_damp(cam, 0.0f);
@@ -327,7 +333,7 @@ void dark_ixion_summon_camera_task(EgoTaskCall *call)
         position.y = 2.5f;
         position.z = 0.0f;
         position.w = 0.0f;
-        sceVu0ApplyMatrix(&position, targetMat->mA0, &position);
+        sceVu0ApplyMatrix(&position, casterMat->mA0, &position);
         sceVu0AddVector(&position, &blurPoint->node.v, &position);
         ego_cam_set_eye(cam, &position);
         position.x = 60.0f;
@@ -337,15 +343,15 @@ void dark_ixion_summon_camera_task(EgoTaskCall *call)
         work->state++;
         break;
 
-    case IXION_CAMERA_BONE_SHOT_HOLDS:
+    case 701:
         break;
 
-    case IXION_CAMERA_BONE_SHOT_MOVES:
+    case 702:
         position.x = 10.0f;
         position.y = 0.0f;
         position.z = -70.0f;
         position.w = 0.0f;
-        sceVu0ApplyMatrix(&position, targetMat->mA0, &position);
+        sceVu0ApplyMatrix(&position, casterMat->mA0, &position);
         sceVu0AddVector(&position, &g_offset_positions[0].node.v, &position);
         ego_cam_set_target_goal(cam, &position);
         ego_cam_set_target_damp(cam, 0.95f);
@@ -363,12 +369,12 @@ void dark_ixion_summon_camera_task(EgoTaskCall *call)
     case 705:
         break;
 
-    case IXION_CAMERA_SLIDE:
+    case 170:
         position.x = 0.0f;
         position.y = -14.0f;
         position.z = 0.0f;
         position.w = 1.0f;
-        sceVu0ApplyMatrix(&position, targetMat->mA0, &position);
+        sceVu0ApplyMatrix(&position, casterMat->mA0, &position);
         ego_cam_start_eye_ramp(cam, &position, 0.01f);
         eye->v.x = 0.0f;
         eye->v.y = -14.0f;
@@ -393,7 +399,7 @@ void dark_ixion_summon_camera_task(EgoTaskCall *call)
     case 171:
         work->state++;
         /* fallthrough */
-    case IXION_CAMERA_SLIDE_MOVES:
+    case 172:
         eyeAngles->v.y += 0x60;
         position.x = work->speed;
         position.y = 0.0f;
@@ -404,12 +410,12 @@ void dark_ixion_summon_camera_task(EgoTaskCall *call)
         focus->translation[2] -= 0.45f;
         break;
 
-    case IXION_CAMERA_RISE:
+    case 1000:
         ego_cam_set_flag(cam, 0, 1);
         ego_cam_set_flag(cam, 1, 0);
         cam->flags &= ~8;
         ego_cam_set_eye_src(cam, 0);
-        sceVu0ApplyMatrix(&position, targetMat->mA0, g_offset_positions[0].translation);
+        sceVu0ApplyMatrix(&position, casterMat->mA0, g_offset_positions[0].translation);
         ego_cam_set_eye_damp(cam, 0.0f);
         ego_cam_set_eye(cam, &position);
         sceVu0CopyVector(&eye->v, g_offset_positions[0].translation);
@@ -434,7 +440,7 @@ void dark_ixion_summon_camera_task(EgoTaskCall *call)
     case 1001:
         work->state++;
         /* fallthrough */
-    case IXION_CAMERA_RISE_STARTS_BLUR:
+    case 1002:
         if (work->stateFrames >= 10) {
             blur->fade.currentColor[3] = 0.0f;
             blur->fade.targetColor[3] = 80.0f;
@@ -442,7 +448,7 @@ void dark_ixion_summon_camera_task(EgoTaskCall *call)
             work->state++;
         }
         /* fallthrough */
-    case IXION_CAMERA_RISE_MOVES:
+    case 1003:
         work->speed += 1.0f;
         focus->translation[0] += 2.0f;
         focus->translation[1] += 1.5f;
@@ -451,25 +457,25 @@ void dark_ixion_summon_camera_task(EgoTaskCall *call)
             work->state++;
         }
         /* fallthrough */
-    case IXION_CAMERA_RISE_HOLDS: {
+    case 1004: {
         SceneTranslation *start = &g_offset_positions[0];
 
         sceVu0CopyVector(&position, start->translation);
         position.z += 2.0f;
         position.y -= work->speed;
-        sceVu0ApplyMatrix(&position, targetMat->mA0, &position);
+        sceVu0ApplyMatrix(&position, casterMat->mA0, &position);
         ego_cam_set_eye(cam, &position);
         break;
     }
 
-    case IXION_CAMERA_STOP:
-        work->state = IXION_CAMERA_STOPPED;
+    case 800:
+        work->state = 801;
         break;
 
-    case IXION_CAMERA_STOPPED:
+    case 801:
         break;
 
-    case IXION_CAMERA_ARRIVAL:
+    case 900:
         ego_blur_init(blur, &g_effect_root, &g_root_pos, &g_root_mat);
         blur->fade.currentColor[0] = blur->fade.currentColor[1] = blur->fade.currentColor[2] = 128.0f;
         blur->fade.currentColor[3] = 0.0f;
@@ -482,7 +488,7 @@ void dark_ixion_summon_camera_task(EgoTaskCall *call)
         position.y = -20.0f;
         position.z = -70.0f;
         position.w = 1.0f;
-        sceVu0ApplyMatrix(&position, targetMat->mA0, &position);
+        sceVu0ApplyMatrix(&position, casterMat->mA0, &position);
         ego_cam_start_eye_ramp(cam, &position, 0.01f);
         eye->v.x = -7.0f;
         eye->v.y = -10.0f;
@@ -506,14 +512,14 @@ void dark_ixion_summon_camera_task(EgoTaskCall *call)
         work->state++;
         break;
 
-    case IXION_CAMERA_ARRIVAL_APPROACHES:
+    case 901:
         focus->translation[2] -= 1.2f;
         if (work->stateFrames >= 70) {
             position.x = -12.0f;
             position.y = -25.0f;
             position.z = -70.0f;
             position.w = 1.0f;
-            sceVu0ApplyMatrix(&position, targetMat->mA0, &position);
+            sceVu0ApplyMatrix(&position, casterMat->mA0, &position);
             ego_cam_start_eye_ramp(cam, &position, 0.01f);
             eye->v.x = 0.0f;
             eye->v.y = -5.0f;
@@ -539,7 +545,7 @@ void dark_ixion_summon_camera_task(EgoTaskCall *call)
         }
         break;
 
-    case IXION_CAMERA_ARRIVAL_GOES_BACK:
+    case 902:
         focus->translation[2] += work->speed;
         work->speed += 0.1f;
         if (work->stateFrames >= 20) {
@@ -547,19 +553,19 @@ void dark_ixion_summon_camera_task(EgoTaskCall *call)
             position.y = -40.0f;
             position.z = -70.0f;
             position.w = 1.0f;
-            sceVu0ApplyMatrix(&position, targetMat->mA0, &position);
+            sceVu0ApplyMatrix(&position, casterMat->mA0, &position);
             ego_cam_start_eye_ramp(cam, &position, 1.0f);
             work->state++;
         }
         break;
 
-    case IXION_CAMERA_ARRIVAL_WAITS:
+    case 903:
         if (work->stateFrames >= 65) {
             position.x = -7.0f;
             position.y = -20.0f;
             position.z = -70.0f;
             position.w = 1.0f;
-            sceVu0ApplyMatrix(&position, targetMat->mA0, &position);
+            sceVu0ApplyMatrix(&position, casterMat->mA0, &position);
             ego_cam_start_eye_ramp(cam, &position, 0.4f);
             blur->fade.targetColor[3] = 0.0f;
             ego_blur_start_fade(blur, 0, 0.05f, 1.0f);
@@ -567,10 +573,10 @@ void dark_ixion_summon_camera_task(EgoTaskCall *call)
         }
         break;
 
-    case IXION_CAMERA_ARRIVAL_HOLDS:
+    case 904:
         break;
 
-    case IXION_CAMERA_END:
+    case 10000:
         ego_blur_detach(blur);
         ego_screen_blur_detach(picture);
         ego_node_detach(&cam->node);

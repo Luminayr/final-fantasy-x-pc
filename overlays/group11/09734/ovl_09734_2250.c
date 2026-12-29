@@ -1,7 +1,4 @@
-/* Effect 09734 (Candle of Life): holds the effect back until its resources are loaded, reports it as ready, and
- * waits until the battle lets it start. */
 #include "common.h"
-#include "ffx/oef2.h"
 
 #include "ovl_resident.h"
 #include "externs.h"
@@ -15,7 +12,7 @@ int timed_effect_ready_poll_motion(void)
         return 0;
     }
     if (g_cue_done == 0) {
-        if (op_et_cue_busy_check(OEF2_USER_TIMED_EFFECT) != 0) {
+        if (op_et_cue_busy_check(0x2000) != 0) {
             return 1;
         }
         g_cue_done = g_cue_done + 1;

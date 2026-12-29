@@ -23,7 +23,7 @@ typedef struct {
     s16 faces, points;
 } Submesh;
 
-/* One part of a model, for the two renderers of 09478 that draw a single part. */
+/* Standalone entry view used by the two 09478 single-part renderers. */
 typedef struct {
     Submesh *submesh;
     float (*matrix)[4][4];

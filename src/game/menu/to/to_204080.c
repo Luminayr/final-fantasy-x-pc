@@ -1,4 +1,4 @@
-/* Core of the message windows, eight for the field and eight shared by battle and menu. It opens, steps, draws and closes a window through its
+/* Core of the eight message windows of field, battle and menu. It opens, steps, draws and closes a window through its
  * handlers, sets its text, type and area, and measures the text to place the choices and number fields. It looks up
  * font glyphs, fills in the variable parts (macros) from arguments, names and the macro dictionary file, and reads
  * the pad for the windows. to_209460.c calls it every frame. */
@@ -9,41 +9,12 @@
 #include "ffx/menu_panel.h"
 #include "ffx/menu_track.h"
 #include "ffx/menu_layout.h"
-#include "ffx/menu_vram.h"
 #include "ffx/menu_popup.h"
 #include "ffx/globals.h"
 #include "ffx/gs_psm.h"
 #include "ffx/op_pad.h"
 #include "ffx/disc_ptr.h"
 #include "ffx/message_codes.h"
-#include "ffx/message_text.h"
-#include "ffx/language.h"
-#include "ffx/menu_files.h"
-
-enum {
-    /* In the Japanese font these three are drawn as a space with a width of its own */
-    CHARACTER_JP_SPACE = 0x5C, CHARACTER_JP_SPACE_2 = 0x5D, CHARACTER_JP_SPACE_3 = 0x5E,
-    JP_SPACE_W = 10
-};
-/* 26 characters of the main font that stand two pixels lower, counted from the first one */
-enum { FONT_LOWER_FIRST = 0xEA, FONT_LOWER_END = 0x104 };
-/* The left stick counts as a direction key outside of these limits */
-enum { STICK_LOW = 0x18, STICK_HIGH = 0xE8 };
-/* A held button is repeated after 7 frames, then after each 3 */
-enum { REPEAT_FRAMES = 7, REPEAT_AGAIN = 4 };
-enum { MACRO_ARG_COUNT = 32 }; /* arguments of a window */
-enum { MACRO_DIC_SECTIONS = 16 };
-
-extern TOMsgWindow g_TOMsgWindowBufA[];
-extern TOMsgWindow g_TOMsgWindowBufB[];
-extern MessageInput g_TOMsgSelectBufA[MESSAGE_WINDOW_COUNT];
-extern MessageInput g_TOMsgSelectBufB[MESSAGE_WINDOW_COUNT];
-extern MenuMacroArg g_TOMacroCmdBufA[][MACRO_ARG_COUNT];
-extern MenuMacroArg g_TOMacroCmdBufB[][MACRO_ARG_COUNT];
-extern u8 g_TOMacroFallbackText[];
-extern u8 g_TOMacroTextBuf[];
-void TODrawSelectCursor(int id);
-char *TOFuncMacroCmdValue(MenuMacroArg *arg);
 
 u8 *TOSkipWords(u8 *text, int count)
 {
@@ -53,7 +24,7 @@ u8 *TOSkipWords(u8 *text, int count)
         if (code <= 2) {
             count--;
         }
-        if (code >= MESSAGE_SHEET_MENU) {
+        if (code >= 0x26) {
             count--;
         }
         text = TOSkipCode(text);
@@ -70,11 +41,11 @@ void TOApplyMacroCommandBaseType(int id)
 {
     int j;
 
-    for (j = 0; j < MACRO_ARG_COUNT; j++) {
+    for (j = 0; j < 32; j++) {
         g_TOMacroCmds[id][j]->type = g_TOMacroCmds[id][j]->baseType;
     }
-    for (j = 0; j < MACRO_ARG_COUNT; j++) {
-        g_TOMacroCmds[id][j]->baseType = MACRO_ARG_NONE;
+    for (j = 0; j < 32; j++) {
+        g_TOMacroCmds[id][j]->baseType = -1;
     }
 }
 
@@ -85,32 +56,39 @@ void TOInitMessage(int id)
     memset(g_TOMsgWindows[id], 0, sizeof(TOMsgWindow));
     memset(g_TOMsgSelects[id], 0, sizeof(MessageInput));
     g_TOMsgWindows[id]->slot = g_TOMsgSelects[id];
-    for (j = 0; j < MACRO_ARG_COUNT; j++) {
+    for (j = 0; j < 32; j++) {
         g_TOMacroCmds[id][j]->type = g_TOMacroCmds[id][j]->baseType;
     }
 }
+
+extern TOMsgWindow g_TOMsgWindowBufA[];
+extern TOMsgWindow g_TOMsgWindowBufB[];
+extern MessageInput g_TOMsgSelectBufA[8];
+extern MessageInput g_TOMsgSelectBufB[8];
+extern MenuMacroArg g_TOMacroCmdBufA[][32];
+extern MenuMacroArg g_TOMacroCmdBufB[][32];
 
 void TOSetExeMessageArea(s32 area)
 {
     int i, j;
 
-    if (area == MESSAGE_AREA_MAIN) {
-        for (i = 0; i < MESSAGE_WINDOW_COUNT; i++) {
+    if (area == 0) {
+        for (i = 0; i < 8; i++) {
             g_TOMsgWindows[i] = &g_TOMsgWindowBufA[i];
             g_TOMsgSelects[i] = &g_TOMsgSelectBufA[i];
         }
-        for (i = 0; i < MESSAGE_WINDOW_COUNT; i++) {
-            for (j = 0; j < MACRO_ARG_COUNT; j++) {
+        for (i = 0; i < 8; i++) {
+            for (j = 0; j < 32; j++) {
                 g_TOMacroCmds[i][j] = &g_TOMacroCmdBufA[i][j];
             }
         }
     } else {
-        for (i = 0; i < MESSAGE_WINDOW_COUNT; i++) {
+        for (i = 0; i < 8; i++) {
             g_TOMsgWindows[i] = &g_TOMsgWindowBufB[i];
             g_TOMsgSelects[i] = &g_TOMsgSelectBufB[i];
         }
-        for (i = 0; i < MESSAGE_WINDOW_COUNT; i++) {
-            for (j = 0; j < MACRO_ARG_COUNT; j++) {
+        for (i = 0; i < 8; i++) {
+            for (j = 0; j < 32; j++) {
                 g_TOMacroCmds[i][j] = &g_TOMacroCmdBufB[i][j];
             }
         }
@@ -121,9 +99,9 @@ void TOInitMacroCmd(int id)
 {
     int index;
 
-    for (index = 0; index < MACRO_ARG_COUNT; index++) {
-        g_TOMacroCmds[id][index]->baseType = MACRO_ARG_NONE;
-        g_TOMacroCmds[id][index]->type = MACRO_ARG_NONE;
+    for (index = 0; index < 32; index++) {
+        g_TOMacroCmds[id][index]->baseType = -1;
+        g_TOMacroCmds[id][index]->type = -1;
         g_TOMacroCmds[id][index]->value = -1;
     }
 }
@@ -141,9 +119,9 @@ MessageInput *_TOGetSelectStructAdrs(s32 id)
 void TOOpenMessage(int id)
 {
     g_TOMsgWindows[id]->open = 1;
-    g_TOMsgWindows[id]->state = MESSAGE_STATE_NONE;
-    g_TOMsgWindows[id]->fn[MESSAGE_FN_INIT](g_TOMsgWindows[id]);
-    g_TOMsgWindows[id]->fn[MESSAGE_FN_CURRENT] = g_TOMsgWindows[id]->fn[MESSAGE_FN_REVEAL];
+    g_TOMsgWindows[id]->state = 0;
+    g_TOMsgWindows[id]->fn[0](g_TOMsgWindows[id]);
+    g_TOMsgWindows[id]->fn[5] = g_TOMsgWindows[id]->fn[1];
     g_TOMsgWindows[id]->initWindow(g_TOMsgWindows[id]);
 }
 
@@ -154,10 +132,10 @@ int TOControlMessage(int id)
     if (window->open != 1) {
         return 0;
     }
-    if (window->fn[MESSAGE_FN_CURRENT] == 0) {
+    if (window->fn[5] == 0) {
         return 0;
     }
-    return window->fn[MESSAGE_FN_CURRENT](window);
+    return window->fn[5](window);
 }
 
 void TOCloseMessage(int id)
@@ -165,43 +143,50 @@ void TOCloseMessage(int id)
     TOMsgWindow *window = g_TOMsgWindows[id];
 
     if (window->open != 0) {
-        window->state = MESSAGE_STATE_END;
-        window->fn[MESSAGE_FN_CURRENT] = window->fn[MESSAGE_FN_CLOSE];
+        window->state = 3;
+        window->fn[5] = window->fn[3];
     }
 }
 
+void TODrawSelectCursor(int);
 void TODrawMessage(int id)
 {
     if (g_TOMsgWindows[id]->open == 0) {
         return;
     }
+#ifndef FFX_MSG_LEGACY
     if (g_TOMsgWindows[id]->hidden == 1) {
         return;
     }
-    if (g_TOMsgWindows[id]->hasInput == 1 && TOGetWindowStatus(id) == WINDOW_STATE_OPEN && g_TOMsgWindows[id]->inputMode == MESSAGE_INPUT_NUMBER) {
-        TODrawSelectCursor(id);
-    }
-    if (TOGetMessageWindowMode() == MESSAGE_WINDOW_MODE_MOVIE) {
-        _TODrawMovieMessageWaitNamesp(g_TOMsgWindows[id]);
-    } else {
-        g_TOMsgWindows[id]->draw(g_TOMsgWindows[id]);
-    }
-    if (g_TOMsgWindows[id]->hasInput == 1 && TOGetWindowStatus(id) == WINDOW_STATE_OPEN && g_TOMsgWindows[id]->inputMode == MESSAGE_INPUT_CHOICE) {
-        TODrawSelectCursor(id);
+#endif
+    {
+        if (g_TOMsgWindows[id]->hasInput == 1 && TOGetWindowStatus(id) == 2 && g_TOMsgWindows[id]->inputMode == MESSAGE_INPUT_NUMBER) {
+            TODrawSelectCursor(id);
+        }
+        if (TOGetMessageWindowMode() == 1) {
+            _TODrawMovieMessageWaitNamesp(g_TOMsgWindows[id]);
+        } else {
+            g_TOMsgWindows[id]->draw(g_TOMsgWindows[id]);
+        }
+        if (g_TOMsgWindows[id]->hasInput == 1 && TOGetWindowStatus(id) == 2 && g_TOMsgWindows[id]->inputMode == MESSAGE_INPUT_CHOICE) {
+            TODrawSelectCursor(id);
+        }
     }
 }
+
+void TODrawBoxXYWHC2(int x, int y, int w, int h, u32 c0, u32 c1);
 
 void TODrawSelectCursor(int id)
 {
     TextItem *item = &g_TOTextItem;
 
-    memset(item, 0, sizeof(TextItem));
-    if (g_TOMsgWindows[id]->state == MESSAGE_STATE_WAIT) {
-        if (g_TOMsgSelects[id]->state == MESSAGE_CHOICE_NONE) {
-            g_TOMsgSelects[id]->state = MESSAGE_CHOICE_OPEN;
+    memset(item, 0, 0x14);
+    if (g_TOMsgWindows[id]->state == 2) {
+        if (g_TOMsgSelects[id]->state == 0) {
+            g_TOMsgSelects[id]->state = 1;
         }
     }
-    if (g_TOMsgSelects[id]->state == MESSAGE_CHOICE_OPEN) {
+    if (g_TOMsgSelects[id]->state == 1) {
         item->col.c[0] = 0x70;
         item->col.c[1] = 0x70;
         item->col.c[2] = 0x10;
@@ -211,53 +196,69 @@ void TODrawSelectCursor(int id)
         item->box.x1 = item->box.x0 + g_TOMsgSelects[id]->entries[g_TOMsgSelects[id]->cursor].width;
         item->box.y1 = item->box.y0 + 2;
         if (g_TOMsgWindows[id]->inputMode == MESSAGE_INPUT_NUMBER) {
-            if (TOGetFFXLang() == TO_LANG_JP && MsGetSaveConfigEnglish() == 0) {
+#ifndef FFX_MSG_EARLY
+            if (TOGetFFXLang() == 0 && MsGetSaveConfigEnglish() == 0) {
+#endif
                 TODrawBoxXYWHC2(item->box.x0, item->box.y0 - 0x12, 0xC, 0x16, 0x80008080, 0x80008080);
+#ifndef FFX_MSG_EARLY
             } else {
                 TODrawBoxXYWHC2(item->box.x0, item->box.y0 - 0x12, 8, 0x14, 0x80008080, 0x80008080);
             }
+#endif
         } else {
-            TOMakePktShapeCursor(MENU_CURSOR_ARROW, item->box.x0, item->box.y0 - 0x14);
+            TOMakePktShapeCursor(0, item->box.x0, item->box.y0 - 0x14);
         }
     }
 }
 
+void TOInitMessageCallBack(TOMsgWindow *m);
+
 int TOSetMessageType(int id, int flags)
 {
-    g_TOMsgWindows[id]->type = flags & MESSAGE_TYPE_MASK;
-    if (flags & MESSAGE_ALBHED) {
-        g_TOMsgWindows[id]->albhed = MESSAGE_ALBHED;
+    g_TOMsgWindows[id]->type = flags & 0xF;
+    if (flags & 0x4000) {
+        g_TOMsgWindows[id]->albhed = 0x4000;
     } else {
         g_TOMsgWindows[id]->albhed = 0;
     }
-    if (flags & MESSAGE_TYPE_EDGE) {
-        if (flags & MESSAGE_TYPE_ITALIC) {
-            g_TOMsgWindows[id]->fontMode = FONT_MODE_ITALIC;
+    if (flags & 0x2000) {
+#ifdef FFX_TARGET_JP
+        g_TOMsgWindows[id]->fontMode = 1;
+#else
+        if (flags & 0x8000) {
+            g_TOMsgWindows[id]->fontMode = 3;
         } else {
-            g_TOMsgWindows[id]->fontMode = FONT_MODE_EDGE;
+            g_TOMsgWindows[id]->fontMode = 1;
         }
+#endif
     } else {
-        g_TOMsgWindows[id]->fontMode = FONT_MODE_SHADOW;
+        g_TOMsgWindows[id]->fontMode = 0;
     }
-    if (flags & MESSAGE_TYPE_ALWAYS_DRAW) {
+    if (flags & 0x1000) {
         g_TOMsgWindows[id]->alwaysDraw = 1;
     } else {
         g_TOMsgWindows[id]->alwaysDraw = 0;
     }
-    if (flags & MESSAGE_TYPE_AUTO_PAGE) {
+#ifndef FFX_MSG_LEGACY
+    if (flags & 0x400) {
         g_TOMsgWindows[id]->autoPage = 1;
     } else {
         g_TOMsgWindows[id]->autoPage = 0;
     }
-    if (!((MsGetSaveMenu()->options.flags >> SAVE_OPTION_VOICE) & 1)) {
+#endif
+    if (!((MsGetSaveMenu()->options.flags >> 8) & 1)) {
         g_TOMsgWindows[id]->alwaysDraw = 1;
     }
     if (g_TOMsgWindows[id]->type == 3) {
-        if (flags & MESSAGE_TYPE_ITALIC) {
-            g_TOMsgWindows[id]->fontMode = FONT_MODE_ITALIC;
+#ifdef FFX_ATEL_SHORT_WINDOW
+        g_TOMsgWindows[id]->fontMode = 1;
+#else
+        if (flags & 0x8000) {
+            g_TOMsgWindows[id]->fontMode = 3;
         } else {
-            g_TOMsgWindows[id]->fontMode = FONT_MODE_EDGE;
+            g_TOMsgWindows[id]->fontMode = 1;
         }
+#endif
     }
     TOInitMessageCallBack(g_TOMsgWindows[id]);
     return 0;
@@ -269,7 +270,7 @@ void TOSetMessageFunc(s32 id, s32 func)
 
     if (window->open != 0) {
         if (window->fn[func] != 0) {
-            window->fn[MESSAGE_FN_CURRENT] = window->fn[func];
+            window->fn[5] = window->fn[func];
         }
     }
 }
@@ -283,10 +284,12 @@ int TOGetWordCount(int id, u8 *text)
             count++;
             break;
         case MESSAGE_GROUP_CONTROL:
-            if (*text == MESSAGE_INPUT && (text[1] >= MESSAGE_INPUT_DIGITS && text[1] < MESSAGE_INPUT_DIGITS_END))
+            if (*text == MESSAGE_INPUT && (unsigned)(text[1] - 0x50) < 0x10)
                 count += TOGetChangeMacroWordCount(id, text);
             if (*text == MESSAGE_BUTTON) count++;
-            if (*text == MESSAGE_WAIT && text[1] >= MESSAGE_WAIT_FRAMES) count++;
+#ifndef FFX_MSG_LEGACY
+            if (*text == MESSAGE_WAIT && text[1] >= 0xC0) count++;
+#endif
             break;
         case MESSAGE_GROUP_MACRO:
             count += TOGetChangeMacroWordCount(id, text);
@@ -306,10 +309,12 @@ int TOGetWordCountLimit(int id, u8 *text, int limit)
             count++;
             break;
         case MESSAGE_GROUP_CONTROL:
-            if (*text == MESSAGE_INPUT && (text[1] >= MESSAGE_INPUT_DIGITS && text[1] < MESSAGE_INPUT_DIGITS_END))
+            if (*text == MESSAGE_INPUT && (unsigned)(text[1] - 0x50) < 0x10)
                 count += TOGetChangeMacroWordCount(id, text);
             if (*text == MESSAGE_BUTTON) count++;
-            if (*text == MESSAGE_WAIT && text[1] >= MESSAGE_WAIT_FRAMES) count++;
+#ifndef FFX_MSG_LEGACY
+            if (*text == MESSAGE_WAIT && text[1] >= 0xC0) count++;
+#endif
             break;
         case MESSAGE_GROUP_MACRO:
             count += TOGetChangeMacroWordCount(id, text);
@@ -337,158 +342,244 @@ void TOSetNewPageMessage(int id)
     }
 }
 
+/* Two characters share a texture cell. The low bit picks their palette. */
+#define TO_GLYPH_CELL(glyph, index, rows) \
+    (glyph)->height = (rows); \
+    (glyph)->u0 = (((index) % 0x12) / 2) * 0xE; \
+    (glyph)->v0 = ((index) / 0x12) * 0x12; \
+    (glyph)->u1 = (glyph)->u0 + (glyph)->width; \
+    (glyph)->v1 = (glyph)->v0 + 0x12; \
+    (glyph)->clut = (index) & 1
+
 u8 *TOGetFontInfo(u8 *text, void *out)
 {
     TOGlyphInfo *glyph = out;
     int index = 0;
+#ifdef FFX_MSG_EARLY
+    if (TO_USE_JAPANESE_FONT() && (*text == 0x59 || *text == 0x5A || *text == 0x5B || *text == 0x5C || *text == 0x5D || *text == 0x5E)) {
+#else
     s16 base;
 
     if (g_TOMenuOpenFlag == 1) {
-        if (TOGetFFXLang() == TO_LANG_JP) {
-            base = MsGetSaveConfigEnglish() != 0 ? TO_VRAM_FONT_ENGLISH : TO_VRAM_FONT;
+#ifdef FFX_MSG_US
+        base = MsGetSaveConfigEnglish() != 0 ? 0x3D40 : 0x3C00;
+#else
+        if (TOGetFFXLang() == 0) {
+            base = MsGetSaveConfigEnglish() != 0 ? 0x3D40 : 0x3C00;
         } else {
-            base = TO_VRAM_FONT;
+            base = 0x3C00;
         }
+#endif
     } else {
-        base = TO_VRAM_FONT;
+        base = 0x3C00;
     }
-    if (TOGetFFXLang() == TO_LANG_JP && MsGetSaveConfigEnglish() == 0 &&
-        (*text == CHARACTER_JP_SPACE || *text == CHARACTER_JP_SPACE_2 || *text == CHARACTER_JP_SPACE_3)) {
-        index = MESSAGE_CHARACTER_SPACE - MESSAGE_CHARACTER_FIRST;
+#ifdef FFX_MSG_US
+    if (FFXGetLang() == 0 && MsGetSaveConfigEnglish() == 0 && (*text == 0x59 || *text == 0x5A || *text == 0x5B || *text == 0x5C || *text == 0x5D || *text == 0x5E)) {
+#else
+    if (TOGetFFXLang() == 0 && MsGetSaveConfigEnglish() == 0 && (*text == 0x5C || *text == 0x5D || *text == 0x5E)) {
+#endif
+#endif
+        index = 0xA;
+#ifdef FFX_MSG_EARLY
+        glyph->tbp = 0x3C00;
+        glyph->psm = SCE_GS_PSMT4;
+#else
         glyph->psm = SCE_GS_PSMT4;
         glyph->tbp = base;
-        glyph->height = TO_FONT_CELL_H;
+#endif
+        glyph->height = 0x12;
+#ifndef FFX_MSG_EARLY
         glyph->offsetY = 0;
-        glyph->width = JP_SPACE_W;
-        glyph->u0 = ((index % TO_FONT_ROW) / 2) * TO_FONT_CELL_W;
-        glyph->v0 = (index / TO_FONT_ROW) * TO_FONT_CELL_H;
-        glyph->u1 = glyph->u0 + JP_SPACE_W;
-        glyph->v1 = glyph->v0 + TO_FONT_CELL_H;
+#endif
+        glyph->width = index;
+        glyph->u0 = ((index % 0x12) / 2) * 0xE;
+        glyph->v0 = (index / 0x12) * 0x12;
+        glyph->u1 = glyph->u0 + 0xA;
+        glyph->v1 = glyph->v0 + 0x12;
         glyph->clut = 0;
         return text + 1;
-    } else if (*text >= MESSAGE_SHEET_MAIN) {
-        s8 *widths = TOGetFontWidthTblAdrs(TOGetInternationalBaseDicType());
-        if (*text < MESSAGE_CHARACTER_FIRST) {
-            index = (*text++ - MESSAGE_SHEET_MAIN + 1) * MESSAGE_SHEET_CHARACTERS;
+    } else if (*text >= 0x2C) {
+#ifndef FFX_MSG_EARLY
+        u8 *widths = TOGetFontWidthTblAdrs(TOGetInternationalBaseDicType());
+#endif
+        if (*text < 0x30) {
+            index = (*text++ - 0x2B) * 0xD0;
         }
-        index += *text - MESSAGE_CHARACTER_FIRST;
+        index += *text - 0x30;
+#ifdef FFX_MSG_EARLY
+        glyph->tbp = 0x3C00;
+#else
         glyph->tbp = base;
+#endif
         glyph->psm = SCE_GS_PSMT4;
-        if (index >= FONT_LOWER_FIRST && index < FONT_LOWER_END) {
+#ifndef FFX_MSG_EARLY
+        if ((u32)(index - 0xEA) < 0x1A) {
             glyph->offsetY = 2;
         } else {
             glyph->offsetY = 0;
         }
-        glyph->width = widths[index];
-        glyph->height = TO_FONT_CELL_H;
-        glyph->u0 = ((index % TO_FONT_ROW) / 2) * TO_FONT_CELL_W;
-        glyph->v0 = (index / TO_FONT_ROW) * TO_FONT_CELL_H;
-        glyph->u1 = glyph->u0 + glyph->width;
-        glyph->v1 = glyph->v0 + TO_FONT_CELL_H;
-        glyph->clut = index & 1;
+        glyph->width = (s8)widths[index];
+#else
+        glyph->width = g_TOFont0Widths[index];
+#endif
+        TO_GLYPH_CELL(glyph, index, 0x12);
         return text + 1;
-    } else if (*text >= MESSAGE_SHEET_EVENT && *text < MESSAGE_SHEET_MAIN) {
-        s8 *widths = TOGetFontWidthTblAdrs(TO_FONT_EVENT);
-        index = (*text - MESSAGE_SHEET_EVENT) * MESSAGE_SHEET_CHARACTERS;
-        index += text[1] - MESSAGE_CHARACTER_FIRST;
-        glyph->tbp = TO_VRAM_FONT_EXTRA;
+    } else if (*text == 0x2A || *text == 0x2B) {
+#ifndef FFX_MSG_EARLY
+        u8 *widths = TOGetFontWidthTblAdrs(1);
+#endif
+        index = (*text - 0x2A) * 0xD0;
+        index += text[1] - 0x30;
+        glyph->tbp = 0x3D00;
+#ifndef FFX_MSG_EARLY
         glyph->offsetY = 0;
+#endif
         glyph->psm = SCE_GS_PSMT4;
-        glyph->width = widths[index];
-        glyph->height = TO_FONT_CELL_H;
-        glyph->u0 = ((index % TO_FONT_ROW) / 2) * TO_FONT_CELL_W;
-        glyph->v0 = (index / TO_FONT_ROW) * TO_FONT_CELL_H;
-        glyph->u1 = glyph->u0 + glyph->width;
-        glyph->v1 = glyph->v0 + TO_FONT_CELL_H;
-        glyph->clut = index & 1;
+#ifdef FFX_MSG_EARLY
+        glyph->width = g_TOFont1Widths[index];
+#else
+        glyph->width = (s8)widths[index];
+#endif
+        TO_GLYPH_CELL(glyph, index, 0x12);
         return text + 2;
-    } else if (*text >= MESSAGE_SHEET_BATTLE && *text < MESSAGE_SHEET_EVENT) {
-        s8 *widths = TOGetFontWidthTblAdrs(TO_FONT_BATTLE);
-        index = (*text - MESSAGE_SHEET_BATTLE) * MESSAGE_SHEET_CHARACTERS;
-        index += text[1] - MESSAGE_CHARACTER_FIRST;
-        glyph->tbp = TO_VRAM_FONT_EXTRA;
+    } else if (*text == 0x28 || *text == 0x29) {
+#ifndef FFX_MSG_EARLY
+        u8 *widths = TOGetFontWidthTblAdrs(2);
+#endif
+        index = (*text - 0x28) * 0xD0;
+        index += text[1] - 0x30;
+        glyph->tbp = 0x3D00;
+#ifndef FFX_MSG_EARLY
         glyph->offsetY = 0;
+#endif
         glyph->psm = SCE_GS_PSMT4;
-        glyph->width = widths[index];
-        glyph->height = TO_FONT_CELL_H;
-        glyph->u0 = ((index % TO_FONT_ROW) / 2) * TO_FONT_CELL_W;
-        glyph->v0 = (index / TO_FONT_ROW) * TO_FONT_CELL_H;
-        glyph->u1 = glyph->u0 + glyph->width;
-        glyph->v1 = glyph->v0 + TO_FONT_CELL_H;
-        glyph->clut = index & 1;
+#ifdef FFX_MSG_EARLY
+        glyph->width = g_TOFont2Widths[index];
+#else
+        glyph->width = (s8)widths[index];
+#endif
+        TO_GLYPH_CELL(glyph, index, 0x12);
         return text + 2;
-    } else if (*text >= MESSAGE_SHEET_MENU && *text < MESSAGE_SHEET_BATTLE) {
-        s8 *widths = TOGetFontWidthTblAdrs(TO_FONT_MENU);
-        index = (*text - MESSAGE_SHEET_MENU) * MESSAGE_SHEET_CHARACTERS;
-        index += text[1] - MESSAGE_CHARACTER_FIRST;
-        glyph->tbp = TO_VRAM_FONT_EXTRA;
+    } else if (*text == 0x26 || *text == 0x27) {
+#ifndef FFX_MSG_EARLY
+        u8 *widths = TOGetFontWidthTblAdrs(3);
+#endif
+        index = (*text - 0x26) * 0xD0;
+        index += text[1] - 0x30;
+        glyph->tbp = 0x3D00;
+#ifndef FFX_MSG_EARLY
         glyph->offsetY = 0;
+#endif
         glyph->psm = SCE_GS_PSMT4;
-        glyph->width = widths[index];
-        glyph->height = TO_FONT_CELL_H;
-        glyph->u0 = ((index % TO_FONT_ROW) / 2) * TO_FONT_CELL_W;
-        glyph->v0 = (index / TO_FONT_ROW) * TO_FONT_CELL_H;
-        glyph->u1 = glyph->u0 + glyph->width;
-        glyph->v1 = glyph->v0 + TO_FONT_CELL_H;
-        glyph->clut = index & 1;
+#ifdef FFX_MSG_EARLY
+        glyph->width = g_TOFont3Widths[index];
+#else
+        glyph->width = (s8)widths[index];
+#endif
+        TO_GLYPH_CELL(glyph, index, 0x12);
         return text + 2;
     }
     return text;
 }
 
+#ifdef FFX_MSG_EARLY
+/* The small menu font uses 12 screen pixels from each 18-pixel texture cell. */
+u8 *TOGetFontInfo12(u8 *text, void *out)
+{
+    TOGlyphInfo *glyph = out;
+    int index = 0;
+
+    if (*text >= 0x2C) {
+        if (*text < 0x30) {
+            index = (*text++ - 0x2B) * 0xD0;
+        }
+        index += *text - 0x30;
+        glyph->tbp = 0x3C00;
+        glyph->psm = SCE_GS_PSMT4;
+        glyph->width = g_TOFont0Widths[index];
+        TO_GLYPH_CELL(glyph, index, 0xC);
+        return text + 1;
+    } else if (*text == 0x2A || *text == 0x2B) {
+        index = (*text - 0x2A) * 0xD0;
+        index += text[1] - 0x30;
+        glyph->tbp = 0x3D00;
+        glyph->psm = SCE_GS_PSMT4;
+        glyph->width = g_TOFont1Widths[index];
+        TO_GLYPH_CELL(glyph, index, 0xC);
+        return text + 2;
+    } else if (*text == 0x28 || *text == 0x29) {
+        index = (*text - 0x28) * 0xD0;
+        index += text[1] - 0x30;
+        glyph->tbp = 0x3D00;
+        glyph->psm = SCE_GS_PSMT4;
+        glyph->width = g_TOFont2Widths[index];
+        TO_GLYPH_CELL(glyph, index, 0xC);
+        return text + 2;
+    }
+    return text;
+}
+#endif
+
+#undef TO_GLYPH_CELL
+
+#ifndef FFX_MSG_EARLY
 u8 *TOGetFontInfoInterMode(u8 *text, void *out, int mode)
 {
     TOGlyphInfo *glyph = out;
     int index = 0;
 
-    if (TOGetFFXLang() == TO_LANG_JP && mode == 0) {
-        if (TOGetFFXLang() == TO_LANG_JP && MsGetSaveConfigEnglish() == 0 &&
-            (*text == CHARACTER_JP_SPACE || *text == CHARACTER_JP_SPACE_2 || *text == CHARACTER_JP_SPACE_3)) {
-            index = MESSAGE_CHARACTER_SPACE - MESSAGE_CHARACTER_FIRST;
-            glyph->tbp = TO_VRAM_FONT;
+#ifdef FFX_MSG_US
+    if (mode == 0) {
+        if (FFXGetLang() == 0 && MsGetSaveConfigEnglish() == 0 && (*text == 0x59 || *text == 0x5A || *text == 0x5B || *text == 0x5C || *text == 0x5D || *text == 0x5E)) {
+#else
+    if (TOGetFFXLang() == 0 && mode == 0) {
+        if (TOGetFFXLang() == 0 && MsGetSaveConfigEnglish() == 0 && (*text == 0x5C || *text == 0x5D || *text == 0x5E)) {
+#endif
+            index = 0xA;
+            glyph->tbp = 0x3C00;
             glyph->psm = SCE_GS_PSMT4;
-            glyph->height = TO_FONT_CELL_H;
+            glyph->height = 0x12;
             glyph->offsetY = 0;
-            glyph->width = JP_SPACE_W;
-            glyph->u0 = ((index % TO_FONT_ROW) / 2) * TO_FONT_CELL_W;
-            glyph->v0 = (index / TO_FONT_ROW) * TO_FONT_CELL_H;
-            glyph->u1 = glyph->u0 + JP_SPACE_W;
-            glyph->v1 = glyph->v0 + TO_FONT_CELL_H;
+            glyph->width = index;
+            glyph->u0 = ((index % 0x12) / 2) * 0xE;
+            glyph->v0 = (index / 0x12) * 0x12;
+            glyph->u1 = glyph->u0 + index;
+            glyph->v1 = glyph->v0 + 0x12;
             glyph->clut = index & 1;
             return text + 1;
-        } else if (*text >= MESSAGE_SHEET_MAIN) {
-            s8 *widths = TOGetFontWidthTblAdrs(TO_FONT_MAIN);
-            if (*text < MESSAGE_CHARACTER_FIRST) {
-                index = (*text++ - MESSAGE_SHEET_MAIN + 1) * MESSAGE_SHEET_CHARACTERS;
+        } else if (*text >= 0x2C) {
+            u8 *widths = TOGetFontWidthTblAdrs(0);
+            if (*text < 0x30) {
+                index = (*text++ - 0x2B) * 0xD0;
             }
-            index += *text - MESSAGE_CHARACTER_FIRST;
-            glyph->tbp = TO_VRAM_FONT;
+            index += *text - 0x30;
+            glyph->tbp = 0x3C00;
             glyph->psm = SCE_GS_PSMT4;
-            if (index >= FONT_LOWER_FIRST && index < FONT_LOWER_END) {
+            if (index >= 0xEA && index < 0x104) {
                 glyph->offsetY = 2;
             } else {
                 glyph->offsetY = 0;
             }
-            glyph->width = widths[index];
-            glyph->height = TO_FONT_CELL_H;
-            glyph->u0 = ((index % TO_FONT_ROW) / 2) * TO_FONT_CELL_W;
-            glyph->v0 = (index / TO_FONT_ROW) * TO_FONT_CELL_H;
+            glyph->width = (s8)widths[index];
+            glyph->height = 0x12;
+            glyph->u0 = ((index % 0x12) / 2) * 0xE;
+            glyph->v0 = (index / 0x12) * 0x12;
             glyph->u1 = glyph->u0 + glyph->width;
-            glyph->v1 = glyph->v0 + TO_FONT_CELL_H;
+            glyph->v1 = glyph->v0 + 0x12;
             glyph->clut = index & 1;
             return text + 1;
         }
-    } else if (*text >= MESSAGE_SHEET_MAIN) {
-        s8 *widths = TOGetFontWidthTblAdrs(TO_FONT_ENGLISH);
-        index = *text - MESSAGE_CHARACTER_FIRST;
-        glyph->tbp = TO_VRAM_FONT_ENGLISH;
+    } else if (*text >= 0x2C) {
+        u8 *widths = TOGetFontWidthTblAdrs(4);
+        index = *text - 0x30;
+        glyph->tbp = 0x3D40;
         glyph->psm = SCE_GS_PSMT4;
-        glyph->width = widths[index];
-        glyph->height = TO_FONT_CELL_H;
-        glyph->u0 = ((index % TO_FONT_ROW) / 2) * TO_FONT_CELL_W;
-        glyph->v0 = (index / TO_FONT_ROW) * TO_FONT_CELL_H;
+        glyph->width = (s8)widths[index];
+        glyph->height = 0x12;
+        glyph->u0 = ((index % 0x12) / 2) * 0xE;
+        glyph->v0 = (index / 0x12) * 0x12;
         glyph->u1 = glyph->u0 + glyph->width;
-        glyph->v1 = glyph->v0 + TO_FONT_CELL_H;
+        glyph->v1 = glyph->v0 + 0x12;
         glyph->clut = index & 1;
         return text + 1;
     }
@@ -502,51 +593,71 @@ u8 *TOGetFontWidthInterMode(u8 *text, int flags, int *width)
 
 u8 *TOGetFontWidthForLang(u8 *text, int flags, int *width, int mode)
 {
-    if (TOGetFFXLang() == TO_LANG_JP && mode == 0) {
-        return TOGetFontWidth(text, flags, width, TO_FONT_MAIN);
+    if (TOGetFFXLang() == 0 && mode == 0) {
+        return TOGetFontWidth(text, flags, width, 0);
     }
-    return TOGetFontWidth(text, flags, width, TO_FONT_ENGLISH);
+    return TOGetFontWidth(text, flags, width, 4);
 }
 
 u8 *TOGetFontWidth(u8 *text, int flags, int *width, int dict)
 {
-    int glyphWidth HOST_ONLY(= 0); /* not set in the original for a control code, a byte below MESSAGE_SHEET_MENU */
+#define FONT_WIDTHS(n) ((s8 *)TOGetFontWidthTblAdrs(n))
+    typedef s8 Width;
+#else
+u8 *TOGetFontWidthInterMode(u8 *text, int flags, int *width)
+{
+#define FONT_WIDTHS(n) g_TOFont##n##Widths
+    typedef u8 Width;
+#endif
+    int glyphWidth;
 
-    if (*text >= MESSAGE_CHARACTER_FIRST) {
-        glyphWidth = TOGetFontWidthTblAdrs(dict)[*text - MESSAGE_CHARACTER_FIRST];
+    if (*text >= 0x30) {
+#ifdef FFX_MSG_EARLY
+        glyphWidth = g_TOFont0Widths[*text - 0x30];
+#else
+        glyphWidth = ((s8 *)TOGetFontWidthTblAdrs(dict))[*text - 0x30];
+#endif
     }
-    if (*text >= MESSAGE_SHEET_MAIN && *text < MESSAGE_CHARACTER_FIRST) {
-        s8 *widths = TOGetFontWidthTblAdrs(TO_FONT_MAIN);
-        int index = (*text - MESSAGE_SHEET_MAIN + 1) * MESSAGE_SHEET_CHARACTERS;
-        index -= MESSAGE_CHARACTER_FIRST;
-        glyphWidth = widths[index + text[1]];
+    if (*text >= 0x2C && *text < 0x30) {
+        Width *widths = FONT_WIDTHS(0);
+        int index = (*text - 0x2B) * 0xD0;
+        index -= 0x30;
+        widths += index + text[1];
+        glyphWidth = *widths;
     }
-    if (*text >= MESSAGE_SHEET_EVENT && *text < MESSAGE_SHEET_MAIN) {
-        s8 *widths = TOGetFontWidthTblAdrs(TO_FONT_EVENT);
-        int index = (*text - MESSAGE_SHEET_EVENT) * MESSAGE_SHEET_CHARACTERS;
-        index -= MESSAGE_CHARACTER_FIRST;
-        glyphWidth = widths[index + text[1]];
+    if (*text >= 0x2A && *text < 0x2C) {
+        Width *widths = FONT_WIDTHS(1);
+        int index = (*text - 0x2A) * 0xD0;
+        index -= 0x30;
+        widths += index + text[1];
+        glyphWidth = *widths;
     }
-    if (*text >= MESSAGE_SHEET_BATTLE && *text < MESSAGE_SHEET_EVENT) {
-        s8 *widths = TOGetFontWidthTblAdrs(TO_FONT_BATTLE);
-        int index = (*text - MESSAGE_SHEET_BATTLE) * MESSAGE_SHEET_CHARACTERS;
-        index -= MESSAGE_CHARACTER_FIRST;
-        glyphWidth = widths[index + text[1]];
+    if (*text >= 0x28 && *text < 0x2A) {
+        Width *widths = FONT_WIDTHS(2);
+        int index = (*text - 0x28) * 0xD0;
+        index -= 0x30;
+        widths += index + text[1];
+        glyphWidth = *widths;
     }
-    if (*text >= MESSAGE_SHEET_MENU && *text < MESSAGE_SHEET_BATTLE) {
-        s8 *widths = TOGetFontWidthTblAdrs(TO_FONT_MENU);
-        int index = (*text - MESSAGE_SHEET_MENU) * MESSAGE_SHEET_CHARACTERS;
-        index -= MESSAGE_CHARACTER_FIRST;
-        glyphWidth = widths[index + text[1]];
+    if (*text >= 0x26 && *text < 0x28) {
+        Width *widths = FONT_WIDTHS(3);
+        int index = (*text - 0x26) * 0xD0;
+        index -= 0x30;
+        widths += index + text[1];
+        glyphWidth = *widths;
     }
-    if (flags == FONT_MODE_SHADOW) {
-        glyphWidth += FONT_SHADOW_GAP;
+    if (flags == 0) {
+        glyphWidth += 2;
     }
-    if (flags == FONT_MODE_EDGE || flags == FONT_MODE_ITALIC) {
-        glyphWidth += FONT_EDGE_GAP;
+#ifdef FFX_TARGET_JP
+    if (flags == 1) {
+#else
+    if (flags == 1 || flags == 3) {
+#endif
+        glyphWidth += 4;
     }
     *width = glyphWidth;
-    if (*text >= MESSAGE_CHARACTER_FIRST) {
+    if (*text >= 0x30) {
         text += 1;
     } else {
         text += 2;
@@ -554,12 +665,14 @@ u8 *TOGetFontWidth(u8 *text, int flags, int *width, int dict)
     return text;
 }
 
+#undef FONT_WIDTHS
+
 int TOCountLineBreaks(u8 *text)
 {
     int count = 0;
 
     while (*text) {
-        if (*text == MESSAGE_INPUT && text[1] != MESSAGE_INPUT_ENTRY_END) {
+        if (*text == MESSAGE_INPUT && text[1] != 0xFF) {
             count++;
         }
         text = TOSkipCode(text);
@@ -569,54 +682,128 @@ int TOCountLineBreaks(u8 *text)
 
 s32 TOSetMessageAuto(s32 id, u8 *text, u8 *alternateText)
 {
-    s32 swapFlag;
+#ifdef FFX_MSG_EARLY
+    u8 *selected;
 
+    if (MsGetSaveConfigHiragana() == 1) {
+        g_TOMsgWindows[id]->macroColumn = 1;
+        selected = alternateText;
+    } else {
+        g_TOMsgWindows[id]->macroColumn = 0;
+        selected = text;
+    }
+#else
+#if !defined(FFX_TARGET_OCT26) && !defined(FFX_TARGET_JP_INTL)
+    s32 swapFlag;
+#endif
+#ifndef FFX_MSG_US
+#ifdef FFX_TARGET_JP_INTL
+    if (g_TOLangSwapFlag == 1 && MsGetSaveConfigEnglish() == 1) {
+#else
     swapFlag = TOGetFFXLangSwapFlag();
     if (swapFlag == 1 && MsGetSaveConfigEnglish() == swapFlag) {
+#endif
         if (g_TkMenuTutoActive == 1) {
             alternateText = text;
         }
     }
+#endif
     g_TOMsgWindows[id]->primaryText = text;
     g_TOMsgWindows[id]->alternateText = alternateText;
     g_TOMsgWindows[id]->primaryPage = text;
     g_TOMsgWindows[id]->alternatePage = alternateText;
+#ifdef FFX_TARGET_USA
+    swapFlag = g_TOLangSwapFlag;
+    if (swapFlag == 1 && MsGetSaveConfigEnglish() == swapFlag) {
+#elif defined(FFX_TARGET_OCT26)
+    if (FFXGetLang() == 0 && MsGetSaveConfigEnglish() == 1) {
+#else
+#ifdef FFX_TARGET_JP_INTL
+    if (g_TOLangSwapFlag == 1 && MsGetSaveConfigEnglish() == 1) {
+#else
     swapFlag = TOGetFFXLangSwapFlag();
     if (swapFlag == 1 && MsGetSaveConfigEnglish() == swapFlag) {
+#endif
         g_TOMsgWindows[id]->messageStart = g_TOMsgWindows[id]->alternateText;
+#endif
         g_TOMsgWindows[id]->pageStart = g_TOMsgWindows[id]->alternatePage;
     } else {
+#ifndef FFX_MSG_LEGACY
         g_TOMsgWindows[id]->messageStart = g_TOMsgWindows[id]->primaryText;
+#endif
         g_TOMsgWindows[id]->pageStart = g_TOMsgWindows[id]->primaryPage;
     }
     g_TOMsgWindows[id]->macroColumn = 0;
+#endif
     if (MsGetSaveConfigCreditName() == 1) {
         g_TOMsgWindows[id]->creditName = 1;
     } else {
         g_TOMsgWindows[id]->creditName = 0;
     }
+#ifdef FFX_MSG_EARLY
+    g_TOMsgWindows[id]->pageStart = selected;
+#endif
     return g_TOMsgWindows[id]->initText(g_TOMsgWindows[id]);
 }
 
+int TOGetMessageWindowMode(void);
+int TOGetChangeMacroWidth(int id, u8 *code, int flags);
+
+#ifndef FFX_MSG_EARLY
+#ifdef FFX_MSG_US
+void TOSwapInternationalMessageWindow(void)
+{
+    int i;
+
+    for (i = 0; i < 8; i++) {
+        TOMsgWindow *message = g_TOMsgWindows[i];
+
+        if ((unsigned)((u16)message->state - 1) < 3 && message->pageStart != 0) {
+            if (MsGetSaveConfigEnglish() == 0) {
+                g_TOMsgWindows[i]->pageStart = g_TOMsgWindows[i]->primaryPage;
+                g_TOMsgWindows[i]->text = g_TOMsgWindows[i]->primaryEnd;
+            } else {
+                g_TOMsgWindows[i]->pageStart = g_TOMsgWindows[i]->alternatePage;
+                g_TOMsgWindows[i]->text = g_TOMsgWindows[i]->alternateEnd;
+            }
+            TOSwapRenewMessage(g_TOMsgWindows[i]);
+        }
+    }
+}
+#endif
+
 int TOSwapRenewMessage(TOMsgWindow *window)
 {
+#ifndef FFX_MSG_LEGACY
     s16 prefixW = 0;
     s16 prefixH = 0;
     u8 *text;
+#endif
 
     window->initText(window);
+#ifndef FFX_MSG_LEGACY
     text = window->pageStart;
-    if (window->type == 0) {
+    if (window->type == 0)
+#endif
+    {
         int words;
         s16 boxX, boxY;
 
+#ifndef FFX_MSG_LEGACY
         window->hidden = 0;
         words = TOGetWordCount(window->id, text);
+#else
+        words = TOGetWordCount(window->id, window->pageStart);
+#endif
         window->pageWords = words;
         window->shownWords = words;
         window->drawnWords = words;
-        _TOGetMessageWH(window->id, text, &window->textW, &window->textH, window->fontMode, MESSAGE_SCAN_PAGE);
-        if (TOGetMessageWindowMode() == MESSAGE_WINDOW_MODE_MOVIE) {
+#ifdef FFX_MSG_US
+        _TOGetMessageWH(window->id, window->pageStart, &window->textW, &window->textH, window->fontMode, 1);
+#else
+        _TOGetMessageWH(window->id, text, &window->textW, &window->textH, window->fontMode, 1);
+#endif
+        if (TOGetMessageWindowMode() == 1) {
             boxX = window->x + (window->w - window->textW) / 2;
             boxY = 1;
         } else {
@@ -625,26 +812,27 @@ int TOSwapRenewMessage(TOMsgWindow *window)
         }
         TOSetRectDirect(&window->box.x0, boxX, boxY, window->textW, window->textH);
         if (window->hasInput == 1) {
-            _TOScanSelecterWH(window->id, window->pageStart, window->fontMode, MESSAGE_SCAN_PAGE);
+            _TOScanSelecterWH(window->id, window->pageStart, window->fontMode, 1);
         }
+#ifndef FFX_MSG_LEGACY
     } else {
-        window->prefixWords = TOGetWordCountLimit(window->id, text, MESSAGE_NEWLINE);
+        window->prefixWords = TOGetWordCountLimit(window->id, text, 3);
         window->totalWords = window->prefixWords;
         if (window->prefixWords > 0) {
-            window->totalWords += TOGetWordCountLimit(window->id, g_TONameSeparatorMacro, MESSAGE_END);
+            window->totalWords += TOGetWordCountLimit(window->id, g_TONameSeparatorMacro, 0);
         }
         if (window->creditName == 1) {
-            text = _TOGetMessageWH(window->id, text, &prefixW, &prefixH, window->fontMode, window->albhed | MESSAGE_SCAN_LINE);
+            text = _TOGetMessageWH(window->id, text, &prefixW, &prefixH, window->fontMode, window->albhed | 3);
             if (prefixW > 0) {
                 prefixW += TOGetChangeMacroWidth(window->id, g_TONameSeparatorMacro, window->fontMode);
             }
             window->prefixWidth = prefixW;
-            _TOGetMessageWH(window->id, text, &window->textW, &window->textH, window->fontMode, window->albhed | MESSAGE_SCAN_PAGE);
+            _TOGetMessageWH(window->id, text, &window->textW, &window->textH, window->fontMode, window->albhed | 1);
             window->textW += prefixW;
             window->shownWords = window->totalWords;
         } else {
-            text = _TOGetMessageWH(window->id, text, &prefixW, &prefixH, window->fontMode, window->albhed | MESSAGE_SCAN_LINE);
-            _TOGetMessageWH(window->id, text, &window->textW, &window->textH, window->fontMode, window->albhed | MESSAGE_SCAN_PAGE);
+            text = _TOGetMessageWH(window->id, text, &prefixW, &prefixH, window->fontMode, window->albhed | 3);
+            _TOGetMessageWH(window->id, text, &window->textW, &window->textH, window->fontMode, window->albhed | 1);
         }
         TOSetRectDirect(&window->box.x0, (s16)(window->x + (window->w - window->textW) / 2), (s16)(window->y + (window->h - window->textH) / 2), window->textW, window->textH);
         window->pageWords = TOGetWordCount(window->id, window->pageStart);
@@ -665,11 +853,13 @@ int TOSwapRenewMessage(TOMsgWindow *window)
         window->shownWords = window->pageWords;
         window->drawnWords = window->pageWords;
         if (window->hasInput == 1) {
-            _TOScanSelecterWH(window->id, window->pageStart, window->fontMode, MESSAGE_SCAN_PAGE);
+            _TOScanSelecterWH(window->id, window->pageStart, window->fontMode, 1);
         }
+#endif
     }
     return 0;
 }
+#endif
 
 void TOSetMessageText(int id, u8 *text)
 {
@@ -701,7 +891,7 @@ int TOGetTableKind2Byte7(int id)
 {
     MessageInput *input = g_TOMsgSelects[id];
 
-    if (input->state != MESSAGE_CHOICE_DONE) {
+    if (input->state != 2) {
         return -1;
     }
     return input->choiceCount;
@@ -711,7 +901,7 @@ u8 *TOGetTableKind2Data(int id)
 {
     MessageInput *input = g_TOMsgSelects[id];
 
-    if (input->state != MESSAGE_CHOICE_DONE) {
+    if (input->state != 2) {
         return 0;
     }
     return input->choices;
@@ -738,23 +928,23 @@ void TOGetPadStatus(void)
     }
     toPad.hold = TkGetControlerHist(0, 0, 0);
     toPad.trigger = toPad.hold & (previousHold ^ toPad.hold);
-    toPad.leftX = TkGetControlerAnalogHist(0, 0, PAD_AXIS_LEFT_X, 0);
-    toPad.leftY = TkGetControlerAnalogHist(0, 0, PAD_AXIS_LEFT_Y, 0);
-    toPad.stickHold = toPad.hold & ~OP_PAD_DIRECTIONS;
-    if (toPad.leftY < STICK_LOW) {
+    toPad.leftX = TkGetControlerAnalogHist(0, 0, 2, 0);
+    toPad.leftY = TkGetControlerAnalogHist(0, 0, 3, 0);
+    toPad.stickHold = toPad.hold & 0xFFF;
+    if (toPad.leftY < 0x18) {
         toPad.stickHold |= OP_PAD_UP;
     }
-    if (toPad.leftY > STICK_HIGH) {
+    if (toPad.leftY > 0xE8) {
         toPad.stickHold |= OP_PAD_DOWN;
     }
-    if (toPad.leftX < STICK_LOW) {
+    if (toPad.leftX < 0x18) {
         toPad.stickHold |= OP_PAD_LEFT;
     }
-    if (toPad.leftX > STICK_HIGH) {
+    if (toPad.leftX > 0xE8) {
         toPad.stickHold |= OP_PAD_RIGHT;
     }
     toPad.stickTrigger = toPad.stickHold & (previousStickHold ^ toPad.stickHold);
-    if ((toPad.hold & OP_PAD_DIRECTIONS) == 0) {
+    if ((toPad.hold & (OP_PAD_UP | OP_PAD_RIGHT | OP_PAD_DOWN | OP_PAD_LEFT)) == 0) {
         hold = &toPad.stickHold;
         trigger = &toPad.stickTrigger;
         repeat = &toPad.stickRepeat;
@@ -777,12 +967,12 @@ void TOGetPadStatus(void)
         if (!(*hold & mask)) {
             toPad.repeatTimer[i] = 0;
         }
-        if (toPad.repeatTimer[i] == REPEAT_FRAMES) {
+        if (toPad.repeatTimer[i] == 7) {
             *repeat |= mask;
-            toPad.repeatTimer[i] = REPEAT_AGAIN;
+            toPad.repeatTimer[i] = 4;
         }
     }
-    if ((toPad.hold & OP_PAD_DIRECTIONS) == 0) {
+    if ((toPad.hold & (OP_PAD_UP | OP_PAD_RIGHT | OP_PAD_DOWN | OP_PAD_LEFT)) == 0) {
         toPad.hold = toPad.stickHold;
         toPad.trigger = toPad.stickTrigger;
         toPad.repeat = toPad.stickRepeat;
@@ -798,7 +988,7 @@ void TOGetControlPadStatus(int id)
 {
     TOMsgWindow *window = g_TOMsgWindows[id];
 
-    if (window->state == MESSAGE_STATE_WAIT) {
+    if (window->state == 2) {
         window->handlePad(id);
     }
 }
@@ -823,7 +1013,7 @@ void func_00205DD8(void) {
 
 int TOGetMessageSizePackedStub(const char *text)
 {
-    return (100 << 16) | 100;
+    return 0x640064;
 }
 
 int TOGetTextWidthInterMode(u8 *text)
@@ -832,7 +1022,7 @@ int TOGetTextWidthInterMode(u8 *text)
     int glyphWidth;
 
     while (*text) {
-        text = TOGetFontWidthInterMode(text, FONT_MODE_SHADOW, &glyphWidth);
+        text = TOGetFontWidthInterMode(text, 0, &glyphWidth);
         total += glyphWidth;
     }
     return total;
@@ -842,27 +1032,34 @@ int TOGetMessageSizePackedFont(int id, u8 *text)
 {
     s16 size[2];
 
-    _TOGetMessageWH(id, text, &size[0], &size[1], FONT_MODE_SHADOW, MESSAGE_SCAN_TEXT);
+    _TOGetMessageWH(id, text, &size[0], &size[1], 0, 0);
     return (size[1] << 16) | size[0];
 }
 
+#ifndef FFX_MSG_EARLY
 int TOGetTextWidth(u8 *text, int mode)
 {
     int total = 0;
     int glyphWidth;
 
     while (*text) {
-        text = TOGetFontWidthForLang(text, FONT_MODE_SHADOW, &glyphWidth, mode);
+        text = TOGetFontWidthForLang(text, 0, &glyphWidth, mode);
         total += glyphWidth;
     }
     return total;
 }
 
+#endif
+
 int TOGetMessageSizePacked(u8 *text)
 {
     s16 size[2];
 
-    _TOGetMessageWH(0, text, &size[0], &size[1], FONT_MODE_SHADOW, MESSAGE_SCAN_TEXT);
+#ifdef FFX_MSG_EARLY
+    _TOGetMessageWH(-1, text, &size[0], &size[1], 0, 0);
+#else
+    _TOGetMessageWH(0, text, &size[0], &size[1], 0, 0);
+#endif
     return (size[1] << 16) | size[0];
 }
 
@@ -870,7 +1067,7 @@ int TOGetMessageSizePackedFont2(int id, u8 *text)
 {
     s16 size[2];
 
-    _TOGetMessageWH(id, text, &size[0], &size[1], FONT_MODE_SHADOW, MESSAGE_SCAN_TEXT);
+    _TOGetMessageWH(id, text, &size[0], &size[1], 0, 0);
     return (size[1] << 16) | size[0];
 }
 
@@ -878,19 +1075,19 @@ int TOGetEasyMesWHFontL(u8 *text, int *w, int *h)
 {
     s16 size[2];
 
-    _TOGetMessageWH(0, text, &size[0], &size[1], FONT_MODE_SHADOW, MESSAGE_SCAN_TEXT);
+    _TOGetMessageWH(0, text, &size[0], &size[1], 0, 0);
     *w = size[0];
     *h = size[1];
     return 0;
 }
 
-/* Space between two lines; the fonts with an edge take more */
+/* Space between two lines; the modes 1 and 3 take more */
 static inline int msgLineGap(int fontMode)
 {
-    if (fontMode == FONT_MODE_EDGE || fontMode == FONT_MODE_ITALIC) {
-        return FONT_EDGE_GAP;
+    if (fontMode == 1 || fontMode == 3) {
+        return 4;
     }
-    return FONT_SHADOW_GAP;
+    return 2;
 }
 
 /* Start of a line of this width in the middle of the window */
@@ -911,6 +1108,16 @@ static inline void msgFindWidestChoice(int id)
     }
 }
 
+s32 TOConvAlbhedWord(u8 *s, u8 *buf);
+void TOSetMessageChoice(int id, int count, int x, int y, int width);
+
+/* Earlier text scanners always receive a window index. */
+#if defined(FFX_MSG_LEGACY) || defined(FFX_TARGET_JP_INTL)
+#define MESSAGE_HAS_WINDOW(id) 1
+#else
+#define MESSAGE_HAS_WINDOW(id) ((id) >= 0)
+#endif
+
 u8 *_TOGetMessageWH(int id, u8 *text, s16 *outW, s16 *outH, int fontMode, int scanMode)
 {
     u8 buf[0x10];
@@ -922,19 +1129,31 @@ u8 *_TOGetMessageWH(int id, u8 *text, s16 *outW, s16 *outH, int fontMode, int sc
     int maxH = 0;
     int curW = 0;
     int lineGap;
-    int flags = scanMode & MESSAGE_SCAN_FLAGS;
+    int flags = scanMode & 0xFF00;
     int running = 1;
     int curH;
+#ifndef FFX_TARGET_JP
     int padFlag;
+#endif
 
-    scanMode &= MESSAGE_SCAN_STOP;
+    scanMode &= 0xF; /* from here on where to stop, 0: at the end of the text, 1: of the page, 3: of the line */
+#ifdef FFX_TARGET_JP
+    lineGap = fontMode == 1 ? 4 : 2;
+#else
     lineGap = msgLineGap(fontMode);
-    curH = lineGap + TO_FONT_CELL_H;
-    padFlag = (fontMode == FONT_MODE_ITALIC);
+#endif
+    curH = lineGap + 18;
+#ifndef FFX_TARGET_JP
+    padFlag = (fontMode == 3);
+#endif
     do {
         switch (TOGetGroup(*text)) {
         case MESSAGE_GROUP_CHARACTER:
-            if (id >= 0 && g_TOMsgWindows[id]->albhed == MESSAGE_ALBHED) {
+#ifdef FFX_MSG_EARLY
+            if (flags & 0x4000) {
+#else
+            if (MESSAGE_HAS_WINDOW(id) && g_TOMsgWindows[id]->albhed == 0x4000) {
+#endif
                 TOConvAlbhedWord(text, buf);
                 TOGetFontWidthInterMode(buf, fontMode, &charW);
             } else {
@@ -943,9 +1162,15 @@ u8 *_TOGetMessageWH(int id, u8 *text, s16 *outW, s16 *outH, int fontMode, int sc
             curW += charW;
             break;
         case MESSAGE_GROUP_BREAK:
+#ifndef FFX_TARGET_JP
+#if defined(FFX_MSG_EARLY) && !defined(FFX_TARGET_SEP28)
+            if (padFlag == 1) {
+#else
             if (padFlag == 1 && curW > 0) {
-                curW += FONT_ITALIC_LEAN;
+#endif
+                curW += 5;
             }
+#endif
             if (curW > maxW) {
                 maxW = curW;
             }
@@ -962,14 +1187,14 @@ u8 *_TOGetMessageWH(int id, u8 *text, s16 *outW, s16 *outH, int fontMode, int sc
                 if (curH > maxH) {
                     maxH = curH;
                 }
-                curH = lineGap + TO_FONT_CELL_H;
-                if (scanMode != MESSAGE_SCAN_TEXT) {
+                curH = lineGap + 18;
+                if (scanMode != 0) {
                     running = 0;
                 }
                 break;
             case MESSAGE_NEWLINE:
-                curH += TO_FONT_CELL_H + lineGap;
-                if (scanMode == MESSAGE_SCAN_LINE) {
+                curH += 18 + lineGap;
+                if (scanMode == 3) {
                     if (curH > maxH) {
                         maxH = curH;
                         running = 0;
@@ -980,36 +1205,45 @@ u8 *_TOGetMessageWH(int id, u8 *text, s16 *outW, s16 *outH, int fontMode, int sc
             break;
         case MESSAGE_GROUP_CONTROL:
             if (*text == MESSAGE_POSITION) {
-                if (id >= 0 && text[1] == MESSAGE_POSITION_CENTER_FIRST && g_TOMsgWindows[id]->prefixWords == 0) {
+                if (MESSAGE_HAS_WINDOW(id) && text[1] == MESSAGE_POSITION_CENTER_FIRST && g_TOMsgWindows[id]->prefixWords == 0) {
                     g_TOMsgWindows[id]->centered = 1;
                 }
-                if (text[1] >= MESSAGE_POSITION_X && text[1] < MESSAGE_POSITION_X_END) {
-                    curW = (text[1] - MESSAGE_POSITION_X) * 4;
+                if ((s8)(text[1] - 0x40) >= 0) {
+                    curW = (text[1] - 0x40) * 4;
                 }
-                if (text[1] > MESSAGE_POSITION_FURTHER && text[1] < MESSAGE_POSITION_FURTHER_END) {
-                    curW += text[1] - MESSAGE_POSITION_FURTHER;
+                if ((u8)(text[1] + 0x1F) < 0xF) {
+                    curW += text[1] - 0xE0;
                 }
             } else {
+#ifndef FFX_TARGET_JP
                 if (*text == MESSAGE_FONT) {
-                    if (text[1] == MESSAGE_FONT_ITALIC && padFlag == 0) {
+                    if (text[1] == 0x40 && padFlag == 0) {
+#if defined(FFX_MSG_EARLY) && !defined(FFX_TARGET_SEP28)
+                        curW += 5;
+#endif
                         padFlag = 1;
                     }
-                    if (text[1] == MESSAGE_FONT_ITALIC_END && padFlag == 1 && curW > 0) {
-                        curW += FONT_ITALIC_LEAN;
+#if defined(FFX_MSG_EARLY) && !defined(FFX_TARGET_SEP28)
+                    if (text[1] == 0x41) {
+#else
+                    if (text[1] == 0x41 && padFlag == 1 && curW > 0) {
+                        curW += 5;
+#endif
                         padFlag = 0;
                     }
                 }
+#endif
                 if (*text == MESSAGE_BUTTON) {
                     curW += TOGetButtonIconWidth(text[1]);
                 }
-                if (*text == MESSAGE_INPUT && id >= 0) {
-                    if (text[1] >= MESSAGE_INPUT_DIGITS && text[1] < MESSAGE_INPUT_DIGITS_END) {
-                        TOIntToMes(g_TOMsgSelects[id]->value, numBuf, text[1] - MESSAGE_INPUT_DIGITS + 1, 1);
-                        _TOGetMessageWH(id, numBuf, &subW, &subH, fontMode, MESSAGE_SCAN_TEXT);
+                if (*text == MESSAGE_INPUT && MESSAGE_HAS_WINDOW(id)) {
+                    if (text[1] >= 0x50 && text[1] < 0x60) {
+                        TOIntToMes(g_TOMsgSelects[id]->value, numBuf, text[1] - 0x4F, 1);
+                        _TOGetMessageWH(id, numBuf, &subW, &subH, fontMode, 0);
                         g_TOMsgWindows[id]->hasInput = 1;
                         curW += subW;
                     }
-                    if (!(flags & MESSAGE_SCAN_NO_ENTRY) && text[1] != MESSAGE_INPUT_ENTRY_END) {
+                    if (!(flags & 0x100) && text[1] != 0xFF) {
                         g_TOMsgWindows[id]->hasInput = 1;
                     }
                 }
@@ -1026,6 +1260,8 @@ u8 *_TOGetMessageWH(int id, u8 *text, s16 *outW, s16 *outH, int fontMode, int sc
     return text;
 }
 
+#undef MESSAGE_HAS_WINDOW
+
 void _TOScanSelecterWH(int id, u8 *text, int fontMode, int scanFlags)
 {
     u8 numBuf[0x20];
@@ -1033,22 +1269,33 @@ void _TOScanSelecterWH(int id, u8 *text, int fontMode, int scanFlags)
     s16 subW;
     s16 subH;
     int charW;
-    int mode = scanFlags & MESSAGE_SCAN_STOP;
     int maxH = 0;
     int lineGap;
-    MessageInputEntry *entry = 0;
+#ifdef FFX_MSG_EARLY
+    int flags = scanFlags & 0xFF00;
+#endif
     int curW = 0;
+    MessageInputEntry *entry = 0;
     int running = 1;
     int curH;
 
+    scanFlags &= 0xF;
+#ifdef FFX_TARGET_JP
+    lineGap = fontMode == 1 ? 4 : 2;
+#else
     lineGap = msgLineGap(fontMode);
+#endif
     g_TOMsgSelects[id]->first = 0;
     g_TOMsgSelects[id]->limit = 0;
-    curH = lineGap + TO_FONT_CELL_H;
+    curH = lineGap + 18;
     do {
         switch (TOGetGroup(*text)) {
         case MESSAGE_GROUP_CHARACTER:
-            if (g_TOMsgWindows[id]->albhed == MESSAGE_ALBHED) {
+#ifdef FFX_MSG_EARLY
+            if (flags & 0x4000) {
+#else
+            if (g_TOMsgWindows[id]->albhed == 0x4000) {
+#endif
                 TOConvAlbhedWord(text, buf);
                 TOGetFontWidthInterMode(buf, fontMode, &charW);
             } else {
@@ -1058,12 +1305,12 @@ void _TOScanSelecterWH(int id, u8 *text, int fontMode, int scanFlags)
             break;
         case MESSAGE_GROUP_BREAK:
             if (entry != 0) {
-                entry->width = curW - entry->x;
+                entry->width = curW - (u16)entry->x;
                 entry = 0;
             }
             curW = 0;
             if (g_TOMsgWindows[id]->centered == 1) {
-                _TOGetMessageWH(id, text + 1, &subW, &subH, fontMode, MESSAGE_SCAN_LINE);
+                _TOGetMessageWH(id, text + 1, &subW, &subH, fontMode, 3);
                 curW = msgCenterX(g_TOMsgWindows[id], subW);
             }
             switch (*text) {
@@ -1072,14 +1319,14 @@ void _TOScanSelecterWH(int id, u8 *text, int fontMode, int scanFlags)
                 break;
             case MESSAGE_PAGE:
             case MESSAGE_PAGE_2:
-                curH = lineGap + TO_FONT_CELL_H;
-                if (mode != MESSAGE_SCAN_TEXT) {
+                curH = lineGap + 18;
+                if (scanFlags != 0) {
                     running = 0;
                 }
                 break;
             case MESSAGE_NEWLINE:
-                curH += TO_FONT_CELL_H + lineGap;
-                if (mode == MESSAGE_SCAN_LINE) {
+                curH += 18 + lineGap;
+                if (scanFlags == 3) {
                     if (curH > maxH) {
                         maxH = curH;
                         running = 0;
@@ -1090,18 +1337,18 @@ void _TOScanSelecterWH(int id, u8 *text, int fontMode, int scanFlags)
             break;
         case MESSAGE_GROUP_CONTROL:
             if (*text == MESSAGE_POSITION) {
-                _TOGetMessageWH(id, text + 2, &subW, &subH, fontMode, MESSAGE_SCAN_LINE);
+                _TOGetMessageWH(id, text + 2, &subW, &subH, fontMode, 3);
                 if (text[1] == MESSAGE_POSITION_CENTER_FIRST) {
                     curW = msgCenterX(g_TOMsgWindows[id], subW);
                 } else {
                     if (text[1] == MESSAGE_POSITION_CENTER) {
                         curW = msgCenterX(g_TOMsgWindows[id], subW);
                     }
-                    if (text[1] >= MESSAGE_POSITION_X && text[1] < MESSAGE_POSITION_X_END) {
-                        curW = (text[1] - MESSAGE_POSITION_X) * 4;
+                    if ((s8)(text[1] - 0x40) >= 0) {
+                        curW = (text[1] - 0x40) * 4;
                     }
-                    if (text[1] > MESSAGE_POSITION_FURTHER && text[1] < MESSAGE_POSITION_FURTHER_END) {
-                        curW += text[1] - MESSAGE_POSITION_FURTHER;
+                    if ((u8)(text[1] + 0x1F) < 0xF) {
+                        curW += text[1] - 0xE0;
                     }
                 }
             } else {
@@ -1109,19 +1356,19 @@ void _TOScanSelecterWH(int id, u8 *text, int fontMode, int scanFlags)
                     curW += TOGetButtonIconWidth(text[1]);
                 }
                 if (*text == MESSAGE_INPUT) {
-                    if (text[1] >= MESSAGE_INPUT_DIGITS && text[1] < MESSAGE_INPUT_DIGITS_END) {
-                        TOIntToMes(g_TOMsgSelects[id]->value, numBuf, text[1] - MESSAGE_INPUT_DIGITS + 1, 1);
-                        _TOGetMessageWH(id, numBuf, &subW, &subH, fontMode, MESSAGE_SCAN_TEXT);
-                        TOSetMessageChoice(id, text[1] - MESSAGE_INPUT_DIGITS + 1, curW, curH, subW);
+                    if (text[1] >= 0x50 && text[1] < 0x60) {
+                        TOIntToMes(g_TOMsgSelects[id]->value, numBuf, text[1] - 0x4F, 1);
+                        _TOGetMessageWH(id, numBuf, &subW, &subH, fontMode, 0);
+                        TOSetMessageChoice(id, text[1] - 0x4F, curW, curH, subW);
                         curW += subW;
                     } else {
                         if (entry != 0) {
-                            entry->width = curW - entry->x;
+                            entry->width = curW - (u16)entry->x;
                             entry = 0;
                         }
-                        if (text[1] != MESSAGE_INPUT_ENTRY_END) {
+                        if (text[1] != 0xFF) {
                             g_TOMsgSelects[id]->limit++;
-                            entry = &g_TOMsgSelects[id]->entries[text[1] - MESSAGE_INPUT_ENTRY];
+                            entry = &g_TOMsgSelects[id]->entries[text[1] - 0x30];
                             entry->flag = 1;
                             entry->width = 0;
                             entry->x = curW;
@@ -1176,24 +1423,55 @@ sptr TOGetMacroCommandValue(int id, int index)
     return g_TOMacroCmds[id][index]->value;
 }
 
+#ifdef FFX_MSG_EARLY
+int TODVDFileGetSize(int id);
+void TOReadMessageFile(int id, void *buf, int unused);
+extern char g_TOMesSrcFileName[];
+
+/* Source lines recorded with the dictionary allocation in mes.c. */
+#if defined(FFX_TARGET_JP)
+#define MACRO_DIC_LINE 2218
+#elif defined(FFX_TARGET_OPM)
+#define MACRO_DIC_LINE 2245
+#elif defined(FFX_TARGET_SEP28)
+#define MACRO_DIC_LINE 2259
+#else
+#define MACRO_DIC_LINE 2243
+#endif
+#endif
+
 int MacroDic_Load(void)
 {
     int i;
 
-    g_TOMacroDicFile = TODVDFileReadAuto(MENU_FILES_MAIN, MENU_FILE_MACRO_DIC);
+#ifdef FFX_MSG_EARLY
+    g_TOMacroDicFile = user_malloc(TODVDFileGetSize(4), 2, g_TOMesSrcFileName, MACRO_DIC_LINE);
+    if (!g_TOMacroDicFile) {
+        NO_RESULT;
+    }
+    TOReadMessageFile(4, g_TOMacroDicFile, 0);
+#else
+    g_TOMacroDicFile = (MacroDic *)TODVDFileReadAuto(0x12, 4);
+#endif
     g_TOMacroDic[0] = g_TOMacroDicFile;
-    for (i = 0; i < MACRO_DIC_SECTIONS; i++) {
+    for (i = 0; i < 16; i++) {
         if (g_TOMacroDicFile->sections[i] > 0) {
             g_TOMacroDic[0]->sections[i] = DISC_ADDR(g_TOMacroDicFile) + g_TOMacroDicFile->sections[i];
         } else {
             g_TOMacroDic[0]->sections[i] = 0;
         }
     }
+#ifndef FFX_MSG_EARLY
+#if defined(FFX_TARGET_JP_INTL) || defined(FFX_TARGET_USA)
+    if (g_TOLangSwapFlag == 1) {
+#elif defined(FFX_TARGET_OCT26)
+    if (FFXGetLang() == 0) {
+#else
     if (TOGetFFXLangSwapFlag() == 1) {
-        g_TOMacroDicFile = TODVDFileReadAuto(MENU_FILES_ENGLISH, MENU_FILE_MACRO_DIC);
+#endif
+        g_TOMacroDicFile = (MacroDic *)TODVDFileReadAuto(4, 4);
         g_TOMacroDic[1] = g_TOMacroDicFile;
-        for (i = 0; i < MACRO_DIC_SECTIONS; i++) {
-
+        for (i = 0; i < 16; i++) {
             if (g_TOMacroDicFile->sections[i] > 0) {
                 *(g_TOMacroDic[1]->sections + i) = DISC_ADDR(g_TOMacroDicFile) + g_TOMacroDicFile->sections[i];
             } else {
@@ -1201,50 +1479,77 @@ int MacroDic_Load(void)
             }
         }
     }
+#endif
     NO_RESULT;
 }
+
+#ifdef FFX_MSG_EARLY
+void TOLoadChangeMacroTable(void)
+{
+    g_TOChangeMacroTablePtr = user_malloc(TODVDFileGetSize(6), 2, g_TOMesSrcFileName, MACRO_DIC_LINE + 45);
+    if (g_TOChangeMacroTablePtr) {
+        TOReadMessageFile(6, g_TOChangeMacroTablePtr, 0);
+    }
+}
+
+void *TOGetSjisConvTable(void)
+{
+    return g_TOSjisConvTable;
+}
+#endif
+
+extern u8 g_TOMacroFallbackText[];
+extern u8 g_TOMacroTextBuf[];
+char *TOFuncMacroCmdValue(MenuMacroArg *arg);
 
 u8 *TOGetChangeMacroAddress(int id, u8 *code)
 {
     u8 macroCode[16];
     u8 *textBase;
-    u8 *ret HOST_ONLY(= 0); /* not set in the original for MESSAGE_MACRO_14, _15 and _18 and for an argument of an unknown type */
+    u8 *ret HOST_ONLY(= 0); /* unset for unsupported dictionary commands */
     u8 *table;
     u16 offset;
-    u8 index = code[1] - MESSAGE_MACRO_ARG;
+    u8 index = code[1] - 0x30;
 
+#ifdef FFX_MSG_EARLY
+    int command = code[0];
+
+
+    switch (command) {
+#else
     switch (code[0]) {
+#endif
     case MESSAGE_MACRO_COMMAND:
-        if (code[1] < MESSAGE_MACRO_TEXT) {
-            if (g_TOMacroCmds[id][index]->type == MACRO_ARG_NONE) {
+        if (code[1] < 0x50) {
+            if (g_TOMacroCmds[id][index]->type == -1) {
                 return g_TOMacroFallbackText;
             }
-            if (g_TOMacroCmds[id][index]->type == MACRO_ARG_TEXT) {
+            if (g_TOMacroCmds[id][index]->type == 0) {
                 ret = (u8 *)g_TOMacroCmds[id][index]->value;
             }
-            if (g_TOMacroCmds[id][index]->type == MACRO_ARG_NUMBER) {
+            if (g_TOMacroCmds[id][index]->type == 1) {
                 ret = (u8 *)TOFuncMacroCmdValue(g_TOMacroCmds[id][index]);
             }
-            if (g_TOMacroCmds[id][index]->type == MACRO_ARG_NUMBER_COMMAS) {
+            if (g_TOMacroCmds[id][index]->type == 2) {
                 ret = (u8 *)TOFuncMacroCmdValue(g_TOMacroCmds[id][index]);
             }
-            if (g_TOMacroCmds[id][index]->type == MACRO_ARG_ITEM) {
+            if (g_TOMacroCmds[id][index]->type == 0x33) {
                 ret = TOStdGetItemName(g_TOMacroCmds[id][index]->value);
                 break;
             }
-            if (g_TOMacroCmds[id][index]->type == MACRO_ARG_EQUIPMENT) {
+            if (g_TOMacroCmds[id][index]->type == 0x34) {
                 ret = TOStdGetWeaponName(g_TOMacroCmds[id][index]->value);
                 break;
             }
-            if (g_TOMacroCmds[id][index]->type == MACRO_ARG_COMMAND) {
+            if (g_TOMacroCmds[id][index]->type == 0x35) {
                 ret = TOGetComName(g_TOMacroCmds[id][index]->value);
                 break;
             }
-            if (g_TOMacroCmds[id][index]->type == MACRO_ARG_ABILITY) {
+            if (g_TOMacroCmds[id][index]->type == 0x36) {
                 ret = TOGetAbilityName(g_TOMacroCmds[id][index]->value);
                 break;
             }
-            if (g_TOMacroCmds[id][index]->type == MACRO_ARG_TREASURE) {
+            if (g_TOMacroCmds[id][index]->type == 0x37) {
                 BattleRewards *rewards;
                 s16 total;
 
@@ -1261,7 +1566,6 @@ u8 *TOGetChangeMacroAddress(int id, u8 *code)
                     return g_TOMacroFallbackText;
                 }
                 if (rewards->gil > 0) {
-                    /* Bug of the original: with width 0 TOIntToMes writes an empty text, not the amount */
                     TOIntToMes(rewards->gil, g_TOMacroTextBuf, 0, 0);
                     ret = g_TOMacroTextBuf;
                     break;
@@ -1279,48 +1583,66 @@ u8 *TOGetChangeMacroAddress(int id, u8 *code)
                     break;
                 }
             }
-            if (g_TOMacroCmds[id][index]->type >= MESSAGE_MACRO_CHARACTER && g_TOMacroCmds[id][index]->type <= MESSAGE_MACRO_KEY_ITEM) {
-                g_TOMacroCmds[id][index]->type += g_TOMacroCmds[id][index]->value / MESSAGE_SHEET_CHARACTERS;
-                g_TOMacroCmds[id][index]->value %= MESSAGE_SHEET_CHARACTERS;
+            if ((u8)g_TOMacroCmds[id][index]->type >= 0x13 && (u8)g_TOMacroCmds[id][index]->type <= 0x23) {
+                g_TOMacroCmds[id][index]->type += g_TOMacroCmds[id][index]->value / 0xD0;
+                g_TOMacroCmds[id][index]->value %= 0xD0;
                 macroCode[0] = g_TOMacroCmds[id][index]->type;
-                macroCode[1] = g_TOMacroCmds[id][index]->value + MESSAGE_CHARACTER_FIRST;
-                macroCode[2] = MESSAGE_END;
+                macroCode[1] = g_TOMacroCmds[id][index]->value + 0x30;
+                macroCode[2] = 0;
                 ret = TOGetChangeMacroAddress(id, macroCode);
             }
-            if (g_TOMacroCmds[id][index]->type >= MACRO_ARG_DIGITS && g_TOMacroCmds[id][index]->type <= MACRO_ARG_DIGITS_LAST) {
-                TOIntToMes(g_TOMacroCmds[id][index]->value, g_TOMacroTextBuf, g_TOMacroCmds[id][index]->type - MACRO_ARG_DIGITS + 1, 0);
+            if ((u8)g_TOMacroCmds[id][index]->type >= 0x2B && (u8)g_TOMacroCmds[id][index]->type <= 0x32) {
+                TOIntToMes(g_TOMacroCmds[id][index]->value, g_TOMacroTextBuf, g_TOMacroCmds[id][index]->type - 0x2A, 0);
                 ret = g_TOMacroTextBuf;
             }
         } else {
             table = g_TOChangeMacroTablePtr;
-            offset = ((u16 (*)[2])table)[code[1] - MESSAGE_MACRO_TEXT][g_TOMsgWindows[id]->macroColumn];
+            offset = ((u16 (*)[2])table)[code[1] - 0x50][g_TOMsgWindows[id]->macroColumn];
             ret = table + offset;
         }
         break;
     case MESSAGE_MACRO_CHARACTER:
+#ifdef FFX_MSG_EARLY
+        ret = (u8 *)MsGetSaveChrName(index);
+#else
         ret = TOGetSaveChrName(index);
+#endif
         break;
-    case MESSAGE_MACRO_14:
-    case MESSAGE_MACRO_15:
-    case MESSAGE_MACRO_18:
+#ifdef FFX_MSG_EARLY
+    case MESSAGE_MACRO_ITEM_2:
+    case 0x1E:
+    case 0x1F:
+#endif
+    case 0x14:
+    case 0x15:
+    case 0x18:
         break;
     case MESSAGE_MACRO_ITEM:
-    case MESSAGE_MACRO_ITEM_2: {
+#ifndef FFX_MSG_EARLY
+    case MESSAGE_MACRO_ITEM_2:
+#endif
+    {
         BattleItemData *item = MsGetRomItem(index, &textBase);
-        ret = textBase + item->action.name.parts[0].offset;
+        ret = (u8 *)(textBase + (u16)item->action.name.parts[0].offset);
         break;
     }
-    case MESSAGE_MACRO_DIC_6:
-    case MESSAGE_MACRO_DIC_7:
-    case MESSAGE_MACRO_DIC_8:
-    case MESSAGE_MACRO_DIC_9:
-    case MESSAGE_MACRO_DIC_10:
-    case MESSAGE_MACRO_DIC_11:
-    case MESSAGE_MACRO_DIC_12:
-    case MESSAGE_MACRO_DIC_13:
-    case MESSAGE_MACRO_DIC_14:
-    case MESSAGE_MACRO_DIC_15:
-        table = DISC_PTR(u8, (g_TOMacroDic[MsGetSaveConfigEnglish()]->sections - MESSAGE_MACRO_CHARACTER)[code[0]]);
+    case 0x19:
+    case 0x1A:
+    case 0x1B:
+    case 0x1C:
+    case 0x1D:
+#ifndef FFX_MSG_EARLY
+    case 0x1E:
+    case 0x1F:
+#endif
+    case 0x20:
+    case 0x21:
+    case 0x22:
+#ifdef FFX_MSG_EARLY
+        table = DISC_PTR(u8, (g_TOMacroDic[0]->sections - 19)[command]);
+#else
+        table = DISC_PTR(u8, (g_TOMacroDic[MsGetSaveConfigEnglish()]->sections - 19)[code[0]]);
+#endif
         offset = ((u16 (*)[2])table)[index][g_TOMsgWindows[id]->macroColumn];
         ret = table + offset;
         break;
@@ -1328,8 +1650,8 @@ u8 *TOGetChangeMacroAddress(int id, u8 *code)
         ret = MsImportantName(index);
         break;
     case MESSAGE_INPUT:
-        if (code[1] >= MESSAGE_INPUT_DIGITS && code[1] < MESSAGE_INPUT_DIGITS + MESSAGE_INPUT_DIGITS_MAX) {
-            g_TOMsgSelects[id]->value = TOIntToMes(g_TOMsgSelects[id]->value, g_TOMacroTextBuf, code[1] - MESSAGE_INPUT_DIGITS + 1, 1);
+        if ((u8)(code[1] - 0x50) < 8) {
+            g_TOMsgSelects[id]->value = TOIntToMes(g_TOMsgSelects[id]->value, g_TOMacroTextBuf, code[1] - 0x4F, 1);
             ret = g_TOMacroTextBuf;
         } else {
             ret = 0;
@@ -1344,12 +1666,19 @@ u8 *TOGetChangeMacroAddress(int id, u8 *code)
 
 u16 *MacroDic_Section(int section, int lang)
 {
-    return DISC_PTR(u16, (g_TOMacroDic[lang]->sections - MESSAGE_MACRO_CHARACTER)[section]);
+#ifdef FFX_MSG_EARLY
+    lang = 0;
+#endif
+    /* ids start at 19 */
+    return DISC_PTR(u16, (g_TOMacroDic[lang]->sections - 19)[section]);
 }
 
 u16 *MacroDic_SaveDicSection(int lang)
 {
-    return DISC_PTR(u16, g_TOMacroDic[lang]->sections[MESSAGE_MACRO_DIC_11 - MESSAGE_MACRO_CHARACTER]);
+#ifdef FFX_MSG_EARLY
+    lang = 0;
+#endif
+    return DISC_PTR(u16, g_TOMacroDic[lang]->sections[11]);
 }
 
 int TOGetChangeMacroWordCount(int id, u8 *code)
@@ -1361,10 +1690,10 @@ int TOGetChangeMacroWordCount(int id, u8 *code)
         return 0;
     }
     while (*text != 0) {
-        if (TOGetGroup(*text) == MESSAGE_GROUP_MACRO) {
+        if (TOGetGroup(*text) == 3) {
             count += TOGetChangeMacroWordCount(id, text);
         }
-        if (*text >= MESSAGE_SHEET_MENU) {
+        if (*text >= 0x26) {
             count++;
         }
         text = TOSkipCode(text);
@@ -1382,11 +1711,11 @@ int TOGetChangeMacroWidth(int id, u8 *code, int flags)
         return 0;
     }
     while (*text != 0) {
-        if (TOGetGroup(*text) == MESSAGE_GROUP_MACRO) {
+        if (TOGetGroup(*text) == 3) {
             width += TOGetChangeMacroWidth(id, text, flags);
             text = TOSkipCode(text);
-        } else if (*text == MESSAGE_POSITION && (text[1] > MESSAGE_POSITION_FURTHER && text[1] < MESSAGE_POSITION_FURTHER_END)) {
-            width += text[1] - MESSAGE_POSITION_FURTHER;
+        } else if (*text == MESSAGE_POSITION && (u8)(text[1] - 0xE1) < 0xF) { /* 0xE1..0xEF */
+            width += text[1] - 0xE0;
             text = TOSkipCode(text);
         } else {
             text = TOGetFontWidthInterMode(text, flags, &glyphWidth);
@@ -1405,11 +1734,11 @@ int TODrawChangeMacroLimit(int id, u8 *text, TextItem *item, int count, int limi
     }
     while (*text != 0 && count < limit) {
         if (*text == MESSAGE_POSITION) {
-            if (text[1] >= MESSAGE_POSITION_FURTHER && text[1] < MESSAGE_POSITION_FURTHER_END) {
-                item->box.x0 += text[1] - MESSAGE_POSITION_FURTHER;
+            if (text[1] >= 0xE0 && text[1] < 0xF0) {
+                item->box.x0 += text[1] - 0xE0;
             }
             text = TOSkipCode(text);
-        } else if (TOGetGroup(*text) == MESSAGE_GROUP_MACRO) {
+        } else if (TOGetGroup(*text) == 3) {
             count = TODrawChangeMacroLimit(id, text, item, count, limit);
             text = TOSkipCode(text);
         } else {
@@ -1431,11 +1760,11 @@ void TODrawChangeMacro2(TOMsgWindow *window, u8 *text, TextItem *item)
     }
     while (*text != 0 && window->wordIndex < window->shownWords) {
         if (*text == MESSAGE_POSITION) {
-            if (text[1] >= MESSAGE_POSITION_FURTHER && text[1] < MESSAGE_POSITION_FURTHER_END) {
-                item->box.x0 += text[1] - MESSAGE_POSITION_FURTHER;
+            if (text[1] >= 0xE0 && text[1] < 0xF0) {
+                item->box.x0 += text[1] - 0xE0;
             }
             text = TOSkipCode(text);
-        } else if (TOGetGroup(*text) == MESSAGE_GROUP_MACRO) {
+        } else if (TOGetGroup(*text) == 3) {
             TODrawChangeMacro2(window, text, item);
             text = TOSkipCode(text);
         } else {
@@ -1459,13 +1788,11 @@ void TODrawMovieChangeMacro2(TOMsgWindow *window, u8 *text, TextItem *item)
     }
     while (*text != 0 && window->wordIndex < window->shownWords) {
         if (*text == MESSAGE_POSITION) {
-            if (text[1] >= MESSAGE_POSITION_FURTHER && text[1] < MESSAGE_POSITION_FURTHER_END) {
-                item->box.x0 += text[1] - MESSAGE_POSITION_FURTHER;
+            if (text[1] >= 0xE0 && text[1] < 0xF0) {
+                item->box.x0 += text[1] - 0xE0;
             }
             text = TOSkipCode(text);
-        } else if (TOGetGroup(*text) == MESSAGE_GROUP_MACRO) {
-            /* Not TODrawMovieChangeMacro2, so a macro inside a macro would get the font of normal messages. No text of the disc
-             * does this (English texts). */
+        } else if (TOGetGroup(*text) == 3) {
             TODrawChangeMacro2(window, text, item);
             text = TOSkipCode(text);
         } else {
@@ -1488,13 +1815,13 @@ char *TOFuncMacroCmdValue(MenuMacroArg *arg)
     int left;
     int i;
 
-    sprintf(buf, g_TOMacroCmdValueFmt, arg->value);
+    sprintf(buf, g_TOMacroCmdValueFmt, (s32)arg->value);
     left = strlen(buf);
     in = buf;
     out = g_TONumberFmtBuf;
     for (i = 0; left > 0; i++, left--) {
-        if (left % 3 == 0 && i > 0 && arg->type == MACRO_ARG_NUMBER_COMMAS) {
-            *out++ = MESSAGE_CHARACTER_COMMA;
+        if (left % 3 == 0 && i > 0 && arg->type == 2) { /* type 2: with separators */
+            *out++ = 0x46;
         }
         *out++ = *in++;
     }
@@ -1507,7 +1834,7 @@ int TOGetMessageInputCursor(int id)
     if (g_TOMsgWindows[id]->hasInput == 1) {
         MessageInput *input = g_TOMsgSelects[id];
 
-        if (input->state > MESSAGE_CHOICE_NONE) {
+        if (input->state > 0) {
             return input->cursor;
         }
     }

@@ -5,7 +5,6 @@
 
 #include "externs.h"
 #include "ffx/oef2.h"
-#include "p8_api.h"
 extern struct Chr *g_monster1_chr;
 extern struct Oef2Hdr *g_effect_oef2;
 extern Slot80 g_smoke_part;
@@ -17,6 +16,13 @@ extern char g_msg_particle_overflow[];
 extern char g_msg_blood_init[];
 extern char g_msg_blood_close[];
 extern char g_msg_smoke_init[];
+
+extern int effect_debug_log(char *, ...);
+extern void anim_particle_pool_init(AnimatedParticlePool *, AnimatedParticle *, int);
+extern void anim_particle_pool_update(AnimatedParticlePool *);
+extern AnimatedParticle *anim_particle_pool_alloc(AnimatedParticlePool *, ShapeAnimation *);
+extern void *anim_particle_pool_draw(AnimatedParticlePool *, ShapeDrawParams *, void *, float);
+extern void anim_particle_pool_set_forces(AnimatedParticlePool *, float gravity, float drag, float *matrix);
 
 /* One drop with a random direction, speed and rotation. */
 void sahagin_eaten_spawn_blood_particle(AnimatedParticlePool *pool, ShapeAnimation *shape_anim, struct Vec4 *center, int variant)
@@ -60,9 +66,9 @@ void sahagin_eaten_blood_init(void)
     for (i = 0; i < 2; i++) {
         ShapeDrawWork *work;
         if (i == 0) {
-            anim = op_oef2_a_get(g_effect_oef2, OEF2_TABLE_MODELS, SAHAGIN_EATEN_SPRITE_BLOOD_0);
+            anim = op_oef2_a_get(g_effect_oef2, OEF2_TABLE_MODELS, 0);
         } else if (i == 1) {
-            anim = op_oef2_a_get(g_effect_oef2, OEF2_TABLE_MODELS, SAHAGIN_EATEN_SPRITE_BLOOD_1);
+            anim = op_oef2_a_get(g_effect_oef2, OEF2_TABLE_MODELS, 1);
         }
         g_blood_shape_anims[i] = anim;
         work = &g_blood_draw_works[i];
@@ -108,7 +114,7 @@ int sahagin_eaten_smoke_init(void)
 {
     effect_debug_log(g_msg_smoke_init, g_effect_frame);
     g_PppCurrentHeapMgr = &g_particle_heap_mgr;
-    _pppStartPart(&g_smoke_part, 0x1000, PARTICLE_PART(g_particle_cfg->parts, SAHAGIN_EATEN_PARTICLE_SMOKE), 1);
+    _pppStartPart(&g_smoke_part, 0x1000, PARTICLE_PART(g_particle_cfg->parts, 2), 1);
     g_smoke_part.pose.position.x = 68.44915f;
     g_smoke_part.pose.position.y = -29.72764f;
     g_smoke_part.pose.position.z = -169.93805f;
@@ -136,7 +142,8 @@ int sahagin_eaten_smoke_update(void)
         }
         g_PppCurrentHeapMgr = &g_particle_heap_mgr;
         _pppAllFreePObject(&g_smoke_part);
-        StartParticlePart(&g_smoke_part, &g_particle_heap_mgr, g_particle_cfg, SAHAGIN_EATEN_PARTICLE_SMOKE);
+        g_PppCurrentHeapMgr = &g_particle_heap_mgr;
+        _pppStartPart(&g_smoke_part, 0x1000, PARTICLE_PART(g_particle_cfg->parts, 2), 1);
     }
     return 1;
 }

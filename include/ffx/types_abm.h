@@ -1,12 +1,9 @@
 #ifndef FFX_TYPES_ABM_H
 #define FFX_TYPES_ABM_H
 
-/* Part of types.h: the sphere grid (AbmWork) with its menu windows, and the classes and files of the particle
- * scripts. */
-
 #include "ffx/disc_ptr.h"
 
-/* ---- lists ---- */
+/* ======== types from the 0x24DCD0-0x276C38 (w8) ======== */
 
 typedef void (*ListCallback)(void *context, int index, int frame);
 typedef struct ListNode {
@@ -24,8 +21,6 @@ typedef struct ObjTable {
     u16 count;
     u16 frame;
 } ObjTable;
-
-/* ---- menu windows of the sphere grid ---- */
 
 /* Macro type 0 stores the address of a text. Numeric types carry a value or lookup key. */
 typedef sptr MenuMacroValue;
@@ -110,10 +105,17 @@ typedef struct AbmMenuState {
     AbmMenuReqFn onChoice;
 } AbmMenuState;
 
-/* ---- nodes, links and spheres of the grid ---- */
-
 enum {
+#ifdef FFX_ABM_FOUR_LINKS
+    ABM_MAX_LINKS = 4,
+#else
     ABM_MAX_LINKS = 5,
+#endif
+#ifdef FFX_ABM_123_ICONS
+    ABM_ICON_COUNT = 123,
+#else
+    ABM_ICON_COUNT = 130,
+#endif
     ABM_LINK_VISITING = 1,
     ABM_LINK_BLOCKED = 2,
     ABM_LINK_REACHABLE = 4,
@@ -146,7 +148,7 @@ typedef struct AbmLink {
     u16 pad06;
     u16 cellA;
     u16 cellB;
-    u8 traversedMask;         /* one bit per character, saved in SaveSphereGrid.linkTraversed */
+    u8 traversedMask;         /* one bit per character, persisted in SaveAbmMap */
     u8 sampleCount;
     u8 linkFlags;
     u8 f0F;
@@ -199,8 +201,6 @@ typedef struct AbmSphereRequest {
     u8 mask;
 } AbmSphereRequest;
 
-/* ---- what is drawn of the grid ---- */
-
 typedef struct AbmGridPoint {
     float x;
     float y;
@@ -209,12 +209,16 @@ typedef struct AbmGridPoint {
     float labelPos[4];
     s32 initialColors[3]; /* AbmapInitPlyTag stores the player or cursor colors. No readers. */
     u8 *name;
+#ifdef FFX_ABM_FIXED_TAGS
+    OpShapePacket *labelShape;
+#else
     s16 nameWidth;
     s16 nameHeight;
     s16 halfLabelHeight;
     s16 labelHeight;
     s16 labelPadding;
     s16 h3A;
+#endif
     float radius;
     float f40;                     /* AbmapInitPlyTag stores 2.0f for both tag types. No readers. */
     u16 nodeIndex;                 /* grid node index */
@@ -223,7 +227,11 @@ typedef struct AbmGridPoint {
     s16 textOffsetX;
     s16 textOffsetY;
     u8 placement;                  /* marker placement attempt, low two bits select a side */
+#ifdef FFX_ABM_FIXED_TAGS
+    u8 pad47[9];                  /* all releases advance by 0x50 per marker */
+#else
     u8 b4F;
+#endif
 } AbmGridPoint;
 
 typedef struct AbmOffset {
@@ -250,8 +258,6 @@ typedef struct AbmGridVtx {
     int x, y, z;
     float q;
 } AbmGridVtx;
-
-/* ---- the sphere grid screen ---- */
 
 /* Message shown temporarily in place of the selected row's help text. */
 typedef struct AbmNotice {
@@ -283,7 +289,8 @@ typedef struct AbmCallbacks {
     void (*draw)(void);
 } AbmCallbacks;
 
-/* Work area of the sphere grid screen (lpamng). */
+/* Work area of the sphere grid screen (lpamng). Offsets below refer to PAL.
+ * Earlier versions have one fewer pointer per node and some have seven fewer icons. */
 typedef struct AbmWork {
     s16 markerCount;          /* entries starting at offset 8, drawn by AbmapDrawMap */
     s16 nodeCount;
@@ -293,7 +300,7 @@ typedef struct AbmWork {
     AbmNode nodes[1024];       /* 0x0808 */
     AbmLink links[1024];     /* 0xA808 */
     s16 markerSizes[8][2];
-    AbmNodeIcon icons[130];
+    AbmNodeIcon icons[ABM_ICON_COUNT];
     u8 pad11088[8];
     AbmGridPoint points[8];         /* seven character positions and the cursor at 0x112C0 */
     float position[4];        /* 0x11310 */
@@ -326,7 +333,7 @@ typedef struct AbmWork {
     u8 previousPlayer;
     u8 portraitSlideMode;
     u8 portraitSlideStep;
-    u8 windowSide;           /* eiAbmCalc: 1 near the left end of the grid (gridMinX), 0 near the right end, else unchanged */
+    u8 windowSide;           /* selected from the camera bounds in eiAbmCalc */
     u8 windowSlideStep;
     u8 windowSliding;
     u8 nodeHighlightShown;   /* 1 while a target is chosen: AbmapDrawNodesEamap highlights the selected nodes */
@@ -388,7 +395,12 @@ typedef struct AbmWork {
     u8 visibleCells[ABM_GRID_ROWS * ABM_GRID_COLS];
 } AbmWork;
 
-/* ---- particle scripts: classes, properties and events ---- */
+/* The grid work area ends at the same address in every release. The menu
+ * state and the 0x18000-byte link sample buffer immediately precede it. */
+#define ABM_WORK_BYTES ((sizeof(AbmWork) + 15) & ~15)
+#define ABM_WORK_ADDR (0x01E80000 - ABM_WORK_BYTES)
+#define ABM_MENU_ADDR (ABM_WORK_ADDR - sizeof(AbmMenuState))
+#define ABM_SAMPLE_ADDR (ABM_MENU_ADDR - 0x18000)
 
 /* Each class definition ends in n property descriptors. Each live object
  * stores its current event pointers at the byte offset specified by eventTableOffset. */
@@ -406,9 +418,7 @@ typedef void (*PropertyObjectCb)(ScriptWork *object, T6_PrEnt *property);
 typedef struct PppMngFull T6_ColMgr;
 typedef void (*PropertyManagerCb)(T6_ColMgr *manager);
 
-/* The callbacks of one property of the particle engine; ops in T6_PrEnt picks an entry of the table (g_pppPropOps). The name is made
- * from the tables, it is not a proven original name. */
-typedef struct PppPropOps {
+typedef struct T6_PrOps {
     u8 pad0[4];
     void (*runClass)(T6_PrCls *cls, T6_PrDef *def, T6_PrEnt *property, int index);
     PropertyFrameCb onFrame;
@@ -419,11 +429,10 @@ typedef struct PppPropOps {
     PropertyObjectCb onCreate;
     PropertyObjectCb onLoop;
     PropertyObjectCb onDelete;
-} PppPropOps;
-typedef PppPropOps T6_PrOps; /* old name, still used below 09400 and in src/ */
+} T6_PrOps;
 
 struct T6_PrEnt {
-    DISC_WORD(PppPropOps) ops;   /* an index in the file */
+    DISC_WORD(T6_PrOps) ops;   /* an index in the file */
     u16 eventSize;
     u8 pad6[2];
     DISC_WORD(PropertyEvent) initialEvent;
@@ -453,8 +462,6 @@ struct T6_PrCls {
     u8 callbackIndex;
     u8 padF;
 };
-
-/* ---- particle files, and what a particle is attached to ---- */
 
 typedef struct FpPdtEntry {
     ParticlePose pose;

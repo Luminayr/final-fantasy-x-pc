@@ -4,6 +4,7 @@
  * Before them comes the debug mode for effects: it loads test files and lets the pad restart, pause and move effects
  * and steer a camera. Between the two are a few helpers called by the battle code and the effect overlays. */
 #include "common.h"
+#include "ffx/op_debug.h"
 #include "ffx/gs_regs.h"
 #include "ffx/opus_operand.h"
 #include "ffx/dma_channel.h"
@@ -81,6 +82,35 @@ extern s32 g_OpuDebugCamAngle;
 extern R6Vec3 g_OpuDebugCamPos;
 extern R6Vec3 g_OpuDebugCamDir;
 
+/* g_OpRuntimeState as opu_debug_check uses it (OpRuntimeState names only a part, some members with another type).
+   The names are guessed from the use in this function. */
+typedef struct {
+    u8 paused;           /* OpRuntimeState.pauseMasks: switched by a button, */
+    s8 pauseHeld;        /* 0 while the button for single frames is pressed; the pause needs both */
+    u8 pad2[4];
+    s16 slotRow;         /* slot chosen in the list below */
+    u16 slotList;        /* 0 or 1, index of slots.lists */
+    u16 runFrames16;     /* frames without pause since the restart */
+    u8 bC;               /* switched by a button, not read here */
+    u8 padD;
+    s8 debugCamera;
+    u8 padF;
+    s8 mirror;
+    u8 pad11[4];
+    s8 mode15;
+    u8 pad16[2];
+    s32 cameraHandle;
+    u8 pad1C[0x18];
+    s32 startArg;        /* passed to effect.start */
+    u8 pad38[6];
+    s8 targetIndex;      /* character the debug camera looks at */
+    s8 debugControls;    /* the pad controls the effects, the debug menu is off */
+    s32 runFrames;
+    u8 pad44;
+    s8 targetDrawIndex;
+} OpDbg;
+#define DBG (*(OpDbg *)&g_OpRuntimeState)
+
 static inline u32 opuPadRepeated(u32 *pad, u32 mask)
 {
     return pad[OP_PAD_REPEATED] & mask;
@@ -103,23 +133,23 @@ void opu_debug_check(void)
     s16 speed;
     s32 paused;
 
-    if (g_OpRuntimeState.debugMode == 0) {
+    if (DBG.mirror == 0) {
         return;
     }
 
     setSpeed = 0;
     pad = &g_OpPad1State;
-    if ((pad[OP_PAD_HELD] & OP_PAD_R1) && (pad[OP_PAD_PRESSED] & OP_PAD_R2) && hw->padEnabled != 0) {
-        if (g_OpRuntimeState.debugControls != 0) {
-            g_OpRuntimeState.debugControls = 0;
+    if ((pad[OP_PAD_HELD] & OP_PAD_R1) && (pad[OP_PAD_PRESSED] & OP_PAD_R2) && hw->b8 != 0) {
+        if (DBG.debugControls != 0) {
+            DBG.debugControls = 0;
             TkSetDebugMenuStatus(1);
         } else {
-            g_OpRuntimeState.debugControls = 1;
+            DBG.debugControls = 1;
             TkSetDebugMenuStatus(0);
         }
     }
 
-    if (g_OpRuntimeState.debugControls == 0) {
+    if (DBG.debugControls == 0) {
         return;
     }
 
@@ -145,7 +175,7 @@ void opu_debug_check(void)
                         overlayPool->callbacks->pool.releaseParticles(0);
                     }
                     opu_test_data_read(readMode);
-                    if (hw->restartAfterRead != 0) {
+                    if (hw->b4 != 0) {
                         reload = 1;
                     }
                     goto do_reload; /* DEBT(GOTO): preserve ee-gcc CFG */
@@ -161,10 +191,10 @@ do_reload:
                 if (hw->resourceMask & OP_TEST_EXTRA) {
                     op_vram_clear(0x3400, 0x800);
                 }
-                g_OpRuntimeState.paused = 0;
-                g_OpRuntimeState.pauseHeld = 0;
-                g_OpRuntimeState.runFrames16 = 0;
-                g_OpRuntimeState.runFrames = 0;
+                DBG.paused = 0;
+                DBG.pauseHeld = 0;
+                DBG.runFrames16 = 0;
+                DBG.runFrames = 0;
                 {
                     OpCharacterStatus *status = owu_chr_status;
                     for (i = 0; i < OP_CHARACTER_COUNT; i++, status++) {
@@ -201,12 +231,12 @@ do_reload:
                 if (overlayPool != 0) {
                     OpusCallbacks *callbacks = overlayPool->callbacks;
                     OpusPoolCallbacks *poolCallbacks = &callbacks->pool;
-                    s8 saved = g_OpRuntimeState.fileReadEnabled;
-                    g_OpRuntimeState.fileReadEnabled = 0;
-                    poolCallbacks->pushConfigs(0);
-                    callbacks->effect.start(g_OpRuntimeState.lastEffectKey);
-                    poolCallbacks->popConfigs(0);
-                    g_OpRuntimeState.fileReadEnabled = saved;
+                    s8 saved = DBG.mode15;
+                    DBG.mode15 = 0;
+                    poolCallbacks->f4C(0);
+                    callbacks->effect.start(DBG.startArg);
+                    poolCallbacks->f5C(0);
+                    DBG.mode15 = saved;
                 }
                 goto tail; /* DEBT(GOTO): preserve ee-gcc CFG */
             }
@@ -216,20 +246,20 @@ do_reload:
             }
             if (pad[OP_PAD_PRESSED] & OP_PAD_START) {
                 setSpeed = 1;
-                g_OpRuntimeState.paused = ~g_OpRuntimeState.paused;
+                DBG.paused = ~DBG.paused;
             }
-            if (g_OpRuntimeState.paused == 0) {
-                g_OpRuntimeState.pauseHeld = 0;
+            if ((s8)DBG.paused == 0) {
+                DBG.pauseHeld = 0;
                 repeated = pad[OP_PAD_REPEATED];
             } else {
                 repeated = pad[OP_PAD_REPEATED];
-                g_OpRuntimeState.pauseHeld = -1;
+                DBG.pauseHeld = -1;
                 if (repeated & OP_PAD_SQUARE) {
-                    g_OpRuntimeState.pauseHeld = 0;
+                    DBG.pauseHeld = 0;
                 }
             }
             {
-                s16 row = g_OpRuntimeState.slotRow;
+                s16 row = DBG.slotRow;
                 if (repeated & OP_PAD_L2) {
                     row--;
                     if (row < 0) {
@@ -242,7 +272,7 @@ do_reload:
                         row = 0;
                     }
                 }
-                g_OpRuntimeState.slotRow = row;
+                DBG.slotRow = row;
             }
         }
 
@@ -252,20 +282,20 @@ do_reload:
         if (pad[OP_PAD_HELD] & OP_PAD_TRIANGLE) {
             pressed = pad[OP_PAD_PRESSED];
             if (pressed & OP_PAD_SQUARE) {
-                g_OpRuntimeState.b0C = ~g_OpRuntimeState.b0C;
+                DBG.bC = ~DBG.bC;
             }
             if (pressed & OP_PAD_CIRCLE) {
-                g_OpRuntimeState.slotList = (g_OpRuntimeState.slotList + 1) & 1;
+                DBG.slotList = (DBG.slotList + 1) & 1;
             }
             if (pressed & OP_PAD_CROSS) {
-                g_OpRuntimeState.debugCamera = ~g_OpRuntimeState.debugCamera;
-                opd_camera_change(g_OpRuntimeState.debugCamera);
+                DBG.debugCamera = ~(u8)DBG.debugCamera;
+                opd_camera_change(DBG.debugCamera);
             }
         }
 
         {
-            s16 listIndex = (s16)g_OpRuntimeState.slotList;
-            s16 row = g_OpRuntimeState.slotRow;
+            s16 listIndex = (s16)DBG.slotList;
+            s16 row = DBG.slotRow;
             s16 *list = pool->slots.lists[listIndex];
             s16 slot = list[row];
             if (slot >= 0) {
@@ -294,7 +324,7 @@ do_reload:
             }
         }
 
-        if (g_OpRuntimeState.cameraHandle != 0) {
+        if (DBG.cameraHandle != 0) {
             if (!(pad[OP_PAD_HELD] & OP_PAD_TRIANGLE)) {
                 if (!(pad[OP_PAD_HELD] & OP_PAD_CIRCLE)) {
                     float step = 1.0f;
@@ -326,23 +356,23 @@ do_reload:
 
                             /* both buttons select the next target, in the original too */
                             if (opuPadRepeated(pad, OP_PAD_R2)) {
-                                g_OpRuntimeState.targetIndex += 1;
+                                DBG.targetIndex += 1;
                             } else {
-                                g_OpRuntimeState.targetIndex += 1;
+                                DBG.targetIndex += 1;
                             }
                             i = opus_chr_handle_count();
-                            if (g_OpRuntimeState.targetIndex < 0) {
-                                g_OpRuntimeState.targetIndex = i - 1;
+                            if (DBG.targetIndex < 0) {
+                                DBG.targetIndex = i - 1;
                             }
-                            if (g_OpRuntimeState.targetIndex >= i) {
-                                g_OpRuntimeState.targetIndex = 0;
+                            if (DBG.targetIndex >= i) {
+                                DBG.targetIndex = 0;
                             }
-                            i = (sptr)opd_target_handle_by_index(g_OpRuntimeState.targetIndex);
+                            i = (sptr)opd_target_handle_by_index(DBG.targetIndex);
                             if (i != 0) {
                                 float pos[4];
                                 Ch_OptposGet((Chr *)i, 0, pos);
                                 op_xyz_scale(&g_OpuDebugCamTarget.x, pos, 1.0f);
-                                g_OpRuntimeState.targetDrawIndex = opus_chr_draw_index_nth(g_OpRuntimeState.targetIndex);
+                                DBG.targetDrawIndex = opus_chr_draw_index_nth(DBG.targetIndex);
                             }
                             angle = g_OpuDebugCamTarget.y;
                             angle -= g_OpuDebugCamPos.y;
@@ -375,24 +405,24 @@ do_reload:
                     g_OpuDebugCamDir.x = g_OpuDebugCamTarget.x - g_OpuDebugCamPos.x;
                     g_OpuDebugCamDir.y = g_OpuDebugCamTarget.y - g_OpuDebugCamPos.y;
                     g_OpuDebugCamDir.z = g_OpuDebugCamTarget.z - g_OpuDebugCamPos.z;
-                    MsCameraSetRect(g_OpRuntimeState.cameraHandle, 1, (void *)&g_OpuDebugCamPos);
-                    MsCameraSetRect(g_OpRuntimeState.cameraHandle, 0, (void *)&g_OpuDebugCamTarget);
+                    MsCameraSetRect(DBG.cameraHandle, 1, (void *)&g_OpuDebugCamPos);
+                    MsCameraSetRect(DBG.cameraHandle, 0, (void *)&g_OpuDebugCamTarget);
                 }
             }
         }
     }
 
 tail:
-    paused = g_OpRuntimeState.paused & g_OpRuntimeState.pauseHeld;
+    paused = (s8)(DBG.paused & (u8)DBG.pauseHeld);
     if (paused == 0) {
-        g_OpRuntimeState.runFrames16 += 1;
-        g_OpRuntimeState.runFrames += 1;
+        DBG.runFrames16 += 1;
+        DBG.runFrames += 1;
     }
     speed = 0x100;
     if (paused != 0) {
         speed = 0;
     }
-    if (g_OpRuntimeState.paused != 0 || setSpeed != 0) {
+    if ((s8)DBG.paused != 0 || setSpeed != 0) {
         for (i = 0; i < OP_CHARACTER_COUNT; i++) {
             if (owu_chr_hd[i] != 0) {
                 Ch_SetMotionSpeed(owu_chr_hd[i], (s16)speed);
@@ -400,6 +430,7 @@ tail:
         }
     }
 }
+#undef DBG
 
 /* Number of characters that exist, in the field without the handles of the battle */
 int opus_chr_handle_count(void) {
@@ -433,14 +464,14 @@ Chr *opd_target_handle_by_index(int index)
     for (i = 0; i < OP_EXTRA_HANDLES; i++) {
         if (owu_chr_hd[first + i] != 0) {
             if (seen == index) {
-                goto found; /* goto: search hit: leaves the scan for the shared tail; the original computes the address again behind the label */
+                goto found; /* DEBT(GOTO): preserve ee-gcc CFG */
             }
             seen++;
         }
     }
     for (i = 0; i < OP_EXTRA_HANDLES; i++) {
         if (owu_chr_hd[first + i] != 0) {
-            goto found; /* goto: search hit: leaves the scan for the shared tail; the original computes the address again behind the label */
+            goto found; /* DEBT(GOTO): preserve ee-gcc CFG */
         }
     }
     return 0;
@@ -479,12 +510,12 @@ void opd_camera_change(int on) {
         MsCameraSetScrDpt(g_OpRuntimeState.cameraHandle, 1024.0f);
         MsBattleSpecialCameraPause(1);
         MsSetMouseCamera(0);
-        if (hw->hideMenu != 0) {
+        if (hw->b6 != 0) {
             Sg_EnableDrawMenu(0);
         } else {
             Sg_EnableDrawMenu(1);
         }
-        if (hw->hideGui != 0) {
+        if (hw->b5 != 0) {
             Sg_EnableDrawGui(0);
         } else {
             Sg_EnableDrawGui(1);
@@ -519,7 +550,7 @@ int op_et_battle_genko_counter_get(void) {
 /* -1 while a load of the cue is not finished (or the pray effect is waited for, see opu_ffx), else 0 */
 int op_et_cue_busy_check(int cue) {
     int busy;
-    if (g_OpSysFlags.prayEffectWait != 0) {
+    if (g_OpSysFlags.b[1] != 0) {
         busy = -1;
     } else if (op_oef2_sound_cue_check(cue) != 0) {
         busy = -1;
@@ -530,7 +561,7 @@ int op_et_cue_busy_check(int cue) {
 }
 
 void op_et_prayeff_send_read_through(int key) {
-    DebugPrintf(g_OpEtPrayEffSendReadThroughMsg);
+    OpDebugPrintf(g_OpEtPrayEffSendReadThroughMsg);
     op_et_eff_send_signal(key, 0x1000);
 }
 
@@ -661,12 +692,16 @@ u16 *opu_jump_etc(ScriptThread *th, u16 *pc)
         if (th->inBattle != 0) {
             value = MsBattleGetNum();
         }
-        goto cmp_u32; /* goto: shared tail: jumps back to the compare of an earlier case; gcc joins equal ends only forwards */
+        goto cmp_u32; /* DEBT(GOTO): preserve ee-gcc CFG */
     case 0x7000:
     case 0x8000: {
         int status = opus_get_chr_status_index(owu_chr_hd[sub->characterId], 0, 0);
+#ifdef FFX_TARGET_JP
+        value = owu_chr_status[status].key;
+#else
         OpCharacterStatus *record = &owu_chr_status[status];
         value = record->key;
+#endif
         target = (s16)pc[1];
         if (th->flags & 0x1000) {
             if (value != target) {
@@ -902,6 +937,7 @@ u16 *opu_jump_etc2(ScriptThread *th, u16 *pc)
             pc = opusJumpAt(pc, 1);
         }
         break;
+#ifndef FFX_OP_PRE_US
     case 0x6000:
         opu_code_name_print(th, pc);
         status = opus_get_chr_status_index(owu_chr_hd[sub->characterId], 0, 0);
@@ -912,6 +948,7 @@ u16 *opu_jump_etc2(ScriptThread *th, u16 *pc)
             pc += 2;
         }
         break;
+#endif
     }
 done:
     return pc;
@@ -1041,7 +1078,7 @@ u16 *opu_en_lock(ScriptThread *th, u16 *pc)
             character = (u8)pc[1];
             sub->characterId = character;
         } else {
-            DebugPrintf(g_OpuEnLockFieldErrMsg);
+            OpDebugPrintf(g_OpuEnLockFieldErrMsg);
         }
         pc += 2;
         break;
@@ -1071,7 +1108,7 @@ u16 *opu_en_lock(ScriptThread *th, u16 *pc)
             record = &owu_chr_status[status];
             sub->characterId = record->characterIndex;
         } else {
-            DebugPrintf(g_OpuEnLockNoChrNoFmt, number);
+            OpDebugPrintf(g_OpuEnLockNoChrNoFmt, number);
         }
         pc += 2;
         break;
@@ -1101,14 +1138,14 @@ u16 *opu_en_lock(ScriptThread *th, u16 *pc)
                 record = &owu_chr_status[status];
                 sub->characterId = record->characterIndex;
             } else {
-                DebugPrintf(g_OpuEnLockNoWeaponHandleMsg);
+                OpDebugPrintf(g_OpuEnLockNoWeaponHandleMsg);
             }
             pc += 2;
         }
         break;
     case 10:
         weapon = MsGetWeaponHandle(sub->characterId, 1);
-        goto weapon_common; /* goto: shared tail: jumps back into case 9; gcc joins equal ends only forwards */
+        goto weapon_common; /* DEBT(GOTO): preserve ee-gcc CFG */
     }
     return pc;
 }
@@ -1315,16 +1352,26 @@ u16 *opu_camera(ScriptThread *th, u16 *pc)
     case 10:
         g_OpCameraLimit = 0;
         break;
+#ifndef FFX_TARGET_JP
     case 11:
         MsBattleSpecialCameraPause(0);
         MsEffectCameraEnd(0);
         th->pool.camera = 0;
         break;
+#endif
+#if !defined(FFX_TARGET_JP) && !defined(FFX_TARGET_SEP28) && !defined(FFX_TARGET_OCT26) && \
+    !defined(FFX_TARGET_OPM) && !defined(FFX_TARGET_EUDEMO) && !defined(FFX_TARGET_EUBETA)
     case 12:
         if (camera != 0 && MsCameraIsCurrentID(camera) != 0) {
+#ifdef FFX_TARGET_USA
+            /* The US release adds the instruction length after applying the displacement. */
+            pc = opusJumpAt(pc, 1);
+#else
             return opusJumpAt(pc, 1);
+#endif
         }
         break;
+#endif
     }
     return pc + 2;
 }
@@ -1436,10 +1483,10 @@ u16 *opu_damage(ScriptThread *th, u16 *pc)
     effect = &owu_eff_status[sub->effectIndex];
     if (th->flags & 0x800) {
         mode = 2;
-        DebugPrintf(g_OpuDamageSetMotionCancelFmt, effect->key, sub->characterId);
+        OpDebugPrintf(g_OpuDamageSetMotionCancelFmt, effect->key, sub->characterId);
     } else {
         mode = 0;
-        DebugPrintf(g_OpuDamageSetFmt, effect->key, sub->characterId);
+        OpDebugPrintf(g_OpuDamageSetFmt, effect->key, sub->characterId);
     }
     switch ((s16)th->flags & 0xF000) {
     case 0x0000:
@@ -1450,10 +1497,12 @@ u16 *opu_damage(ScriptThread *th, u16 *pc)
         MsSetDamage(effect->key, sub->characterId, mode);
         pc++;
         break;
+#ifndef FFX_OP_EARLY
     case 0x2000:
         MsMergeDamage(effect->key, sub->characterId);
         pc++;
         break;
+#endif
     }
     return pc;
 }
@@ -1600,7 +1649,7 @@ u16 *opu_sys(ScriptThread *th, u16 *pc)
     return pc + 1;
 }
 
-/* 1 / 2: set / clear the wait for the pray effect (g_OpSysFlags.prayEffectWait), 3: wait until it is clear. 4 / 6: MsEffectReady 1 / 0, 5: wait for
+/* 1 / 2: set / clear the wait for the pray effect (g_OpSysFlags.b[1]), 3: wait until it is clear. 4 / 6: MsEffectReady 1 / 0, 5: wait for
  * MsEffectMotionLevel. 7 / 8: draw map, characters, menu and GUI, or none of them. */
 u16 *opu_ffx(ScriptThread *th, u16 *pc)
 {
@@ -1608,15 +1657,15 @@ u16 *opu_ffx(ScriptThread *th, u16 *pc)
 
     switch ((s16)(pc[1] - 1)) {
     case 0:
-        g_OpSysFlags.prayEffectWait = 1;
+        g_OpSysFlags.b[1] = 1;
         pc += 2;
         break;
     case 1:
         pc += 2;
-        g_OpSysFlags.prayEffectWait = 0;
+        g_OpSysFlags.b[1] = 0;
         break;
     case 2:
-        if (g_OpSysFlags.prayEffectWait != 0) {
+        if (g_OpSysFlags.b[1] != 0) {
             th->yieldTicks = 1;
         } else {
             pc += 2;
@@ -1769,7 +1818,7 @@ void opus_camera_limit(OpusPool *pool) {
     float otherHit[4];
     float depth;
 
-    if ((s16)g_OpSysFlags.cameraLimit != 0) {
+    if ((s16)g_OpSysFlags.hC != 0) {
         MsGetMapCenter(center);
         MsCameraGetPosNow(1, eye);
         MsCameraGetPosNow(0, lookAt);
@@ -1779,10 +1828,10 @@ void opus_camera_limit(OpusPool *pool) {
             float distance;
 
             hit[1] = eye[1];
-            distance = op_length_get(eye, hit) * (float)((s16)g_OpSysFlags.cameraLimit - 0x1000) * (1.0f / 256.0f);
+            distance = op_length_get(eye, hit) * (float)((s16)g_OpSysFlags.hC - 0x1000) * (1.0f / 256.0f);
             MsCameraSetRect(camera, 1, hit);
             MsCameraSetScrDpt(camera, depth - distance);
-            if (g_OpDebugMode != 0 && g_OpDebugControls.flashOnCameraLimit != 0) {
+            if (g_OpDebugMode != 0 && g_OpDebugControls.b0B != 0) {
                 op_flash_path3_forced(0x80800000, 0x48, 0);
             }
         }

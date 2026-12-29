@@ -12,14 +12,14 @@ void opus_ovl_init_no_vram_clear(OvlR6Obj *owner)
     int i;
 
     if (g_OpDebugMode != 0) {
-        V6DebugState *controls = &g_OpDebugControls;
+        V6DebugState *hw = &g_OpDebugControls;
 
-        if (controls->h40 & 0x10) {
-            s16 saved = controls->h40;
+        if (hw->h40 & 0x10) {
+            s16 saved = hw->h40;
 
-            controls->h40 = 0x10;
+            hw->h40 = 0x10;
             opu_test_data_read(1);
-            controls->h40 = saved;
+            hw->h40 = saved;
         }
     }
     owner->vt50 = g_overlay_header;

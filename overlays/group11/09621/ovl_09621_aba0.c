@@ -1,9 +1,6 @@
-/* Effect 09621 (Ultimate Jecht Shot): constructor of the light of the battle map (EgoBgValL). It keeps the colours of
- * the background and the fog and starts with all factors at 1, so nothing changes yet. */
 #include "ego_bg_val_l.h"
 #include "p6_attach.h"
 #include "vu0_overlay.h"
-#include "ovl_resident.h"
 
 /* Arguments of EgoBgValL_init, see ego_bg_val_l_init. */
 typedef struct {
@@ -14,6 +11,8 @@ typedef struct {
 extern EgoClass g_ego_bg_val_l_class; /* EgoBgValL */
 extern void yiGetBackColor(void *);
 extern void yiGetFogColor(void *);
+extern void yiSetColorScale(void *);
+extern void yiRenderEnable(int);
 
 void EgoBgValL_init(void *message)
 {

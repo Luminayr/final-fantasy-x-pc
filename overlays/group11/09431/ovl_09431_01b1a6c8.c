@@ -20,8 +20,7 @@ void total_annihilation_bolt_start(Bolt *bolt, float size, EgoFloat4 *position, 
     bolt->scale.v.z = 1.0f;
     bolt->scale.v.w = size * 0.7f;
     ego_std_mat_init(&bolt->mat, &g_scene_root, &g_root_mat, &bolt->position, &bolt->rotation, &bolt->scale);
-    ego_part_init(&bolt->part, &g_effect_root, &bolt->mat, g_particle_cfg, &g_particle_heap_mgr,
-                  ANNIHILATION_PARTICLE_BOLT);
+    ego_part_init(&bolt->part, &g_effect_root, &bolt->mat, g_particle_cfg, &g_particle_heap_mgr, 2);
     KeThResHd_Init(&bolt->pool, 1, 32);
     ego_th_cst_init(&bolt->path, &g_effect_root, end, &bolt->position, &bolt->pool, &g_bolt_path_params,
                     (EgoBoneMat *)&bolt->mat);
@@ -31,5 +30,5 @@ void total_annihilation_bolt_start(Bolt *bolt, float size, EgoFloat4 *position, 
     bolt->hitAll = hitAll;
     bolt->target = target;
     bolt->direction = direction;
-    bolt->state = ANNIHILATION_BOLT_START;
+    bolt->state = 0;
 }

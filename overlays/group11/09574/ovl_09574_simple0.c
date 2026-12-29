@@ -1,12 +1,11 @@
-/* Two functions in front of effect_debug_pad_transform_ctrl. Nothing refers to them, and their original names are not known. */
 #include "common.h"
 
-void effect_debug_pad_unused_1(void)
+void func_01B01EB8(void)
 {
 
 }
 
-void effect_debug_pad_unused_2(void)
+void func_01B01EC0(void)
 {
 
 }

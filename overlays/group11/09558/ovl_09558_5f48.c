@@ -2,9 +2,9 @@
 
 s32 EgoChrOvr_cleanup_norm(CharacterDraw **arg)
 {
-    struct Chr *character = (Chr *)(*arg)->source->chr;
+    struct Chr *h = ((EgoChr *)(*arg)->source)->chr;
 
-    Ch_TextureSetImageBase(character, -1, -1);
-    Ch_TextureSetClutBase(character, -1, -1);
-    return Ch_SetCalcNorm(character, 0);
+    Ch_TextureSetImageBase(h, -1, -1);
+    Ch_TextureSetClutBase(h, -1, -1);
+    return Ch_SetCalcNorm(h, 0);
 }

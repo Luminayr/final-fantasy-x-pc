@@ -1,8 +1,5 @@
-/* The same in 5 overlays (units.json lists them), here for 09559 (Delta Attack): give a scene camera something to do:
- * a path or an orbit for the eye (track 0) or the point it looks at (track 1), a roll, a screen depth. The eased ones
- * take the time from a curve. */
+/* Overlay 09559: rank 64 control track/ramp configuration helpers (0x01B02928..0x01B02D10). */
 #include "scene_camera.h"
-#include "camera_track_modes.h"
 
 CameraTrack *effect_camera_get_track(SceneCamera *, int);
 float angle_unwrap_signed(float, float);
@@ -12,7 +9,7 @@ void effect_camera_track_set_table(SceneCamera *camera, int trackIndex, CameraPo
     t->points = pointTable;
     t->remaining = frames;
     t->count = pointCount;
-    t->mode = CAMERA_TRACK_TABLE;
+    t->mode = 3;
     t->phase = 0.0f;
     t->step = 1.0f / ((float)frames / (float)pointCount);
 }
@@ -24,7 +21,7 @@ void effect_camera_track_set_table_eased(SceneCamera *camera, int trackIndex, Ca
     t->step = 1.0f / (float)frames;
     t->remaining = frames;
     t->count = pointCount;
-    t->mode = CAMERA_TRACK_TABLE_EASED;
+    t->mode = 4;
     t->phase = 0.0f;
 }
 
@@ -37,7 +34,7 @@ void effect_camera_track_set_orbit(SceneCamera *camera, int trackIndex, CameraPo
     }
     t->points = pointTable;
     t->count = pointCount;
-    t->mode = CAMERA_TRACK_ORBIT;
+    t->mode = 5;
     t->remaining = framesPerPoint * pointCount;
     t->phase = 0.0f;
     t->step = 1.0f / (float)framesPerPoint;
@@ -53,7 +50,7 @@ void effect_camera_track_set_orbit_eased(SceneCamera *camera, int trackIndex, Ca
     t->points = pointTable;
     t->curve = easeCurve;
     t->count = pointCount;
-    t->mode = CAMERA_TRACK_ORBIT_EASED;
+    t->mode = 6;
     t->remaining = framesPerPoint * pointCount;
     t->phase = 0.0f;
     t->step = 1.0f / (float)(framesPerPoint * pointCount);
@@ -66,13 +63,13 @@ void effect_camera_roll_set_lerp(SceneCamera *camera, float startRoll, float end
     s->end = endRoll;
     s->count = frames;
     s->remaining = frames;
-    s->mode = CAMERA_ROLL_LERP;
+    s->mode = 1;
 }
 
 void effect_camera_roll_set_table(SceneCamera *camera, float *rollTable, int valueCount, int framesPerValue) {
     CameraRoll *s = &camera->rollTrack;
     s->values = rollTable;
-    s->mode = CAMERA_ROLL_TABLE;
+    s->mode = 2;
     s->count = valueCount;
     s->remaining = framesPerValue * valueCount;
     s->phase = 0.0f;
@@ -81,7 +78,7 @@ void effect_camera_roll_set_table(SceneCamera *camera, float *rollTable, int val
 
 void effect_camera_depth_set_lerp(SceneCamera *camera, float startDepth, float endDepth, int frames) {
     CameraDepth *r = &camera->depthTrack;
-    r->mode = CAMERA_DEPTH_STEP;
+    r->mode = 1;
     r->remaining = frames;
     r->phase = startDepth;
     r->count = 0;
@@ -91,7 +88,7 @@ void effect_camera_depth_set_lerp(SceneCamera *camera, float startDepth, float e
 void effect_camera_depth_set_table(SceneCamera *camera, float *depthTable, int valueCount, int framesPerValue) {
     CameraDepth *r = &camera->depthTrack;
     r->values = depthTable;
-    r->mode = CAMERA_DEPTH_TABLE;
+    r->mode = 2;
     r->count = valueCount;
     r->remaining = framesPerValue * valueCount;
     r->phase = 0.0f;
@@ -101,7 +98,7 @@ void effect_camera_depth_set_table(SceneCamera *camera, float *depthTable, int v
 void effect_camera_depth_set_table_eased(SceneCamera *camera, float *depthTable, float *easeCurve, int valueCount, int framesPerValue) {
     CameraDepth *r = &camera->depthTrack;
     r->values = depthTable;
-    r->mode = CAMERA_DEPTH_TABLE_EASED;
+    r->mode = 3;
     r->curve = easeCurve;
     r->remaining = framesPerValue * valueCount;
     r->count = valueCount;

@@ -16,15 +16,14 @@
 #include "ffx/menu_popup.h"
 #include "ffx/menu_layout.h"
 #include "ffx/menu_panel.h"
-#include "ffx/language.h"
 
 
 u8 *TOGetSaveChrName(int chr)
 {
-    if (chr >= BTL_MON_TOP) {
+    if (chr >= 20) {
         return MsGetRamChrName(chr);
     }
-    if (TOGetFFXLang() == TO_LANG_JP && MsGetSaveConfigEnglish() == 0) {
+    if (TOGetFFXLang() == 0 && MsGetSaveConfigEnglish() == 0) {
         Atel_NameFromLang1((u8 *)MsGetSaveChrName(chr), g_TOSaveChrNames[chr].text);
         return g_TOSaveChrNames[chr].text;
     }
@@ -33,11 +32,11 @@ u8 *TOGetSaveChrName(int chr)
 
 void TOInitPadData(void)
 {
-    memset(&toPad, 0, sizeof(PadBlock));
+    memset(&toPad, 0, 0x40);
     toPad.leftX = 0x80;
     toPad.leftY = 0x80;
-    toPad.rightX = 0x80;
-    toPad.rightY = 0x80;
+    toPad.b20 = 0x80;
+    toPad.b21 = 0x80;
 }
 
 /* Head of a font file; the names are guessed from TOFTCTransfer, offsets count from the head. */
@@ -60,35 +59,43 @@ typedef struct FtcHdr {
 
 int TOFTCTransfer(FtcHdr *file)
 {
+#ifdef FFX_MSG_EARLY
+    u8 *widths;
+#endif
+
     if (file->version < 0xC8) {
         return 1;
     }
+#ifdef FFX_MSG_EARLY
+    widths = TOGetFontWidthTblAdrs(file->font);
+#endif
     g_TOFonts[file->font].pixels = (u8 *)file + file->pixelsOffset;
     g_TOFonts[file->font].pixelSize = file->pixelsSize;
     g_TOFonts[file->font].width = file->width;
     g_TOFonts[file->font].height = file->height;
-    if (file->font == TO_FONT_MAIN) {
+    if (file->font == 0) {
         memcpy(g_TOFont0PixelBuf, (u8 *)file + file->pixelsOffset, file->pixelsSize);
         g_TOFonts[file->font].pixels = g_TOFont0PixelBuf;
     }
-    if (file->font == TO_FONT_ENGLISH) {
+#ifndef FFX_MSG_EARLY
+    if (file->font == 4) {
         memcpy(g_TOFontPixelBuf, (u8 *)file + file->pixelsOffset, file->pixelsSize);
         g_TOFonts[file->font].pixels = g_TOFontPixelBuf;
     }
     switch (file->font) {
-    case TO_FONT_MAIN:
+    case 0:
         g_TOFonts[file->font].widths = g_TOFont0Widths;
         break;
-    case TO_FONT_EVENT:
+    case 1:
         g_TOFonts[file->font].widths = g_TOFont1Widths;
         break;
-    case TO_FONT_BATTLE:
+    case 2:
         g_TOFonts[file->font].widths = g_TOFont2Widths;
         break;
-    case TO_FONT_MENU:
+    case 3:
         g_TOFonts[file->font].widths = g_TOFont3Widths;
         break;
-    case TO_FONT_ENGLISH:
+    case 4:
         g_TOFonts[file->font].widths = g_TOFont4Widths;
         break;
     default:
@@ -96,6 +103,9 @@ int TOFTCTransfer(FtcHdr *file)
         return 1;
     }
     memcpy(g_TOFonts[file->font].widths, (u8 *)file + file->widthsOffset, file->widthsSize);
+#else
+    memcpy(widths, (u8 *)file + file->widthsOffset, file->widthsSize);
+#endif
     return 0;
 }
 
@@ -139,7 +149,7 @@ void TOTransImageHL(const void *addr, int dbp, int psm, int x, int y, int w, int
     tag[1].ul128 = 0;
     tag[1].ui32[1] = (u32)(uptr)addr;
     g_TOGsCopyPacket[0] = SCE_GIF_SET_TAG(4, 0, 0, 0, 0, 1);
-    g_TOGsCopyPacket[1] = GIF_REG_AD;
+    g_TOGsCopyPacket[1] = 0xE; /* A+D */
     g_TOGsCopyPacket[2] = GS_SET_BITBLTBUF(0, 0, 0, dbp, bufferWidth, psm);
     g_TOGsCopyPacket[3] = GS_REG_BITBLTBUF;
     g_TOGsCopyPacket[4] = ((u64)x << 32) | ((u64)y << 48);
@@ -181,7 +191,7 @@ void TOCopyGsLocalImage(int sbp, int spsm, int ssax, int ssay, int unused4, int 
     tag.ui32[0] = 5; /* REFE, 5 quadwords */
     tag.ui32[1] = (u32)(uptr)g_TOGsCopyPacket;
     g_TOGsCopyPacket[0] = SCE_GIF_SET_TAG(4, 1, 0, 0, 0, 1);
-    g_TOGsCopyPacket[1] = GIF_REG_AD;
+    g_TOGsCopyPacket[1] = 0xE; /* A+D */
     g_TOGsCopyPacket[2] = GS_SET_BITBLTBUF(sbp, bufferWidth, spsm, dbp, bufferWidth, dpsm);
     g_TOGsCopyPacket[3] = GS_REG_BITBLTBUF;
     g_TOGsCopyPacket[4] = (u64)ssax | ((u64)ssay << 16) | ((u64)dsax << 32) | ((u64)dsay << 48);
@@ -196,21 +206,46 @@ void TOCopyGsLocalImage(int sbp, int spsm, int ssax, int ssay, int unused4, int 
     sceGsSyncPath(0, 0);
 }
 
+#if defined(FFX_MSG_US) || defined(FFX_TARGET_JP_INTL)
+static inline int toBaseFont(void)
+{
+    int type;
+    if (FFXGetLang() == 0) {
+        if (MsGetSaveConfigEnglish() == 0) {
+            type = 0;
+        } else {
+            type = 4;
+        }
+    } else {
+        type = 4;
+    }
+    return type;
+}
+#define TO_FONT_LANG() FFXGetLang()
+#else
+#define toBaseFont() TOGetInternationalBaseDicType()
+#define TO_FONT_LANG() TOGetFFXLang()
+#endif
+
 void TOTransTexture(void)
 {
-    MenuFont *font;
-
-    font = &g_TOFonts[TOGetInternationalBaseDicType()];
+#ifdef FFX_MSG_EARLY
+    TOTransImageHL(g_TOFonts[0].pixels, TO_VRAM_FONT, SCE_GS_PSMT4, 0, 0, g_TOFonts[0].width, g_TOFonts[0].height);
+#else
+    MenuFont *font = &g_TOFonts[toBaseFont()];
     TOTransImageHL(font->pixels, TO_VRAM_FONT, SCE_GS_PSMT4, 0, 0, font->width, font->height);
+#endif
     if (MsBattleGetStatus() != 0) {
         if (MsBattleGetFontAddress() != 0) {
-            TOTransImageHL(g_TOFonts[TO_FONT_BATTLE].pixels, TO_VRAM_FONT_EXTRA, SCE_GS_PSMT4, 0, 0, g_TOFonts[TO_FONT_BATTLE].width, g_TOFonts[TO_FONT_BATTLE].height);
+            TOTransImageHL(g_TOFonts[2].pixels, 0x3D00, SCE_GS_PSMT4, 0, 0, g_TOFonts[2].width, g_TOFonts[2].height);
         }
-        if (TOGetFFXLang() == TO_LANG_JP) {
-            TOTransImageHL(g_TOFonts[TO_FONT_ENGLISH].pixels, TO_VRAM_FONT_ENGLISH, SCE_GS_PSMT4, 0, 0, g_TOFonts[TO_FONT_ENGLISH].width, g_TOFonts[TO_FONT_ENGLISH].height);
+#ifndef FFX_MSG_EARLY
+        if (TO_FONT_LANG() == 0) {
+            TOTransImageHL(g_TOFonts[4].pixels, 0x3D40, SCE_GS_PSMT4, 0, 0, g_TOFonts[4].width, g_TOFonts[4].height);
         }
+#endif
     } else if (AtelGetExpandFTCAdrs() != 0) {
-        TOTransImageHL(g_TOFonts[TO_FONT_EVENT].pixels, TO_VRAM_FONT_EXTRA, SCE_GS_PSMT4, 0, 0, g_TOFonts[TO_FONT_EVENT].width, g_TOFonts[TO_FONT_EVENT].height);
+        TOTransImageHL(g_TOFonts[1].pixels, 0x3D00, SCE_GS_PSMT4, 0, 0, g_TOFonts[1].width, g_TOFonts[1].height);
     }
     TOTransImageHL(g_TOTextureImage, TO_VRAM_ASCII_FONT, SCE_GS_PSMT4, 0, 0, 0x80, 0x100);
     TOTransImageHL(g_TOIconTexAdrs, TO_VRAM_ICON, SCE_GS_PSMT4, 0, 0, 0x100, 0x80);
@@ -221,24 +256,34 @@ void TOTransTexture(void)
 
 void TOTransTextureMenu(void)
 {
-    int type = TOGetInternationalBaseDicType();
+#ifdef FFX_MSG_EARLY
+    TOTransImageHL(g_TOFonts[0].pixels, TO_VRAM_FONT, SCE_GS_PSMT4, 0, 0, g_TOFonts[0].width, g_TOFonts[0].height);
+#else
+    int type = toBaseFont();
 
-    if (TOGetFFXLang() == TO_LANG_JP) {
-        TOTransImageHL(g_TOFonts[TO_FONT_MAIN].pixels, TO_VRAM_FONT, SCE_GS_PSMT4, 0, 0, g_TOFonts[TO_FONT_MAIN].width, g_TOFonts[TO_FONT_MAIN].height);
-        TOTransImageHL(g_TOFonts[TO_FONT_ENGLISH].pixels, TO_VRAM_FONT_ENGLISH, SCE_GS_PSMT4, 0, 0, g_TOFonts[TO_FONT_ENGLISH].width, g_TOFonts[TO_FONT_ENGLISH].height);
+    if (TO_FONT_LANG() == 0) {
+        TOTransImageHL(g_TOFonts[0].pixels, TO_VRAM_FONT, SCE_GS_PSMT4, 0, 0, g_TOFonts[0].width, g_TOFonts[0].height);
+        TOTransImageHL(g_TOFonts[4].pixels, 0x3D40, SCE_GS_PSMT4, 0, 0, g_TOFonts[4].width, g_TOFonts[4].height);
     } else {
         TOTransImageHL(g_TOFonts[type].pixels, TO_VRAM_FONT, SCE_GS_PSMT4, 0, 0, g_TOFonts[type].width, g_TOFonts[type].height);
     }
+#endif
     if (SaMenuGetFtcBuf() != 0) {
-        TOTransImageHL(g_TOFonts[TO_FONT_MENU].pixels, TO_VRAM_FONT_EXTRA, SCE_GS_PSMT4, 0, 0, g_TOFonts[TO_FONT_MENU].width, g_TOFonts[TO_FONT_MENU].height);
+        TOTransImageHL(g_TOFonts[3].pixels, 0x3D00, SCE_GS_PSMT4, 0, 0, g_TOFonts[3].width, g_TOFonts[3].height);
     }
     TOTransImageHL(g_TOTextureImage, TO_VRAM_ASCII_FONT, SCE_GS_PSMT4, 0, 0, 0x80, 0x100);
     TOTransImageHL(g_TOIconTexAdrs, TO_VRAM_ICON, SCE_GS_PSMT4, 0, 0, 0x100, 0x80);
+#ifdef FFX_MSG_EARLY
+    TOTransImageHL(g_TOMenuTexAdrs, TO_VRAM_MENU, SCE_GS_PSMT8, 0, 0, 0x100, 0x100);
+    TOTransImageHL(g_TOStrTexAdrs, TO_VRAM_STR, SCE_GS_PSMT4, 0, 0, 0x200, 0x80);
+    TOTransImageHL(g_TOClutPackAdrs, TO_CLUT_MENU, SCE_GS_PSMCT32, 0, 0, 0x40, 0x40);
+#else
     TOTransImageHL(g_TOStrTexAdrs, TO_VRAM_STR, SCE_GS_PSMT4, 0, 0, 0x200, 0x80);
     if (TOGetSwapEnvExecFlag() == 0) {
         TOTransImageHL(g_TOMenuTexAdrs, TO_VRAM_MENU, SCE_GS_PSMT8, 0, 0, 0x100, 0x100);
         TOTransImageHL(g_TOClutPackAdrs, TO_CLUT_MENU, SCE_GS_PSMCT32, 0, 0, 0x40, 0x40);
     }
+#endif
 }
 
 void TOTransBtlMenuTexture(void)
@@ -246,11 +291,42 @@ void TOTransBtlMenuTexture(void)
     TOTransImageHL(TOGetBtlMenuTexAdrs(), TO_VRAM_BTL_MENU, SCE_GS_PSMT8, 0, 0, 0x100, 0x100);
 }
 
+#ifdef FFX_MSG_EARLY
+void TOReadMessageFile(int id, void *buf, int unused)
+#else
 void TODVDFileRead(int group, int id, void *buf)
+#endif
 {
     SysVt *cd = GetCD();
 
+#ifdef FFX_MSG_EARLY
+    cd->f10(0x12);
+#else
     cd->f10(group);
+#endif
     cd->readFile(id, buf, 0, 0);
     cd->f8(0);
 }
+
+#ifdef FFX_MSG_EARLY
+void *TOReadMessageFileAuto(int id, int option)
+{
+    SysVt *cd = GetCD();
+    void *buf;
+#if defined(FFX_TARGET_JP)
+    enum { allocLine = 2302 };
+#elif defined(FFX_TARGET_SEP28)
+    enum { allocLine = 2308 };
+#else
+    enum { allocLine = 2306 };
+#endif
+
+    cd->f10(0x12);
+    buf = user_malloc(cd->f14(id), 2, g_TOMeswinSrcFileName, allocLine);
+    if (!buf) {
+        return 0;
+    }
+    TOReadMessageFile(id, buf, option);
+    return buf;
+}
+#endif

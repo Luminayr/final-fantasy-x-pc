@@ -1,8 +1,9 @@
 #include "three_pass_mesh_state.h"
 #include "p1_overlay.h"
-#include "p8_api.h"
 
 extern MeshEffect09630 *g_scene_work;
+extern void effect_task_free(void *);
+extern void *effect_target_get_handle(int);
 
 void shiva_summon_blend_draw_stop(void)
 {

@@ -1,5 +1,3 @@
-/* 09414: holds the effect back until its resources are loaded and the battle lets it start, and two callbacks that
- * do nothing. */
 #include "common.h"
 #include "ovl_resident.h"
 extern int g_cue_done;

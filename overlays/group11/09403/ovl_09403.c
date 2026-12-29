@@ -12,7 +12,8 @@
 #include "rcef_overlay.h"
 #include "rcef_pose.h"
 
-extern struct PppPropOps *g_particle_prop_ops_tbl[];
+extern void rcefSetMove(int chr_id, int mode, int target, int frames, int d0, int d1, float speed, float offset, float scale, float z, float accel);
+extern int g_particle_prop_ops_tbl[];
 extern u8 g_particle_heap_mgr[8];
 extern u8 g_effect_oef2_packet[8];
 extern int g_emit_steps_left; /* remaining ring steps */
@@ -29,12 +30,12 @@ void body_splash_seq_retreat_motion(W3Task *task);
 void body_splash_seq_land_motion(W3Task *task);
 void rcef_seq_reset_caster_wait_only(W3Task *task);
 void rcef_seq_task_finish(W3Task *task);
-void body_splash_shockwave_par_task(RcefObj *obj);
+void body_splash_shockwave_par_task(W3Task *task);
 void body_splash_dual_dust_emitter(W3Task *task);
 void body_splash_ground_mote_emitter(W3Task *task);
-void body_splash_bone27_dust_anime_task(RcefObj *obj);
-void body_splash_bone43_dust_anime_task(RcefObj *obj);
-void body_splash_ground_mote_par_task(RcefObj *obj);
+void body_splash_bone27_dust_anime_task(W3Task *task);
+void body_splash_bone43_dust_anime_task(W3Task *task);
+void body_splash_ground_mote_par_task(W3Task *task);
 
 void body_splash_seq_wait_cue_idle(W3Task *task)
 {
@@ -124,15 +125,17 @@ void rcef_seq_task_finish(W3Task *task)
 }
 
 /* ring spark on the caster */
-void body_splash_shockwave_par_task(RcefObj *obj)
+void body_splash_shockwave_par_task(W3Task *task)
 {
+    RcefObj *obj = (RcefObj *)task;
+
     rcefPlaySe(1);
     rcefObjAttachChrOpt(obj, g_RcefMainCtx.caster, 0);
     rcefObjSetMode(obj, RCEF_OBJ_WORLD_AXES);
     rcef_obj_set_scale(obj, 0.9f);
     rcefMainKickPar(&g_RcefMainCtx, obj, 0, 0);
-    rcefTaskSetSeq(&obj->task, rcef_seq_task_finish);
-    rcefTaskCallSeq(&obj->task, rcefTaskWaitParEndSeq);
+    rcefTaskSetSeq(task, rcef_seq_task_finish);
+    rcefTaskCallSeq(task, rcefTaskWaitParEndSeq);
 }
 
 /* ring step tick: kick spark batches while steps remain */
@@ -158,8 +161,9 @@ void body_splash_ground_mote_emitter(W3Task *task)
 }
 
 /* radial ring spark, optpos 27 */
-void body_splash_bone27_dust_anime_task(RcefObj *obj)
+void body_splash_bone27_dust_anime_task(W3Task *task)
 {
+    RcefObj *obj = (RcefObj *)task;
     float ang;
     float frac;
 
@@ -176,15 +180,19 @@ void body_splash_bone27_dust_anime_task(RcefObj *obj)
     obj->rot[0] = 0;
     obj->rot[1] = 0;
     obj->rot[3] = 0;
-    rcef_obj_set_scale(obj, 0.55f);
+    obj->scale[3] = 0;
+    obj->scale[0] = 0.55f;
+    obj->scale[1] = 0.55f;
+    obj->scale[2] = 0.55f;
     rcefObjAnimeStart(&g_RcefMainCtx, obj, 0);
-    rcefTaskSetSeq(&obj->task, rcef_seq_task_finish);
-    rcefTaskWait(&obj->task, 32);
+    rcefTaskSetSeq(task, rcef_seq_task_finish);
+    rcefTaskWait(task, 32);
 }
 
 /* radial ring spark, optpos 43 */
-void body_splash_bone43_dust_anime_task(RcefObj *obj)
+void body_splash_bone43_dust_anime_task(W3Task *task)
 {
+    RcefObj *obj = (RcefObj *)task;
     float ang;
     float frac;
 
@@ -201,15 +209,19 @@ void body_splash_bone43_dust_anime_task(RcefObj *obj)
     obj->rot[0] = 0;
     obj->rot[1] = 0;
     obj->rot[3] = 0;
-    rcef_obj_set_scale(obj, 0.55f);
+    obj->scale[3] = 0;
+    obj->scale[0] = 0.55f;
+    obj->scale[1] = 0.55f;
+    obj->scale[2] = 0.55f;
     rcefObjAnimeStart(&g_RcefMainCtx, obj, 0);
-    rcefTaskSetSeq(&obj->task, rcef_seq_task_finish);
-    rcefTaskWait(&obj->task, 32);
+    rcefTaskSetSeq(task, rcef_seq_task_finish);
+    rcefTaskWait(task, 32);
 }
 
 /* bind mote on the caster */
-void body_splash_ground_mote_par_task(RcefObj *obj)
+void body_splash_ground_mote_par_task(W3Task *task)
 {
+    RcefObj *obj = (RcefObj *)task;
     int caster = g_RcefMainCtx.caster;
 
     rcefObjAttachChrOpt(obj, caster, 0);
@@ -217,8 +229,8 @@ void body_splash_ground_mote_par_task(RcefObj *obj)
     rcef_obj_set_pos(obj, 0, -1.0f, 0);
     rcef_obj_set_scale(obj, 0.5f);
     rcefMainKickPar(&g_RcefMainCtx, obj, 0, 1);
-    rcefTaskSetSeq(&obj->task, rcef_seq_task_finish);
-    rcefTaskCallSeq(&obj->task, rcefTaskWaitParEndSeq);
+    rcefTaskSetSeq(task, rcef_seq_task_finish);
+    rcefTaskCallSeq(task, rcefTaskWaitParEndSeq);
 }
 
 #define RCEF_FIRST_SEQ body_splash_seq_wait_cue_idle

@@ -1,8 +1,6 @@
-/* Throws the balls of Attack Reels one after the other, five to twelve frames apart, at the targets of the current
- * script. The including file defines
+/* Throws the balls of Attack Reels one after the other, four to eleven frames apart, at the targets of the current script. The including file defines
  *   REELS_ATTACK_FLIGHT_TASK   the task of a ball
- *   REELS_ATTACK_AURA          the particle round Wakka, which fades with the last ball
- * The includer declares what is used here. */
+ *   REELS_ATTACK_AURA          the particle round Wakka, which fades with the last ball */
 void reels_attack_throw_step_selected(EffectScript *script) {
     EffectVec startPos;
     EffectVec rot;
@@ -10,6 +8,8 @@ void reels_attack_throw_step_selected(EffectScript *script) {
     ReelsScene *scene;
     BounceGroup *group;
     TrailFlight *ball;
+    float *end;
+    float *start;
     P8Task *task;
     s32 target;
 
@@ -24,7 +24,7 @@ void reels_attack_throw_step_selected(EffectScript *script) {
     if (group->mode == 0) {
         MMI_COPY_VEC_A3(&startPos, &scene->origin);
     } else {
-        effect_caster_weapon_get_pos(&startPos.x);
+        effect_caster_weapon_get_pos(&startPos);
     }
 
     rot.x = 0.0f;
@@ -40,21 +40,23 @@ void reels_attack_throw_step_selected(EffectScript *script) {
     if (group->mode == 0) {
         offset.x = op_random(5.0f);
         offset.y = op_random(2.0f) + -16.0f;
-        vec3_add_rotated_offset(&rot.x, &startPos.x, &offset.x);
+        vec3_add_rotated_offset(&rot, &startPos, &offset);
     }
 
-    MMI_COPY_VEC_A3(ball->start, &startPos);
+    start = ball->start;
+    MMI_COPY_VEC_A3(start, &startPos);
 
+    end = ball->end;
     target = scene->current->targets[group->next];
-    effect_target_get_pos(target, ball->end, 4);
+    effect_target_get_pos(target, end, 4);
     if (group->mode == 0) {
         ball->end[0] += op_random(4.0f);
         ball->end[1] += op_random(4.0f);
         ball->end[2] += op_random(4.0f);
     }
 
-    vec3_dir_to_pitch_yaw(ball->angles, ball->start, ball->end);
-    ball->remaining = (s32)(vec3_distance(ball->start, ball->end) / 10.0f) + 1;
+    vec3_dir_to_pitch_yaw(ball->angles, start, end);
+    ball->remaining = (s32)(vec3_distance(start, end) / 10.0f) + 1;
     if (ball->remaining < 0) {
         ball->remaining = 1;
     }

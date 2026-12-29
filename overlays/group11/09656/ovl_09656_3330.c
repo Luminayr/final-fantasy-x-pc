@@ -1,12 +1,11 @@
-/* Effect 09656 (Hellfire, underwater): the targets of the camera above the ground of the targets, at height 50 while
- * the piece of ground is thrown and at height 10 for the hit, both in the space of the camera script. */
 #include "model_particle_scene.h"
 
 #include "ovl_resident.h"
-#include "p8_api.h"
 extern ParticleScene9607 *g_scene_work;
 extern float g_slab_throw_camera_target_end[3];
 extern float g_hit_camera_target[3];
+
+void *effect_camera_get_slot(int index);
 
 void dark_hellfire_ground_cam_local(float *out)
 {

@@ -1,5 +1,3 @@
-/* Effect 09559 (Delta Attack): draws the pool of curves. Behind the head of a curve lies a row of sprites that get
- * weaker towards its end; their size can change along the row, too. */
 #include "sprite_animation.h"
 #include "transform_point.h"
 #include "scene.h"
@@ -13,7 +11,7 @@ extern void op_spline_xyz(float *dst, float t, void *pts, void *tbl, int n);
 /* Draw the shape at the point t of the curve, unless t is at or past the end (1.0). */
 #define DRAW_POINT()                                                            \
     if (t <= 0.9999999999) {                                                    \
-        op_spline_xyz(point, t, curve->points, curve->tangents, curve->pointCount); \
+        op_spline_xyz(point, t, curve->points, curve->tangents, curve->segments); \
         point[3] = 1.0f;                                                        \
         model[0][0] = model[1][1] = model[2][2] = scale;                        \
         TRANSFORM_POINT(model[3], g_pppCameraMatrix, point);                    \

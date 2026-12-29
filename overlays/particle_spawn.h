@@ -9,7 +9,7 @@
 /* One entry of the table; the object with the same index is started. */
 typedef struct {
     P8Vec position;             /* 0x00 */
-    float scale;                /* 0x10 */
+    float speed;                /* 0x10 */
     float yaw;                  /* 0x14 */
     int resource;               /* 0x18: index of the particle resource */
     int unused;                 /* 0x1C */

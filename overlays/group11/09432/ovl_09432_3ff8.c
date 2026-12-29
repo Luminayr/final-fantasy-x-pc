@@ -4,29 +4,29 @@
 static inline void ego_rise_and_drift_step(EgoTaskCall *call, EgoRiseAndDrift *drift)
 {
     switch (drift->state) {
-    case EGO_DRIFT_START:
-        drift->state = EGO_DRIFT_SINK;
+    case 0:
+        drift->state = 20;
         ego_rise_and_drift_step(call, drift);
         return;
-    case EGO_DRIFT_SINK:
+    case 20:
         drift->timer = 60;
         drift->speed = 7.0f;
-        drift->state = EGO_DRIFT_SINKS;
-    case EGO_DRIFT_SINKS:
+        drift->state = 21;
+    case 21:
         drift->speed *= 0.8f;
         drift->transform->n0->v.y += drift->speed;
         if (drift->timer > 0) {
             break;
         }
-        drift->state = EGO_DRIFT_RISE;
+        drift->state = 10;
         ego_rise_and_drift_step(call, drift);
         return;
-    case EGO_DRIFT_RISE:
+    case 10:
         drift->spinSpeed = 0;
-        drift->state = EGO_DRIFT_SPEEDS_UP;
+        drift->state = 11;
         drift->speed = 0.0f;
         drift->riseSpeed = 0.0f;
-    case EGO_DRIFT_SPEEDS_UP:
+    case 11:
         drift->speed += 0.006f;
         drift->riseSpeed += 0.003f;
         drift->spinSpeed += 2;
@@ -34,13 +34,12 @@ static inline void ego_rise_and_drift_step(EgoTaskCall *call, EgoRiseAndDrift *d
         drift->transform->n1->v.y += drift->spinSpeed;
         drift->transform->n0->v.y -= drift->riseSpeed;
         drift->transform->n0->v.z += drift->speed;
-        /* after 64 frames; the turn stays the same for 80 more and then slows down */
         if (drift->spinSpeed >= 0x80) {
             drift->timer = 80;
             drift->state++;
         }
         break;
-    case EGO_DRIFT_MOVES:
+    case 12:
         drift->transform->n0->v.x -= drift->speed;
         drift->transform->n1->v.y += drift->spinSpeed;
         drift->transform->n0->v.y -= drift->riseSpeed;
@@ -50,21 +49,21 @@ static inline void ego_rise_and_drift_step(EgoTaskCall *call, EgoRiseAndDrift *d
             drift->state++;
         }
         break;
-    case EGO_DRIFT_TURN_SLOWS:
+    case 13:
         drift->spinSpeed -= 4;
         drift->transform->n1->v.y += drift->spinSpeed;
         if (drift->spinSpeed <= 0) {
             drift->state++;
         }
-    case EGO_DRIFT_MOVES_STRAIGHT:
+    case 14:
         drift->transform->n0->v.x -= drift->speed;
         drift->transform->n0->v.y -= drift->riseSpeed;
         drift->transform->n0->v.z += drift->speed;
         break;
-    case EGO_DRIFT_END:
+    case 10000:
         ego_task_unlink(call->task);
         ego_task_free(call->task);
-        drift->state = EGO_SPARK_FINISHED;
+        drift->state = 20000;
         break;
     }
     drift->timer--;

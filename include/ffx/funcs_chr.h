@@ -1,8 +1,7 @@
 #ifndef FFX_FUNCS_CHR_H
 #define FFX_FUNCS_CHR_H
 
-/* Part of funcs.h: functions of chr, main and tk. */
-
+/* ---- functions of the w0 chunks, 0x101CB0-0x1275E8 ---- */
 Chr *Ch_Allocate(s32 id);
 Chr *Ch_HandleFromId(s32 id);
 int ChN_DataDispose(int id, int quiet);
@@ -264,7 +263,11 @@ void Ch_MotionSetMoves(Chr *chr, s32 i, s32 v);
 s8 Ch_SetShadowMode(Chr *chr, int v);
 float Ch_SetWeight(Chr *chr, float v);
 s8 Ch_GetResHide(Chr *chr);
+#ifdef FFX_TARGET_OPM
+void Ch_SetResHide(Chr *chr, int v);
+#else
 void Ch_SetResHide(Chr *chr, s8 v);
+#endif
 float Ch_GetThickness(Chr *chr);
 float Ch_SetThickness(Chr *chr, float v);
 float Ch_GetThicknessBtlCam(Chr *chr);
@@ -361,7 +364,6 @@ void Ch_TextureSetup(Chr *chr);
 s16 Ch_ClutGetNb(Chr *chr);
 void Ch_TextureSetAnim(Chr *chr, int group, int index);
 void Sg_FadeInW(int v);
-void Sg_FadeIn(int v);
 s16 Sg_GetBlur(void);
 s16 Sg_AccGetAlpha(void);
 void Sg_FlashReset(void);
@@ -497,7 +499,11 @@ s32 Ch_IdGetEncount(Chr *chr);
 s32 Ch_IdGetWater(Chr *chr);
 void Ch_IdSetDefPid(Chr *chr);
 s32 Ch_IdGetEffect(Chr *chr);
+#ifdef FFX_TARGET_OPM
+void Sg_IdSetEffectTableIndex(int v);
+#else
 void Sg_IdSetEffectTableIndex(s8 v);
+#endif
 void Sg_IdEventInitAll(void);
 s8 Sg_IdExistShade(void);
 s32 Sg_MapGetDirSelect(void);
@@ -559,7 +565,7 @@ int Ch_SetSequence(Chr *chr, u32 seq);
 void Sg_LightSetDir(int a, void *b);
 void Sg_LightSetColor(int a, void *b);
 void Ch_ElemGetMatrix(Chr *chr, int i, void *dst);
-s32 Ch_ElemGetAttr(Chr *a, int b, void *c, void *d); /* 0, 1 or 2 after the upper two bits of the key found; no caller uses it */
+s32 Ch_ElemGetAttr(Chr *a, int b, void *c, void *d); /* result unused by callers; void matches the tail call in Ch_BindToElem */
 void Ch_NeckSetEnable(void *a, int b);
 s32 Ch_TextureSetBase(struct ChrTextureUpload *table, int count, int base, int index);
 void ch_TextureLoad(struct ChrTextureUpload *tbl, int cnt, int c);
@@ -584,6 +590,6 @@ void *_Sg_PcRead(const char *filename, s32 mode);
 s32 yiGetRenderStatus(void);
 void sceVu0CopyMatrix(void *src, void *dst);
 char *strcpy(char *dst, const char *src);
-LIBC_SIZE(int) strlen(const char *s);
+int strlen(const char *s);
 
 #endif /* FFX_FUNCS_CHR_H */

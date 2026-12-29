@@ -7,10 +7,9 @@
 
 #include "ovl_resident.h"
 #include "externs.h"
-#include "p8_api.h"
 extern int g_effect_id;
-extern u8 *g_ppp_packet_buf;
-extern u8 *g_shape_packet_buf;
+extern void *g_ppp_packet_buf;
+extern void *g_shape_packet_buf;
 extern TtRing g_s1_tt_scene;
 extern TtRing g_s2_tt_scene;
 extern TtRing g_s3_tt_scene;
@@ -19,7 +18,13 @@ extern char g_msg_s2_time[];
 extern char g_msg_s3_time[];
 extern char g_msg_effect_terminate[];
 
-extern u8 *g_pppPacketPtr;
+extern void *g_pppPacketPtr;
+
+extern int effect_debug_log(char *, ...);
+extern int effect_debug_screen_print(char *, ...);
+extern void effect_debug_screen_locate(int, int);
+extern int timed_effect_ring_update(TtRing *);
+extern int timed_effect_ring_end(TtRing *);
 
 int sahagin_eaten_effect_update(void)
 {

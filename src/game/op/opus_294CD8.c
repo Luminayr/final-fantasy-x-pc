@@ -1,10 +1,10 @@
 /* tu_315 0x294cd8-0x2967e8: medium; ~opus (config/tu_map.tsv) */
 /* Interpreter of the effect scripts (opus). The main loop walks one execution list of a pool, runs every task of each
  * script slot up to its next wait through the command table, and then moves the slot by its velocity; op_2B1720.c
- * calls it for lists 0, 1 and 2, effect overlays for pools of their own.
- * The file also has the flow, wait and float commands, the functions that start, stop
+ * calls it for lists 0, 1 and 2. The file also has the flow, wait and float commands, the functions that start, stop
  * and find slots, and lookups of monster and weapon effect files and character sizes. */
 #include "common.h"
+#include "ffx/op_debug.h"
 #include "ffx/opus_operand.h"
 #include "ffx/particle_vector.h"
 #include "ffx/particle_prog_ext.h"
@@ -36,15 +36,16 @@ extern float g_OpScreenMatrix[];
  * Tasks: a unit has up to four PCs, each with its own wait counter. Task 0 is the unit: opu_end in it ends all four and
  *   frees the slot, in another task it ends only that task.
  * A tick (opu_main_host): a task whose wait counter is not 0 only counts down. Otherwise it runs commands until one of
- *   them sets yieldTicks to n; it goes on n ticks later. In the first of the two passes each unit is moved after its tasks: velocity
+ *   them sets yieldTicks to n; it goes on n ticks later. Between the two passes over the list each unit is moved: velocity
  *   += acceleration, params += velocity, pos = params[1] / 16, then the update function of its updateSelector. In a pause
  *   the first pass and the integration stop, the tasks of the second pass go on.
  * End: opus_prog_off takes the number out of its execution list, stops the tasks and frees the work buffer, opus_draw_off
  *   takes it out of the draw list. A slot with an empty task 0 is free. */
 
 /* Runs the unit under the cursor of the active list and calls itself for the next one, until the second walk is over.
- * The walks over tasks and commands go by labels: in real loops the compiler keeps the table addresses in saved registers,
- * which the original does not do. */
+ * The labels inner, skip and op_loop are at 4 mod 8 (0x294EBC, 0x294F2C, 0x295034): no loop of the compiler starts there,
+ * and real loops move the table addresses into saved registers. A step that calls itself for the next task gives the same
+ * code, but not together with this one; for the next command it does not. */
 static inline void opus_run_list(ScriptThread *th, OpusPool *original)
 {
     ScriptSub *sub;
@@ -71,20 +72,20 @@ static inline void opus_run_list(ScriptThread *th, OpusPool *original)
             if (pc != 0) {
                 if (!th->secondPass) {
                     if ((sptr)pc <= 0 || th->updatesPaused != 0) {
-                        goto skip; /* DEBT(GOTO): with the opposite tests gcc puts the two halves in another order (11 instructions off) */
+                        goto skip; /* DEBT(GOTO): preserve ee-gcc CFG */
                     }
                 } else {
                     if ((sptr)pc >= 0) {
-                        goto skip; /* DEBT(GOTO): with the opposite tests gcc puts the two halves in another order (11 instructions off) */
+                        goto skip; /* DEBT(GOTO): preserve ee-gcc CFG */
                     }
                     pc = (u16 *)((uptr)pc & ~OPUS_PC_SECOND_PASS);
                 }
-                goto run; /* DEBT(GOTO): with the block in its place 112 instructions off */
+                goto run; /* DEBT(GOTO): preserve ee-gcc CFG */
             }
         skip:
             th->taskIndex++;
             if (th->taskIndex < OPUS_TASK_COUNT) {
-                goto inner; /* DEBT(GOTO): in a do while gcc moves the masking of pc behind the loop (7 instructions off) */
+                goto inner; /* DEBT(GOTO): preserve ee-gcc CFG */
             }
         }
         if (!th->secondPass) {
@@ -113,12 +114,11 @@ static inline void opus_run_list(ScriptThread *th, OpusPool *original)
                 }
             }
 
-            /* DEBT(FAKE): load and mask in two steps; in one 2 instructions off */
             value = sub->flags.mode;
             value &= OPUS_SKIP_POSITION_UPDATE;
             if (value == 0) {
                 OPUS_MOTION_STORE_POS(params);
-                value |= sub->updateSelector; /* DEBT(FAKE): value is 0 here; the original has the OR, a plain test is 7 instructions off */
+                value |= sub->updateSelector; /* value is 0 here; the original has the OR */
                 if (value != 0) {
                     jtbl_00373518[sub->updateSelector](th, pc);
                 }
@@ -133,24 +133,24 @@ run:
     waitTicks = sub->waitTicks;
     value = waitTicks[th->taskIndex];
     if (value != 0) {
-        waitTicks[th->taskIndex]--;
+        waitTicks[th->taskIndex] = value - 1;
     } else {
     op_loop:
         {
             s16 opcode = *pc;
 
             th->flags = opcode;
-            if (opcode & OPUS_OP_OVERLAY) {
-                pc = original->callbacks->commands[opcode & OPUS_OP_COMMAND](th, pc);
+            if (opcode & 0x100) { /* a command of the overlay */
+                pc = original->callbacks->commands[opcode & 0xFF](th, pc);
             } else {
-                pc = g_OpusCommandHandlerTable[opcode & OPUS_OP_COMMAND](th, pc);
+                pc = g_OpusCommandHandlerTable[opcode & 0xFF](th, pc);
             }
         }
         if (th->yieldTicks == 0) {
-            goto op_loop; /* DEBT(GOTO): a do while moves the table addresses into saved registers (87 instructions off) */
+            goto op_loop; /* DEBT(GOTO): preserve ee-gcc CFG */
         }
         value = th->yieldTicks;
-        value--; /* DEBT(FAKE): in two steps; yieldTicks - 1 at once 19 instructions off */
+        value--;
         waitTicks[th->taskIndex] += value;
         th->yieldTicks = 0;
         if (pc != 0 && th->secondPass) {
@@ -158,43 +158,51 @@ run:
         }
         sub->tasks[th->taskIndex] = pc;
     }
-    goto skip; /* DEBT(GOTO): the way back from run; goes only together with it */
+    goto skip; /* DEBT(GOTO): preserve ee-gcc CFG */
 }
 
 /* Runs one slot list of a pool for one tick, on a copy of the pool in the scratchpad. The list is walked twice: first the
  * tasks with a plain PC and the motion of every slot, then the tasks whose PC has OPUS_PC_SECOND_PASS. */
-void opu_main_host(u16 poolIndex, u8 list)
+void opu_main_host(int poolIndex_, int list_)
 {
+    u16 poolIndex = poolIndex_;
+    u8 list = list_;
     ScriptThread *th = op_spr_alloc(OPUS_THREAD_SIZE);
     OpusPool *original;
+    OpusPool *pool;
 
     g_OpActiveThread = th;
     original = g_OpusPools[poolIndex]; /* the original of the copy in th->pool */
     O4_M_COPY(th->localMatrix, g_OpCameraMatrix);
     O4_M_COPY(th->screenMatrix, g_OpScreenMatrix);
-    OPUS_POOL_COPY(&th->pool, original);
-    MMI_SQ_ZERO(0, &th->yieldTicks); /* the 16 bytes up to skipFirstPass */
+    pool = &th->pool;
+    OPUS_POOL_COPY(pool, original);
+    MMI_SQ_ZERO(0, &th->yieldTicks);
     th->listIndex = list;
     th->activeList = th->pool.slots.lists[list];
     if (MsBattleChrStart()) {
         th->inBattle = 1;
     }
-    if (Sg_GetCurExecFrames() == 0 || (g_OpRuntimeState.paused & g_OpRuntimeState.pauseHeld)) {
+    if (Sg_GetCurExecFrames() == 0 || (g_OpRuntimeState.pauseMasks[0] & g_OpRuntimeState.pauseMasks[1])) {
         th->updatesPaused = 1;
         th->skipFirstPass = -1;
     } else {
         th->updatesPaused = 0;
     }
     opus_run_list(th, original);
-    OPUS_POOL_COPY(original, &th->pool);
+    OPUS_POOL_COPY(original, pool);
     g_OpActiveThread = 0;
     op_spr_free(OPUS_THREAD_SIZE);
 }
 
-enum { BIND_WAIT_TICKS = 120 };
+/* The types of an effect key, in its top four bits. DEBT(NAME): from the messages of opu_et_end. */
+#define EFFECT_KEY_TYPE 0xF0000000
+#define EFFECT_KEY_WEAPON 0x30000000
+#define EFFECT_KEY_BIND 0x40000000
+#define EFFECT_KEY_BIND2 0x50000000
 
 /* Ends the task, with task 0 the whole unit. The first unit of a bind effect stays: it stops its tasks and comes back
- * to this command every BIND_WAIT_TICKS. */
+ * to this command every 120 ticks. */
 u16 *opu_end(ScriptThread *th, u16 *pc)
 {
     ScriptSub *sub = th->sub;
@@ -204,7 +212,7 @@ u16 *opu_end(ScriptThread *th, u16 *pc)
         opusClearTasks(sub);
         status = &owu_eff_status[sub->effectIndex];
         if (status->sub == sub && (status->key & EFFECT_KEY_TYPE) == EFFECT_KEY_BIND) {
-            th->yieldTicks = BIND_WAIT_TICKS;
+            th->yieldTicks = 120;
             return pc;
         }
         opus_prog_off(&th->pool, th->slotIndex);
@@ -218,8 +226,8 @@ u16 *opu_end(ScriptThread *th, u16 *pc)
     return 0;
 }
 
-/* Tells the battle, once, that the effect of the unit is over, and ends the unit; in a variant other
- * than 0 the unit goes on. For the effects of weapons and binds (EFFECT_KEY_*) it only prints a line. */
+/* Tells the battle, once, that the effect of the unit is over, and ends the unit; with a value in the top four bits of the
+ * opcode the unit goes on. */
 u16 *opu_et_end(ScriptThread *th, u16 *pc)
 {
     OpEffectStatus *status = &owu_eff_status[th->sub->effectIndex];
@@ -230,21 +238,21 @@ u16 *opu_et_end(ScriptThread *th, u16 *pc)
         type = key & EFFECT_KEY_TYPE;
         if (type == 0) {
             status->terminationSent = 1;
-            DebugPrintf(g_OpuEtEndEffectTerminateFmt, key);
+            OpDebugPrintf(g_OpuEtEndEffectTerminateFmt, key);
             MsEffectTerminate(key);
         } else {
             if (type == EFFECT_KEY_BIND) {
-                DebugPrintf(g_OpuEtEndBindTerminateFmt, key);
+                OpDebugPrintf(g_OpuEtEndBindTerminateFmt, key);
             }
             if (type == EFFECT_KEY_BIND2) {
-                DebugPrintf(g_OpuEtEndBind2TerminateFmt, key);
+                OpDebugPrintf(g_OpuEtEndBind2TerminateFmt, key);
             }
             if (type == EFFECT_KEY_WEAPON) {
-                DebugPrintf(g_OpuEtEndWeaponTerminateFmt, key);
+                OpDebugPrintf(g_OpuEtEndWeaponTerminateFmt, key);
             }
         }
     }
-    if (((s16)th->flags & OPUS_OP_VARIANT) != 0) {
+    if (((s16)th->flags & 0xF000) != 0) {
         return pc + 2;
     }
     opus_free_eff_status(key);
@@ -263,53 +271,44 @@ u16 *opu_end_no(ScriptThread *th, u16 *pc)
     return pc;
 }
 
-/* The seven bits above OPUS_OP_OVERLAY are the number of ticks. */
 u16 *opu_wait(ScriptThread *th, u16 *pc) {
     th->yieldTicks = th->flags >> 9;
     return pc + 1;
 }
 
-enum {
-    WAIT_RANDOM = 0,            /* up to the operand */
-    WAIT_BY_TARGET = 0x1000,    /* the operand times the number of the target */
-    WAIT_SLOT = 0x2000,         /* the time is in a float slot */
-    WAIT_CHR_STATUS = 0x3000,   /* until the character has a status record */
-    WAIT_UNIT_GONE = 0x8000,
-    WAIT_EVENT_EFFECT = 0x9000  /* until g_OpEventEffect is set */
-};
-
+/* Waits for a time that is random, by the number of the target or from a float slot, or for an event. */
 u16 *opu_wait_cond(ScriptThread *th, u16 *pc)
 {
     ScriptSub *sub = th->sub;
 
-    switch ((s16)th->flags & OPUS_OP_VARIANT) {
-    case WAIT_RANDOM:
+    switch ((s16)th->flags & 0xF000) {
+    case 0:
         th->yieldTicks = op_irandom_p((s16)pc[1]);
         pc += 2;
         break;
-    case WAIT_BY_TARGET:
+    case 0x1000:
         th->yieldTicks = (s16)pc[1] * opus_en_index(sub);
         pc += 2;
         break;
-    case WAIT_SLOT:
+    case 0x2000:
         th->yieldTicks = *OPUS_FLOAT_AT(sub, (s16)pc[1]);
         pc += 2;
         break;
-    case WAIT_CHR_STATUS:
+    case 0x3000: /* until the character has a status record */
         if (opus_get_chr_status_index_by_chrno((s16)pc[1]) < 0) {
             th->yieldTicks = 1;
         } else {
             pc += 2;
         }
         break;
-    case WAIT_UNIT_GONE:
+    case 0x8000: /* until the unit is gone */
         if (opus_no_get(&th->pool, sub, (s16)pc[1]) == th->pool.slots.subs) {
             pc += 2;
         } else {
             th->yieldTicks = 1;
         }
         break;
-    case WAIT_EVENT_EFFECT:
+    case 0x9000:
         if (g_OpEventEffect) {
             pc += 1;
         } else {
@@ -320,30 +319,22 @@ u16 *opu_wait_cond(ScriptThread *th, u16 *pc)
     return pc;
 }
 
-enum {
-    MOVE_NUMBER = 0,                /* slot = number */
-    MOVE_COPY = 0x1000,             /* within the unit */
-    MOVE_SWAP = 0x2000,             /* within the unit */
-    MOVE_FROM_OTHER = 0x3000,
-    MOVE_TO_OTHER = 0x4000,
-    MOVE_TO_OTHER_NEGATED = 0x5000  /* into the same slot */
-};
-
-/* Copies, swaps or negates float slots. Except in MOVE_NUMBER, one halfword packs the byte offsets of both slots. */
+/* Copy, swap or negate float slots. Except in the immediate form, one halfword packs the byte offsets of both slots.
+ * 0x400: the number of another unit follows the opcode. 0x200: run the update function of the unit afterwards. */
 u16 *opu_float_move(ScriptThread *th, u16 *pc)
 {
     ScriptSub *sub = th->sub;
     ScriptSub *target;
     u16 flags = th->flags;
     s16 packed;
-    s16 number;
+    s16 immediate;
     u8 high;
     u8 low;
     float *src;
     float *dst;
     float value;
 
-    if (flags & OPUS_OP_OTHER_UNIT) {
+    if (flags & 0x400) {
         target = opus_no_get(&th->pool, sub, (s16)pc[1]);
         pc += 1;
         flags = th->flags;
@@ -351,20 +342,20 @@ u16 *opu_float_move(ScriptThread *th, u16 *pc)
         target = sub;
     }
     packed = pc[1];
-    number = pc[2];
-    switch (flags & OPUS_OP_VARIANT) {
-    case MOVE_NUMBER:
-        value = (float)number;
+    immediate = pc[2];
+    switch (flags & 0xF000) {
+    case 0x0000: /* slot = immediate */
+        value = (float)immediate;
         *OPUS_FLOAT_AT(target, packed) = value;
         pc += 3;
         break;
-    case MOVE_COPY:
+    case 0x1000: /* copy within the unit */
         high = packed >> 8;
         low = packed;
         *OPUS_FLOAT_AT(target, low) = *OPUS_FLOAT_AT(target, high);
         pc += 2;
         break;
-    case MOVE_SWAP:
+    case 0x2000: /* swap within the unit */
         high = packed >> 8;
         low = packed;
         src = OPUS_FLOAT_AT(target, high);
@@ -374,41 +365,35 @@ u16 *opu_float_move(ScriptThread *th, u16 *pc)
         *src = value;
         pc += 2;
         break;
-    case MOVE_FROM_OTHER:
+    case 0x3000: /* copy from the other unit */
         high = packed >> 8;
         low = packed;
         *OPUS_FLOAT_AT(sub, low) = *OPUS_FLOAT_AT(target, high);
         pc += 2;
         break;
-    case MOVE_TO_OTHER:
-        high = packed >> 8;
+    case 0x4000: /* copy to the other unit */
         low = packed;
-        *OPUS_FLOAT_AT(target, high) = *OPUS_FLOAT_AT(sub, low);
+        high = packed >> 8;
+        dst = OPUS_FLOAT_AT(target, high);
+        *dst = *OPUS_FLOAT_AT(sub, low);
         pc += 2;
         break;
-    case MOVE_TO_OTHER_NEGATED:
+    case 0x5000: /* to the other unit, same slot, negated */
         low = packed;
-        *OPUS_FLOAT_AT(target, low) = -*OPUS_FLOAT_AT(sub, low);
+        dst = OPUS_FLOAT_AT(target, low);
+        *dst = -*OPUS_FLOAT_AT(sub, low);
         pc += 2;
         break;
     }
-    if (flags & OPUS_OP_UPDATE) {
+    if (flags & 0x200) {
         jtbl_00373518[target->updateSelector](th, pc);
     }
     return pc;
 }
 
-enum {
-    GW_ADD = 0,
-    GW_SUBTRACT = 0x1000,
-    GW_MULTIPLY = 0x2000,
-    GW_DIVIDE = 0x3000
-};
-
-/* opu_gw has two numbers. With OPUS_OP_OTHER_UNIT this one works on the other unit alone, 0xAD reads from it and writes to its own. */
-enum { GW_ONE_UNIT = 0xA9 };
-
-/* Arithmetic on two float slots, or on a slot and a number; the result goes to a slot. */
+/* Arithmetic on two float slots, or on a slot and an immediate; the result goes to a slot.
+ * 0x800: two slots. 0x400: the number of another unit follows the opcode; opcode 0xA9 works on that unit alone, 0xAD reads
+ * from it and writes to its own. 0x200: run the update function afterwards. */
 u16 *opu_gw(ScriptThread *th, u16 *pc)
 {
     u16 flags = th->flags;
@@ -421,20 +406,21 @@ u16 *opu_gw(ScriptThread *th, u16 *pc)
     float b;
     float *result;
 
-    if (flags & OPUS_OP_OTHER_UNIT) {
+    if (flags & 0x400) {
         src = opus_no_get(&th->pool, th->sub, (s16)pc[1]);
         flags = th->flags;
-        if ((flags & OPUS_OP_COMMAND) == GW_ONE_UNIT) {
+        if ((flags & 0xFF) == 0xA9) {
             dst = src;
         } else {
             dst = th->sub;
         }
         pc += 1;
     } else {
-        src = dst = th->sub;
+        dst = th->sub;
+        src = dst;
     }
     operands = (u8 *)pc;
-    if (flags & OPUS_OP_TWO_SLOTS) {
+    if (flags & 0x800) {
         resultOffset = operands[2];
         operandOffset = operands[3];
         a = *OPUS_FLOAT_AT(dst, operandOffset);
@@ -447,17 +433,17 @@ u16 *opu_gw(ScriptThread *th, u16 *pc)
         a = *OPUS_FLOAT_AT(src, operandOffset);
         result = OPUS_FLOAT_AT(dst, resultOffset);
     }
-    switch (flags & OPUS_OP_VARIANT) {
-    case GW_ADD:
+    switch (flags & 0xF000) {
+    case 0x0000:
         *result = a + b;
         break;
-    case GW_SUBTRACT:
+    case 0x1000:
         *result = a - b;
         break;
-    case GW_MULTIPLY:
+    case 0x2000:
         *result = a * b;
         break;
-    case GW_DIVIDE:
+    case 0x3000:
         if (b == 0.0f) {
             *result = 0.0f;
         } else {
@@ -466,7 +452,7 @@ u16 *opu_gw(ScriptThread *th, u16 *pc)
         break;
     }
     pc += 3;
-    if (flags & OPUS_OP_UPDATE) {
+    if (flags & 0x200) {
         jtbl_00373518[dst->updateSelector](th, pc);
     }
     return pc;
@@ -476,19 +462,7 @@ u16 *opu_gw(ScriptThread *th, u16 *pc)
  * One jump to a common return at the end (goto) gives the same code. */
 #define OPUS_SEPARATE_RETURN() (void)0
 
-enum {
-    CMP_EQUAL = 0,
-    CMP_NOT_EQUAL = 0x1000,
-    CMP_GREATER = 0x2000,
-    CMP_GREATER_EQUAL = 0x3000,
-    CMP_LESS = 0x4000,
-    CMP_LESS_EQUAL = 0x5000
-};
-
-/* The bit of OPUS_OP_UPDATE means here: do not jump, compare again on the next tick. */
-enum { CMP_WAIT = 0x200 };
-
-/* Compares two float slots, or a slot and a number. If the condition holds, the script goes on behind the instruction, else it jumps by
+/* Compares two float slots, or a slot and an immediate. The result decides between the next instruction and a jump by
  * the offset in the second halfword, which counts from the start of the instruction. */
 u16 *opu_float_cmp(ScriptThread *th, u16 *pc)
 {
@@ -499,14 +473,16 @@ u16 *opu_float_cmp(ScriptThread *th, u16 *pc)
     float a;
     float b;
 
-    if (flags & OPUS_OP_OTHER_UNIT) {
-        sub = opus_no_get(&th->pool, th->sub, (s16)pc[2]);
+    if (flags & 0x400) {
+        s16 no = pc[2];
+
         pc += 1;
+        sub = opus_no_get(&th->pool, th->sub, no);
         flags = th->flags;
     } else {
         sub = th->sub;
     }
-    if (flags & OPUS_OP_TWO_SLOTS) {
+    if (flags & 0x800) {
         step = 6;
         a = *OPUS_FLOAT_AT(sub, ((u8 *)pc)[4]);
         b = *OPUS_FLOAT_AT(sub, ((u8 *)pc)[5]);
@@ -515,47 +491,46 @@ u16 *opu_float_cmp(ScriptThread *th, u16 *pc)
         b = (float)(s16)pc[3];
         a = *OPUS_FLOAT_AT(sub, pc[2]);
     }
-    switch (flags & OPUS_OP_VARIANT) {
-    case CMP_EQUAL:
+    switch (flags & 0xF000) {
+    case 0x0000:
         if (a != b) {
             break;
         }
         return (u16 *)((u8 *)pc + step);
-    case CMP_NOT_EQUAL:
+    case 0x1000:
         if (a == b) {
             break;
         }
         OPUS_SEPARATE_RETURN();
         return (u16 *)((u8 *)pc + step);
-    case CMP_GREATER:
+    case 0x2000:
         if (a <= b) {
             break;
         }
         OPUS_SEPARATE_RETURN();
         return (u16 *)((u8 *)pc + step);
-    case CMP_GREATER_EQUAL:
+    case 0x3000:
         if (a < b) {
             break;
         }
         OPUS_SEPARATE_RETURN();
         return (u16 *)((u8 *)pc + step);
-    case CMP_LESS:
+    case 0x4000:
         if (a >= b) {
             break;
         }
         OPUS_SEPARATE_RETURN();
         return (u16 *)((u8 *)pc + step);
-    case CMP_LESS_EQUAL:
+    case 0x5000:
         if (a > b) {
             break;
         }
         return (u16 *)((u8 *)pc + step);
     }
     {
+        int moved = flags & 0x400;
 
-        int moved = flags & OPUS_OP_OTHER_UNIT;
-
-        if (flags & CMP_WAIT) {
+        if (flags & 0x200) {
             th->yieldTicks = 1;
             if (moved) {
                 return pc - 1;
@@ -567,74 +542,62 @@ u16 *opu_float_cmp(ScriptThread *th, u16 *pc)
     return pc;
 }
 
-int MsGetDamageInfo(int id, int target, int *x, int *y, int *z);
+int MsGetDamageInfo(int a, int b, int *x, int *y, int *z);
 
-enum {
-    GW_TARGET_COUNT = 0,    /* slot = number of targets */
-    GW_ADD_RANDOM = 0x1000, /* slot += a random number, the operand is its range in 1/256 */
-    GW_DAMAGE = 0x2000,     /* slot = MsGetDamageInfo for the character of the unit */
-    GW_TABLE = 0x3000,      /* slot = a random entry of a table in the script */
-    GW_CLAMP = 0x4000       /* slot limited to the two operands */
-};
-
-/* More operations on one float slot. */
 u16 *opu_gw_etc(ScriptThread *th, u16 *pc)
 {
     ScriptSub *sub = th->sub;
-    s32 op = (s16)th->flags & OPUS_OP_VARIANT;
-    OpEffectStatus *status = &owu_eff_status[sub->effectIndex];
-    s32 offset = ((u8 *)pc)[2]; /* GW_TARGET_COUNT: then the count */
-    float *slot = OPUS_FLOAT_AT(sub, offset);
-    s32 number;
-    int i;
+    s32 op = (s16)th->flags & 0xF000;
+    OpEffectStatus *es = &owu_eff_status[sub->effectIndex];
+    s32 off = ((u8 *)pc)[2];
+    float *dp = OPUS_FLOAT_AT(sub, off);
+    s32 val;
     float value;
     float lower;
-    float upper; /* the range of the random number, or the bound */
+    float range; /* 0x1000: the random range; 0x4000: the upper bound */
 
     switch (op) {
-    case GW_TARGET_COUNT: {
-        /* DEBT(FAKE): the variable of the slot offset is used again; without it 22 instructions off */
-        offset = status->targetCount;
+    case 0x0000: {
+        off = es->targetCount;
         pc += 2;
-        *slot = (float)offset;
+        *dp = (float)off;
         break;
     }
-    case GW_ADD_RANDOM: {
-        upper = (float)(s16)pc[2];
+    case 0x1000: {
+        range = (float)(s16)pc[2];
         pc += 3;
-        *slot += op_random(upper * (1.0f / 256.0f));
+        *dp += op_random(range * 0.00390625f);
         break;
     }
-    case GW_DAMAGE:
-    case GW_TABLE:
-        if (op == GW_DAMAGE) {
-            number = MsGetDamageInfo(status->key, sub->characterId, 0, 0, 0);
+    case 0x2000:
+    case 0x3000:
+        if (op == 0x2000) {
+            val = MsGetDamageInfo(es->key, sub->characterId, 0, 0, 0);
             pc += 2;
         } else {
-            s16 *table = (s16 *)((u8 *)pc + (s16)pc[2]); /* the number of entries, then the entries */
-            s16 count = *table;
-            s16 index = op_irandom_p(count);
-            if (index >= count) {
-                index = count - 1;
+            u8 *tbl = (u8 *)pc + (s16)pc[2];
+            s16 n = *(s16 *)tbl;
+            s16 r = op_irandom_p(n);
+            if (r >= n) {
+                r = n - 1;
             }
             pc += 3;
-            i = index + 1;
-            table += i;
-            number = *table;
+            tbl += (r + 1) * 2;
+            val = *(s16 *)tbl;
         }
-        *slot = (float)number;
+        *dp = (float)val;
         break;
-    case GW_CLAMP:
-        value = *slot;
+    case 0x4000:
+        value = *dp;
         lower = (s16)pc[2];
-        upper = (s16)pc[3];
+        range = (s16)pc[3];
         if (value < lower) {
             value = lower;
         }
-        if (value > upper) {
-            value = upper;
+        if (value > range) {
+            value = range;
         }
-        *slot = value;
+        *dp = value;
         pc += 4;
         break;
     }
@@ -654,7 +617,7 @@ void opus_osu_init_group(u16 kind, u16 count) {
 /* Clears a slot. The quadword stores take $zero itself, an instruction that gcc never writes (docs/ASM_POLICY.md, sq-zero). */
 int opus_osu_init(ScriptSub *sub) {
     OPUS_SLOT_CLEAR(sub);
-    sub->data.draw.color.word = 0x80808080; /* 0x80 is the factor 1 */
+    sub->data.draw.color.word = 0x80808080;
     NO_RESULT;
 }
 
@@ -673,25 +636,28 @@ void opus_osu_copy(OpusPool *pool, ScriptSub *sub, ScriptSub *parent)
     sub->flags.drawOffMask = parent->flags.drawOffMask;
 }
 
-enum { SAVED_QUADWORDS = 1024 / 16 };
-
-/* opu_situation keeps the first 1024 bytes of the thread with these two while Ch_DrawMainSituation runs. */
 void opus_copy_1k_save(u_long128 *source, u_long128 *saved)
 {
-    int i;
+    int i = 63;
 
-    for (i = 0; i < SAVED_QUADWORDS; i++) {
+    do {
         *saved++ = *source++;
-    }
+    } while (--i >= 0);
 }
 
 void opus_copy_1k_restore(u_long128 *target, u_long128 *saved)
 {
-    int i;
+    int i = 63;
 
-    for (i = 0; i < SAVED_QUADWORDS; i++) {
+    do {
         *target++ = *saved++;
-    }
+    } while (--i >= 0);
+}
+
+/* A free entry of a list */
+static inline int opSlotFree(const s16 *entry)
+{
+    return *entry < 0;
 }
 
 /* Takes a free slot and enters it at the end of an execution list. Returns its number, or -1 if there is no room. */
@@ -703,17 +669,15 @@ int opus_prog_on(OpusPool *pool, int listIndex)
     s16 slot;
 
     for (entry = 0; entry < last; entry++) {
-        s16 value = list[entry];
-
-        if (value < 0) {
-            goto found_slot; /* DEBT(GOTO): a break with the test behind the loop, or a for (;;), tests the first entry before the loop (20 and 21 instructions off) */
+        if (opSlotFree(&list[entry])) {
+            goto found_slot; /* DEBT(GOTO): preserve ee-gcc CFG */
         }
     }
     return -1;
 found_slot:
     for (slot = 0; slot < last; slot++) {
         if (opusSlotAt(pool, slot)->tasks[0] == 0) {
-            goto found_blk; /* goto: with the bound tested in a for (;;) 22 instructions off, with a break and the test behind the loop 36 */
+            goto found_blk; /* DEBT(GOTO): preserve ee-gcc CFG */
         }
     }
     return -1;
@@ -726,8 +690,7 @@ found_blk:
     return slot;
 }
 
-/* Enters a slot in use at the end of an execution list: opu_unit_etc moves a unit from OPUS_LIST_BEFORE to
- * OPUS_LIST_AFTER with it. */
+/* Enters a slot in use at the end of an execution list: opu_unit_etc moves a unit from list 0 to 1 with it. */
 int opus_prog_on_id(OpusPool *pool, s16 slot, int listIndex)
 {
     u16 last = pool->slots.count - 1;
@@ -736,10 +699,8 @@ int opus_prog_on_id(OpusPool *pool, s16 slot, int listIndex)
     s16 j;
 
     for (entry = 0; entry < last; entry++) {
-        s16 value = list[entry];
-
-        if (value < 0) {
-            goto found_slot; /* goto: with a break and the test behind the loop gcc computes &list[entry] again (35 instructions off), a for (;;) is 32 off */
+        if (opSlotFree(&list[entry])) {
+            goto found_slot; /* DEBT(GOTO): it jumps past a return. With the tail right behind the loop gcc computes &list[entry] again */
         }
     }
     return -1;
@@ -749,18 +710,18 @@ found_slot:
     if (pool->slots.max_used < pool->cur_used) {
         pool->slots.max_used = pool->cur_used;
     }
-    /* DEBT(FAKE): j is never set. The function matches only if the variable it returns is never set: slot, entry or no
-     * value at all give other code. opus_prog_on returns its second loop variable at the same place, so this is perhaps a
-     * slip in the original. The result is whatever $t2 holds, undefined in C: a native build must not rely on it. */
+    /* DEBT(FAKE): j is never assigned. On this path the original returns whatever $t2 happens to hold, so the
+       result has no defined value. Returning an unassigned local reproduces that code, but in C it is undefined
+       behaviour: it matches the bytes, it does not define a result, and a native build must not rely on it. */
     HOST_ONLY(j = entry;)
     return j;
 }
 
-/* Frees a block and clears the pointer to it. */
-static inline void opusFreeBlock(void *heap, void **block)
+/* Load the work pointer before testing which release path owns it. */
+static inline void *slotWorkPointer(ScriptSub *sub)
 {
-    op_free(heap, *block);
-    *block = 0;
+    void **ptr = &sub->work.ptr;
+    return *ptr;
 }
 
 /* Ends the unit of a slot: takes it out of its execution list, stops its tasks and frees its work buffer. While
@@ -776,24 +737,24 @@ void opus_prog_off(OpusPool *pool, s16 slot)
     } else {
         current = pool;
     }
-    entry = current->slots.lists[OPUS_LIST_AFTER];
+    entry = current->slots.lists[1];
     while ((value = *entry) >= 0) {
         if (value == slot) {
-            goto found; /* goto: three searches, one tail; with a break gcc tests the result again (18 instructions off) */
+            goto found; /* DEBT(GOTO): preserve ee-gcc CFG */
         }
         entry++;
     }
-    entry = current->slots.lists[OPUS_LIST_BEFORE];
+    entry = current->slots.lists[0];
     while ((value = *entry) >= 0) {
         if (value == slot) {
-            goto found; /* goto: three searches, one tail; with a break gcc tests the result again (18 instructions off) */
+            goto found; /* DEBT(GOTO): preserve ee-gcc CFG */
         }
         entry++;
     }
-    entry = current->slots.lists[OPUS_LIST_BATTLE];
+    entry = current->slots.lists[2];
     while ((value = *entry) >= 0) {
         if (value == slot) {
-            goto found; /* goto: three searches, one tail; with a break gcc tests the result again (18 instructions off) */
+            goto found; /* DEBT(GOTO): preserve ee-gcc CFG */
         }
         entry++;
     }
@@ -801,7 +762,6 @@ void opus_prog_off(OpusPool *pool, s16 slot)
 found:
     {
         ScriptSub *sub;
-        void **work;
         while ((value = entry[1]) >= 0) {
             *entry = value;
             entry++;
@@ -809,10 +769,10 @@ found:
         *entry = -1;
         sub = &current->slots.subs[slot];
         opusClearTasks(sub);
-        work = &sub->work.ptr;
-        if (*work != 0) {
+        if (slotWorkPointer(sub) != 0) {
             if (sub->drawSelector != OPUS_PARTICLE_DRAW) {
-                opusFreeBlock(current->heap, work);
+                op_free(current->heap, sub->work.ptr);
+                sub->work.ptr = 0;
             } else {
                 current->callbacks->pool.releaseSub(sub);
             }
@@ -829,7 +789,6 @@ void opus_draw_on(IdList *slots, s16 slot)
     s16 *list = slots->draw_list;
     int i = 0;
 
-    /* DEBT(FAKE): a for loop taken apart; as for 18 instructions off */
     if (i < last) {
         do {
             if (list[i] < 0) {
@@ -858,7 +817,8 @@ void opus_draw_off(IdList *slots, s16 slot)
             *entry = value;
             entry++;
         }
-        *entry = value = -1;
+        value = -1;
+        *entry = value;
         return;
     }
 }
@@ -878,19 +838,19 @@ ScriptSub *opus_no_get(OpusPool *pool, ScriptSub *sub, s16 id)
 
     if (id >= 0) {
     search:
-        for (entry = pool->slots.lists[OPUS_LIST_AFTER]; (slot = *entry) >= 0; entry++) {
+        for (entry = pool->slots.lists[1]; (slot = *entry) >= 0; entry++) {
             unit = &pool->slots.subs[slot];
             if (unit->serial == id && unit->resourceIndex == sub->resourceIndex) {
                 return unit;
             }
         }
-        for (entry = pool->slots.lists[OPUS_LIST_BEFORE]; (slot = *entry) >= 0; entry++) {
+        for (entry = pool->slots.lists[0]; (slot = *entry) >= 0; entry++) {
             unit = &pool->slots.subs[slot];
             if (unit->serial == id && unit->resourceIndex == sub->resourceIndex) {
                 return unit;
             }
         }
-        for (entry = pool->slots.lists[OPUS_LIST_BATTLE]; (slot = *entry) >= 0; entry++) {
+        for (entry = pool->slots.lists[2]; (slot = *entry) >= 0; entry++) {
             unit = &pool->slots.subs[slot];
             if (unit->serial == id && unit->resourceIndex == sub->resourceIndex) {
                 return unit;
@@ -898,24 +858,23 @@ ScriptSub *opus_no_get(OpusPool *pool, ScriptSub *sub, s16 id)
         }
         return pool->slots.subs;
     }
-    if (id == OPUS_NO_SELF) {
+    if (id == -0x100) {
         return sub;
     }
-    if (id == OPUS_NO_PARENT) {
+    if (id == -1) {
         unit = &pool->slots.subs[sub->parentIndex];
     } else {
-        if (id <= OPUS_NO_RELATIVE + OPUS_NO_RELATIVE_MAX) {
-            if (id >= OPUS_NO_RELATIVE - OPUS_NO_RELATIVE_MAX) {
-                id += (s16)(sub->serial - OPUS_NO_RELATIVE);
-                goto search; /* goto: back behind the sign test; an inline step that calls itself tests the sign again (21 instructions off), a for (;;) with continue is 48 off */
+        if (id < -0x3000) {
+            if (id >= -0x4FFF) {
+                id += (s16)(sub->serial + 0x4000);
+                goto search; /* DEBT(GOTO): jumps back to positive-id search */
             }
         }
-        if ((id & 0xFF00) == OPUS_NO_GROUP) {
-            OpEffectStatus *status = &owu_eff_status[sub->effectIndex];
-
-            unit = status->sub;
-            id = (unit->serial & OPUS_SERIAL_GROUP) | (id & OPUS_SERIAL_MEMBER);
-            goto search; /* goto: back behind the sign test; an inline step that calls itself tests the sign again (21 instructions off), a for (;;) with continue is 48 off */
+        if ((id & 0xFF00) == 0xFE00) {
+            OpEffectStatus *table = owu_eff_status;
+            unit = table[sub->effectIndex].sub;
+            id = (unit->serial & 0x7FF0) | (id & 0xF);
+            goto search; /* DEBT(GOTO): jumps back to positive-id search */
         }
         unit = sub;
         while (id < 0) {
@@ -929,26 +888,26 @@ ScriptSub *opus_no_get(OpusPool *pool, ScriptSub *sub, s16 id)
     return pool->slots.subs;
 }
 
-/* The first unit in the draw list with this draw selector, of the effect file of sub or of any. Without a pool: of any
- * file in pool 0. */
+/* The first unit in the draw list with this draw selector, of the effect of sub or of any. Without a pool: of any effect
+ * in pool 0. */
 ScriptSub *opus_get_osu_by_draw(OpusPool *pool, ScriptSub *sub, u8 type, int any)
 {
     s16 *entry;
     ScriptSub *unit;
     int slot;
     u8 resourceIndex;
-    IdList *slots;
 
     if (pool == 0) {
-        slots = &g_OpusPools[0]->slots;
+        pool = g_OpusPools[0];
         any = 1;
-        sub = slots->subs;
+        sub = pool->slots.subs;
+        entry = pool->slots.draw_list;
     } else {
-        slots = &pool->slots;
+        entry = pool->slots.draw_list;
     }
     resourceIndex = sub->resourceIndex;
-    for (entry = slots->draw_list; (slot = *entry) >= 0; entry++) {
-        unit = &slots->subs[slot];
+    for (; (slot = *entry) >= 0; entry++) {
+        unit = &pool->slots.subs[slot];
         if (unit->drawSelector == type) {
             if (any != 0) {
                 return unit;
@@ -965,7 +924,7 @@ ScriptSub *opus_get_osu_by_draw(OpusPool *pool, ScriptSub *sub, u8 type, int any
  * place of the character of the unit among the targets. DEBT(NAME) */
 int opus_en_index(ScriptSub *sub) {
     OpEffectStatus *status = &owu_eff_status[sub->effectIndex];
-    int number = sub->serial & OPUS_SERIAL_TARGET;
+    int number = sub->serial & 7;
     int i;
 
     if (number < status->targetCount) {
@@ -986,19 +945,13 @@ int opus_get_monster_index(struct Oef2Hdr *effect) {
     if (effect == 0) {
         return -1;
     }
-    for (i = 0; i < OP_MONSTER_FILES; i++) {
+    for (i = 0; i < 8; i++) {
         if (g_OpusHandlePool.resources[i] == effect) {
             return i;
         }
     }
     return -1;
 }
-
-/* Where monsters have their textures and palettes at the end of GS memory, in blocks */
-enum {
-    MONSTER_TEXTURE_BASE = 0x3F40,
-    MONSTER_CLUT_BASE = 0x3FC0
-};
 
 /* GS address for the textures of a monster: 0x3F40 if bit 0 of its mask is set, 0x3FC0 for another mask, 0 for none. The
  * loop tests the same bit again and does not look at bit 1. opus_get_monster_gsclut: 0x3FC0 or 0x3FD0 for the palettes. */
@@ -1011,14 +964,16 @@ int opus_get_monster_gstex(int monster) {
         return 0;
     }
     flag = mask & 1;
-    i = 0;
-    while (!flag) {
+    for (i = 0; ; ) {
+        if (flag) {
+            break;
+        }
         i++;
         if (i >= 2) {
             break;
         }
     }
-    return ((i << 6) + MONSTER_TEXTURE_BASE) & 0xFFC0;
+    return ((i << 6) + 0x3F40) & 0xFFC0;
 }
 
 int opus_get_monster_gsclut(int monster) {
@@ -1030,21 +985,23 @@ int opus_get_monster_gsclut(int monster) {
         return 0;
     }
     flag = mask & 1;
-    i = 0;
-    while (!flag) {
+    for (i = 0; ; ) {
+        if (flag) {
+            break;
+        }
         i++;
         if (i >= 2) {
             break;
         }
     }
-    return ((i << 3) + MONSTER_CLUT_BASE) & 0xFFF8;
+    return ((i << 3) + 0x3FC0) & 0xFFF8;
 }
 
 /* The effect files of the four weapons: place of a file, place and file by character */
 int opus_get_weapon_index(struct Oef2Hdr *effect) {
     int i;
 
-    for (i = 0; i < OP_WEAPON_FILES; i++) {
+    for (i = 0; i < 4; i++) {
         if (g_OpusHandlePool.weapon[i] == effect) {
             return i;
         }
@@ -1055,7 +1012,7 @@ int opus_get_weapon_index(struct Oef2Hdr *effect) {
 int opus_get_weapon_index_by_chrid(int characterId) {
     int i;
 
-    for (i = 0; i < OP_WEAPON_FILES; i++) {
+    for (i = 0; i < 4; i++) {
         if (g_OpusHandlePool.flags[i] == characterId) {
             return i;
         }
@@ -1066,7 +1023,7 @@ int opus_get_weapon_index_by_chrid(int characterId) {
 struct Oef2Hdr *opus_get_weapon_a_by_chrid(int characterId) {
     int i;
 
-    for (i = 0; i < OP_WEAPON_FILES; i++) {
+    for (i = 0; i < 4; i++) {
         if (g_OpusHandlePool.flags[i] == characterId) {
             return g_OpusHandlePool.weapon[i];
         }
@@ -1094,23 +1051,22 @@ static inline float opus_fix_height(Chr *chr)
     return T6_INTCALL(Ch_GetFixHeight, chr);
 }
 
-/* The size of a character as a factor for effects: the larger of height and width, 18 is 1. */
 float opus_cscale_get(int id, int live)
 {
-    Chr *chr = (Chr *)owu_chr_hd[id];
-    float height;
-    float width;
-    float larger;
+    Chr *chr = owu_chr_hd[id];
+    float a;
+    float b;
+    float m;
 
     if (live) {
-        height = MsGetChrHeight(id);
-        width = MsGetChrWidth(id);
+        a = MsGetChrHeight(id);
+        b = MsGetChrWidth(id);
     } else {
-        height = opus_fix_height(chr);
-        width = EE_PROTO(int (*)(Chr *), Ch_GetThickness)(chr);
+        a = opus_fix_height(chr);
+        b = EE_PROTO(int (*)(Chr *), Ch_GetThickness)(chr);
     }
-    larger = height < width ? width : height;
-    return larger / 18.0f;
+    m = a < b ? b : a;
+    return m / 18.0f;
 }
 
 /* Height and width of a character: from the battle data, or from the model */
@@ -1119,27 +1075,26 @@ float opus_cheight_get(int id, int live)
     if (live) {
         return MsGetChrHeight(id);
     }
-    return opus_fix_height((Chr *)owu_chr_hd[id]);
+    return opus_fix_height(owu_chr_hd[id]);
 }
 
-float opus_cwidth_get(int id, int live)
+float opus_cwidth_get(int id, int in_battle)
 {
-    if (live) {
+    if (in_battle) {
         return MsGetChrWidth(id);
     } else {
-        return EE_PROTO(int (*)(Chr *), Ch_GetThickness)((Chr *)owu_chr_hd[id]);
+        return EE_PROTO(int (*)(Chr *), Ch_GetThickness)(owu_chr_hd[id]);
     }
 }
 
-/* The width as a factor, 6 is 1. */
-float opus_cwidth_scale_get(int id, int live)
+float opus_cwidth_scale_get(int id, int in_battle)
 {
     float width;
 
-    if (live) {
+    if (in_battle) {
         width = MsGetChrWidth(id);
     } else {
-        width = EE_PROTO(int (*)(Chr *), Ch_GetThickness)((Chr *)owu_chr_hd[id]);
+        width = EE_PROTO(int (*)(Chr *), Ch_GetThickness)(owu_chr_hd[id]);
     }
     return width / 6.0f;
 }
@@ -1158,7 +1113,7 @@ void opus_clip_off_all_in_battle(void) {
     if (MsBattleChrStart()) {
         for (i = 0; i < OP_BATTLE_HANDLES; i++) {
             if (owu_chr_hd[i] != 0) {
-                Ch_EnClip((Chr *)owu_chr_hd[i], 0);
+                Ch_EnClip(owu_chr_hd[i], 0);
             }
         }
     }
@@ -1170,7 +1125,7 @@ void opus_clip_on_all_in_battle(void) {
     if (MsBattleChrStart()) {
         for (i = 0; i < OP_BATTLE_HANDLES; i++) {
             if (owu_chr_hd[i] != 0) {
-                Ch_EnClip((Chr *)owu_chr_hd[i], 1);
+                Ch_EnClip(owu_chr_hd[i], 1);
             }
         }
     }

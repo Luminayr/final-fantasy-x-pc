@@ -1,6 +1,4 @@
-/* Starts the script of a scene, with its resource file and the bank of resources that belongs to it. In debug mode
- * the debug controls can put another resource file in its place. Used by 09198, 09214, 09327, 09466, 09651 and 09750;
- * the includer defines SHARED_FN and SHARED_S1 to SHARED_S4, and declares V6DebugState and what else is used here. */
+/* One function shared by containers 09198, 09214, 09327, 09466, 09651, 09750: the includer defines SHARED_FN and SHARED_S*, the overlay symbols it uses, and declares the types and externs. */
 #include "ffx/oef2.h"
 void SHARED_FN(int a)
 {

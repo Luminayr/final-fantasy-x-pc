@@ -1,6 +1,5 @@
 #include "common.h"
 #include "ovl_resident.h"
-#include "p8_api.h"
 
 extern float g_path_points[10][4];
 extern float g_path_point_index;
@@ -8,12 +7,13 @@ extern float g_path_frames;
 extern float g_path_paused;
 extern int g_effect_frame;
 extern float g_path_t;
-extern float g_spirit_path_pos[];
+extern u8 g_spirit_path_pos;
 extern float g_path_spline_table[];
 extern char g_msg_s1_path_init[];
 
-extern void effect_debug_pad_transform_step(float *, s32 *, float *, float, int, float);
-extern void effect_debug_draw_point(float *, float);
+extern int effect_debug_log(char *, ...);
+extern void func_01B033E8(void *, int, int, float, int, float);
+extern void func_01B04678(void *, float);
 extern void op_spline_xyz(void *, float, void *, void *, int);
 
 int yu_yevon_s1_path_init(void)

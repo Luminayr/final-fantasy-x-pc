@@ -42,5 +42,5 @@ void ego_death_cluster_start(DeathCluster *cluster, EgoChr *character) {
     cluster->source = character;
     cluster->originX = cluster->position.v.x;
     cluster->originZ = cluster->position.v.z;
-    cluster->state = DEATH_FALL_SET_DELAY;
+    cluster->state = 0;
 }

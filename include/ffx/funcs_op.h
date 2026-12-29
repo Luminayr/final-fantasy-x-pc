@@ -1,8 +1,7 @@
 #ifndef FFX_FUNCS_OP_H
 #define FFX_FUNCS_OP_H
 
-/* Part of funcs.h: functions of op, particle, tk and snd. */
-
+/* ---- functions of the w9 chunks, 0x2781C8-0x2A1680 ---- */
 void pppFpPointLightCon(void);
 void pppFpPointLightCon2(void);
 void pppFpPointLightModelCon(void);
@@ -176,7 +175,7 @@ void func_00293DE8(void);
 void op_fog_param_set(void);
 int func_00294180(void);
 int op_oef2_sep_number_get(Oef2SoundCue *cue);
-int func_002943E0(Oef2SoundCue *cue);
+int func_002943E0(PtrHolderC *h);
 int func_00294618(void);
 void op_oef2_sound_cue_trans(int mask);
 int op_3d_vol_pan_get(const float *pos, int volumeScale, int *volume);
@@ -267,6 +266,7 @@ int op_et_cue_busy_check(int a);
 int opus_get_chr_pos(int id, float *out);
 void opus_set_chr_dirf(int id, float v);
 void func_002A08D0(void);
+/* DEBT(TYPE): the func_20xxxxx functions are outside the image, their prototypes come from the callers. */
 void MsDamageSetMotion(int a, int b, int c);
 void pppCallbackListAdd(ObjTable *tbl, ListNode *node, ListCallback cb, void *context);
 void pppCallbackListRemove(ObjTable *tbl, ListNode *n);
@@ -305,8 +305,12 @@ void KeLnsScaleOt_Draw(void *context, int index, int frame);
 void op_oef2_sound_cue_loop(void);
 void opus_draw_on(IdList *slots, s16 slot); /* id list add */
 void opus_draw_off(IdList *slots, s16 slot); /* id list remove */
-/* Declared int, as its callers show, but it returns no value. */
+/* The Japanese definition returns void. Its callers still see the int declaration and ignore the result. */
+#ifdef FFX_OPU_VOID_CODE_NAME_PRINT
+void opu_code_name_print(void *thread, u16 *pc);
+#else
 int opu_code_name_print(void *thread, u16 *pc);
+#endif
 u32 opu_et_unit(struct Oef2Hdr *effect, int table, int entry, int effectKey);
 void opu_et_oef2_free(struct Oef2Hdr *effect);
 void op_et_monster_free(Chr *key);
@@ -328,6 +332,7 @@ void func_206C380(void);
 void opd_heap_display_set(int a);
 int opd_heap_display_set_par(s32 used, s32 capacity, s32 label);
 
+/* ---- functions of the w10 chunks, 0x2A2168-0x2D70D8 ---- */
 void opus_map_back_color_restore(void);
 void opus_ffxfocus_free(void);
 void opus_ffxfocus_off(void);
@@ -357,6 +362,7 @@ void func_002B37A8(void);
 int op_irandom_p(int range);
 float op_random_p(float range);
 void func_002B37A0(void);
+void func_002B37A8(void);
 void func_002B37B0(void);
 void func_002B37B8(void);
 void func_002B37F0(void);
@@ -382,7 +388,14 @@ void op_unit_m(float *m);
 float op_deg_get(float *dist, float x0, float y0, float x1, float y1);
 void op_vector_m(float *dst, void *position, float *direction);
 void op_md_copy(u_long128 *src, u_long128 *dst);
-void op_md_tex0_change(OmdH *model, u64 tex0); /* op_md_tex0_change_limit for all textures of the model */
+/* Korean International saves the original bases to undo temporary texture overrides. */
+#ifdef FFX_TARGET_INTL
+typedef u64 OpTex0Result;
+#else
+typedef void OpTex0Result;
+#endif
+OpTex0Result op_md_tex0_change(OmdH *model, u64 tex0);
+OpTex0Result op_md_tex0_change_tbp_cbp(OmdH *model, u16 tbp, u16 cbp);
 void op_md_tex0_reset(void *p, u64 v);
 void op_md_tex0_remap(void *arg0, u16 arg1, u16 arg2, u16 arg3, u16 arg4);
 s32 op_md_packet_size_check(OmdH *model, u8 *packet, int count);
@@ -561,6 +574,7 @@ u32 SndSep_HandleIndex(u32 v);
 void SndPlay(s32 a, s32 b, s32 c, s32 d);
 void SndSeStop(int a, int b);
 void SndPlayClick(u32 a);
+/* DEBT(TYPE): the func_20xxxxx functions are outside the image, their prototypes come from the callers. */
 void Ch_ClutEnable(Chr *chr, int v);
 void Ch_ClutMapping(Chr *chr, s32 copy);
 void Ch_ClutCreate(Chr *chr);
@@ -584,8 +598,7 @@ void op_frame_fill_rgb(s32 color, s32 other);
 void op_flash_path3(s32 color, s32 blend, s32 fix);
 void op_dump_words(const int *p, const char *label, int size);
 void op_oef2_set(void *file, void *relocation);
-/* moves the textures with bases from c to d, and their CLUTs, to those in the TEX0 value b */
-void op_md_tex0_change_limit(OmdH *model, u64 tex0, s32 first, s32 last);
+OpTex0Result op_md_tex0_change_limit(OmdH *model, u64 tex0, s32 first, s32 last);
 void *op_shape_draw(OpShapePacket *shape, ShapeDrawParams *draw);
 void op_shape_tex0_set_range(ShapeAnimation *animation, s64 tex0, int first, int last);
 void op_shape_tex0_set_uv_range(ShapeAnimation *animation, s32 tbp, s32 cbp, s32 first, s32 last);
@@ -604,7 +617,7 @@ void SndSeqIopCommandSendMain(void);
 void SndExecMusicClearQue(s32 a, s32 b);
 void SndStatusUpdate(void);
 s32 SndIsReadStatus(void);
-void SndClearFootSepWork(s32 a); /* the function does not read its parameter */
+void SndClearFootSepWork(s32 a); /* callee asm reads no argument register (unused parameter); C callers c_2D6260.c:172,c_2D6260.c:183 pass 1 */
 void sceVu0Normalize(void *a, void *b);
 s32 scePadPortOpen(s32 port, s32 slot, PadBuffer *buf);
 s32 scePadInfoAct(s32 a, s32 b, s32 c, s32 d);
@@ -612,16 +625,16 @@ float cosf(float x); /* newlib libm cosf (sf_cos.c) */
 float sinf(float x); /* newlib libm sinf (sf_sin.c) */
 float tanf(float x); /* newlib libm tanf (sf_tan.c) */
 float atan2f(float y, float x);
-void DeleteThread(s32 tid);
-void TerminateThread(s32 tid);
-s32 GetThreadId(void);
-s32 ReferThreadStatus(s32 tid, ThreadParam *p);
+void DeleteThread(s32 tid); /* DeleteThread */
+void TerminateThread(s32 tid); /* TerminateThread */
+s32 GetThreadId(void); /* GetThreadId */
+s32 ReferThreadStatus(s32 tid, ThreadParam *p); /* ReferThreadStatus */
 s32 CreateSema(SemaParam *p);
-s32 DeleteSema(s32 sema);
-s32 SignalSema(s32 sema);
-s32 iSignalSema(s32 sema); /* EE syscall -0x43 */
-s32 WaitSema(s32 sema); /* EE syscall 0x44 */
-s32 ReferSemaStatus(s32 sema, SemaParam *p);
+s32 DeleteSema(s32 sema); /* DeleteSema */
+s32 SignalSema(s32 sema); /* SignalSema */
+s32 iSignalSema(s32 sema); /* iSignalSema (EE syscall -0x43) */
+s32 WaitSema(s32 sema); /* WaitSema (EE syscall 0x44); PollSema is PollSema (0x45) */
+s32 ReferSemaStatus(s32 sema, SemaParam *p); /* ReferSemaStatus */
 void func_20662E8(s32 a);
 void func_20663D0(s32 a);
 void func_2066450(s32 a);

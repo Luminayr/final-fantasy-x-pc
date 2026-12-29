@@ -1,5 +1,4 @@
-/* Effect 09559 (Delta Attack): the pool of 32 curves: empty all places, count their frames, find a free
- * one among the last 29; the first three are not given out. */
+/* Overlay 09559: rank 52 sprite pool init, tick and alloc (0x01B05638..0x01B056E0). */
 #include "scene.h"
 
 extern SceneCurve g_curve_pool_dynamic[29];
@@ -19,12 +18,12 @@ void scene_curve_pool_tick(void) {
 }
 
 SceneCurve *scene_curve_pool_alloc(void) {
-    SceneCurve *curve = g_curve_pool_dynamic;
+    SceneCurve *p = g_curve_pool_dynamic;
     do {
-        if (curve->shape == 0) {
-            return curve;
+        if (p->shape == 0) {
+            return p;
         }
-        curve++;
-    } while (curve < &g_curve_pool_dynamic[29]);
+        p++;
+    } while (p < &g_curve_pool_dynamic[29]);
     return 0;
 }

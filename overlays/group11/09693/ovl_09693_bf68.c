@@ -1,7 +1,6 @@
 #include "ffx/oef2.h"
 #include "p6_pair.h"
 #include "p6_fade_model.h"
-#include "power_wave_steps.h"
 #include "ovl_resident.h"
 #include "externs.h"
 

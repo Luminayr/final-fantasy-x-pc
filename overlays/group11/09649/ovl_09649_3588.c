@@ -1,37 +1,43 @@
-/* Overlay 09649: Hellfire (short), the targets fall from above, one after the other, each with impact and shake. */
 #include "model_particle_scene.h"
 #include "ovl_resident.h"
 #include "externs.h"
-#include "vector_ops.h"
 #include "vu0.h"
-#include "p8_api.h"
+
+static inline void copy_vec(void *dst, void *src) {
+    MMI_COPY_VEC_A3(dst, src);
+}
 
 extern ParticleScene9649 *g_scene_work;
-extern P8Targets g_targets;
+extern s32 g_target_count;
 extern P8Motion g_caster_motion_seq;
 
+extern void effect_target_get_pos(s32, float *, s32);
+extern void effect_target_make_scale_rot_mtx(s32, void *, void *);
+extern ParticleModel *particle_mgr_start(void *, ParticleModel *, s32, float, s32, s32, ParticleModelUpdate);
 extern void hellfire_target_impact_cb(ParticleModel *);
+extern void effect_screen_shake_start(void *, s32);
+extern void effect_motion_seq_end(P8Motion *, s32);
+extern void effect_set_other_allies_visible(s32);
 
 void hellfire_targets_fall_start(void) {
-    float ground[4];
-    ParticleScene9649 *scene = g_scene_work;
-    s32 count = g_targets.count;
-    ParticleModel *model = scene->items;
-    ParticleShake *shake = scene->shakes;
-    ParticleTarget *target = scene->targets;
+    float v[4];
+    ParticleScene9649 *base = g_scene_work;
+    s32 count = g_target_count;
+    ParticleModel *model = base->items;
+    ParticleShake *shake = base->shakes;
+    ParticleTarget *target = base->targets;
     s32 delay = 32;
     s32 i;
 
     for (i = 0; i < count; i++) {
         s32 trigger;
         target->motion.done = 1;
-        /* 200 units higher than it is now, above its own place */
-        effect_target_get_pos(i, ground, 3);
+        effect_target_get_pos(i, v, 3);
         trigger = delay + 16;
 
-        target->position[0] = ground[0];
+        target->position[0] = v[0];
         target->position[1] -= 200.0f;
-        target->position[2] = ground[2];
+        target->position[2] = v[2];
         target->rotation[0] = 0.0f;
         target->rotation[1] = 0.0f;
         target->rotation[2] = 0.0f;
@@ -43,11 +49,10 @@ void hellfire_targets_fall_start(void) {
         target->matrix[12] = target->position[0];
         target->matrix[13] = target->position[1];
         target->matrix[14] = target->position[2];
-        /* straight down in 16 frames; the first after 32 frames, each next one 1 to 10 frames later */
         target->startRadius = 0.0f;
         target->endRadius = 0.0f;
         target->velocity[0] = 0.0f;
-        target->velocity[1] = -((target->position[1] - ground[1]) * 0.0625f);
+        target->velocity[1] = -((target->position[1] - v[1]) * 0.0625f);
         target->velocity[2] = 0.0f;
         target->velocity[3] = 0.0f;
         target->acceleration[0] = 0.0f;
@@ -60,7 +65,7 @@ void hellfire_targets_fall_start(void) {
         target->remaining = 16;
         particle_mgr_start(g_particle_mgr, model, 5, 0.1f, trigger, 0, hellfire_target_impact_cb);
 
-        copy_vec(model->position, ground);
+        copy_vec(model->position, v);
         model->arg.value = i;
         model->position[1] -= 2.0f;
         target++;

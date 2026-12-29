@@ -26,6 +26,6 @@ typedef struct {
 } SpiralCutWork;
 
 extern SpiralCutWork *g_scene_work;
-extern P8PppMgr g_particle_mgr;
+extern P8PppMgr g_mgr;
 
 #endif

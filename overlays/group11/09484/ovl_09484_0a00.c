@@ -2,7 +2,6 @@
  * frames apart, each at a target picked at random, weighted by the number of hits it takes; each one is a particle
  * with sound that applies the damage after 18 frames. Targets on the ground also get a second particle on the ground,
  * flying ones get a different particle. The screen is dark blue meanwhile. */
-#include "ffx/types.h"
 #include "p8_motion.h"
 #include "p8_particle_setup.h"
 #include "p8_hit_effect.h"
@@ -11,39 +10,44 @@
 
 #include "ovl_resident.h"
 #include "externs.h"
-#include "p8_api.h"
-#include "ice_fury_particles.h"
-extern u8 g_work_mem[];
-extern struct Oef2Hdr g_effect_oef2_data;
-extern PppPropOps g_particle_prop_ops[];
+extern u8 g_ovl_buf[];
+extern u8 g_ovl_res[];
+extern u8 g_particle_prop_ops[];
 extern ScriptSlotCallback g_ground_ice_slot_callbacks[];
 extern ScriptSlotCallback g_flying_hit_slot_callbacks[];
 extern P8SeqCmd g_hit_sound_cmds[];
 extern P8MotCmd g_caster_motion_cmds[];
 extern P8Targets g_targets;
+extern void particle_apply_damage(P8PObj *);
 extern P8Motion g_caster_motion_seq;
 extern P8Fade g_screen_fades[];
-extern P8PppMgr g_particle_mgr;
+extern P8PppMgr g_ovl_mgr;
 extern P8PObj g_hit_particles[];
 extern void *g_particle_heap_buf;
 
 extern void blizzaga_fury_main_task(P8Task *);
 extern void effect_env_tri_draw_shape1_rot094(struct ScriptWork *, int);
 extern void effect_env_tri_draw_shape8_rot0(struct ScriptWork *, int);
-
-/* Places in the work memory; the particle heap is at its start. */
-enum {
-    WORK_HEAP_SIZE = 0x40000,
-    WORK_PPP_PACKETS = WORK_HEAP_SIZE,
-    WORK_ENV_TRIANGLE_PACKETS = 0x120000,
-    WORK_SOUNDS = 0x200000
-};
+extern int effect_target_get_chr_id(int);
+extern float effect_target_get_yaw(int);
+extern void effect_target_get_pos(int, void *, int);
+extern float effect_target_get_ground_y(int);
+extern int effect_target_is_flying(int);
+extern int effect_targets_pick_weighted_hits(s8 *);
+extern void effect_motion_seq_init(int, P8Motion *, const P8MotCmd *);
+extern void effect_set_map_color_mod(int);
+extern void effect_sound_seq_init(P8SoundSequence *, void *, P8SeqCmd *);
+extern P8Task *effect_task_alloc(P8TaskFn);
+extern void effect_task_enqueue(P8Task *);
+extern void particle_mgr_init(P8PppMgr *, void *, void *, int);
+extern P8PObj *particle_mgr_start(P8PppMgr *, P8PObj *, int, float, int, int, P8PObjFn);
+extern void effect_screen_fade_gray_start(P8Fade *, float, float, int, int);
 
 int blizzaga_fury_scene_init(void)
 {
     float pos[4];
     signed char ids[16];
-    u8 *p = g_work_mem;
+    u8 *p = g_ovl_buf;
     P8PppMgr *mgr;
     P8PObj *ctx;
     P8Fade *fade;
@@ -51,11 +55,11 @@ int blizzaga_fury_scene_init(void)
     int i;
 
     g_particle_heap_buf = p;
-    g_ppp_packet_buf = p + WORK_PPP_PACKETS;
-    g_env_tri_packet_buf = p + WORK_ENV_TRIANGLE_PACKETS;
-    mgr = &g_particle_mgr;
-    mgr->cfg = P8ParticleConfig(&g_effect_oef2_data, 0);
-    particle_mgr_init(mgr, g_particle_prop_ops, g_particle_heap_buf, WORK_HEAP_SIZE);
+    g_ppp_packet_buf = p + 0x40000;
+    g_env_tri_packet_buf = p + 0x120000;
+    mgr = &g_ovl_mgr;
+    mgr->cfg = P8ParticleConfig(g_ovl_res, 0);
+    particle_mgr_init(mgr, g_particle_prop_ops, g_particle_heap_buf, 0x40000);
     effect_targets_pick_weighted_hits(ids);
     ctx = g_hit_particles;
     effect_target_get_yaw(-1);
@@ -73,16 +77,16 @@ int blizzaga_fury_scene_init(void)
         if (effect_target_is_flying(id) == 0) {
             P8HitSound *hit;
 
-            particle_mgr_start(mgr, ctx, ICE_FURY_PARTICLE_HIT, scale * 0.4f, delay, 18, particle_apply_damage);
+            particle_mgr_start(mgr, ctx, 1, scale * 0.4f, delay, 18, particle_apply_damage);
             copy_vec(ctx->trans.f, pos);
             ctx->rot.v.y = ang;
             ctx->param.chr = effect_target_get_chr_id(id);
-            hit = (P8HitSound *)(p + WORK_SOUNDS) + i;
-            effect_sound_seq_init(&hit->sound, &g_effect_oef2_data, g_hit_sound_cmds);
+            hit = (P8HitSound *)(p + 0x200000) + i;
+            effect_sound_seq_init(&hit->sound, g_ovl_res, g_hit_sound_cmds);
             ctx->attachment = &hit->sound;
 
             ctx++;
-            particle_mgr_start(mgr, ctx, ICE_FURY_PARTICLE_GROUND_ICE, scale * 0.3f, delay + 20, 0, 0);
+            particle_mgr_start(mgr, ctx, 0, scale * 0.3f, delay + 20, 0, 0);
             copy_vec(ctx->trans.f, pos);
             ctx->trans.f[1] = effect_target_get_ground_y(id) - 0.5f;
             ctx->rot.v.y = ang;
@@ -91,12 +95,12 @@ int blizzaga_fury_scene_init(void)
         } else {
             P8HitSound *hit;
 
-            particle_mgr_start(mgr, ctx, ICE_FURY_PARTICLE_HIT_FLYING, scale * 0.3f, delay, 18, particle_apply_damage);
+            particle_mgr_start(mgr, ctx, 2, scale * 0.3f, delay, 18, particle_apply_damage);
             copy_vec(ctx->trans.f, pos);
             ctx->rot.v.y = ang;
             ctx->param.chr = effect_target_get_chr_id(id);
-            hit = (P8HitSound *)(p + WORK_SOUNDS) + i;
-            effect_sound_seq_init(&hit->sound, &g_effect_oef2_data, g_hit_sound_cmds);
+            hit = (P8HitSound *)(p + 0x200000) + i;
+            effect_sound_seq_init(&hit->sound, g_ovl_res, g_hit_sound_cmds);
             ctx->attachment = &hit->sound;
             ctx->slotCallbacks = g_flying_hit_slot_callbacks;
             ctx++;

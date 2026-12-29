@@ -412,7 +412,7 @@ int yiArc_readmem(void *a, YiArcHeader *b)
         yiMapFileRead(a, (u8 *)b);
         break;
     default:
-        BREAK();
+        YI_BREAK();
         break;
     }
     NO_RESULT;
@@ -440,10 +440,10 @@ void yiSendFrameRegsPacket(void) {
     temp_2[3] = 0;
     temp_2_2 = sceDmaGetChan(2);
     sceDmaSync(temp_2_2, 0, 0x100);
-    temp_2_2->chcr.bits.direction = 1;
-    temp_2_2->chcr.bits.tagTransfer = 1;
-    temp_2_2->chcr.bits.tagInterrupt = 0;
-    temp_2_2->chcr.bits.mode = 0; /* normal */
+    temp_2_2->chcr.bytes[0] |= 1;
+    *(u8 *)(temp_2_2) |= 0x40;
+    temp_2_2->chcr.bytes[0] &= 0x7F;
+    DMA_SET_NORMAL_MODE(temp_2_2);
     FlushCache(0);
     sceDmaSendN(temp_2_2, g_YiFrameGifPacket, 5);
     sceGsSyncPath(0, 0);
@@ -468,11 +468,11 @@ int yiMapFileRead(YiRenderWork *ctx, u8 *data)
     hdr = (u32 *)data;
     data += 0x40;
     if (hdr[0] != 0x214365) {
-        BREAK();
+        YI_BREAK();
         NO_RESULT;
     }
     if (hdr[1] != 0x110) {
-        BREAK();
+        YI_BREAK();
         NO_RESULT;
     }
     curEnt = 0;
@@ -483,7 +483,7 @@ int yiMapFileRead(YiRenderWork *ctx, u8 *data)
         case 0: {
             u32 idx = ctx->w687B8;
             if (idx > 0x80) {
-                BREAK();
+                YI_BREAK();
             }
             curIdx = idx;
             ctx->w687B8 = curIdx + 1;
@@ -500,7 +500,7 @@ int yiMapFileRead(YiRenderWork *ctx, u8 *data)
             YiPacketNode *node;
             u32 qwc;
             if (idx > 0x800) {
-                BREAK();
+                YI_BREAK();
             }
             ctx->nodeCount = idx + 1;
             node = &ctx->nodes[idx];
@@ -524,11 +524,11 @@ int yiMapFileRead(YiRenderWork *ctx, u8 *data)
             node->dobj = curIdx;
             data += qwc << 4;
             if (node->qwc != qwc) {
-                BREAK();
+                YI_BREAK();
                 NO_RESULT;
             }
             if ((uptr)node->packet & 0xF) {
-                BREAK();
+                YI_BREAK();
             }
             break;
         }
@@ -681,7 +681,7 @@ int yiMapFileRead(YiRenderWork *ctx, u8 *data)
             data += chunk[1];
             break;
         default:
-            BREAK();
+            YI_BREAK();
             break;
         }
         hdr[3]--;
@@ -1062,10 +1062,10 @@ void yiSendLoadImageGifVif1(void *a0, YiTex17C778 *a1, YiCopy80 *a2, void *a3)
     pkt[2] = 0x06000001;
     pkt[3] = qwc | 0x51000000;
     ch = sceDmaGetChan(2);
-    ch->chcr.bits.direction = 1;
-    ch->chcr.bits.tagTransfer = 0;
-    ch->chcr.bits.tagInterrupt = 0;
-    ch->chcr.bits.mode = 0; /* normal */
+    ch->chcr.bytes[0] |= 1;
+    *(u8 *)ch &= 0xBF;
+    ch->chcr.bytes[0] &= 0x7F;
+    DMA_SET_NORMAL_MODE(ch);
     FlushCache(0);
     Sg_MFIFOSync();
     sceGsSyncPath(0, 0);
@@ -1079,10 +1079,10 @@ void yiSendLoadImageGifVif1(void *a0, YiTex17C778 *a1, YiCopy80 *a2, void *a3)
     p[3] = 0;
     p += 4;
     ch = sceDmaGetChan(1);
-    ch->chcr.bits.direction = 1;
-    ch->chcr.bits.tagTransfer = 0;
-    ch->chcr.bits.tagInterrupt = 0;
-    ch->chcr.bits.mode = 0; /* normal */
+    ch->chcr.bytes[0] |= 1;
+    *(u8 *)ch &= 0xBF;
+    ch->chcr.bytes[0] &= 0x7F;
+    DMA_SET_NORMAL_MODE(ch);
     FlushCache(0);
     Sg_MFIFOSync();
     sceGsSyncPath(0, 0);
@@ -1109,25 +1109,29 @@ void yiExecStoreImage(const GsStoreImage *packet, void *a1)
     u64 v20, v40;
     s32 psm, w, h;
 
-    u8 *csr = (u8 *)EE_ADDR(0x12001000);
+#ifdef FFX_TARGET_JP
+    volatile u8 *csr = (volatile u8 *)0x12001000;
+#else
+    u8 *csr = (u8 *)0x12001000;
+#endif
 
     sceGsSyncPath(0, 0);
     *csr &= 0xFD;
     p = g_YiGsReadbackPacket;
     ch = sceDmaGetChan(2);
     *(GsReadbackGif *)p = packet->gif;
-    ch->chcr.bits.direction = 1;
-    ch->chcr.bits.tagTransfer = 0;
-    ch->chcr.bits.tagInterrupt = 0;
-    ch->chcr.bits.mode = 0; /* normal */
+    ch->chcr.bytes[0] |= 1;
+    *(u8 *)ch &= 0xBF;
+    ch->chcr.bytes[0] &= 0x7F;
+    DMA_SET_NORMAL_MODE(ch);
     sceDmaSync(ch, 0, 0x100);
     FlushCache(0);
     sceDmaSendN(ch, p, 6);
 wait_finish:
-    if (((*(u8 *)EE_ADDR(0x12001000) >> 1) & 1) == 0) {
+    if (((*(u8 *)0x12001000 >> 1) & 1) == 0) {
         goto wait_finish; /* DEBT(GOTO): preserve ee-gcc CFG */
     }
-    ((YiOff1 *)EE_ADDR(0x1200103F))->x = *(u8 *)EE_ADDR(0x12001040) | 1;
+    ((YiOff1 *)0x1200103F)->x = *(u8 *)0x12001040 | 1;
     size = (s32)packet->gif.trxreg.size.height * (s32)packet->gif.trxreg.size.width;
     psm = (s32)packet->gif.bitbltbuf.source.format;
     switch (psm) {
@@ -1147,14 +1151,14 @@ wait_finish:
         break;
     }
     size >>= 4;
-    ch->chcr.bits.direction = 0;
-    ch->chcr.bits.tagTransfer = 0;
-    ch->chcr.bits.tagInterrupt = 0;
-    ch->chcr.bits.mode = 0; /* normal */
+    ch->chcr.bytes[0] &= 0xFE;
+    *(u8 *)ch &= 0xBF;
+    ch->chcr.bytes[0] &= 0x7F;
+    DMA_SET_NORMAL_MODE(ch);
     FlushCache(0);
     sceDmaRecvN(ch, a1, size);
     sceDmaSync(ch, 0, 0x100);
-    ((YiOff1 *)EE_ADDR(0x1200103F))->x = *(u8 *)EE_ADDR(0x12001040) & 0xFE;
+    ((YiOff1 *)0x1200103F)->x = *(u8 *)0x12001040 & 0xFE;
     p = g_YiGsReadbackPacket;
     p[0] = 0x8001;
     p[1] = 0x10000000;
@@ -1168,10 +1172,10 @@ wait_finish:
         qv[1] = 0;
         qv[0] = 0;
     }
-    ch->chcr.bits.direction = 1;
-    ch->chcr.bits.tagTransfer = 0;
-    ch->chcr.bits.tagInterrupt = 0;
-    ch->chcr.bits.mode = 0; /* normal */
+    ch->chcr.bytes[0] |= 1;
+    *(u8 *)ch &= 0xBF;
+    ch->chcr.bytes[0] &= 0x7F;
+    DMA_SET_NORMAL_MODE(ch);
     sceDmaSync(ch, 0, 0x100);
     FlushCache(0);
     sceDmaSendN(ch, p, 2);

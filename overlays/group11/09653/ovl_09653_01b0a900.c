@@ -1,8 +1,6 @@
 #include "ffx/oef2.h"
 #include "thors_hammer.h"
-#include "thors_hammer_steps.h"
 #include "ovl_resident.h"
-#include "thors_hammer_particles.h"
 
 extern EgoVec g_target_part_vecs[2][8];         /* positions and scales of the hits */
 extern EgoStdMat g_target_part_mats[8];
@@ -30,27 +28,27 @@ void thors_hammer_short_hits_task(EgoTaskCall *call)
     int i;
 
     switch (work->state) {
-    case THOR_HITS_IDLE:
+    case 0:
         break;
 
-    case THOR_HITS_CLEAR_FRAMES:
+    case 30:
         work->frames = 0;
-        work->state = THOR_HITS_WAITS;
+        work->state = 31;
         break;
-    case THOR_HITS_WAITS:
+    case 31:
         break;
 
-    case THOR_HITS_TURN_TARGETS:
+    case 10:
         rotation->v.x -= 0x200;
         rotation->v.y -= 0x200;
         break;
 
-    case THOR_HITS_FALL:
+    case 20:
         ego_tgts_start_fall(targets, 0, 0.5f);
         work->pending = 7;
         work->state++;
         /* fallthrough */
-    case THOR_HITS_WAIT_LANDING:
+    case 21:
         for (i = 0; i < targets->count; i++) {
             Target *target = &targets->targets[i];
 
@@ -70,10 +68,9 @@ void thors_hammer_short_hits_task(EgoTaskCall *call)
                 scale->v.z = 1.0f;
                 scale->v.w = MsGetChrWidth(target->character.id) * (1.0f / 60.0f);
                 ego_std_mat_init(mat, &g_scene_root, &g_root_mat, position, casterRot, scale);
-                ego_part_init(part, &g_effect_root, mat, g_particle_cfg, &g_particle_heap_mgr,
-                              THOR_PARTICLE_TARGET_HIT);
+                ego_part_init(part, &g_effect_root, mat, g_particle_cfg, &g_particle_heap_mgr, 1);
                 TkSetVibrateStream(7, 2, op_oef2_a_get(g_effect_oef2, OEF2_TABLE_VIBRATIONS, 0));
-                ego_se_init(&work->sounds[i], &g_scene_root, mat, &g_root_pos, g_effect_oef2, THOR_SE_TARGET_HIT);
+                ego_se_init(&work->sounds[i], &g_scene_root, mat, &g_root_pos, g_effect_oef2, 4);
                 ego_se_start(&work->sounds[i], 0);
                 work->pending &= ~(1 << i);
             }
@@ -82,10 +79,10 @@ void thors_hammer_short_hits_task(EgoTaskCall *call)
             work->state++;
         }
         break;
-    case THOR_HITS_LANDED:
+    case 22:
         break;
 
-    case THOR_HITS_END:
+    case 10000:
         ego_task_unlink(call->task);
         break;
     }

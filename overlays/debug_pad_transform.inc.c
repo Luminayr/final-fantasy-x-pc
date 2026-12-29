@@ -1,5 +1,5 @@
-/* Moves a position, turns it and scales it with the second pad. The includer defines DEBUG_PAD_PRINT: printf, or nothing where
- * the messages were left out, and declares what is used here. */
+/* Moves a position, turns it and scales it with the second pad, one function of 09541 and 09734. The includer defines
+ * DEBUG_PAD_PRINT: printf, or nothing where the messages were left out (09734). */
 #include "debug_pad.h"
 
 extern u16 g_debug_pad_held;
@@ -53,24 +53,26 @@ void effect_debug_pad_transform_ctrl(float *pos, s32 *rot, float *scale)
                 pos[0] = pos[1] = pos[2] = 0.0f;
             }
             if (rot != 0) {
-                rot[0] = rot[1] = rot[2] = 0;
+                rot[2] = 0;
+                rot[1] = 0;
+                rot[0] = 0;
             }
         }
         if (rot != 0 && (g_debug_pad_held & OP_PAD_SQUARE)) {
             *(u_long128 *)turn = 0;
             if (g_debug_pad_held & OP_PAD_LEFT) {
-                turn[1] -= speed * 32768.0f * 0.015625f;
+                turn[1] = (s32)((float)turn[1] - speed * 32768.0f * 0.015625f);
             } else if (g_debug_pad_held & OP_PAD_RIGHT) {
-                turn[1] += speed * 32768.0f * 0.015625f;
+                turn[1] = (s32)((float)turn[1] + speed * 32768.0f * 0.015625f);
             }
             if (rot != 0) {
                 rot[1] += turn[1];
             }
             *(u_long128 *)grow = 0;
             if (g_debug_pad_held & OP_PAD_UP) {
-                grow[1] += speed * 0.001;
+                grow[1] = (float)((double)grow[1] + (double)speed * 0.001);
             } else if (g_debug_pad_held & OP_PAD_DOWN) {
-                grow[1] -= speed * 0.001;
+                grow[1] = (float)((double)grow[1] - (double)speed * 0.001);
             }
             if (scale != 0) {
                 scale[0] += grow[1];

@@ -1,12 +1,9 @@
-/* Effect 09632 (Summon): the portal opens: a particle starts 30 units above the place of the scene, turned by a
- * quarter around x, and the background becomes black. After 130 frames the whole picture gets darker, to alpha 64 in
- * 20 frames. */
 #include "scene.h"
 #include "vu0.h"
 
-extern struct P8PppMgr g_particle_mgr;
+extern u8 g_particle_mgr[];
 
-extern void *particle_mgr_start(void *, void *, int, float, int, int, void *);
+extern void *particle_mgr_start(void *, void *, int, float, int, int, int);
 extern void effect_color_flash_start(void *, int);
 extern void yiSetBackColor(int *);
 
@@ -17,7 +14,7 @@ void yojimbo_summon_portal_open_start(void)
     FadeActor *portal = &scene->parts[8];
     ColorTrack *flash;
 
-    particle_mgr_start(&g_particle_mgr, portal, YOJIMBO_PARTICLE_PORTAL, 0.01f, 0, 0, 0);
+    particle_mgr_start(g_particle_mgr, portal, 8, 0.01f, 0, 0, 0);
     MMI_COPY_VEC_A3(portal->position, scene->origin);
 
     portal->rotation[0] = -1.5707963705062866f;

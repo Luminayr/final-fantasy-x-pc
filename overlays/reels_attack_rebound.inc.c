@@ -1,14 +1,14 @@
-/* The ball bounces off the target, falls and bounces on the ground until it has faded. The including file defines
+/* The ball bounces off the target, falls and bounces once more on the ground while it fades. The including file defines
  *   REELS_REBOUND_TASK   the function
- *   REELS_FRAME_RUNS     1, or the test that the scene is not paused
- * The includer declares what is used here. */
-#include "p8_math.h"
+ *   REELS_FRAME_RUNS     1, or the test that the scene is not paused */
 void REELS_REBOUND_TASK(P8Task *task) {
     float t;
     EffectVec prev;
     TrailFlight *obj;
     ReelsScene *scene;
     BounceGroup *group;
+    float *pos;
+    float *vel;
     float floorY;
     s32 alpha;
 
@@ -20,10 +20,13 @@ void REELS_REBOUND_TASK(P8Task *task) {
         obj->remaining--;
     }
 
-    MMI_COPY_VEC_A3(&prev, obj->start);
+    pos = obj->start;
+    MMI_COPY_VEC_A3(&prev, pos);
 
+    vel = obj->velocity;
     obj->velocity[1] += 0.4f;
-    VU0_ADD_XYZ_INPLACE(obj->start, obj->velocity);
+    VU0_ADD_XYZ_INPLACE(pos, vel);
+
     floorY = scene->origin.v.y - 2.0f;
     if (obj->start[1] >= floorY) {
         float len;
@@ -53,7 +56,7 @@ void REELS_REBOUND_TASK(P8Task *task) {
             }
         }
 
-        MMI_COPY_VEC_A3(obj->velocity, obj->end);
+        MMI_COPY_VEC_A3(vel, obj->end);
 
         if (obj->end[1] > 0.0f) {
             t = obj->start[1] - floorY;
@@ -63,7 +66,7 @@ void REELS_REBOUND_TASK(P8Task *task) {
         }
         obj->start[1] = floorY;
 
-        VU0_LENGTH_XYZ_A3(len, obj->velocity);
+        VU0_LENGTH_XYZ_A3(len, vel);
 
         t = len / obj->end[3];
         obj->angularVelocity[0] *= t;
@@ -75,9 +78,9 @@ void REELS_REBOUND_TASK(P8Task *task) {
 
     alpha = 0x80;
     if (obj->remaining < 20) {
-        alpha = fade_level(0x80, 0, obj->remaining, 20);
+        alpha = (obj->remaining * 0x80) / 20;
     }
-    blitz_weapon_draw_mdc(obj->angles, obj->start, alpha);
+    blitz_weapon_draw_mdc(obj->angles, pos, alpha);
 
     if (obj->remaining <= 0) {
         group->completed++;

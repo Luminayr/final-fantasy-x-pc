@@ -4,7 +4,7 @@
  * gets its damage and a splash. The version of the other Aqua Breath command is 09579. */
 #include "aqua_breath.h"
 
-extern int D_01B01B18; /* only cleared here, never read */
+extern int D_01B01B18;
 
 void aqua_breath_init_bone4a_seq(W3Task *task)
 {

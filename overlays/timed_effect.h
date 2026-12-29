@@ -28,9 +28,6 @@ typedef struct {
 } TtRing;
 
 int Sg_GetCurExecFrames(void);
-void timed_effect_ring_init(TtRing *ring, TtEnt *entries, int count);
-int timed_effect_ring_end(TtRing *ring);
-int timed_effect_ring_end_quiet(TtRing *ring);
 
 static inline int TtFinish(TtRing *r, TtEnt *e, TtSlot *sl)
 {

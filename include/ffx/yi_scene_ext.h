@@ -1,13 +1,13 @@
 #ifndef FFX_R2_H
 #define FFX_R2_H
 
-/* Forces and springs of rcfx, camera tracks, packets of the map, and functions of rc, battle and yi. */
-
 #include "common.h"
 #include "ffx/types.h"
 #include "ffx/globals.h"
 #include "ffx/funcs.h"
 #include "ffx/particle_sim.h"
+
+/* ---- r2 area (0x17B178-0x1BA050) ---- */
 
 extern MsScreen *ms_screen_now;
 
@@ -34,12 +34,14 @@ typedef struct Obj1A89B0 { u8 pad0[0x8C]; int w8C; } Obj1A89B0;
 typedef struct Out1A89B0 { u8 pad0[0x30]; float v30[4]; float v40[4]; float v50[4]; } Out1A89B0;
 
 
+/* ---- batch 6 ---- */
 typedef struct R2Quad { int a, b, c, d; } R2Quad;
 void yiClutAlloc_makepacket(void *ctx, const R2Quad *src, int count, u32 mode);
 typedef struct R2Buf { void *base; void *cur; u8 pad8[8]; } R2Buf;
 void rcPrimDraw2D(int a, float *v, int n, float *col);
 
 
+/* ---- batch 7 ---- */
 typedef struct R2Mark { u8 pad0[0x3A]; s8 b3A; } R2Mark;
 typedef struct R2Obj3A { void *p0; u8 pad4[0x36]; s8 b3A; } R2Obj3A;
 int MsRegistSEdata(BtlChr *chr, u8 *data);
@@ -48,6 +50,7 @@ MsAtelTarget *MsAtelFindTarget(MsAtelRequestTable *table, int idx, int *out);
 MsAtelTarget *MsAtelGetHandler(int a, int b, int c, int *out);
 
 
+/* ---- batch 8 ---- */
 extern u8 g_rcbgPrimSizeTable[];
 extern const u64 g_RcbgModelTestRegInit[];
 extern char g_RcBBoxSrcFileName[];
@@ -57,6 +60,7 @@ typedef struct R2Pkt { R2Qw *base; R2Qw *cur; } R2Pkt; /* DMA packet being built
 typedef struct R2Vt { u32 id; void *fn4; void *fn8; int wC; } R2Vt;
 
 
+/* ---- batch 9 ---- */
 /* g_MsCameraTracks starts at the first track in g_MsCameras. Keep its own
  * relocation while stepping between full camera states. */
 typedef struct MsCameraTrackPair {
@@ -87,6 +91,7 @@ typedef struct R2Obj1A44 {
 typedef struct R2Obj19B1 { int w0, w4; float f8; int wC, w10; } R2Obj19B1;
 
 
+/* ---- batch 10 ---- */
 char *TkResolveMapFileName(u32 group, int idx);
 int Yi_OpenHostFile(char *name);
 int Yi_FileSeek(int a, int b, int c);
@@ -127,6 +132,7 @@ void MsBattleSpecial(void);
 void MsVectorNormal2(float *dst, float *src, float *origin, float scale);
 
 
+/* ---- batch 12 ---- */
 void yiCopyVec4(void *dst, void *src);
 
 typedef struct RcfxEdge {

@@ -1,4 +1,4 @@
-/* The same in 8 overlays (units.json lists them), here for 09522 (Jecht Bomber): starts the task of the scene. */
+/* Shared 09522-family task init (92 B, 8 containers). */
 #include "ego_init.h"
 
 typedef struct EgoEffectScene {

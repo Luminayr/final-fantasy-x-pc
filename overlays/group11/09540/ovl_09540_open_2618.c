@@ -1,17 +1,18 @@
-/* Effect 09540 (the port of Kilika): starts the large cloud of smoke, "s1_smk_all" in the log texts. */
+/* Battle-effect overlay 09540: 0x01B02618..0x01B026E0 */
 #include "looping_particle.h"
-#include "p8_api.h"
-#include "kilika_port_particles.h"
 
 extern int g_effect_frame;
 extern char g_msg_s1_smk_all_init[];
 
-int kilika_port_smoke_all_init(Slot80 *part)
+int effect_debug_log(char *, ...);
+
+int kilika_port_smoke_all_init(Slot80 *p)
 {
     effect_debug_log(g_msg_s1_smk_all_init, g_effect_frame);
-    StartParticlePart(part, &g_particle_heap_mgr, g_particle_cfg, KILIKA_PORT_PARTICLE_SMOKE_ALL);
-    SetPartPosition(part, -179.0f, -10.0f, 152.0f);
-    SetPartAngles(part, 0, 0, 0);
-    SetPartScale(part, 0.2718004f);
+    g_PppCurrentHeapMgr = &g_particle_heap_mgr;
+    _pppStartPart(p, 0x1000, PARTICLE_PART(g_particle_cfg->parts, 2), 1);
+    SetPartPosition(p, -179.0f, -10.0f, 152.0f);
+    SetPartAngles(p, 0, 0, 0);
+    SetPartScale(p, 0.2718004f);
     return 1;
 }

@@ -1,20 +1,25 @@
 #ifndef FFX_TYPES_BATTLE_H
 #define FFX_TYPES_BATTLE_H
 
-/* Part of types.h: the battle character (BtlChr), its commands, statuses, damage and monster data. */
-
 #include "ffx/effect_overlay.h"
 
-/* The battle character / party / system config code:
-   31 BtlChr records (stride 0xC50, array pointer g_MsBtlChrMemBase, id validated by
+/* Field offsets in comments refer to PAL. The US builds keep a converted
+ * name alongside the shorter script name. Earlier builds only use the latter. */
+#if defined(FFX_BTL_EARLY) || defined(FFX_BTL_US)
+#define FFX_BTL_LEGACY
+#define BTL_NAME_SIZE 20
+#else
+#define BTL_NAME_SIZE 40
+#endif
+
+/* ======== types from the 0x1A8850-0x1D0D48 battle/party/system code (w4) ======== */
+
+/* Worker 4 header: 0x1A8850-0x1D0D48. This range looks like the battle character / party / system
+   config code: 31 BtlChr records (stride 0xC50, array pointer g_MsBtlMonTable, id validated by
    MsBtlChrNumCheck), 18 party slots (stride 0x94) and a big system block at btl.
    No source file name string for this range was found in the ELF (neighbours: "BtlResident",
-   "INIT BATTLE"). The names describe the use. A name stat_... in a comment is the property name of FFX.exe,
-   taken from Karifean/FFXDataParser (docs/NAMES.md); MsGetChrStatInfo and MsSetChrStatInfo (ms_1D48D0.c)
-   show by its number which member it belongs to.
+   "INIT BATTLE"). The names describe the use; the comment of a member gives its original property name.
    DEBT(NAME): the meaning of the members named by letter and offset is unknown. */
-
-/* ---- taking part in the battle, and the places of the formation ---- */
 
 /* The battle loops test pairs of state bytes with a single word load. */
 typedef union BattleParticipation {
@@ -40,6 +45,8 @@ typedef union BattleCondition {
 #define BATTLE_ACTIVE_OR_SCRIPT_MASK 0x00FF00FFu
 #define BATTLE_DEATH_OR_STONE_MASK 0x00FF00FFu
 
+/* Battle/party character record, stride 0xC50, array at g_MsBtlMonTable (see MsGetMon).
+   Only members touched by decompiled code are named. */
 typedef struct BattlePositionRef {
     s8 formation, kind, index;
 } BattlePositionRef;
@@ -74,7 +81,8 @@ typedef struct BattleFormationFull {
     float vector9[4], vector10[4];
 } BattleFormationFull;
 
-/* ---- commands ---- */
+
+/* ======== types from the 0x1D1DF8-0x1F9938 battle actor helpers and event-script opcodes (w5) ======== */
 
 /* Up to four actions are queued together. MsGetCommand resolves either ID. */
 typedef struct BattleAction {
@@ -105,8 +113,12 @@ typedef struct BattleCommandQueue {
     u8 ctbInterval;
 } BattleCommandQueue;
 
-/* ---- requests to the script of a character ---- */
 
+/* ======== types from the 0x1A8850-0x1D0D48 battle/party/system code (w4) ======== */
+
+/* Battle/party character record, stride 0xC50, array at g_MsBtlMonTable (see MsGetMon), returned by MsGetChr(id).
+   Weapons use the same record (MsGetWeapon). The members named by letter and offset are covered by the note above:
+   they are written and never read, or their readers do not show what they mean. */
 /* Each map byte selects a four-byte record after the even-padded map.
  * A record points to a counted list of signal entries relative to the header. */
 typedef struct MsAtelRequestTable {
@@ -125,8 +137,6 @@ typedef struct MsAtelEntryList {
     u16 count;
     u16 entries[1];
 } MsAtelEntryList;
-
-/* ---- statuses, abilities and elements ---- */
 
 enum BattleTimedStatus {
     BTL_SLEEP, BTL_SILENCE, BTL_DARKNESS, BTL_SHELL, BTL_PROTECT, BTL_REFLECT,
@@ -197,8 +207,6 @@ typedef struct BattleStatusMask {
     u16 flags2;
 } BattleStatusMask;
 
-/* ---- growth, texts and auto-abilities ---- */
-
 /* Shared by the customization and aeon growth tables (group 0x2F). */
 typedef struct BattleUpgrade {
     u8 targetMask;
@@ -245,8 +253,6 @@ typedef struct BattleAutoAbility {
     u8 variant;
 } BattleAutoAbility;
 
-/* ---- damage ---- */
-
 /* One hit. MsMergeDamage sums HP, MP and CTB changes across a slot. */
 typedef struct BtlDamageEntry {
     s8 result;
@@ -276,17 +282,17 @@ typedef struct BtlDamageSlot {
     u8 itemPending;
     s16 stolenQuantity;
     u16 stolenItem;
+#ifndef FFX_BTL_EARLY
     u8 gilPending;
     u8 padD[3];
     s32 stolenGil;
+#endif
     u8 overdriveKind;
     u8 limitMode;
     u8 b16;
     u8 lastTarget;
     BtlDamageEntry ent[16];
 } BtlDamageSlot;
-
-/* ---- lists of the command window ---- */
 
 /* Each battle character owns a command window and two equipment lists. */
 typedef struct BtlPlyWin {
@@ -301,8 +307,6 @@ typedef struct BtlPlyWin {
     u16 weapons[200];
     u16 armor[200];
 } BtlPlyWin;
-
-/* ---- monsters: items, data, files ---- */
 
 typedef struct BattleDropTable {
     u16 itemIds[4];
@@ -364,32 +368,19 @@ typedef struct MonsterData {
 /* Record of a monster in the help menu, 0x1D8 bytes; g_KernelSlotRecords points at the array read from disc.
  * 0x00 is laid out as MonsterData, 0x80 as BtlItemSlot; the member names are taken over from there. */
 typedef struct KernelSlotRecord {
-    u32 monsterName;      /* as MonsterData.name; the menu shows the text at 0x198 */
-    BattleTextPair info;
-    BattleTextPair detail;
-    s32 maxHp;            /* 0x14, MonsterData.hp */
-    s32 maxMp;
-    s32 overkill;
+    u8  pad_00[0x14];
+    s32 maxHp;            /* MonsterData.hp */
+    u8  pad_18[8];
     u8  stats[8];         /* 0x20, strength .. accuracy */
-    u16 specialFlags;     /* 0x28 */
-    u8  poisonPercent;
+    u8  pad_28[3];
     u8  elements[4];      /* 0x2B, absorb, null, resist, weak */
     u8  statusResist[25]; /* 0x2F */
-    u16 autoStatusFlags;  /* 0x48 */
-    u16 autoStatusTimed;
-    u16 autoStatusFlags2;
+    u8  pad_48[6];
     u16 extraStatusResist; /* 0x4E */
-    u16 commands[16];     /* 0x50 */
-    u16 forcedCommand;
-    u8  pad_72[2];
-    u16 motionGroupId;
-    u8  iconType;
-    u8  doomDuration;
-    u16 captureId;
-    u8  pad_7A[6];
+    u8  pad_50[0x30];
     u16 gil;              /* 0x80 */
     u16 ap[2];
-    u16 learnCommand;
+    u8  pad_86[2];
     u8  dropRates[2];     /* 0x88 */
     u8  stealRate;
     u8  equipmentRate;
@@ -397,15 +388,12 @@ typedef struct KernelSlotRecord {
     u16 stealItems[2];    /* 0xA4 */
     u8  stealQuantities[2];
     u16 bribeItem;        /* 0xAA; its text comes from Kernel_GetAbilityName here */
-    u8  bribeQuantity;
+    u8  pad_AC;           /* bribeQuantity */
     u8  slotRollBase;
-    u8  equipmentDamageFormula;
-    u8  equipmentCritBonus;
-    u8  equipmentAttackPower;
+    u8  pad_AE[3];
     u8  abilityRollBase;  /* 0xB1 */
     u16 equipmentAbilities[7][2][8]; /* 0xB2, owner, weapon/armor, ability */
-    u8  zanmatoLevel;     /* 0x192 */
-    u8  gilStealBase;
+    u8  pad_192[2];
     s32 gilCost;          /* 0x194, padding in BtlItemSlot */
     u8  name[0x40];       /* 0x198 */
 } KernelSlotRecord;
@@ -428,12 +416,12 @@ typedef struct BattleMonsterFile {
     s32 alternateDataOffset;
 } BattleMonsterFile;
 
-/* ---- the character ---- */
-
 /* The block cleared by MsSetRamChr at BtlChr + 0x200. */
 typedef struct BattleChrParams {
-    u8 name[0x28];
+    u8 name[BTL_NAME_SIZE];
+#ifndef FFX_BTL_EARLY
     u8 displayName[0x28];
+#endif
     u8 flags250;
     u8 partyFlags;
     u8 equipmentIds[2]; /* weapon, armor */
@@ -503,7 +491,7 @@ typedef struct BattleChrParams {
     u16 commandUseFlags[22];
     u16 abilityFlags[3];
     u8 pad382[4];
-    u16 forcedCommand; /* used when provoked, confused or berserk, and to strike back (MsCounterCommandProcess) */
+    u16 forcedCommand; /* used when provoked, confused or berserk */
     u16 skipCommand; /* MsMenuGetChrSkipCommand */
     u8 dieAfterAction;
     u8 extraCommandCount;
@@ -538,11 +526,30 @@ typedef struct BattleChrParams {
     u8 deathCause; /* 2 bribe, 3 command 0x30E2, 4 command 0x3120 */
     u8 deathMode;
     u8 pad3C3;
+#if defined(FFX_BTL_EARLY)
+#ifndef FFX_TARGET_JP
+    s32 bribeGil;
+#endif
+    s8 regenDamageFlag;
+#ifdef FFX_TARGET_JP
+    u8 pad389[7];
+#else
+    u8 pad38D[3];
+#endif
+#else
     s32 bribeGil;
     s32 bribeThreshold;
     float apMultiplier;
+#ifdef FFX_BTL_US
+    s8 regenDamageFlag;
+    u8 pad3BD;
+    s16 gilStealRate;
+    u8 pad3C0[12];
+#else
     u8 pad3D0[2];
     s16 gilStealRate;
+#endif
+#endif
     u8 gainPending; /* btlSetUpLimit */
     u8 gainHit; /* the action did something: use entry 1 of the gains */
     u8 commandInputActive;
@@ -569,10 +576,6 @@ typedef struct BattleScreenPoint {
     s32 y;
 } BattleScreenPoint;
 
-/* Battle/party character record, stride 0xC50, array at g_MsBtlChrMemBase, returned by MsGetChr(id). The monsters begin at
-   BTL_MON_TOP, where g_MsBtlMonTable points (MsGetMon).
-   Weapons use the same record (MsGetWeapon). The members named by letter and offset are written and never read,
-   or their readers do not show what they mean. */
 typedef struct BtlChr {
     Chr *chr; /* 3D model character (Ch_GetWaitMotion/Ch_EffectGetEffectLevel take it) */
     s32 modelId; /* loaded with Ch_DataRead */
@@ -598,7 +601,7 @@ typedef struct BtlChr {
     s8 modelDisposeFlag; /* stat_model_dispose_flag */
     u8 fastModelFlag; /* stat_fast_model_flag */
     s8 modelOn; /* stat_model */
-    s8 shadowEntry;         /* 0 if any request is 0 or none is set, else the last one set (msSetChrShadowReq) */
+    s8 shadowEntry;         /* first request that is set (msSetChrShadowReq) */
     s8 shadowRequests[3];
     s8 shadowMode;
     s8 shadowModes[3];
@@ -611,13 +614,22 @@ typedef struct BtlChr {
     u8 bindEffectRequested;
     s8 hideCalc;
     s8 motionReady;
+#ifndef FFX_TARGET_JP
     s8 motionRequestOn;
+#endif
     s8 packetPending;
     u8 eternalRelife; /* stat_eternal_relife */
+#ifdef FFX_TARGET_JP
+    struct {
+        struct { s8 base; s8 temporary; } bytes;
+    } normalCalc;
+    u8 pad3D;
+#else
     union {
         u16 flags;
         struct { u8 base; s8 temporary; } bytes;
     } normalCalc;
+#endif
     u8 noDispose;
     u8 pad3F[0x1];
     float opacity;
@@ -665,8 +677,8 @@ typedef struct BtlChr {
     u8 attackNormalFrame; /* stat_attack_normal_frame */
     u8 attackNearFrame; /* stat_attack_near_frame */
     u8 attackMotionFrame; /* stat_attack_motion_frame */
-    u8 footSoundOn;
-    u8 padD0[0x1];
+    s8 footSoundOn;
+    s8 footSoundVariant;
     u8 defensePosOn;
     u8 moveFlag; /* stat_move_flag */
     u8 fD3;
@@ -754,12 +766,12 @@ typedef struct BtlChr {
     float moveDistance;
     float verticalAccel;
     u32 flags;
-    u16 turnFrames, returnTurnFrames; /* stat_round, stat_round_return, scaled by motionSpeedNormal */
+    u16 turnFrames, returnTurnFrames; /* stat_round_return; stat_round, scaled by motionSpeedNormal */
     u8 ownAttackNear; /* stat_own_attack_near */
     u8 weaponAttachable;
     u8 weaponDetached[2];
     s8 idle2Probability; /* stat_idle2_prob */
-    u8 attackIncSpeed, attackDecSpeed; /* stat_attack_inc_speed, stat_attack_dec_speed */
+    u8 attackIncSpeed, attackDecSpeed; /* stat_attack_dec_speed; stat_attack_inc_speed */
     u8 motionNumber; /* stat_motion_num; motion bin index (MsSetMotBinAddress) */
     float attackDistance;
     float f180;
@@ -809,7 +821,7 @@ typedef struct BtlChr {
     s32 f9E8;
     float limitBonusValue;
     float limitBonusBase;
-    s32 damageHp, damageMp, damageCtb; /* stat_damage_hp, stat_damage_mp, stat_damage_ctb */
+    s32 damageHp, damageMp, damageCtb; /* stat_damage_ctb; stat_damage_mp; stat_damage_hp */
     u8 targetList[0x20]; /* returned by MsGetTargetList and MsGetTargetListWakka */
     u8 linkedTargets[0x20];
     u8 hitTargets[0x40]; /* one target ID per hit, including repeats */
@@ -818,21 +830,32 @@ typedef struct BtlChr {
     BattleParticipation participation;
     BattleCondition condition;
     s8 captureOnDeath;
+#ifndef FFX_BTL_LEGACY
     s8 captureResult;
+#endif
     s8 existFlag; /* stat_exist_flag */
     s8 blowExistFlag; /* stat_blow_exist_flag */
     s8 commandUseOn;
+#ifdef FFX_BTL_LEGACY
+    u8 padAfterCommand[2];
+#else
     s8 nameConvertOn;
+#endif
     s8 actionOn; /* stat_action */
     s8 ctbListOn; /* stat_ctb_list */
     s8 hpListOn; /* stat_hp_list */
     s8 cursorOn; /* stat_cursor */
+#ifdef FFX_BTL_LEGACY
+    s8 eventChr; /* stat_event_chr */
+    s8 effectTargetFlag;
+#else
     s8 effectTargetFlag; /* stat_effect_target_flag */
     s8 regenDamageFlag; /* stat_regen_damage_flag */
     u8 padA9C[0x1];
     s8 eventChr; /* stat_event_chr */
     u16 eventFlag;
     u8 padAA0[0x4];
+#endif
     u8 inputCueIndex;
     u8 commandCueIndex;
     u8 inputCueCount;
@@ -915,13 +938,24 @@ typedef struct BtlChr {
     u16 magicSound;
     ScrBlobQ *battleScript;
     MsAtelRequestTable *requests;
+#ifdef FFX_BTL_EARLY
+    MonsterData *monsterData[1];
+#else
     MonsterData *monsterData[2];
+#endif
     BtlItemSlot *items;
     /* Address of the BattleEffectOverlay. An integer in the original: in MsEffectRead retail stores effectOverlay before
        readPending, which gcc does only when the store of the address may alias the following int store of req.key. With any
        pointer type the two stores change places (distance 2, every order of the statements measured). */
     sptr effectOverlay;
 } BtlChr;
+
+/* The older stat 337 lives among the character parameters. */
+#ifdef FFX_BTL_LEGACY
+#define BTL_REGEN_DAMAGE_FLAG(c) ((c)->params.regenDamageFlag)
+#else
+#define BTL_REGEN_DAMAGE_FLAG(c) ((c)->regenDamageFlag)
+#endif
 
 /* Record of a held weapon. Laid out like the first 0x50 bytes of BtlChr: MsGetChr and MsGetWeapon return it as a BtlChr, and
    functions like msSetChrShadowReq take both. */

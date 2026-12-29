@@ -19,5 +19,4 @@ int doom_miss_damage_update(void)
         MsSetDamage(g_effect_id, g_target_id, 0);
         return 1;
     }
-    HOST_ONLY(return 1;) /* the original leaves an address in $v0; 0 would end the entry of the timeline */
 }

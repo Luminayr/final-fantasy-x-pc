@@ -17,21 +17,6 @@
 #include "ffx/menu_panel.h"
 #include "ffx/op_pad.h"
 #include "ffx/menu_screens.h"
-#include "ffx/language.h"
-
-/* Pictures of the characters and aeons */
-enum {
-    SMALL_FACE_SIZE = 64,
-    FACE_W = 0x5B, FACE_H = 0x62,
-    FACE_ALBHED_RIKKU = 7,
-    FACE_SUMMON_FIRST = 8, FACE_COUNT = 0x12
-};
-
-/* So many numbers are looked up in each group of shapes, and in the last one (MENU_SHAPE_SHEET_C) */
-enum { SHAPE_SHEET_COUNT = 0xC7, SHAPE_SHEET_C_COUNT = 0x32 };
-
-/* TOMkpPadButtonState shows a direction of the left stick below LOW and from HIGH on */
-enum { STICK_LOW = 0x40, STICK_HIGH = 0xC1 };
 
 void *TOAdpWindowPlainXY2(void *list, int x0, int y0, int w, int h)
 {
@@ -86,7 +71,7 @@ void TOMkpWindowPlain(int x, int y, int w, int h)
     int partX, partY, partW; /* place and width of the part drawn next */
 
     if (w < 16) {
-        corner = TOGetEasyShapeAdrs(MENU_SHAPE_WINDOW_TOP_LEFT)->parts; /* DEBT(FAKE): the same value again; without it 20 instructions off */
+        corner = TOGetEasyShapeAdrs(MENU_SHAPE_WINDOW_TOP_LEFT)->parts;
         partX = x;
         partY = y;
         partW = w;
@@ -153,6 +138,9 @@ void TOMkpBtlWindowFrame(int x, int y, int w, int h)
     TOCtrlPkt();
 }
 
+/* GS display-list helpers: wrappers appending SCE_GS_SET_* packets at the cursor g_TOPktCursor.
+ * Module name unknown (no source-file string found nearby). */
+
 void TOMkpWindowSheetBlit(int u0, int v0, int w, int h, int x0, int y0)
 {
     GIF_AD_TAG(5);
@@ -213,7 +201,6 @@ void TOMkpActiveChrCursor(int x0, int y0, int x1, int y1, int x2, int y2, u32 ba
     TOCtrlPkt();
 }
 
-/* One GS register or vertex at g_TOPktCursor: first with the names _AtCursor, then again as TOGs... */
 void TOAdpFRAME_AtCursor(int fbp, int fbw, int psm, int fbmsk)
 {
     g_TOPktCursor = TOAdpFRAME(g_TOPktCursor, fbp, fbw, psm, fbmsk);
@@ -417,12 +404,11 @@ void TOGsFOGCOL(int r, int g, int b)
 void TOSetPktSide(int mode)
 {
     mode--;
-    if (mode >= 0 && mode < 2) {
+    if ((u32)mode < 2) {
         g_TOPktSide = mode;
     }
 }
 
-/* The packers themselves: each writes one packet at p and returns the address after it. */
 GsAdPacket *TOAdpFRAME(GsAdPacket *p, int fbp, int fbw, int psm, int fbmsk)
 {
     p->data = SCE_GS_SET_FRAME(fbp, fbw, psm, fbmsk);
@@ -464,6 +450,9 @@ GsAdPacket *TOAdpTEST(GsAdPacket *p, int ate, int atst, int aref, int afail, int
     p->reg = GS_REG_TEST_1;
     return p + 1;
 }
+
+/* GS A+D / quad packet builders (SCE_GS_SET_FRAME/ALPHA/TEST/TEX0/... equivalents).
+ * Module name unknown. */
 
 GsAdPacket *TOAdpTEX0(GsAdPacket *p, int tbp0, int tbw, int psm, int tw, int th, int tcc, int tfx, int cbp, int cpsm, int csm, int csa, int cld)
 {
@@ -754,22 +743,22 @@ void TOMkpPadButtonState(int x, int y)
             TOMkpShapeXY(MENU_SHAPE_PAD_LEFT, x, y);
         }
     } else {
-        if (toPad.leftY < STICK_LOW) {
+        if (toPad.leftY < 0x40) {
             TOMkpShapeXY(MENU_SHAPE_PAD_UP_ON, x, y);
         } else {
             TOMkpShapeXY(MENU_SHAPE_PAD_UP, x, y);
         }
-        if (toPad.leftX >= STICK_HIGH) {
+        if (toPad.leftX >= 0xC1) {
             TOMkpShapeXY(MENU_SHAPE_PAD_RIGHT_ON, x, y);
         } else {
             TOMkpShapeXY(MENU_SHAPE_PAD_RIGHT, x, y);
         }
-        if (toPad.leftY >= STICK_HIGH) {
+        if (toPad.leftY >= 0xC1) {
             TOMkpShapeXY(MENU_SHAPE_PAD_DOWN_ON, x, y);
         } else {
             TOMkpShapeXY(MENU_SHAPE_PAD_DOWN, x, y);
         }
-        if (toPad.leftX < STICK_LOW) {
+        if (toPad.leftX < 0x40) {
             TOMkpShapeXY(MENU_SHAPE_PAD_LEFT_ON, x, y);
         } else {
             TOMkpShapeXY(MENU_SHAPE_PAD_LEFT, x, y);
@@ -781,19 +770,19 @@ void TOMkpPadButtonState(int x, int y)
     if (toPad.hold & OP_PAD_TRIANGLE) {
         TOMkpShapeXY(MENU_SHAPE_PAD_TRIANGLE, bx, by);
     }
-    if (TOGetFFXLang() == TO_LANG_JP && MsGetSaveConfigEnglish() == 1) {
+    if (TO_SWAP_PAD_ICONS()) {
         if (toPad.hold & OP_PAD_CIRCLE) {
-            TOMkpShapeXY(MENU_SHAPE_PAD_CANCEL, bx + 0x12, by);
+            TOMkpShapeXY(MENU_SHAPE_PAD_CROSS, bx + 0x12, by);
         }
         if (toPad.hold & OP_PAD_CROSS) {
-            TOMkpShapeXY(MENU_SHAPE_PAD_CONFIRM, bx + 0x24, by);
+            TOMkpShapeXY(MENU_SHAPE_PAD_CIRCLE, bx + 0x24, by);
         }
     } else {
         if (toPad.hold & OP_PAD_CIRCLE) {
-            TOMkpShapeXY(MENU_SHAPE_PAD_CONFIRM, bx + 0x12, by);
+            TOMkpShapeXY(MENU_SHAPE_PAD_CIRCLE, bx + 0x12, by);
         }
         if (toPad.hold & OP_PAD_CROSS) {
-            TOMkpShapeXY(MENU_SHAPE_PAD_CANCEL, bx + 0x24, by);
+            TOMkpShapeXY(MENU_SHAPE_PAD_CROSS, bx + 0x24, by);
         }
     }
     if (toPad.hold & OP_PAD_SQUARE) {
@@ -851,19 +840,19 @@ void TOMkpPadButtonData(int buttons, int x, int y)
     if (pad & OP_PAD_TRIANGLE) {
         TOMkpShapeXY(MENU_SHAPE_PAD_TRIANGLE, x, y);
     }
-    if (TOGetFFXLang() == TO_LANG_JP && MsGetSaveConfigEnglish() == 1) {
+    if (TO_SWAP_PAD_ICONS()) {
         if (pad & OP_PAD_CIRCLE) {
-            TOMkpShapeXY(MENU_SHAPE_PAD_CANCEL, x, y);
+            TOMkpShapeXY(MENU_SHAPE_PAD_CROSS, x, y);
         }
         if (pad & OP_PAD_CROSS) {
-            TOMkpShapeXY(MENU_SHAPE_PAD_CONFIRM, x, y);
+            TOMkpShapeXY(MENU_SHAPE_PAD_CIRCLE, x, y);
         }
     } else {
         if (pad & OP_PAD_CIRCLE) {
-            TOMkpShapeXY(MENU_SHAPE_PAD_CONFIRM, x, y);
+            TOMkpShapeXY(MENU_SHAPE_PAD_CIRCLE, x, y);
         }
         if (pad & OP_PAD_CROSS) {
-            TOMkpShapeXY(MENU_SHAPE_PAD_CANCEL, x, y);
+            TOMkpShapeXY(MENU_SHAPE_PAD_CROSS, x, y);
         }
     }
     if (pad & OP_PAD_SQUARE) {
@@ -892,8 +881,8 @@ void TOMkpPadButtonData(int buttons, int x, int y)
 
 void TOMkpPadShapeByIndex(int index, int x, int y)
 {
-    PadDpadShapeIds dpad = g_TOPadDpadShapeIds;
-    PadButtonShapeIds buttons = g_TOPadButtonShapeIds;
+    V4IconTbl dpad = g_TOPadDpadShapeIds;
+    V4IconTbl2 buttons = g_TOPadButtonShapeIds;
 
     if (index >= 0) {
         TOMkpShapeXY(dpad.id[index][0], x, y);
@@ -901,7 +890,7 @@ void TOMkpPadShapeByIndex(int index, int x, int y)
         TOMkpShapeXY(dpad.id[index][2], x, y);
         TOMkpShapeXY(dpad.id[index][3], x, y);
     }
-    if (index >= 0x10 && index <= 0x800) {
+    if ((u32)(index - 0x10) < 0x7F1) {
         TOMkpShapeXY(buttons.id[index - 0x10], x, y);
     }
     TOCtrlPkt();
@@ -918,7 +907,7 @@ void TOMkpBtlRatioNumber(float value, int x, int y, u32 rgba)
             TOMkpShapeXYC2(buf[i] - '0' + MENU_SHAPE_RATIO_0, x, y, rgba, rgba);
         }
         if (buf[i] == '.') {
-            TOMkpShapeXYC2(MENU_SHAPE_RATIO_COLON, x, y, rgba, rgba);
+            TOMkpShapeXYC2(MENU_SHAPE_RATIO_POINT, x, y, rgba, rgba);
         }
     }
     TOCtrlPkt();
@@ -978,7 +967,7 @@ void TOMkpFrameBufSprite(int x0, int y0, int x1, int y1, int u0, int v0, int u1,
     TOCtrlPkt();
 }
 
-void TOMkpUiPrimLine(UiLinePrim *prim)
+void TOMkpUiPrimLine(UiPrim *prim)
 {
     u32 color0 = prim->col0;
     u32 color1 = prim->col1;
@@ -1003,7 +992,7 @@ void TOMkpUiPrimLine(UiLinePrim *prim)
     TOCtrlPkt();
 }
 
-void TOSeqDrawRect(UiRectPrim *prim)
+void TOSeqDrawRect(UiPrim *prim)
 {
     u32 color0 = prim->col0;
     u32 color1 = prim->col1;
@@ -1024,15 +1013,15 @@ void TOSeqDrawRect(UiRectPrim *prim)
     TOGsWords4(r0, g0, b0, a0);
     TOGsXYZOffset(prim->x, prim->y, 1);
     TOGsWords4(r1, g1, b1, a1);
-    TOGsXYZOffset(prim->x + prim->w, prim->y, 1);
+    TOGsXYZOffset(prim->x + prim->x2, prim->y, 1);
     TOGsWords4(r0, g0, b0, a0);
-    TOGsXYZOffset(prim->x, prim->y + prim->h, 1);
+    TOGsXYZOffset(prim->x, prim->y + prim->y2, 1);
     TOGsWords4(r1, g1, b1, a1);
-    TOGsXYZOffset(prim->x + prim->w, prim->y + prim->h, 1);
+    TOGsXYZOffset(prim->x + prim->x2, prim->y + prim->y2, 1);
     TOCtrlPkt();
 }
 
-void TOMakePktSeqPrimLayout(UiLayoutPrim *prim)
+void TOMakePktSeqPrimLayout(UiPrim *prim)
 {
     MenuShape *shape;
     MenuShapePart *part;
@@ -1041,20 +1030,20 @@ void TOMakePktSeqPrimLayout(UiLayoutPrim *prim)
     int r, g, b, a;
     u32 i;
 
-    if (prim->layout < MENU_SHAPE_SHEET_A2) {
-        shape = TOGetWindowLayoutBank0(prim->layout);
+    if (prim->layout.u < MENU_SHAPE_SHEET_A2) {
+        shape = TOGetWindowLayoutBank0(prim->layout.u);
         part = shape->parts;
         tbp = TO_VRAM_MENU;
         cbp = TO_CLUT_MENU;
     }
-    if (prim->layout >= MENU_SHAPE_SHEET_A2 && prim->layout < MENU_SHAPE_SHEET_B) {
-        shape = TOGetWindowLayoutBank0(prim->layout - MENU_SHAPE_SHEET_A2);
+    if (prim->layout.u >= MENU_SHAPE_SHEET_A2 && prim->layout.u < MENU_SHAPE_SHEET_B) {
+        shape = TOGetWindowLayoutBank0(prim->layout.u - MENU_SHAPE_SHEET_A2);
         part = shape->parts;
         tbp = TO_VRAM_MENU;
         cbp = TO_CLUT_MENU;
     }
-    if (prim->layout >= MENU_SHAPE_SHEET_B && prim->layout < MENU_SHAPE_SHEET_C) {
-        shape = TOGetWindowLayoutBank1(prim->layout - MENU_SHAPE_SHEET_B);
+    if (prim->layout.u >= MENU_SHAPE_SHEET_B && prim->layout.u < MENU_SHAPE_SHEET_C) {
+        shape = TOGetWindowLayoutBank1(prim->layout.u - MENU_SHAPE_SHEET_B);
         part = shape->parts;
         tbp = TO_VRAM_BTL_MENU;
         cbp = TO_CLUT_BTL_MENU;
@@ -1081,13 +1070,13 @@ void TOMakePktSeqPrimLayout(UiLayoutPrim *prim)
         dx1 = part->dx + part->w;
         dy0 = part->dy;
         dy1 = part->dy + part->h;
-        if (prim->scaleX != 100) {
-            dx0 = (dx0 / 100.0) * prim->scaleX;
-            dx1 = (dx1 / 100.0) * prim->scaleX;
+        if (prim->x2 != 100) {
+            dx0 = (dx0 / 100.0) * prim->x2;
+            dx1 = (dx1 / 100.0) * prim->x2;
         }
-        if (prim->scaleY != 100) {
-            dy0 = (dy0 / 100.0) * prim->scaleY;
-            dy1 = (dy1 / 100.0) * prim->scaleY;
+        if (prim->y2 != 100) {
+            dy0 = (dy0 / 100.0) * prim->y2;
+            dy1 = (dy1 / 100.0) * prim->y2;
         }
         if (part->flipX == 1) {
             x0 = (int)dx1 + prim->x;
@@ -1113,15 +1102,15 @@ void TOMakePktSeqPrimLayout(UiLayoutPrim *prim)
     TOCtrlPkt();
 }
 
-void TOMakePktSeqPrimMes(UiMessagePrim *prim)
+void TOMakePktSeqPrimMes(UiPrim *prim)
 {
     TOMkpEasyStrFontM(g_TOSeqPrimMesTestStr, prim->x, prim->y);
     TOCtrlPkt();
 }
 
-void TOMakePktSeqPrimFunc(UiFunctionPrim *prim)
+void TOMakePktSeqPrimFunc(UiPrim *prim)
 {
-    TOBtlDrawChangeSeqAnm0(prim->chr, prim->x, prim->y);
+    TOBtlDrawChangeSeqAnm0(prim->anim, prim->x, prim->y);
     TOCtrlPkt();
 }
 
@@ -1152,16 +1141,16 @@ MenuShape *TOGetEasyShapeAdrs(u32 id)
 {
     MenuShape *shape; /* left unset when id is out of every range, as in the original */
 
-    if (id < SHAPE_SHEET_COUNT) {
+    if (id < 0xC7) {
         shape = TOGetWindowLayoutBank0(id);
     }
-    if (id - MENU_SHAPE_SHEET_A2 < SHAPE_SHEET_COUNT) {
+    if (id - MENU_SHAPE_SHEET_A2 < 0xC7) {
         shape = TOGetWindowLayoutBank0(id - MENU_SHAPE_SHEET_A2);
     }
-    if (id - MENU_SHAPE_SHEET_B < SHAPE_SHEET_COUNT) {
+    if (id - MENU_SHAPE_SHEET_B < 0xC7) {
         shape = TOGetWindowLayoutBank1(id - MENU_SHAPE_SHEET_B);
     }
-    if (id - MENU_SHAPE_SHEET_C < SHAPE_SHEET_C_COUNT) {
+    if (id - MENU_SHAPE_SHEET_C < 0x32) {
         shape = TOGetWindowLayoutBank2(id - MENU_SHAPE_SHEET_C);
     }
     return shape;
@@ -1203,19 +1192,19 @@ GsAdPacket *TOAdpSetShapeSheetC(GsAdPacket *p)
 /* Sets the texture of a shape number and finds its parts */
 #define SELECT_SHAPE(p, shape, id) \
     { \
-        if ((u32)id < SHAPE_SHEET_COUNT) { \
+        if ((u32)id < 0xC7) { \
             p = (Qword *)TOAdpSetShapeSheetA_thunk((GsAdPacket *)p); \
             shape = TOGetWindowLayoutBank0(id); \
         } \
-        if ((u32)(id - MENU_SHAPE_SHEET_A2) < SHAPE_SHEET_COUNT) { \
+        if ((u32)(id - MENU_SHAPE_SHEET_A2) < 0xC7) { \
             p = (Qword *)TOAdpSetShapeSheetA((GsAdPacket *)p); \
             shape = TOGetWindowLayoutBank0(id - MENU_SHAPE_SHEET_A2); \
         } \
-        if ((u32)(id - MENU_SHAPE_SHEET_B) < SHAPE_SHEET_COUNT) { \
+        if ((u32)(id - MENU_SHAPE_SHEET_B) < 0xC7) { \
             p = (Qword *)TOAdpSetShapeSheetB((GsAdPacket *)p); \
             shape = TOGetWindowLayoutBank1(id - MENU_SHAPE_SHEET_B); \
         } \
-        if ((u32)(id - MENU_SHAPE_SHEET_C) < SHAPE_SHEET_C_COUNT) { \
+        if ((u32)(id - MENU_SHAPE_SHEET_C) < 0x32) { \
             p = (Qword *)TOAdpSetShapeSheetC((GsAdPacket *)p); \
             shape = TOGetWindowLayoutBank2(id - MENU_SHAPE_SHEET_C); \
         } \
@@ -1409,10 +1398,10 @@ Qword *TOAdpShapeCursorId8Id9(Qword *p, int mode, int x, int y)
     u32 i;
 
     if (mode == 0) {
-        id = SHAPE_CURSOR_RIGHT;
+        id = 8;
     }
     if (mode == 1) {
-        id = SHAPE_CURSOR_LEFT;
+        id = 9;
     }
     shape = TOGetWindowLayoutBank0(id);
     p->ul64[0] = SCE_GIF_SET_TAG(1, 0, 0, 0, 0, 3);
@@ -1467,10 +1456,10 @@ void *TOAdpShapeCursorId45Id9(void *pkt, int mode, int x, int y)
     u32 i;
 
     if (mode == 0) {
-        id = SHAPE_CURSOR_ARROW;
+        id = 0x2D;
     }
     if (mode == 1) {
-        id = SHAPE_CURSOR_LEFT;
+        id = 9;
     }
     shape = TOGetWindowLayoutBank0(id);
     p->ul64[0] = SCE_GIF_SET_TAG(1, 0, 0, 0, 0, 3);
@@ -1511,7 +1500,6 @@ void *TOAdpShapeCursorId45Id9(void *pkt, int mode, int x, int y)
     return p;
 }
 
-/* The cursors on targets in battle are kept inside the picture. The first part of the shape takes the color. */
 void TOMakePktShapeCursor(int mode, int x, int y)
 {
     int r, g, b, a;
@@ -1521,27 +1509,27 @@ void TOMakePktShapeCursor(int mode, int x, int y)
     MenuShapePart *part;
     u32 i;
 
-    if (mode == MENU_CURSOR_ARROW) {
-        id = SHAPE_CURSOR_ARROW;
+    if (mode == 0) {
+        id = 0x2D;
         r = g_TOCursorColorHand & 0xFF;
         g = (g_TOCursorColorHand >> 8) & 0xFF;
         b = (g_TOCursorColorHand >> 16) & 0xFF;
         a = g_TOCursorColorHand >> 24;
         gsCoords = 0;
     }
-    if (mode == MENU_CURSOR_PARTY) {
-        id = SHAPE_CURSOR_RIGHT;
-        if (x < CURSOR_W) {
-            x = CURSOR_W;
+    if (mode == 4) {
+        id = 8;
+        if (x < 0x22) {
+            x = 0x22;
         }
-        if (y < CURSOR_HALF_H) {
-            y = CURSOR_HALF_H;
+        if (y < 9) {
+            y = 9;
         }
         if (x > MENU_SCREEN_W) {
             x = MENU_SCREEN_W;
         }
-        if (y > MENU_SCREEN_H - CURSOR_HALF_H) {
-            y = MENU_SCREEN_H - CURSOR_HALF_H;
+        if (y > 0x197) {
+            y = 0x197;
         }
         r = g_TOCursorColorMode4 & 0xFF;
         g = (g_TOCursorColorMode4 >> 8) & 0xFF;
@@ -1549,19 +1537,19 @@ void TOMakePktShapeCursor(int mode, int x, int y)
         a = g_TOCursorColorMode4 >> 24;
         gsCoords = 0;
     }
-    if (mode == MENU_CURSOR_ENEMY) {
-        id = SHAPE_CURSOR_LEFT;
+    if (mode == 5) {
+        id = 9;
         if (x < 0) {
             x = 0;
         }
-        if (y < CURSOR_HALF_H) {
-            y = CURSOR_HALF_H;
+        if (y < 9) {
+            y = 9;
         }
         if (x > MENU_SCREEN_W) {
-            x = MENU_SCREEN_W - CURSOR_W;
+            x = 0x1DE;
         }
-        if (y > MENU_SCREEN_H - CURSOR_HALF_H) {
-            y = MENU_SCREEN_H - CURSOR_HALF_H;
+        if (y > 0x197) {
+            y = 0x197;
         }
         r = g_TOCursorColorMode5 & 0xFF;
         g = (g_TOCursorColorMode5 >> 8) & 0xFF;
@@ -1634,7 +1622,7 @@ void TOMkpShapeGsXY(int id, int x, int y)
         GIF_AD(SCE_GS_SET_TEX0(TO_VRAM_MENU, 4, SCE_GS_PSMT8, 8, 8, 1, 0, TO_CLUT_MENU, SCE_GS_PSMCT32, 0, 0, 1), GS_REG_TEX0_1);
         shape = TOGetWindowLayoutBank0(id);
     }
-    if (id >= MENU_SHAPE_SHEET_A2 && id < MENU_SHAPE_SHEET_B) {
+    if ((u32)(id - MENU_SHAPE_SHEET_A2) < 0xC8) {
         GIF_AD(SCE_GS_SET_TEX0(TO_VRAM_MENU, 4, SCE_GS_PSMT8, 8, 8, 1, 0, TO_CLUT_MENU, SCE_GS_PSMCT32, 0, 0, 1), GS_REG_TEX0_1);
         shape = TOGetWindowLayoutBank0(id - MENU_SHAPE_SHEET_A2);
     }
@@ -1687,7 +1675,7 @@ void TOMkpShapePartsGsXY(MenuShape *shape, int x, int y)
     TOCtrlPkt();
 }
 
-/* Draws leftId, then rightId stretched to fill the rest of the width w. */
+/* draw texture a, then texture b stretched to fill the rest of width w */
 void *TOAdpShapePair(void *list, int leftId, int rightId, int x, int y, int w, u32 leftColor, u32 rightColor)
 {
     MenuShapePart *left = TOGetEasyShapeAdrs(leftId)->parts;
@@ -1696,7 +1684,7 @@ void *TOAdpShapePair(void *list, int leftId, int rightId, int x, int y, int w, u
     return TOAdpEasyShapeXYWHC2(list, rightId, x + left->w, y, w - left->w, 0, leftColor, rightColor);
 }
 
-/* Draws leftId stretched up to rightId, which stands at the right end of the width w. */
+/* draw texture a stretched to width w minus texture b, then b at the right end */
 void *TOAdpShapeLeftRight(void *list, int leftId, int rightId, int x, int y, int w, u32 leftColor, u32 rightColor)
 {
     MenuShapePart *right = TOGetEasyShapeAdrs(rightId)->parts;
@@ -1749,9 +1737,9 @@ void TOMkpPlateShape4And5XYWC2_Rfix(int x, int y, int w, int h, u32 leftColor, u
     MenuShape *shape[2];
     MenuShapePart *part[2];
 
-    shape[0] = TOGetWindowLayoutBank0(MENU_SHAPE_CHR_PLATE_BAR);
+    shape[0] = TOGetWindowLayoutBank0(4);
     part[0] = shape[0]->parts;
-    shape[1] = TOGetWindowLayoutBank0(MENU_SHAPE_CHR_PLATE_END);
+    shape[1] = TOGetWindowLayoutBank0(5);
     part[1] = shape[1]->parts;
     GIF_CUR()->ul64[0] = SCE_GIF_SET_TAG(1, 0, 0, 0, 0, 3);
     GIF_CUR()->ul64[1] = 0xEEE;
@@ -1802,14 +1790,14 @@ void TOMkpPlateShape4And5XYWC2_Rfix(int x, int y, int w, int h, u32 leftColor, u
         TOGsXY2(0, 0); \
         TOGsXYZ2Offset(x, y); \
         TOGsWords4(0x80, 0x80, 0x80, alpha); \
-        TOGsXY2(BTL_PICTURE_W, 0); \
-        TOGsXYZ2Offset(x + BTL_PICTURE_W, y); \
+        TOGsXY2(0xB2, 0); \
+        TOGsXYZ2Offset(x + 0xB2, y); \
         TOGsWords4(0x80, 0x80, 0x80, alpha); \
-        TOGsXY2(0, BTL_PICTURE_H); \
-        TOGsXYZ2Offset(x, y + BTL_PICTURE_H); \
+        TOGsXY2(0, 0x41); \
+        TOGsXYZ2Offset(x, y + 0x41); \
         TOGsWords4(0x80, 0x80, 0x80, alpha); \
-        TOGsXY2(BTL_PICTURE_W, BTL_PICTURE_H); \
-        TOGsXYZ2Offset(x + BTL_PICTURE_W, y + BTL_PICTURE_H); \
+        TOGsXY2(0xB2, 0x41); \
+        TOGsXYZ2Offset(x + 0xB2, y + 0x41); \
         TOCtrlPkt(); \
     }
 
@@ -1832,8 +1820,8 @@ void TOMkpSheetBSprite178x65Scale(int x, int y, int scale, int alpha)
     setBtlMenuSheet();
     fx = x;
     fy = y;
-    dw = ((scale * BTL_PICTURE_W) / 100) * 0.5f;
-    dh = ((scale * BTL_PICTURE_H) / 100) * 0.5f;
+    dw = ((scale * 0xB2) / 100) * 0.5f;
+    dh = ((scale * 0x41) / 100) * 0.5f;
     x0 = fx - dw;
     x1 = fx + dw;
     y0 = fy - dh;
@@ -1844,7 +1832,7 @@ void TOMkpSheetBSprite178x65Scale(int x, int y, int scale, int alpha)
     TOGsWords4(0x80, 0x80, 0x80, alpha);
     TOGsXY2(0, 0);
     TOGsXYZ2Offset((int)x0, (int)y0);
-    TOGsXY2(BTL_PICTURE_W, BTL_PICTURE_H);
+    TOGsXY2(0xB2, 0x41);
     TOGsXYZ2Offset((int)x1, (int)y1);
     TOCtrlPkt();
 }
@@ -1874,7 +1862,7 @@ void *TOAdpFaceSprite(void *list, int id, int x, int y, int r, int g, int b, int
     GsAdPacket *p = list;
     int v, u;
 
-    if (id < 0 || id >= 8) {
+    if ((u32)id >= 8) {
         return p;
     }
     p->data = SCE_GIF_SET_TAG(2, 0, 0, 0, 0, 1);
@@ -1884,12 +1872,12 @@ void *TOAdpFaceSprite(void *list, int id, int x, int y, int r, int g, int b, int
     p->data = SCE_GIF_SET_TAG(1, 1, 1, GS_PRIM_SPRITE | GS_PRIM_GOURAUD | GS_PRIM_TEXTURED | GS_PRIM_UV, 0, 5);
     p->reg = 0x43431;
     p = (GsAdPacket *)TOAdpWords4((Quad32 *)(p + 1), r, g, b, a);
-    v = (id / 4) * SMALL_FACE_SIZE;
-    u = (id % 4) * SMALL_FACE_SIZE;
+    v = (id / 4) * 64;
+    u = (id % 4) * 64;
     p = (GsAdPacket *)TOAdpXY2((Quad32 *)p, u, v);
     p = (GsAdPacket *)TOAdpXYZ2Offset((Quad32 *)p, x, y);
-    p = (GsAdPacket *)TOAdpXY2((Quad32 *)p, u + SMALL_FACE_SIZE, v + SMALL_FACE_SIZE);
-    return TOAdpXYZ2Offset((Quad32 *)p, x + SMALL_FACE_SIZE, y + SMALL_FACE_SIZE);
+    p = (GsAdPacket *)TOAdpXY2((Quad32 *)p, u + 64, v + 64);
+    return TOAdpXYZ2Offset((Quad32 *)p, x + 64, y + 64);
 }
 
 void TOMkpFacePlySmnSprite(int id, int x, int y)
@@ -1898,13 +1886,14 @@ void TOMkpFacePlySmnSprite(int id, int x, int y)
 }
 
 extern u8 AtelGetAlbhedRikku(void);
+extern int AtelGetScenarioFlag(void);
 
 void *TOAdpFacePlySmnSprite(void *list, int id, int x, int y, int r, int g, int b, int a)
 {
     GsAdPacket *p = list;
     int u, v;
 
-    if (id < 0 || id >= FACE_COUNT) {
+    if ((u32)id >= 0x12) {
         return p;
     }
     p->data = SCE_GIF_SET_TAG(1, 1, 1, MENU_PRIM_SPRITE_GOURAUD, 0, 7);
@@ -1913,26 +1902,30 @@ void *TOAdpFacePlySmnSprite(void *list, int id, int x, int y, int r, int g, int 
     p->data = SCE_GS_SET_TEST(1, 7, 0, 0, 0, 0, 0, 0);
     p->reg = GS_REG_TEST_1;
     p++;
-    if (id >= 0 && id < FACE_ALBHED_RIKKU) {
+    if ((u32)id < 7) {
         p = TOAdpTEX0(p, TO_VRAM_FACE, 8, SCE_GS_PSMT8, 9, 8, 1, 0, TO_CLUT_FACE, SCE_GS_PSMCT32, 0, 0, 2);
-        if (id == PARTY_RIKKU && AtelGetAlbhedRikku() == 1) {
-            id = FACE_ALBHED_RIKKU;
+#ifdef FFX_TARGET_JP
+        if (id == 6 && AtelGetScenarioFlag() <= 1075) {
+#else
+        if (id == 6 && AtelGetAlbhedRikku() == 1) {
+#endif
+            id = 7;
         }
         p = (GsAdPacket *)TOAdpWords4((Quad32 *)p, r, g, b, a);
-        u = (id % 4) * FACE_W;
-        v = (id / 4) * FACE_H;
+        u = (id % 4) * 0x5B;
+        v = (id / 4) * 0x62;
         p = (GsAdPacket *)TOAdpXY2((Quad32 *)p, u, v);
         p = (GsAdPacket *)TOAdpXYZ2Offset((Quad32 *)p, x, y);
-        p = (GsAdPacket *)TOAdpXY2((Quad32 *)p, u + FACE_W, v + FACE_H);
-        p = (GsAdPacket *)TOAdpXYZ2Offset((Quad32 *)p, x + FACE_W, y + FACE_H);
+        p = (GsAdPacket *)TOAdpXY2((Quad32 *)p, u + 0x5B, v + 0x62);
+        p = (GsAdPacket *)TOAdpXYZ2Offset((Quad32 *)p, x + 0x5B, y + 0x62);
     } else {
         p = TOAdpTEX0(p, TO_VRAM_SUMMON_FACE, 8, SCE_GS_PSMT8, 9, 8, 1, 0, TO_CLUT_SUMMON_FACE, SCE_GS_PSMCT32, 0, 0, 2);
-        id -= FACE_SUMMON_FIRST;
+        id -= 8;
         p = (GsAdPacket *)TOAdpWords4((Quad32 *)p, r, g, b, a);
-        p = (GsAdPacket *)TOAdpXY2((Quad32 *)p, (id % 5) * FACE_W, (id / 5) * FACE_H);
+        p = (GsAdPacket *)TOAdpXY2((Quad32 *)p, (id % 5) * 0x5B, (id / 5) * 0x62);
         p = (GsAdPacket *)TOAdpXYZ2Offset((Quad32 *)p, x, y);
-        p = (GsAdPacket *)TOAdpXY2((Quad32 *)p, (id % 5) * FACE_W + FACE_W, (id / 5) * FACE_H + FACE_H);
-        p = (GsAdPacket *)TOAdpXYZ2Offset((Quad32 *)p, x + FACE_W, y + FACE_H);
+        p = (GsAdPacket *)TOAdpXY2((Quad32 *)p, (id % 5) * 0x5B + 0x5B, (id / 5) * 0x62 + 0x62);
+        p = (GsAdPacket *)TOAdpXYZ2Offset((Quad32 *)p, x + 0x5B, y + 0x62);
     }
     return p;
 }

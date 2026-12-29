@@ -8,117 +8,117 @@ extern void MsEffectEndMotion(s32, s32);
 void jecht_shot_caster_motion_task(EgoTaskCall *call)
 {
     EgoFloat4 v;
-    CasterMotion *motion = call->context;
+    CasterMotion *w = call->context;
 
 again:
-    switch (motion->state) {
-    case JECHT_CASTER_WAIT:
-        sceVu0CopyVector(&motion->start, &motion->frame->n0->v);
-        motion->timer = 30;
-        motion->state++;
+    switch (w->state) {
+    case 0:
+        sceVu0CopyVector(&w->start, &w->frame->n0->v);
+        w->timer = 30;
+        w->state++;
         /* fallthrough */
-    case JECHT_CASTER_PLAY_E2:
-        if (motion->timer <= 0) {
-            MsEffectSetMotion(motion->actor->id, 0xE2);
-            motion->state++;
+    case 1:
+        if (w->timer <= 0) {
+            MsEffectSetMotion(w->actor->id, 0xE2);
+            w->state++;
         }
         break;
-    case JECHT_CASTER_WAIT_E2:
-        if (MsEffectCheckMotion(motion->actor->id)) {
-            motion->state = JECHT_CASTER_PLAY_E3;
+    case 2:
+        if (MsEffectCheckMotion(w->actor->id)) {
+            w->state = 30;
             goto again; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
         }
         break;
-    case JECHT_CASTER_PLAY_E3:
-        MsEffectSetMotion(motion->actor->id, 0xE3);
-        motion->timer = 130;
-        motion->state++;
+    case 30:
+        MsEffectSetMotion(w->actor->id, 0xE3);
+        w->timer = 130;
+        w->state++;
         break;
-    case JECHT_CASTER_PLAY_E4:
-        if (motion->timer <= 0) {
-            MsEffectSetMotion(motion->actor->id, 0xE4);
-            motion->state++;
+    case 31:
+        if (w->timer <= 0) {
+            MsEffectSetMotion(w->actor->id, 0xE4);
+            w->state++;
         }
         break;
-    case JECHT_CASTER_WAIT_E4:
-        if (MsEffectCheckMotion(motion->actor->id)) {
-            ego_chr_set_hide(motion->actor, 1);
-            motion->state = JECHT_CASTER_HIDDEN;
+    case 32:
+        if (MsEffectCheckMotion(w->actor->id)) {
+            ego_chr_set_hide(w->actor, 1);
+            w->state = 10;
             goto again; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
         }
         break;
-    case JECHT_CASTER_HIDDEN:
-        motion->timer = 75;
-        motion->state++;
+    case 10:
+        w->timer = 75;
+        w->state++;
         /* fallthrough */
-    case JECHT_CASTER_PLAY_E5:
-        if (motion->timer <= 0) {
-            motion->frame->n0->v.y += 42.5f;
-            ego_chr_set_hide(motion->actor, 0);
-            MsEffectSetMotion(motion->actor->id, 0xE5);
-            motion->angle = 0x10000;
-            motion->turn = -0xE00;
-            motion->startAngle = motion->frame->n1->v.y;
-            motion->forward = 2000.0f;
-            motion->up = 1000.0f;
-            motion->timer = 40;
-            motion->state++;
+    case 11:
+        if (w->timer <= 0) {
+            w->frame->n0->v.y += 42.5f;
+            ego_chr_set_hide(w->actor, 0);
+            MsEffectSetMotion(w->actor->id, 0xE5);
+            w->angle = 0x10000;
+            w->turn = -0xE00;
+            w->startAngle = w->frame->n1->v.y;
+            w->forward = 2000.0f;
+            w->up = 1000.0f;
+            w->timer = 40;
+            w->state++;
         }
         break;
-    case JECHT_CASTER_E5_FLIES:
-        if (motion->timer <= 0) {
-            motion->angle += motion->turn;
-            motion->turn *= 0.95f;
+    case 12:
+        if (w->timer <= 0) {
+            w->angle += w->turn;
+            w->turn *= 0.95f;
             v.x = 0.0f;
-            v.y = motion->up;
-            v.z = motion->forward;
+            v.y = w->up;
+            v.z = w->forward;
             v.w = 0.0f;
-            sceVu0ApplyMatrix(&v, motion->frame->mA0, &v);
-            sceVu0AddVector(&motion->frame->n0->v, &motion->frame->n0->v, &v);
-            motion->forward *= 0.7f;
-            motion->up *= 0.7f;
-            if (motion->angle <= 0) {
-                motion->timer = 40;
-                motion->turn = 40;
-                motion->angle = 0;
-                motion->frame->n1->v.y = motion->startAngle;
-                motion->state++;
+            sceVu0ApplyMatrix(&v, w->frame->mA0, &v);
+            sceVu0AddVector(&w->frame->n0->v, &w->frame->n0->v, &v);
+            w->forward *= 0.7f;
+            w->up *= 0.7f;
+            if (w->angle <= 0) {
+                w->timer = 40;
+                w->turn = 40;
+                w->angle = 0;
+                w->frame->n1->v.y = w->startAngle;
+                w->state++;
             }
         }
         break;
-    case JECHT_CASTER_E5_TURNS:
-        motion->angle += 0x30000 / motion->turn;
-        motion->frame->n1->v.y = motion->startAngle + motion->angle;
-        if (motion->timer <= 0) {
-            motion->state++;
+    case 13:
+        w->angle += 0x30000 / w->turn;
+        w->frame->n1->v.y = w->startAngle + w->angle;
+        if (w->timer <= 0) {
+            w->state++;
         }
         break;
-    case JECHT_CASTER_WAIT_E5:
-        if (MsEffectCheckMotion(motion->actor->id)) {
-            ego_chr_set_hide(motion->actor, 1);
-            motion->state = JECHT_CASTER_RETURN;
+    case 14:
+        if (MsEffectCheckMotion(w->actor->id)) {
+            ego_chr_set_hide(w->actor, 1);
+            w->state = 10000;
             goto again; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
         }
         break;
-    case JECHT_CASTER_RETURN:
-        sceVu0CopyVector(&motion->frame->n0->v, &motion->start);
-        motion->timer = 260;
-        motion->state++;
+    case 10000:
+        sceVu0CopyVector(&w->frame->n0->v, &w->start);
+        w->timer = 260;
+        w->state++;
         break;
-    case JECHT_CASTER_PLAY_E6:
-        if (motion->timer <= 0) {
-            MsEffectSetMotion(motion->actor->id, 0xE6);
-            motion->state++;
+    case 10001:
+        if (w->timer <= 0) {
+            MsEffectSetMotion(w->actor->id, 0xE6);
+            w->state++;
         }
         break;
-    case JECHT_CASTER_WAIT_E6:
-        if (MsEffectCheckMotion(motion->actor->id)) {
-            ego_chr_clear_org_mtx(motion->actor);
-            MsEffectEndMotion(motion->actor->id, 0);
+    case 10002:
+        if (MsEffectCheckMotion(w->actor->id)) {
+            ego_chr_clear_org_mtx(w->actor);
+            MsEffectEndMotion(w->actor->id, 0);
             ego_task_unlink(call->task);
-            motion->state = JECHT_TASK_FINISHED;
+            w->state = 20000;
         }
         break;
     }
-    motion->timer--;
+    w->timer--;
 }

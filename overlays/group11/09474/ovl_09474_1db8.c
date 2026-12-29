@@ -11,6 +11,8 @@ extern P8Motion g_caster_motion_seq;
 extern P8Motion g_daigoro_motion_seq;
 extern P8Motion g_gate_motion_seq;
 
+extern int effect_motion_seq_update(P8Motion *);
+extern void effect_camera_update_all(void);
 extern void yojimbo_summon_scene_cleanup(void);
 
 #define SCRIPT_TASK yojimbo_summon_script_task

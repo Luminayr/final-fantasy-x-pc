@@ -1,8 +1,8 @@
 #include "externs.h"
-#include "ffx/particle_slot.h"
-extern void _pppAllFreePObject(Slot80 *);
-int particle_free_pobject_done(Slot80 *part) {
-    g_PppCurrentHeapMgr = &g_particle_heap_mgr;
-    _pppAllFreePObject(part);
+struct PppMngFull;
+extern void _pppAllFreePObject(struct PppMngFull *);
+int particle_free_pobject_done(void *pobj) {
+    g_PppCurrentHeapMgr = g_particle_heap_mgr;
+    _pppAllFreePObject(pobj);
     return 1;
 }

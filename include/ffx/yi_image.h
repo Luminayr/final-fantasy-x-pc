@@ -1,8 +1,6 @@
 #ifndef FFX_T2_H
 #define FFX_T2_H
 
-/* Pictures in the GS memory, TIM2 and RSD files, and functions of rc and yi. */
-
 #include "common.h"
 #include "ffx/types.h"
 #include "ffx/id_map.h"
@@ -14,7 +12,7 @@
 #include "ffx/field_particle.h"
 #include "ffx/assert_funcs.h"
 
-/* ---- yiImage resource manager (yiimage_17DC98.c, string "yiImage_loadTIM") ---- */
+/* ---- yiImage resource manager (c_17EDC8, string "yiImage_loadTIM") ---- */
 typedef struct YiImage {
     u32 flags;
     char name[0x104];
@@ -63,22 +61,25 @@ int yiImageRectFree(Q3Res *r, YiImage *list, YiImage *img);
 /* names of the pixel storage modes, terminated by a NULL name */
 typedef struct YiPsmName { char *name; u32 psm; } YiPsmName;
 extern YiPsmName g_YiPsmNameTable[];
-extern char g_YiImageDumpModeFmt[]; /* "mode : '%s' BP:%04x\n" */
-extern char g_YiImageDumpNameFmt[]; /* "    name : '%s'\n" */
-extern char g_YiImageDumpRectFmt[]; /* "        (bx,by,w,h)(%03d,%03d,%03d,%03d)\n" */
-extern char g_YiImageDumpClutFmt[]; /* "        (CLUT BP:0x%04X OFFSET:%02X)\n" */
-extern char g_YiImageDumpTotalFmt[]; /* "..total %5.1f%% used.\n" */
+extern char g_YiImageDumpModeFmt[]; /* "mode : '%s' BP:%04x" */
+extern char g_YiImageDumpNameFmt[]; /* "    name : '%s'" */
+extern char g_YiImageDumpRectFmt[]; /* "        (bx,by,w,h)(%03d,%03d,%03d,%03d)" */
+extern char g_YiImageDumpClutFmt[]; /* "        (CLUT BP:0x%04X OFFSET:%02X)" */
+extern char g_YiImageDumpTotalFmt[]; /* "..total %5.1f%% used." */
 extern char g_YiImageRmanEntryAssertName[];
 extern char g_YiImageRmanColorModeMsg[]; /* "Invalid color mode" */
 extern char g_YiImageGsMemOverflowFmt[]; /* "GSmem overflow.(%dx%d)\n'%s'" */
 extern char g_YiImageGsMemOverflowMsg[]; /* "GSmem overflow." */
 
-extern char g_YiFileReadErrorMsg[]; /* "Read Error\n" */
+/* ---- fork A ---- */
+extern char g_YiFileReadErrorMsg[]; /* "Read Error" */
 void sceVu0RotMatrixZ(void *dst, void *src, float a); /* rotations of a matrix, by axis */
 void sceVu0RotMatrixX(void *dst, void *src, float a);
 void sceVu0RotMatrixY(void *dst, void *src, float a);
 int yiAnim_StartGroupAnim(void *p, int a, int b, int c);
+/* ---- end fork A ---- */
 
+/* ---- fork C ---- */
 /* 16-byte chunk header of the rcbg binary data ("YNED", "YNGM", ... tags in g_rcbgChunkTags) */
 typedef struct YnChunk {
     char tag[4];
@@ -91,7 +92,7 @@ extern char *g_rcbgChunkTags[]; /* NULL-terminated chunk tag table */
 extern char g_RcbgMainSrcFileName[]; /* "rcbgMain.c" */
 extern char g_RcbgMainErrorFmt[]; /* "Error in %s, line %d: " */
 extern char g_RcbgBinHeaderErrorMsg[]; /* "Bin Data: Header Error" */
-int strncmp(const char *a, const char *b, LIBC_SIZE(unsigned) n); /* newlib strncmp (as called by _findenv_r) */
+int strncmp(const char *a, const char *b, unsigned n); /* newlib strncmp (as called by _findenv_r) */
 int rcbgChkId(char *tag);
 void rcdtParseSet(RcdtParse *cs, RcdtChunk *p);
 RcdtChunk *rcdtChunkNew(void);
@@ -191,17 +192,9 @@ typedef struct Tim2Pic {
     u8 imageType;   /* 4: 4 bit, 5: 8 bit */
     u16 width;
     u16 height;
-    union {
-        u64 value;
-        struct { u16 low, middle; u32 high; } parts;
-    } gsTex0;
+    u64 gsTex0;
     u64 gsTex1;
-    union {
-        u32 value;
-        /* A place in GS memory instead, in units of 16 pixels as in Oef2Texture; valid if the last
-           reserved byte of the file header is not 0 */
-        struct { u8 bufferWidth, pad, x, y; } place;
-    } gsRegs;
+    u32 gsRegs;
     u32 gsTexClut;
 } Tim2Pic;
 typedef struct Tim2FileHeader {
@@ -244,7 +237,9 @@ float rcBBoxGetShortConvertScale(RcBBox *box);
 void rcbgModelFToS0(void *dst, Vec4 *v, int n, float f);
 void rcbgGuideSetModelSub(struct RcbgGuide *g);
 void rcbgGuideMakeModelFromId(struct RcbgGuide *g);
+/* ---- end fork C ---- */
 
+/* ---- fork E ---- */
 extern u8 g_BtlCommandActor;
 int AtelGetMyBufferSize(ScrBlobQ *bin);
 void AtelBattleSetUp(ScrBlobQ **bins, s32 *scriptFlags, int count, void *vars, void *localWork, void *actorWork, int ctrl_id, AtelCtrlHook onEvent);
@@ -257,10 +252,13 @@ extern u8 g_MsAtelActorWorkBuf[];
 extern char g_MsAtelActorWorkMemLabel[]; /* "act_work" */
 extern char g_MsAtelLocalWorkMemLabel[]; /* "act_local" */
 extern char g_MsAtelCamWorkErrMsg[]; /* "cam" */
+/* ---- end fork E ---- */
 
+/* ---- fork B ---- */
 #include "ffx/yi_scene_ext.h"
 #include "ffx/field_particle.h"
-extern char g_YiFpBindPosDebugFmt[]; /* "**** mpfpbindpos id:%d pos:%f,%f,%f\n" */
+/* Event-script operation table g_AtelNativeTableId8. */
+extern char g_YiFpBindPosDebugFmt[]; /* "**** mpfpbindpos id:%d pos:%f,%f,%f" */
 void AtelBindFp(Actor *a, int b, int c);
 void AtelBindFpPos(Actor *a, int id, float x, float y, float z);
 void AtelBindFpOff(Actor *a, int v);
@@ -270,7 +268,7 @@ void yiGetFogParam(float *x, float *y, float *z);
 void yiGetFogColor(int *v);
 void yiSetFogParam(float x, float y, float z);
 void yiSetFogColor(int *v);
-int yiCheckDObj(u32 v);
+int yiCheckDObj(int v);
 void yiSetRenderParam(int v);
 void yiSetPaletteHsv(float a, float b, float c, float d);
 void yiSetPaletteMulAdd(float a, float b, float c, float d, float e, float f);
@@ -295,7 +293,7 @@ void pppFpIDfree(u16 id);
 void pppFpIDonAll(void);
 void pppFpFreeAll(void);
 void pppFpGrpForceOff(u16 id);
-/* debug dumps (rcPrint, a stub in place of printf) */
+/* debug dumps of c_18EF98 (printf stub rcPrint) */
 typedef struct RsdPoly { s32 type; s32 v[4]; u8 pad14[0x10]; s32 w24; u8 pad28[0x38]; } RsdPoly; /* 0x60 bytes */
 typedef struct Rsd { s32 nvert; float (*vert)[4]; s32 nnorm; float (*norm)[4]; s32 npoly; RsdPoly *poly; } Rsd;
 typedef struct OmdPrimSize { u8 size[8]; } OmdPrimSize;   /* byte stride for each primitive type */
@@ -308,7 +306,7 @@ extern char g_RcbgOmdDumpPrimTypeFmt[], g_RcbgOmdDumpPrimCountFmt[], g_RcbgOmdDu
 extern FILE *g_RcBBoxDumpFile;
 FILE *fopen(const char *file, const char *mode);
 int fclose(FILE *fp);
-/* GIF packet helpers (R2Pkt = DMA packet being built) */
+/* GIF packet helpers of c_1921B8 (R2Pkt = DMA packet being built) */
 void rcPacketDataInit(R2Pkt *pkt);
 void rcPacketDataOpenAdr(R2Pkt *pkt, void *buf);
 int rcPacketDataCloseAdr(R2Pkt *pkt);
@@ -326,11 +324,14 @@ void rcbgAnimeInit(R2Anim *a);
 void rcbgLayerAnimeFini(R2Anim *a);
 extern char g_RcbgAnimeSrcFileName[];
 RcbgTrx *rcbgTrxNew(void);
+void rcbgTrxLoad(RcbgTrx *o, RcdtParse *r);
 void rcbgLayerLoad(RcbgLayer *v, RcdtParse *r);
 void rcbgLayerLoadCalcCenter(RcbgLayer *v);
 void rcbgModelLoad(S2Vt *o, RcdtParse *r);
 extern char g_RcbgLoadSrcFileName[];
+/* ---- end fork B ---- */
 
+/* ---- fork D ---- */
 float sqrtf(float x);
 int MsVectorGetSide(float nx, float nz, float dx, float dz);
 
@@ -341,5 +342,6 @@ typedef struct R2MoveOut {
     float dy;
 } R2MoveOut;
 void MsCameraFocusWeights(MsCameraTrack *rec, MsCameraArea *area);
+/* ---- end fork D ---- */
 
 #endif

@@ -15,100 +15,97 @@ typedef struct {
     u32 uv[3];
 } CutTriangle;
 
-/* Where a triangle of the target goes. */
-enum { SLICE_CUT = 0, SLICE_UPPER = 1, SLICE_LOWER = 2 };
-
 struct Chr;
-extern s32 mesh_light_project_bounds(MdcHdr *, float *world, float *, float *, float *, float *lightWorld, u8 *);
-extern void vu0_transform_points(float *matrix, float *points, s32 count);
+extern double fabs(double);
+extern s32 mesh_light_project_bounds(MdcHdr *, void *, void *, float *, float *, void *, void *);
+extern void vu0_transform_points(void *, void *, s32);
 
 static inline void copy_vec(void *dst, void *src)
 {
     MMI_COPY_VEC_A3(dst, src);
 }
 
-static inline void *copy_words(void *dst, void *src, s32 count)
+static inline u8 *copy_words(u8 *dst, void *src, s32 count)
 {
-    u32 *to = dst;
-    u32 *from = src;
+    u32 *to = (u32 *)dst;
+    u32 *from = (u32 *)src;
     s32 i;
     for (i = 0; i < count; i++) {
         *to++ = *from++;
     }
-    return to;
+    return (u8 *)to;
 }
 
 /* The colors, then the vertex numbers and texture coordinates */
-static inline CutTriangle *copy_triangle(CutTriangle *dst, u8 *colors, Triangle *tri)
+static inline u8 *copy_triangle(u8 *dst, u8 *colors, Triangle *tri)
 {
-    u32 *numbers = copy_words(dst, colors, 3);
-    return copy_words(numbers, tri, 5);
+    dst = copy_words(dst, colors, 3);
+    return copy_words(dst, tri, 5);
 }
 
-static inline s32 cross_pos(float *point, float *from, float *to)
+static inline s32 cross_pos(float *p, float *a, float *b)
 {
-    float dx1 = to[0] - from[0];
-    float dy1 = to[1] - from[1];
-    float dx2 = point[0] - from[0];
-    float dy2 = point[1] - from[1];
+    float dx1 = b[0] - a[0];
+    float dy1 = b[1] - a[1];
+    float dx2 = p[0] - a[0];
+    float dy2 = p[1] - a[1];
     return (dy1 * dx2 - dx1 * dy2 > 0.0f);
 }
 
-static inline s32 in_tri(float *point, float *a, float *b, float *c)
+static inline s32 in_tri(float *p, float *a, float *b, float *c)
 {
-    if (cross_pos(point, a, b) == 1) {
+    if (cross_pos(p, a, b) == 1) {
         return 0;
     }
-    if (cross_pos(point, b, c) == 1) {
+    if (cross_pos(p, b, c) == 1) {
         return 0;
     }
-    if (cross_pos(point, c, a) == 1) {
+    if (cross_pos(p, c, a) == 1) {
         return 0;
     }
     return 1;
 }
 
-static inline s32 in_seg_box(float *point, float *from, float *to)
+static inline s32 in_seg_box(float *pt, float *p1, float *p2)
 {
     float low, high;
 
-    if (from[0] < to[0]) {
-        low = from[0];
-        high = to[0];
+    if (p1[0] < p2[0]) {
+        low = p1[0];
+        high = p2[0];
     } else {
-        low = to[0];
-        high = from[0];
+        low = p2[0];
+        high = p1[0];
     }
-    if (point[0] < low) {
+    if (pt[0] < low) {
         return 0;
     }
-    if (point[0] > high) {
+    if (pt[0] > high) {
         return 0;
     }
 
-    if (from[1] < to[1]) {
-        low = from[1];
-        high = to[1];
+    if (p1[1] < p2[1]) {
+        low = p1[1];
+        high = p2[1];
     } else {
-        low = to[1];
-        high = from[1];
+        low = p2[1];
+        high = p1[1];
     }
-    if (point[1] < low) {
+    if (pt[1] < low) {
         return 0;
     }
-    if (point[1] > high) {
+    if (pt[1] > high) {
         return 0;
     }
     return 1;
 }
 
-/* Where the edge from-to meets the other one; place: 0 at `from`, 1 at `to`. */
-static inline s32 intersect_edge(float *from, float *to, float *otherFrom, float *otherTo, float *point, float *place)
+static inline s32 intersect_edge(float *p1, float *p2, float *q1, float *q2, float *out_v, float *out_t)
 {
-    float b1 = to[0] - from[0];
-    float b2 = otherTo[0] - otherFrom[0];
-    float a1 = from[1] - to[1];
-    float a2 = otherFrom[1] - otherTo[1];
+    float b1 = p2[0] - p1[0];
+    float b2 = q2[0] - q1[0];
+    float a1 = p1[1] - p2[1];
+    float a2 = q1[1] - q2[1];
     float det = b2 * a1 - b1 * a2;
     float c1, c2, t;
 
@@ -116,21 +113,21 @@ static inline s32 intersect_edge(float *from, float *to, float *otherFrom, float
         return 0;
     }
 
-    c1 = from[0] * to[1] - to[0] * from[1];
-    c2 = otherFrom[0] * otherTo[1] - otherTo[0] * otherFrom[1];
-    point[0] = (b1 * c2 - b2 * c1) / det;
-    point[1] = (a1 * c2 - a2 * c1) / (b1 * a2 - b2 * a1);
+    c1 = p1[0] * p2[1] - p2[0] * p1[1];
+    c2 = q1[0] * q2[1] - q2[0] * q1[1];
+    out_v[0] = (b1 * c2 - b2 * c1) / det;
+    out_v[1] = (a1 * c2 - a2 * c1) / (b1 * a2 - b2 * a1);
 
-    if (in_seg_box(point, from, to) == 1 && in_seg_box(point, otherFrom, otherTo) == 1) {
+    if (in_seg_box(out_v, p1, p2) == 1 && in_seg_box(out_v, q1, q2) == 1) {
         if (b1 != 0.0f) {
-            t = fabs(point[0] - from[0]) / fabs(b1);
-            point[2] = from[2] * (1.0f - t) + to[2] * t;
+            t = fabs(out_v[0] - p1[0]) / fabs(b1);
+            out_v[2] = p1[2] * (1.0f - t) + p2[2] * t;
         } else {
-            point[2] = from[2];
+            out_v[2] = p1[2];
             t = 1.0f;
         }
-        *place = t;
-        point[3] = 1.0f;
+        *out_t = t;
+        out_v[3] = 1.0f;
         return 1;
     }
     return 0;
@@ -155,9 +152,9 @@ static inline s32 blend(s32 a, s32 b, s32 weight, s32 whole)
 #define HALF_HEADER_SIZE 0x20    /* a Submesh and padding, the groups follow */
 
 void *zanmato_slice_target_mesh(
-    struct Chr *chr,
-    float world[16],
-    float lightWorld[16],   /* turns the normals for the light */
+    void *chr,
+    void *matrix,
+    void *lightMatrix,
     Submesh *outMesh,
     float **vertexBuffer,
     Submesh **upperMesh,
@@ -187,9 +184,9 @@ void *zanmato_slice_target_mesh(
     MdcModelEntry *entry;
     MdcHdr *mdc;
     Group *group;
-    Group *upperGroup;
-    Group *lowerGroup;
-    CutTriangle *lowerEnd;
+    u8 *upperGroup;
+    u8 *lowerGroup;
+    u8 *lowerEnd;
     float *vertices;
     float *vertexEnd;
     u8 *lowerMesh;
@@ -205,7 +202,7 @@ void *zanmato_slice_target_mesh(
     float halfHeight, halfGap, midY, cutFrom, cutTo;
     s32 partIndex;
 
-    upperGroup = (Group *)((u8 *)outMesh + HALF_HEADER_SIZE);
+    upperGroup = (u8 *)outMesh + HALF_HEADER_SIZE;
     mdc = Sg_PacketGetPtr();
     Ch_TextureSetImageBase(chr, -1, 0x3C00);
     upperFaces = 0;
@@ -218,11 +215,11 @@ void *zanmato_slice_target_mesh(
     vertices = *vertexBuffer;
     lowerMesh = (u8 *)mdc + 0x50000;
     colors = (u8 *)mdc + 0xA0000;
-    points = mesh_light_project_bounds(mdc, world, vertices, minV, maxV, lightWorld, colors);
+    points = mesh_light_project_bounds(mdc, matrix, vertices, minV, maxV, lightMatrix, colors);
 
     halfHeight = (maxV[1] - minV[1]) * 0.5f;
     vertexEnd = vertices + points * 4;
-    lowerGroup = (Group *)lowerMesh;
+    lowerGroup = lowerMesh;
     lowerFaces = 0;
     halfGap = op_random_p(halfHeight * 0.3f) + 10.0f + halfHeight * 0.05f;
     cutColor0[3] = 0x80;
@@ -248,7 +245,7 @@ void *zanmato_slice_target_mesh(
         facesLeft = part->faces;
 
         while (facesLeft > 0) {
-            CutTriangle *upperEnd;
+            u8 *upperEnd;
             Triangle *tri;
 
             upperEnd = copy_words(upperGroup, group, 8);
@@ -269,15 +266,15 @@ void *zanmato_slice_target_mesh(
                     s32 inLower0 = (corner0[1] >= cutTo);
                     s32 inLower1 = (corner1[1] >= cutTo);
                     s32 inLower2 = (corner2[1] >= cutTo);
-                    s32 state = SLICE_CUT;
+                    s32 state = 0;      /* 0: cut in two, 1: in the upper half, 2: in the lower half */
 
                     if (inUpper0 == 1 && inUpper1 == 1 && inUpper2 == 1) {
-                        state = SLICE_UPPER;
+                        state = 1;
                     }
                     if (inLower0 == 1 && inLower1 == 1 && inLower2 == 1) {
-                        state = SLICE_LOWER;
+                        state = 2;
                     }
-                    if (state == SLICE_CUT) {
+                    if (state == 0) {
                         above0 = 1;
                         above1 = 1;
                         above2 = 1;
@@ -293,20 +290,20 @@ void *zanmato_slice_target_mesh(
                         if (above0 == 1) {
                             if (above1 == 1) {
                                 if (above2 == 1) {
-                                    state = SLICE_UPPER;
+                                    state = 1;
                                 }
                             }
                         } else {
                             if (above1 == 0) {
                                 if (above2 == 0) {
-                                    state = SLICE_LOWER;
+                                    state = 2;
                                 }
                             }
                         }
                     }
 
                     switch (state) {
-                    case SLICE_CUT:
+                    case 0:
                     {
                         s32 weight0, weight1, weight2;
                         CutTriangle *pairFirst, *pairSecond;   /* of the half with two corners */
@@ -330,25 +327,25 @@ void *zanmato_slice_target_mesh(
                             copy_vec(vertexEnd + 4, cutPoint2);
 
                             if (above0 == 1) {
-                                pairFirst = upperEnd;
+                                pairFirst = (CutTriangle *)upperEnd;
                                 upperEnd = copy_triangle(upperEnd, colors, tri);
 
-                                pairSecond = upperEnd;
+                                pairSecond = (CutTriangle *)upperEnd;
                                 upperEnd = copy_triangle(upperEnd, colors, tri);
 
-                                single = lowerEnd;
+                                single = (CutTriangle *)lowerEnd;
                                 lowerEnd = copy_triangle(lowerEnd, colors, tri);
 
                                 upperCount += 2;
                                 lowerCount += 1;
                             } else {
-                                pairFirst = lowerEnd;
+                                pairFirst = (CutTriangle *)lowerEnd;
                                 lowerEnd = copy_triangle(lowerEnd, colors, tri);
 
-                                pairSecond = lowerEnd;
+                                pairSecond = (CutTriangle *)lowerEnd;
                                 lowerEnd = copy_triangle(lowerEnd, colors, tri);
 
-                                single = upperEnd;
+                                single = (CutTriangle *)upperEnd;
                                 upperEnd = copy_triangle(upperEnd, colors, tri);
 
                                 upperCount += 1;
@@ -384,25 +381,25 @@ void *zanmato_slice_target_mesh(
                             copy_vec(vertexEnd + 4, cutPoint0);
 
                             if (above1 == 1) {
-                                pairFirst = upperEnd;
+                                pairFirst = (CutTriangle *)upperEnd;
                                 upperEnd = copy_triangle(upperEnd, colors, tri);
 
-                                pairSecond = upperEnd;
+                                pairSecond = (CutTriangle *)upperEnd;
                                 upperEnd = copy_triangle(upperEnd, colors, tri);
 
-                                single = lowerEnd;
+                                single = (CutTriangle *)lowerEnd;
                                 lowerEnd = copy_triangle(lowerEnd, colors, tri);
 
                                 upperCount += 2;
                                 lowerCount += 1;
                             } else {
-                                pairFirst = lowerEnd;
+                                pairFirst = (CutTriangle *)lowerEnd;
                                 lowerEnd = copy_triangle(lowerEnd, colors, tri);
 
-                                pairSecond = lowerEnd;
+                                pairSecond = (CutTriangle *)lowerEnd;
                                 lowerEnd = copy_triangle(lowerEnd, colors, tri);
 
-                                single = upperEnd;
+                                single = (CutTriangle *)upperEnd;
                                 upperEnd = copy_triangle(upperEnd, colors, tri);
 
                                 upperCount += 1;
@@ -438,25 +435,25 @@ void *zanmato_slice_target_mesh(
                             copy_vec(vertexEnd + 4, cutPoint1);
 
                             if (above2 == 1) {
-                                pairFirst = upperEnd;
+                                pairFirst = (CutTriangle *)upperEnd;
                                 upperEnd = copy_triangle(upperEnd, colors, tri);
 
-                                pairSecond = upperEnd;
+                                pairSecond = (CutTriangle *)upperEnd;
                                 upperEnd = copy_triangle(upperEnd, colors, tri);
 
-                                single = lowerEnd;
+                                single = (CutTriangle *)lowerEnd;
                                 lowerEnd = copy_triangle(lowerEnd, colors, tri);
 
                                 upperCount += 2;
                                 lowerCount += 1;
                             } else {
-                                pairFirst = lowerEnd;
+                                pairFirst = (CutTriangle *)lowerEnd;
                                 lowerEnd = copy_triangle(lowerEnd, colors, tri);
 
-                                pairSecond = lowerEnd;
+                                pairSecond = (CutTriangle *)lowerEnd;
                                 lowerEnd = copy_triangle(lowerEnd, colors, tri);
 
-                                single = upperEnd;
+                                single = (CutTriangle *)upperEnd;
                                 upperEnd = copy_triangle(upperEnd, colors, tri);
 
                                 upperCount += 1;
@@ -483,12 +480,12 @@ void *zanmato_slice_target_mesh(
                         break;
                     }
 
-                    case SLICE_UPPER:
+                    case 1:
                         upperEnd = copy_triangle(upperEnd, colors, tri);
                         upperCount++;
                         break;
 
-                    case SLICE_LOWER:
+                    case 2:
                         lowerEnd = copy_triangle(lowerEnd, colors, tri);
                         lowerCount++;
                         break;
@@ -499,19 +496,19 @@ void *zanmato_slice_target_mesh(
                 }
             }
 
-            upperGroup->count = upperCount;
+            ((Group *)upperGroup)->count = upperCount;
             upperFaces += upperCount;
-            lowerGroup->count = lowerCount;
-            upperGroup = (Group *)upperEnd;
+            ((Group *)lowerGroup)->count = lowerCount;
+            upperGroup = upperEnd;
             lowerFaces += lowerCount;
-            lowerGroup = (Group *)lowerEnd;
+            lowerGroup = lowerEnd;
             facesLeft -= group->count;
             group = (Group *)tri;
         }
     }
 
     {
-        s32 lowerWords = ((u8 *)lowerGroup - lowerMesh) / 4;
+        s32 lowerWords = (s32)(lowerGroup - lowerMesh) / 4;
         u32 *dst;
         u32 *src;
         s32 k;
@@ -522,7 +519,7 @@ void *zanmato_slice_target_mesh(
 
         ((Submesh *)upperGroup)->group_offset = HALF_HEADER_SIZE;
         ((Submesh *)upperGroup)->faces = lowerFaces;
-        dst = (u32 *)((u8 *)upperGroup + HALF_HEADER_SIZE);
+        dst = (u32 *)(upperGroup + HALF_HEADER_SIZE);
         src = (u32 *)lowerMesh;
         for (k = 0; k < lowerWords; k++) {
             *dst++ = *src++;
@@ -532,7 +529,7 @@ void *zanmato_slice_target_mesh(
     }
 
     *vertexBuffer = vertexEnd;
-    sceVu0InversMatrix(world, world);
-    vu0_transform_points(world, vertices, points);
+    sceVu0InversMatrix(matrix, matrix);
+    vu0_transform_points(matrix, vertices, points);
     return lowerMesh;
 }

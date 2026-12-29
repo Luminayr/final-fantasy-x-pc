@@ -5,7 +5,6 @@
 #include "p8_effects.h"
 #include "particle_emit_types.h"
 #include "target_track.h"
-#include "p8_api.h"
 
 /* The orbit and return callbacks reuse the same eight transform records. */
 typedef struct {
@@ -20,7 +19,7 @@ typedef struct {
 typedef struct {
     P8PObj objects[5];
     P8PObj followers[8], impacts[8];
-    float origin[4], center[4], moveStart[4];
+    float origin[4], center[4], destination[4];
     ColorTrack colors[3];
     TargetTrack tracks[8];
     P8Fade effects[2];
@@ -37,20 +36,23 @@ extern SceneWork_09441 *g_scene;
 extern P8PppMgr g_particle_mgr;
 extern P8Targets g_targets;
 
+P8Task *effect_task_alloc(P8TaskFn);
+void effect_task_enqueue(P8Task *);
+void effect_task_free(P8Task *);
 void tornado_script_task(P8Task *);
 void tornado_particle_task(P8Task *);
 void tornado_targets_lift_task(P8Task *);
 void tornado_targets_drop_task(P8Task *);
 void tornado_target_track_pos(P8PObj *);
 void tornado_target_hit_cb(P8PObj *);
+P8PObj *particle_mgr_start(P8PppMgr *, P8PObj *, int, float, int, int, P8PObjFn);
+int particle_mgr_free(P8PppMgr *, P8PObj *);
 
-/* The particles of the effect, named after the functions that start them. */
-enum TornadoParticle {
-    TORNADO_PARTICLE_VORTEX = 0,
-    TORNADO_PARTICLE_BURST = 1,
-    TORNADO_PARTICLE_IMPACT = 2,     /* a target comes down */
-    TORNADO_PARTICLE_BURST_HIT = 3,  /* with the damage */
-    TORNADO_PARTICLE_AT_TARGET = 4   /* follows a target, or stands at one that cannot jump */
-};
+void effect_target_get_pos(int, float *, int);
+void effect_target_make_scale_rot_mtx(int, float (*)[4], float *);
+void vec3_dir_to_pitch_yaw(float *, float *, float *);
+void vec3_add_rotated_offset(float *, float *, float *);
+void effect_screen_fade_gray_start(P8Fade *, float, float, int, int);
+void effect_color_flash_start(ColorTrack *, int);
 
 #endif

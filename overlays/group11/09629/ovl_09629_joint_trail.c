@@ -4,9 +4,10 @@
 #include "ovl_resident.h"
 #include "vu0_overlay.h"
 
-extern u8 *g_ego_packet_ptr;        /* GS packet */
+extern void *g_ego_packet_ptr;        /* GS packet */
 extern float g_ego_camera_mtx[4][4], g_ego_screen_mtx[4][4];    /* view, projection */
 extern float eff_sin_t[4096];
+extern void EgoChr_get_bone_mtx(void *);
 
 static __inline__ void clear_frame(SpriteFrameCursor *cursor)
 {
@@ -34,17 +35,17 @@ void draws_sword_blade_trail_task(EgoTaskCall *call)
 
 again:
     switch (work->state) {
-    case TRAIL_SET_DELAY:
+    case 0:
         work->timer = 242;
-        work->state = TRAIL_WAITS;
+        work->state = 1;
         /* fallthrough */
-    case TRAIL_WAITS:
+    case 1:
         if (work->timer <= 0) {
-            work->state = TRAIL_RUNS;
+            work->state = 10;
             goto again; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
         }
         break;
-    case TRAIL_RUNS:
+    case 10:
         left = (MsRnd() & 3) + 5;
         i = work->count;
         end = i + left;
@@ -101,10 +102,10 @@ again:
         }
         g_ego_packet_ptr = draw.packet;
         break;
-    case TRAIL_END:
+    case 10000:
         ego_task_unlink(call->task);
         ego_task_free(call->task);
-        work->state = TRAIL_FINISHED;
+        work->state = 20000;
         break;
     }
     sceVu0CopyVector(&work->previous, &tip);

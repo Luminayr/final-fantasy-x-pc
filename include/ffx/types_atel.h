@@ -1,7 +1,7 @@
 #ifndef FFX_TYPES_ATEL_H
 #define FFX_TYPES_ATEL_H
 
-/* Part of types.h: atel, the interpreter of the event scripts: actors, operations, signals; also shapes and rumble. */
+/* ======== types from the 0x127880-0x13xxxx field-script opcode handlers (w1) ======== */
 
 /*
  * ATEL dispatch gives each callback the active Actor and its binding's
@@ -10,8 +10,6 @@
  * The type names describe the use. DEBT(NAME): ScrBlobQ, Pair32 and T6_LtPt only describe the shape of the
  * data, and the meaning of the members named by letter and offset is unknown.
  */
-
-/* ---- movement and rotation ---- */
 
 /* Movement and rotation use separate slots. Several bindings can share one slot. */
 typedef struct AtelPosition {
@@ -105,8 +103,6 @@ typedef struct ActorRotation {
     AtelAngles delta;
     AtelAngles saved;
 } ActorRotation; /* size 0x44 */
-
-/* ---- flags of an actor and of the game ---- */
 
 enum {
     ATEL_TRIGGER_ENABLED = 1 << 7,
@@ -211,8 +207,6 @@ typedef union GameFlags {
     } init;
 } GameFlags;
 
-/* ---- script variables and the head of a script ---- */
-
 /* The high nibble selects the scalar type. Bits 25..27 select the
  * base address. The low 24 bits are a byte displacement, even for arrays. */
 enum AtelVarKind {
@@ -264,8 +258,6 @@ typedef struct ActorHdr {
      * Its initial values are stored in the script, including array data. */
     int embeddedDataOffset;
 } ActorHdr;
-
-/* ---- sound ---- */
 
 enum {
     ATEL_SOUND_SLOTS = 16,
@@ -328,14 +320,12 @@ typedef struct SqsStreamStatus {
     int playbackAtWrite;
     int firstWord;
     int iopStatus;
-    int missedHalf; /* the symbol g_SqsStraightStreamMissedHalf stands for this member */
+    int missedHalf; /* Also addressed directly at g_SqsStraightStreamMissedHalf. */
 } SqsStreamStatus;
 
 typedef struct AtelSepHeader {
     s32 sizes[8]; /* Top two bits of the first size encode format flags. */
 } AtelSepHeader;
-
-/* ---- the event file: texts, scripts, battle ends ---- */
 
 typedef struct AtelTextEntry {
     u16 offset;
@@ -401,8 +391,6 @@ typedef struct ScrBlobQ {
     u16 actorCount;
     int actorOffsets[1];
 } ScrBlobQ;
-
-/* ---- requests to a script ---- */
 
 /* Each system event selects a level and an entry in the receiver's script.
  * A script can replace the default entry table in its own variable bank. */
@@ -471,8 +459,6 @@ typedef struct ActorState {
     float contactRadius;
     float f4C;
 } ActorState;
-
-/* ---- the interpreter: stack, pending operation, bindings ---- */
 
 /* Atel operand stack. Values and type tags use the same stack index. */
 enum {
@@ -563,8 +549,6 @@ typedef struct ActorBind {
     ActorRotation *rotation;
 } ActorBind;
 
-/* ---- queued signals and crossed lines ---- */
-
 typedef struct AtelSignalLink {
     struct AtelSignalLink *next;
     struct AtelSignalLink *prev;
@@ -618,8 +602,6 @@ typedef struct AtelExtraSignalPool {
     AtelSignalNode nodes[ATEL_SIGNAL_NODES];
 } AtelExtraSignalPool;
 
-/* ---- the actor ---- */
-
 enum { ATEL_ACTOR_SLOTS = 9, ATEL_COMPACT_SLOTS = 2 };
 
 /* Types 5 and 6 have two bindings and reuse the rest of the work area. */
@@ -641,9 +623,8 @@ typedef union ActorAttachment {
     int value;
 } ActorAttachment;
 
-/* Up to two models on the character of an actor. For a party member slot 0 is the weapon and slot 1 the armor
- * (AtelGetElemId); Native_0006_ChrAttachModel attaches any model.
- * Script accessors also address the character and binding arrays as four words. */
+/* The menu uses the two attachment slots for weapon and armor. Script
+ * accessors also address the character and binding arrays as four words. */
 typedef struct ActorAttachments {
     union {
         ActorAttachment entries[4];
@@ -792,8 +773,6 @@ typedef struct Actor {
     /* 0xB18 */ AtelParticleBinding particles[ATEL_PARTICLE_SLOTS];
 } Actor;
 
-/* ---- the operations ---- */
-
 typedef char *(*AtelVarResolver)(Actor *actor, u32 offset);
 
 /* Each opcode group is indexed by the low twelve bits of the operation ID. */
@@ -808,8 +787,6 @@ typedef struct AtelOperation {
     AtelFloatResult floatResult;
     AtelIntResult intResult;
 } AtelOperation;
-
-/* ---- message window, camera and breakpoints ---- */
 
 /* Script-side window settings. The low nibble of options counts input
  * digits and the high byte counts choices (AtelSetUpMesWin). */
@@ -833,7 +810,9 @@ typedef struct AtelMessageWindow {
     /* 0x22 */ u8 initialDigit;
     /* 0x23 */ u8 cancelDigit;
     /* 0x24 */ int initialValue;
+#ifndef FFX_ATEL_SHORT_WINDOW
     /* 0x28 */ int extraTypeFlags;
+#endif
 } AtelMessageWindow;
 
 typedef struct CamInfo {
@@ -862,16 +841,10 @@ typedef struct AtelBreakpoint {
     u8 savedOpcode;
     u8 resume;
 } AtelBreakpoint;
-
-/* ---- shapes ---- */
-
 typedef union OpShapeTex0 {
     s64 value;
     u32 words[2];
 } OpShapeTex0;
-
-/* OpShapePacket.flags */
-enum { SHAPE_QUADS = 0x8 }; /* quads with a colour per corner, else sprites */
 
 typedef struct OpShapePacket {
     u16 flags;
@@ -889,7 +862,34 @@ static inline OpShapePacket *shapePacketAt(void *animation, s32 offset)
     return (OpShapePacket *)((u8 *)animation + offset);
 }
 
-#include "ffx/types_shape.h"
+/* Flag 0x20 selects the explicit ordering-table index instead of packet depth. */
+typedef struct __attribute__((aligned(8))) ShapeParams {
+    s16 p0, p1;
+    s16 otIndex;
+    s16 depthBias;
+} ShapeParams;
+
+/* Shared by ATEL, animated effects and particle trails. */
+typedef struct ShapeDrawParams {
+    u16 field00;
+    u16 flags;
+    u32 color; /* red, green, blue, alpha; see SHAPE_RGBA */
+    ShapeParams params;
+    void *matrix;
+    void *packet;
+    u8 field18;
+    u8 pad19[3];
+    void *secondMatrix;
+} ShapeDrawParams;
+
+/* The four colour channels of a ShapeDrawParams, as bytes. */
+#define SHAPE_RGBA(draw) ((u8 *)&(draw).color)
+
+/* Standalone callers and particle players reserve a trailing quadword. */
+typedef struct ShapeDrawWork {
+    ShapeDrawParams draw;
+    u8 pad20[16];
+} ShapeDrawWork;
 
 typedef struct RcefAnimation {
     u32 flags;
@@ -905,8 +905,6 @@ typedef struct RcefAnimation {
     float *color;
     float transformed[16];
 } RcefAnimation;
-
-/* ---- rumble ---- */
 
 /* Byte offsets are relative to the bank. Zero denotes an absent effect.
    Each effect starts with two channel lengths followed by packed keys. */
@@ -924,9 +922,6 @@ typedef struct AtelRumbleKey {
 } AtelRumbleKey;
 
 struct EvGameState;
-
-/* ---- the work of the running event ---- */
-
 typedef void (*AtelCtrlHook)(struct EvGameState *);
 
 /* Samples of the controlled actor used for movement and encounter distance. */
@@ -948,8 +943,10 @@ typedef struct EvGameState {
     union AtelSaveVars *saveVars;
     char *externalVars;
     AtelTextEntry *messages;
+#ifndef FFX_TARGET_JP
     AtelTextEntry *alternateMessages;
     u8 pad3C[8];
+#endif
     AtelRumbleBank *rumbleBank;
     ScrBlobQ *script;
     AtelCtrlHook onEvent;
@@ -996,8 +993,6 @@ typedef struct EvGameState {
 } EvGameState;
 extern EvGameState *g_AtelCurCtrlWork;
 
-/* ---- callback queues ---- */
-
 /* Each queue reserves its last slot for a null callback. */
 enum {
     ATEL_QUEUE_COUNT = 2,
@@ -1017,8 +1012,6 @@ typedef struct AtelCallbackEntry {
 typedef struct AtelCallbackQueue {
     AtelCallbackEntry entries[ATEL_QUEUE_SLOTS];
 } AtelCallbackQueue;
-
-/* ---- operands and the objects of the particle scripts ---- */
 
 /* An operand holds a variable ID until the VM resolves it in place. */
 typedef union AtelVarRef {

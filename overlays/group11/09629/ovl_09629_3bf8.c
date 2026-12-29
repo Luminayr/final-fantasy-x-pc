@@ -1,29 +1,35 @@
-/* Effect 09629 (Draws sword.): the task that directs the scene. It switches on eight pairs of field particles one after
- * the other, 30 frames apart, then hides the party and lets the caster play its motion with a glow over the model,
- * three pulses of the scene light and a trail of sprites that starts at bone 250. When the motion is over, the party is
+/* Effect 09629 (Draws sword.): the task that directs the scene. It switches on eight particle parts one after the
+ * other, 30 frames apart, then hides the party and lets the caster play its motion with a glow over the model, three
+ * pulses of the scene light and a trail of sprites that starts at bone 250. When the motion is over, the party is
  * shown again and the task ends. The scene deals no damage. */
-#include "draws_sword_scene.h"
+#include "draws_sword_tasks.h"
+#include "light_pulse.h"
 #include "ovl_resident.h"
 
-/* Steps of the scene, in the order in which they run. */
-enum DrawsSwordStep {
-    DRAWS_SWORD_SETUP = 0,
-    DRAWS_SWORD_START_FP_0 = 40,            /* a pair of field particles in each of these steps */
-    DRAWS_SWORD_START_FP_1 = 41,
-    DRAWS_SWORD_START_FP_2 = 42,
-    DRAWS_SWORD_START_FP_3 = 43,
-    DRAWS_SWORD_START_FP_4 = 44,
-    DRAWS_SWORD_START_FP_5 = 45,
-    DRAWS_SWORD_START_FP_6 = 46,
-    DRAWS_SWORD_START_FP_7 = 47,
-    DRAWS_SWORD_START_AURA = 48,
-    DRAWS_SWORD_START_CASTER = 10,          /* hides the party (battle list 9); motion, glow and light */
-    DRAWS_SWORD_START_TRAIL = 11,
-    DRAWS_SWORD_WAIT_END = 12,
-    DRAWS_SWORD_END = 10000                 /* when the motion has ended */
-};
-
-enum { FP_INTERVAL = 30 };                  /* frames from one pair to the next */
+typedef struct SceneWork {
+    EgoTask task;
+    u32 state;                  /* 0x18 */
+    s32 totalFrames;            /* 0x1C */
+    s32 frames;                 /* 0x20 left in this state */
+    u8 pad24[0xC];
+    EgoChr caster;              /* 0x30 */
+    EgoVec position;            /* 0xD0 */
+    EgoVec scale;               /* 0x100 */
+    EgoVec partOffset;          /* 0x130 */
+    EgoVec partScale;           /* 0x160 */
+    EgoIVec angles;             /* 0x190 */
+    EgoIVec partAngles;         /* 0x1C0 */
+    EgoStdMat casterMat;        /* 0x1F0 */
+    EgoStdMat partMat;          /* 0x340 */
+    EgoNdPart part;             /* 0x490 */
+    EgoSe se[2];                /* 0x590 */
+    TrailWork trail;            /* 0x600 */
+    u8 glow[0x100];             /* 0x1480 draws_sword_chr_glow_task */
+    LightPulse light;           /* 0x1580 */
+    u8 pad165C[4];
+    FpEnableWork fpEnable[8];   /* 0x1660 */
+    AuraFpWork aura;            /* 0x1880 */
+} SceneWork;
 
 extern struct Oef2Hdr *g_effect_oef2;  /* resources of the effect */
 extern int g_caster_id;          /* caster */
@@ -35,6 +41,12 @@ extern struct HeapMgr g_particle_heap_mgr;
 extern EgoPartRes *g_particle_cfg;
 extern u8 g_chr_glow_mdc_buf[];
 
+extern int MsEffectCheckMotion(int);
+extern int Ch_SetCalcNorm(struct Chr *chr, int on);
+extern u8 *MsGetBattleList(int list, int *count);
+extern struct Chr *MsGetChrHandle(int id);
+extern int MsSetChrVisible(int id, int visible);
+
 extern void draws_sword_chr_glow_start(void *work, EgoChr *caster, EgoStdMat *mat, void *buffer, int size);
 
 void draws_sword_scene_task(EgoTaskCall *call)
@@ -44,7 +56,7 @@ void draws_sword_scene_task(EgoTaskCall *call)
 
 retry:
     switch (work->state) {
-    case DRAWS_SWORD_SETUP:
+    case 0:
         ego_chr_init(&work->caster, &g_scene_root, g_caster_id, 0);
         ego_vec_init(&work->position, &g_scene_root);
         ego_chr_get_pos(&work->caster, &work->position.v);
@@ -76,79 +88,79 @@ retry:
                          &work->partScale);
         {
             int count;
-            u8 *id = MsGetBattleList(BATTLE_LIST_MONSTERS, &count);
+            u8 *id = MsGetBattleList(11, &count);
             int i;
 
             for (i = 0; i < count; i++)
                 Ch_SetCalcNorm(MsGetChrHandle(*id++), 1);
         }
-        work->state = DRAWS_SWORD_START_FP_0;
+        work->state = 40;
         goto retry; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
 
-    case DRAWS_SWORD_START_FP_0:
+    case 40:
         draws_sword_fp_enable_start(&work->fpEnable[0], 0);
-        work->frames = FP_INTERVAL;
+        work->frames = 30;
         work->state++;
         break;
-    case DRAWS_SWORD_START_FP_1:
+    case 41:
         if (work->frames <= 0) {
             draws_sword_fp_enable_start(&work->fpEnable[1], 1);
-            work->frames = FP_INTERVAL;
+            work->frames = 30;
             work->state++;
         }
         break;
-    case DRAWS_SWORD_START_FP_2:
+    case 42:
         if (work->frames <= 0) {
             draws_sword_fp_enable_start(&work->fpEnable[2], 2);
-            work->frames = FP_INTERVAL;
+            work->frames = 30;
             work->state++;
         }
         break;
-    case DRAWS_SWORD_START_FP_3:
+    case 43:
         if (work->frames <= 0) {
             draws_sword_fp_enable_start(&work->fpEnable[3], 3);
-            work->frames = FP_INTERVAL;
+            work->frames = 30;
             work->state++;
         }
         break;
-    case DRAWS_SWORD_START_FP_4:
+    case 44:
         if (work->frames <= 0) {
             draws_sword_fp_enable_start(&work->fpEnable[4], 4);
-            work->frames = FP_INTERVAL;
+            work->frames = 30;
             work->state++;
         }
         break;
-    case DRAWS_SWORD_START_FP_5:
+    case 45:
         if (work->frames <= 0) {
             draws_sword_fp_enable_start(&work->fpEnable[5], 5);
-            work->frames = FP_INTERVAL;
+            work->frames = 30;
             work->state++;
         }
         break;
-    case DRAWS_SWORD_START_FP_6:
+    case 46:
         if (work->frames <= 0) {
             draws_sword_fp_enable_start(&work->fpEnable[6], 6);
-            work->frames = FP_INTERVAL;
+            work->frames = 30;
             work->state++;
         }
         break;
-    case DRAWS_SWORD_START_FP_7:
+    case 47:
         if (work->frames <= 0) {
             draws_sword_fp_enable_start(&work->fpEnable[7], 7);
             work->frames = 50;
             work->state++;
         }
         break;
-    case DRAWS_SWORD_START_AURA:
+    case 48:
         if (work->frames <= 0) {
             draws_sword_aura_fp_start(&work->aura);
             work->frames = 70;
-            work->state = DRAWS_SWORD_START_CASTER;
+            work->state = 10;
             goto retry; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
         }
         break;
 
-    case DRAWS_SWORD_START_CASTER:
+    case 10:
         if (work->frames <= 0) {
             int count;
             u8 *id;
@@ -156,7 +168,7 @@ retry:
 
             draws_sword_chr_glow_start(work->glow, &work->caster, &work->casterMat, g_chr_glow_mdc_buf, 0x60000);
             draws_sword_light_pulse_start(&work->light, &work->caster, &work->casterMat);
-            id = MsGetBattleList(BATTLE_LIST_PARTY, &count);
+            id = MsGetBattleList(9, &count);
             for (i = 0; i < count; i++)
                 MsSetChrVisible(*id++, 0);
             MsEffectSetMotion(g_caster_id, 218);
@@ -164,7 +176,7 @@ retry:
             work->state++;
         }
         /* fallthrough */
-    case DRAWS_SWORD_START_TRAIL:
+    case 11:
         if (work->frames <= 0) {
             ego_se_init(&work->se[1], &g_scene_root, &work->partMat, &g_root_pos, g_effect_oef2, 2);
             ego_se_start(&work->se[1], 0);
@@ -174,19 +186,19 @@ retry:
             work->state++;
         }
         break;
-    case DRAWS_SWORD_WAIT_END:
+    case 12:
         if (work->frames <= 0) {
-            work->state = DRAWS_SWORD_END;
+            work->state = 10000;
             goto retry; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
         }
         break;
 
-    case DRAWS_SWORD_END:
+    case 10000:
         if (MsEffectCheckMotion(g_caster_id) != 0) {
-            work->trail.state = TRAIL_END;
+            work->trail.state = 10000;
             {
                 int count;
-                u8 *id = MsGetBattleList(BATTLE_LIST_PARTY, &count);
+                u8 *id = MsGetBattleList(9, &count);
                 int i;
 
                 for (i = 0; i < count; i++)
@@ -194,7 +206,7 @@ retry:
             }
             {
                 int count;
-                u8 *id = MsGetBattleList(BATTLE_LIST_MONSTERS, &count);
+                u8 *id = MsGetBattleList(11, &count);
                 int i;
 
                 for (i = 0; i < count; i++)

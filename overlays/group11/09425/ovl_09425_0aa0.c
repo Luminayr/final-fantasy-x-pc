@@ -2,46 +2,55 @@
  * changes the colour of the screen for a while. During the second particle effect the caster and the target fade out
  * together within 45 frames. The scene works on field characters instead of battle characters, and no battle command
  * uses it. */
-#include "ffx/types.h"
 #include "p8_motion.h"
 #include "p8_effects.h"
 #include "p8_particle_setup.h"
-#include "p8_api.h"
 
-extern u8 g_work_mem[];
-extern struct Oef2Hdr g_effect_oef2_data;
-extern PppPropOps g_particle_prop_ops[];
+extern u8 g_ovl_buf[];
+extern u8 g_ovl_res[];
+extern u8 g_particle_prop_ops[];
 extern const P8MotCmd g_caster_motion_cmds[];
 extern const P8MotCmd g_target_motion_cmds[];
-extern P8Targets g_targets;
-extern int g_effect_id;
+extern P8Targets g_ovl_cfg;
+extern u8 dual_fade_death_dissolve_cb[];
+extern int g_ovl_w4820;
 extern P8Motion g_caster_motion_seq;
 extern P8Motion g_target_motion_seq;
 extern P8Fade g_screen_fades[];
-extern P8PppMgr g_particle_mgr;
+extern P8PppMgr g_ovl_mgr;
 extern P8PObj g_caster_particles[];
 extern void *g_particle_heap_buf;
 extern void *g_ppp_packet_buf;
 
+extern void effect_targets_init_field(int);
+extern void particle_mgr_init(void *, void *, void *, int);
+extern void particle_mgr_start(void *, void *, int, float, int, int, void *);
+extern void effect_target_get_pos(int, void *, int);
+extern float effect_target_get_yaw(int);
+extern void effect_screen_fade_gray_start(P8Fade *, float, float, int, int);
+extern void effect_set_map_color_mod(int);
+extern void effect_se_play(void *, int, int, int);
+extern void effect_motion_seq_init(int, P8Motion *, const P8MotCmd *);
+extern P8Task *effect_task_alloc(P8TaskFn);
+extern void effect_task_enqueue(P8Task *);
 extern void dual_fade_death_main_task(P8Task *);
-extern void dual_fade_death_dissolve_cb(void);
 
 int dual_fade_death_scene_init(void)
 {
-    u8 *p = g_work_mem;
-    struct Oef2Hdr *res;
+    u8 *p = g_ovl_buf;
+    u8 *res;
     P8PppMgr *mgr;
     P8PObj *ctx;
     P8Fade *fade;
 
     g_ppp_packet_buf = p + 0x40000;
-    g_targets.chr = 20;
-    g_targets.ids[0] = 21;
+    g_ovl_cfg.chr = 20;
+    g_ovl_cfg.ids[0] = 21;
     g_particle_heap_buf = p;
-    g_targets.count = 1;
-    effect_targets_init_field(g_effect_id);
-    res = &g_effect_oef2_data;
-    mgr = &g_particle_mgr;
+    g_ovl_cfg.count = 1;
+    effect_targets_init_field(g_ovl_w4820);
+    res = g_ovl_res;
+    mgr = &g_ovl_mgr;
     mgr->cfg = P8ParticleConfig(res, 0);
     particle_mgr_init(mgr, g_particle_prop_ops, g_particle_heap_buf, 0x40000);
     ctx = &g_caster_particles[1];

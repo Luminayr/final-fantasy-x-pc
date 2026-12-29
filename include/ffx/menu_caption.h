@@ -1,8 +1,7 @@
 #ifndef FFX_R4_H
 #define FFX_R4_H
 
-/* Fonts, captions and tracks of the menu, damage numbers, saved cursors of the battle menu, and functions of menu
- * and battle. */
+/* Declarations for the 0x1EE1C8-0x21E178 chunks (r4). */
 
 #include "common.h"
 #include "ffx/dma_channel.h"
@@ -12,17 +11,42 @@
 #include "ffx/gs_image.h"
 #include "ffx/menu_queue.h"
 
+/* JP always uses Japanese text. Early localized releases select it by language. */
+#ifdef FFX_TARGET_JP
+#define TO_USE_JAPANESE_FONT() 1
+#elif defined(FFX_MSG_EARLY)
+#define TO_USE_JAPANESE_FONT() (FFXGetLang() == 0)
+#else
+#define TO_USE_JAPANESE_FONT() (TOGetFFXLang() == 0 && MsGetSaveConfigEnglish() == 0)
+#endif
+
+/* Cross and circle swap places in the English mode of the Japanese release
+ * and in the two Asian locales of the International release. */
+#ifdef FFX_MSG_EARLY
+#define TO_SWAP_PAD_ICONS() 0
+#elif defined(FFX_TARGET_INTL)
+#define TO_SWAP_PAD_ICONS() ((TOGetFFXLang() == 0 && MsGetSaveConfigEnglish() == 1) || \
+                             TOGetFFXLang() == 0x11 || TOGetFFXLang() == 0x12)
+#else
+#define TO_SWAP_PAD_ICONS() (TOGetFFXLang() == 0 && MsGetSaveConfigEnglish() == 1)
+#endif
+
 typedef struct MenuFont {
     u8 *pixels;
-    s8 *widths;
+#ifndef FFX_MSG_EARLY
+    u8 *widths;
     u32 pixelSize; /* bytes */
     s16 width;
     s16 height;
+#else
+    u32 pixelSize;
+    s32 width, height;
+#endif
 } MenuFont;
 
 typedef struct MenuCaption {
     s32 visible;
-    s32 window; /* message window that holds the values of the inserted words */
+    s32 font;
     u8 *text;
     s16 width;
     s16 height;
@@ -42,7 +66,7 @@ typedef struct MenuTrack {
 } MenuTrack;
 
 /* GS register PMODE as a whole and by fields */
-typedef union GsPmode {
+typedef union R4Pmode {
     u64 word;
     struct {
         u8 en1 : 1;
@@ -54,9 +78,9 @@ typedef union GsPmode {
         u8 alp;
         u8 pad[6];
     } bits;
-} GsPmode;
+} R4Pmode;
 
-#define GS_PMODE (*(volatile u64 *)EE_ADDR(0x12000000)) /* volatile: GS PMODE (HW MMIO) */
+#define GS_PMODE (*(volatile u64 *)0x12000000) /* volatile: GS PMODE (HW MMIO) */
 
 typedef struct MacroDic {
     s32 sections[0x20]; /* addresses; section n belongs to text code 19 + n, see MacroDic_Section */
@@ -97,7 +121,7 @@ extern DmaChannel *g_TODmaChannel;
 s8 Native_70cf_btlGetReverbe(void);
 float Native_70f0_btlGetCameraCount(void);
 u8 *TOGetFontImageAdrs(int font);
-s8 *TOGetFontWidthTblAdrs(int font);
+u8 *TOGetFontWidthTblAdrs(int font);
 void TODrawFontStringEx(u8 *text, s16 x, s16 y, int clut);
 void TODrawFontString(u8 *text, s16 x, s16 y);
 void TOBtlHideSimpleHelpMes(int index);
@@ -159,7 +183,7 @@ extern int g_TODrawFbp;
 /* GIF tag for NLOOP entries, EOP set, packed A+D */
 #define GIF_AD_TAG(nloop) \
     { \
-        GIF_CUR()->ul64[0] = (u64)0x1000000000008000 | (nloop); \
+        GIF_CUR()->ul64[0] = 0x1000000000008000UL | (nloop); \
         GIF_CUR()->ul64[1] = 0xE; \
         GIF_NEXT(); \
     }
@@ -234,7 +258,7 @@ int TOSeqHasScene(int bank, const char *name);
         (p)->ul64[1] = (reg); \
         (p)++; \
     }
-#define GIFP_AD_TAG(p, nloop) GIFP_AD(p, (u64)0x1000000000008000 | (nloop), 0xE)
+#define GIFP_AD_TAG(p, nloop) GIFP_AD(p, 0x1000000000008000UL | (nloop), 0xE)
 extern char g_TOFmtDecimal[];
 void *TOAdpFontMCode(void *list, u8 *text, int x, int y, int clut, int r, int g, int b, int alpha);
 void *TODrawFont3d80Glyph(void *list, char *text, int x, int y, int clut, int r, int g, int b, int alpha);
@@ -254,8 +278,7 @@ extern BtlPadScrollData D_00571140;
 #define R4PT(i) (g_TOMessageWindows[i])
 void TOFuncPadMessageSelect(int id);
 
-enum { BTL_WINDOW_STACK_SIZE = 8 };
-extern BattleMenuWindow g_TOBtlMenuWindowStack[BTL_WINDOW_STACK_SIZE];
+extern BattleMenuWindow g_TOBtlMenuWindowStack[8];
 
 typedef struct BattleCursorSave {
     s16 isTarget;
@@ -271,14 +294,12 @@ typedef struct BattleCursorSave {
     s16 h22;
 } BattleCursorSave;
 
-/* The characters of the party and the aeons, and the windows of each */
-enum { BTL_CURSOR_SAVE_CHRS = 18, BTL_CURSOR_SAVE_DEPTH = 10 };
-extern s8 g_TOBtlCursorMemorySetFlags[BTL_CURSOR_SAVE_CHRS];
-extern BattleCursorSave g_TOBtlCursorSaveTable[BTL_CURSOR_SAVE_CHRS][BTL_CURSOR_SAVE_DEPTH];
+extern u8 g_TOBtlCursorMemorySetFlags[18];
+extern BattleCursorSave g_TOBtlCursorSaveTable[18][10];
 
 /* Target selection and its saved copy. Groups 0..19 are allies, 20..27 enemies. */
 typedef struct BattleTargetSelection {
-    u16 owner;
+    s16 owner;
     u16 commandId;
     s32 allyMask;
     s32 enemyMask;
@@ -327,7 +348,16 @@ extern s32 g_TOBtlPadScrollStart;
 
 /* One character of a font texture, filled by TOFontGlyphSprite and TOGetFontInfo. */
 typedef struct TOGlyphInfo {
-    s16 tbp; /* TEX0 fields: texture address, format */
+#ifdef FFX_MSG_EARLY
+    u16 tbp;
+    u8 psm;
+    u8 clut;
+    u16 u0, v0, u1, v1;
+    u8 width, height;
+    s8 offsetY;
+    u8 marks;
+#else
+    s16 tbp;
     s16 psm;
     s16 clut; /* each cell holds two glyphs, which the palette separates */
     s16 u0;
@@ -340,22 +370,30 @@ typedef struct TOGlyphInfo {
     u8 pad14[2];
     s16 marks; /* 1 or 2: TOAdpGlyphDraw adds a mark above the glyph; 8 selects the second palette */
     u8 pad18[8];
+#endif
 } TOGlyphInfo;
+
+/* The earliest releases drew text using fixed EE scratchpad buffers. */
+#if defined(FFX_TARGET_JP) || defined(FFX_TARGET_OPM)
+#define g_TOGlyphInfo (*(TOGlyphInfo *)0x70000000)
+#define g_TOTextItem (*(TextItem *)0x70000100)
+#else
+extern TOGlyphInfo g_TOGlyphInfo;
+extern TextItem g_TOTextItem;
+#endif
 
 void _TOMakePktFont1612Font(TextItem *it, TOGlyphInfo *ci);
 void _TOMakePktFont1612Shadow(TextItem *it, TOGlyphInfo *ci);
 void _TOMakePktFont1612Edge(TextItem *it, TOGlyphInfo *ci);
 
+#ifdef FFX_MSG_EARLY
+u8 *TOGetFontInfo12(u8 *text, void *out);
+#endif
 u8 *TOFontGlyphSprite(u8 *text, TOGlyphInfo *out);
 
 extern CtbSlideSteps g_TOBtlCtbAnimInSteps, g_TOBtlCtbAnimOutStepsX;
 
 extern char g_TOBtlLimitTimerSeqDum201[];
-
-/* BattleDamageGlyph.code: 0 to 9 a digit, and the pictures of MsNumberRegist. TOMakePktBtlIconA counts them the other
- * way round. */
-enum { DAMAGE_GLYPH_MP = 0x3A, DAMAGE_GLYPH_MISSED = 0x3B, DAMAGE_GLYPH_BLOCKED = 0x3C, DAMAGE_GLYPH_OVERKILL = 0x3D };
-enum { BTL_ICON_OVERKILL = 0, BTL_ICON_BLOCKED = 1, BTL_ICON_MISSED = 2, BTL_ICON_MP = 3 };
 
 /* Both damage renderers consume this queue. Writers cap the count at 63. */
 typedef struct BattleDamageGlyph {

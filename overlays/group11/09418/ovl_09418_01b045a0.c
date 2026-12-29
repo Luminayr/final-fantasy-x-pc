@@ -2,23 +2,21 @@
  * water surface. Another watches the height of Tidus: it starts one more effect just above the surface before he
  * arrives, and when he passes the surface it stops these and starts the final effects at the point where he fell in
  * and at a fixed place. No battle command uses it. */
-#include "particle_runtime.h"
 #include "collapse_scene.h"
 
 #include "ovl_resident.h"
 #include "ffx/oef2.h"
-#include "ego_targets_init.h"
-extern u8 *g_packet_buf_start;
-extern PppPropOps g_particle_prop_ops[];
-extern struct Oef2Hdr *g_effect_oef2;
+extern void *g_packet_buf_start;
+extern u8 g_particle_prop_ops[];
+extern void *g_effect_oef2;
 extern EgoTaskTag g_task_tag;
-extern TidusFall g_tidus_fall_task;
+extern CollapseDebris g_tidus_fall_task;
 extern CollapseScene g_scene_task;
 extern u8 g_work_mem;
 extern u8 g_packet_buf;
 
 extern void ego_targets_init_simple(int id);
-extern void geosgano_tidus_fall_start(TidusFall *);
+extern void geosgano_collapse_debris_start(CollapseDebris *);
 extern void geosgano_collapse_scene_task(EgoTaskCall *);
 
 void geosgano_collapse_scene_start(CollapseScene *scene)
@@ -43,9 +41,9 @@ int geosgano_collapse_init(int id)
     g_particle_cfg = op_oef2_a_get(g_effect_oef2, OEF2_TABLE_PARTICLES, 0);
     _pppInitData(&g_particle_cfg->config, g_particle_prop_ops);
     pppInitEnv(&g_particle_heap_mgr, &g_particle_cfg->config, &g_work_mem, 0x100000);
-    op_oef2_tex_clut_cue_multi(g_effect_oef2, 0, 1000, OEF2_USER_EGO);
-    op_oef2_sound_cue_multi(g_effect_oef2, 0, 1000, OEF2_USER_EGO);
-    geosgano_tidus_fall_start(&g_tidus_fall_task);
+    op_oef2_tex_clut_cue_multi(g_effect_oef2, 0, 1000, 2);
+    op_oef2_sound_cue_multi(g_effect_oef2, 0, 1000, 2);
+    geosgano_collapse_debris_start(&g_tidus_fall_task);
     geosgano_collapse_scene_start(&g_scene_task);
     return 0;
 }

@@ -3,12 +3,12 @@
 #include "ultima_fury_blast.h"
 
 #include "ovl_resident.h"
-#include "ego_targets_init.h"
+extern void ego_targets_init_battle(int);
 extern void ego_effect_start_task(UltimaFuryScene *);
 
-extern u8 *g_packet_buf_start;
-extern PppPropOps g_particle_prop_ops;
-extern struct Oef2Hdr *g_effect_oef2;
+extern void *g_packet_buf_start;
+extern T6_PrOps g_particle_prop_ops;
+extern void *g_effect_oef2;
 extern int g_caster_id;
 extern u8 g_target_ids[];
 extern EgoTaskTag g_task_tag;
@@ -22,9 +22,9 @@ extern u8 g_packet_buf[];
 
 int ultima_fury_init(int effect_id)
 {
-    int unused;
-    HeapCfg *config;
-    int hits;
+    int out;
+    HeapCfg *p;
+    int r;
 
     ego_targets_init_battle(effect_id);
     g_packet_buf_start = g_packet_buf;
@@ -33,15 +33,15 @@ int ultima_fury_init(int effect_id)
     g_scene_root.b1B = 1;
     ego_ctrl_init(&g_effect_root, 0);
     op_oef2_set2(g_effect_oef2);
-    config = P8ParticleConfig(g_effect_oef2, 0);
-    g_particle_cfg = config;
-    _pppInitData(config, &g_particle_prop_ops);
+    p = P8ParticleConfig(g_effect_oef2, 0);
+    g_particle_cfg = p;
+    _pppInitData(p, &g_particle_prop_ops);
     pppInitEnv(&g_particle_heap_mgr, g_particle_cfg, g_work_mem, 0x100000);
-    op_oef2_tex_clut_cue_multi(g_effect_oef2, 0, 1000, OEF2_USER_EGO);
-    op_oef2_sound_cue_multi(g_effect_oef2, 0, 1000, OEF2_USER_EGO);
+    op_oef2_tex_clut_cue_multi(g_effect_oef2, 0, 1000, 2);
+    op_oef2_sound_cue_multi(g_effect_oef2, 0, 1000, 2);
     ego_effect_start_task(&g_scene_task);
-    hits = MsGetDamageInfo(g_caster_id, g_target_ids[0], &unused, &unused, &unused);
-    MsEffectSetCameraBuf(0, (hits - 1) * 85 + 292);
+    r = MsGetDamageInfo(g_caster_id, g_target_ids[0], &out, &out, &out);
+    MsEffectSetCameraBuf(0, (r - 1) * 85 + 292);
     op_et_notice3_origin_off();
     return 0;
 }

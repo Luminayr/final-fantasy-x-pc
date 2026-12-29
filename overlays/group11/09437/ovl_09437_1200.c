@@ -1,6 +1,3 @@
-/* Effect 09437 (Blitz Ace): puts the saved picture of the screen back, before the window of the overdrive input is
- * drawn over it (shared/limit_window_draw.inc.c). */
-#include "ffx/gs_env.h"
 #include "common.h"
 #include "ffx/dma_channel.h"
 #include "ffx/gs_image.h"
@@ -11,7 +8,7 @@
 #include "ovl_resident.h"
 #include "externs.h"
 
-extern u8 *g_framebuffer_save_buf;
+extern void *g_framebuffer_save_buf;
 
 extern int sceGsSetDefLoadImage(GsLoadImage *, short, short, short, short, short, short, short);
 extern int sceGsExecLoadImage(GsLoadImage *, void *);
@@ -31,7 +28,7 @@ extern int sceGsExecLoadImage(GsLoadImage *, void *);
 
 #define PACKET_BEGIN(p, size, tag, registers) \
     { \
-        (p) = (Qword *)EE_ADDR(0x70000000); \
+        (p) = (Qword *)0x70000000; \
         (p)->ul128 = 0; \
         (p)->ui32[0] = 0x70000000 | ((size) + 1); \
         (p)++; \
@@ -92,7 +89,7 @@ void effect_framebuffer_restore(void) {
     PACKET_ADD(p, SCE_GS_SET_TEST(1, 6, 0, 0, 0, 0, 1, 1), GS_REG_TEST_1);
     PACKET_ADD(p, SCE_GS_SET_CLAMP(2, 2, 0, 511, 0, 415), GS_REG_CLAMP_1);
     PACKET_ADD(p, SCE_GS_SET_TEX0(SAVED_BASE, SAVED_WIDTH64, SAVED_FORMAT, 9, 9, 1, 0, 0, 0, 0, 0, 0), GS_REG_TEX0_1);
-    PACKET_ADD(p, 0x80 | (1 << 15) | ((u64)0x80 << 32), GS_REG_TEXA); /* alpha 0x80, but 0 for black */
+    PACKET_ADD(p, 0x80 | (1 << 15) | (0x80UL << 32), GS_REG_TEXA); /* alpha 0x80, but 0 for black */
     PACKET_SEND(ch);
 
     /* A sprite with its texture: colour, two times texture point and corner, one register. */
@@ -106,6 +103,6 @@ void effect_framebuffer_restore(void) {
     PACKET_CORNER(p, 0, 0);
     PACKET_UV(p, 512, 416);
     PACKET_CORNER(p, 512, 416);
-    PACKET_ADD(p, g_GsEnvInitPacket.test.ad.data, GS_REG_TEST_1);
+    PACKET_ADD(p, g_GsEnvInitPacket[12], GS_REG_TEST_1);
     PACKET_SEND(ch);
 }

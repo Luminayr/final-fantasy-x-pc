@@ -15,72 +15,72 @@ extern void EgoChr_set_pos(void *);
 extern void EgoChr_set_rot(void *);
 extern void EgoChr_visit(void *);
 
-/* The point that the camera looks at moves to `position` (EgoCam.eye, see ego_cam_type.h). */
+/* The camera moves to `position`. */
 static __inline__ void ego_cam_start_eye_ramp(EgoCam *cam, EgoFloat4 *position, float rate)
 {
-    struct { EgoCam *cam; EgoFloat4 *position; float rate; } args;
-    args.cam = cam;
-    args.position = position;
-    args.rate = rate;
-    EgoCam_start_eye_ramp(&args);
+    struct { EgoCam *cam; EgoFloat4 *position; float rate; } m;
+    m.cam = cam;
+    m.position = position;
+    m.rate = rate;
+    EgoCam_start_eye_ramp(&m);
 }
 
 static __inline__ void ego_cam_start_screen_offset(EgoCam *cam, EgoFloat4 *offset, EgoFloat4 *rate, int mode)
 {
-    struct { EgoCam *cam; EgoFloat4 *offset, *rate; int mode; } args;
-    args.cam = cam;
-    args.offset = offset;
-    args.rate = rate;
-    args.mode = mode;
-    EgoCam_start_screen_offset(&args);
+    struct { EgoCam *cam; EgoFloat4 *offset, *rate; int mode; } m;
+    m.cam = cam;
+    m.offset = offset;
+    m.rate = rate;
+    m.mode = mode;
+    EgoCam_start_screen_offset(&m);
 }
 
 static __inline__ void ego_chr_cloth_reset(EgoChr *chr)
 {
-    struct { EgoChr *chr; } args;
-    args.chr = chr;
-    EgoChr_cloth_reset(&args);
+    struct { EgoChr *chr; } m;
+    m.chr = chr;
+    EgoChr_cloth_reset(&m);
 }
 
 static __inline__ void ego_chr_play_motion(EgoChr *chr, int motion)
 {
-    struct { EgoChr *chr; int motion; } args;
-    args.chr = chr;
-    args.motion = motion;
-    EgoChr_play_motion(&args);
+    struct { EgoChr *chr; int motion; } m;
+    m.chr = chr;
+    m.motion = motion;
+    EgoChr_play_motion(&m);
 }
 
 static __inline__ void ego_chr_set_draw_en_effect(EgoChr *chr, int off)
 {
-    struct { EgoChr *chr; int off; } args;     /* the library passes off == 0 to Ch_DrawEnEffect */
-    args.chr = chr;
-    args.off = off;
-    EgoChr_set_draw_en_effect(&args);
+    struct { EgoChr *chr; int off; } m;     /* the library passes off == 0 to Ch_DrawEnEffect */
+    m.chr = chr;
+    m.off = off;
+    EgoChr_set_draw_en_effect(&m);
 }
 
 static __inline__ void ego_chr_set_pos(EgoChr *chr, EgoFloat4 *position)
 {
-    struct { EgoChr *chr; EgoFloat4 *position; } args;
-    args.chr = chr;
-    args.position = position;
-    EgoChr_set_pos(&args);
+    struct { EgoChr *chr; EgoFloat4 *position; } m;
+    m.chr = chr;
+    m.position = position;
+    EgoChr_set_pos(&m);
 }
 
 static __inline__ void ego_chr_set_rot(EgoChr *chr, float yaw)
 {
-    struct { EgoChr *chr; float yaw; } args;
-    args.chr = chr;
-    args.yaw = yaw;
-    EgoChr_set_rot(&args);
+    struct { EgoChr *chr; float yaw; } m;
+    m.chr = chr;
+    m.yaw = yaw;
+    EgoChr_set_rot(&m);
 }
 
 /* Updates the character now; objects that carry `mark` were visited already. */
 static __inline__ void ego_chr_visit(EgoChr *chr, u8 mark)
 {
-    struct { EgoChr *chr; u8 done, mark; } args;
-    args.chr = chr;
-    args.mark = mark;
-    EgoChr_visit(&args);
+    struct { EgoChr *chr; u8 done, mark; } m;
+    m.chr = chr;
+    m.mark = mark;
+    EgoChr_visit(&m);
 }
 
 /* A position at the origin. */

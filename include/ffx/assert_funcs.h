@@ -1,12 +1,12 @@
 #ifndef FFX_B0_H
 #define FFX_B0_H
-/* Files on the hard disk, and the map files of yi and what is made of them. */
+/* Declarations for functions that use the BREAK() assert trap (see docs/ASM_POLICY.md section 4). */
 
 #include "common.h"
 #include "ffx/types.h"
 
-s32 sceOpen(const char *name, s32 flags, ...);
-int sceRead(int fd, void *buf, int size);
+s32 sceOpen(const char *name, s32 flags, ...); /* open */
+int sceRead(int fd, void *buf, int size); /* read */
 void printf_write(void);
 s32 sceFormat(s8 *dev, s8 *a, u8 *b, s32 c);
 int Yi_GetPackedFileSize(u32 group, int idx); /* size of a map file */

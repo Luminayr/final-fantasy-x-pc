@@ -5,7 +5,7 @@
 extern int MsSetChrTransparent(int, float, int);
 /* DEBT(TYPE): This overlay tail call supplies five arguments. The
  * resident MsSetChrDirTarget also reads t1, left untouched here. */
-extern int MsSetChrDirTarget(int, int, int, int, int HOST_ONLY(, int));
+extern int MsSetChrDirTarget(int, int, int, int, int);
 
 
 void effect_target_set_transparent(int a0, int a1, float f)
@@ -31,5 +31,5 @@ void effect_target_set_org_mtx(int a0, void *a1)
 void effect_target_face_target(int a0, int a1, int a2)
 {
     int p = effect_target_get_chr_id(a0);
-    MsSetChrDirTarget(g_targets.caster, 2, p, a1, a2 HOST_ONLY(, 0));
+    MsSetChrDirTarget(g_targets.caster, 2, p, a1, a2);
 }

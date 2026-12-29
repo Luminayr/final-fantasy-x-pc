@@ -64,7 +64,6 @@
 #define GIF_REGS2(a, b) ((a) | ((b) << 4))
 #define GIF_REGS3(a, b, c) (GIF_REGS2(a, b) | ((c) << 8))
 #define GIF_REGS4(a, b, c, d) (GIF_REGS2(a, b) | (GIF_REGS2(c, d) << 8))
-#define GIF_REGS_AD(n) (0xEEEEEEEEEEEEEEEEULL >> (64 - 4 * (n))) /* n times GIF_REG_AD */
 /* The same three registers for each corner of a triangle. */
 #define GIF_REGS_TRIANGLE(a, b, c) (GIF_REGS3(a, b, c) | (GIF_REGS3(a, b, c) << 12) | (GIF_REGS3(a, b, c) << 24))
 
@@ -75,7 +74,7 @@
 
 /* The two halves of the scratchpad: one packet is written while the other is sent. AT: behind `skip` quadwords, which
  * hold a packet of their own. The user brings the type Qword. */
-#define SCRATCHPAD_BANK_AT(bank, skip) ((bank) == 0 ? (Qword *)EE_ADDR(0x70000000) + (skip) : (Qword *)EE_ADDR(0x70002000) + (skip))
+#define SCRATCHPAD_BANK_AT(bank, skip) ((bank) == 0 ? (Qword *)0x70000000 + (skip) : (Qword *)0x70002000 + (skip))
 #define SCRATCHPAD_BANK(bank) SCRATCHPAD_BANK_AT(bank, 0)
 
 #endif

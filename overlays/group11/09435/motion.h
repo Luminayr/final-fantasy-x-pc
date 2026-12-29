@@ -2,11 +2,8 @@
 #define OVL_09435_MOTION_H
 
 #include "p8_motion.h"
-#include "slice_dice_phase.h"
 #include "vu0.h"
-#include "vector_ops.h"
 #include "externs.h"
-#include "p8_api.h"
 
 /* Way of the character: it dashes from target to target. */
 typedef struct {
@@ -20,10 +17,7 @@ typedef struct {
     float radius;               /* 0x950 of the arena */
     int side, next, count;      /* 0x954 */
     int remaining, duration, turnFrames, phase;
-    int preset;                 /* way points of the battle scene; -1: none, -2: those of the target's model */
-    int alternate;              /* index of these */
-    int limitRadius, alternateSide;
-    int unk980;                 /* only cleared */
+    int preset, alternate, limitRadius, alternateSide, unk980;
     u8 targets[16];             /* 0x984 */
 } TargetMotion_09435;
 
@@ -37,9 +31,8 @@ typedef struct {
     int afterimage, done;       /* 0xD34 */
 } TargetScene;
 
-/* The start of P8Targets. */
 typedef struct {
-    int casterId, count;
+    int unk0, count;
 } TargetList;
 
 extern TargetList g_targets;
@@ -47,9 +40,18 @@ extern P8PppMgr g_particle_mgr;
 extern P8Motion g_caster_motion_seq;
 extern TargetScene *g_scene_work;
 
+extern void effect_get_map_center(float *);
+extern void effect_target_get_pos(int, float *, int);
+extern float effect_target_get_width(int);
+extern void vec3_add_rotated_offset(float *, float *, float *);
 extern float vec3_distance_xz(float *, float *);
 extern int slice_dice_intersect_arena_circle(float *out, float *start, float *end, float radius);
 extern void slice_dice_compute_dash_path(TargetMotion_09435 *);
 extern void slice_dice_select_preset_waypoint(TargetMotion_09435 *);
+
+static __inline__ void copy_vec4_a3(void *dst, void *src)
+{
+    MMI_COPY_VEC_A3(dst, src);
+}
 
 #endif /* OVL_09435_MOTION_H */

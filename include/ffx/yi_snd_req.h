@@ -1,13 +1,11 @@
 #ifndef FFX_V2_H
 #define FFX_V2_H
 
-/* The guide map object, VIF packets of the map drawer, effect camera, and functions of rc and battle. */
-
 #include "common.h"
 #include "ffx/rcef_obj.h"
 #include "ffx/types.h"
 
-/* ---- the guide map, RcbgMainWork.guide ---- */
+/* ======== 0x197xxx: helper object behind RcbgMainWork.guide ======== */
 struct RcbgGuide {
     struct S2Vt *borrowedModel;
     struct GuideSrc *src;
@@ -26,7 +24,7 @@ struct S2Vt *Guide_MeshObject(struct RcbgGuide *sub);
 int rcbgGuideGetFlags(void);
 int rcbgGuideGetTarget(void);
 
-/* ---- packets for the VIF and the GS ---- */
+/* ======== 0x1785xx: VIF packet builders ======== */
 typedef struct V2Blk40 { u64 d[8]; } V2Blk40; /* 64-byte block copied into a packet */
 
 typedef struct V2Quad { int w0, w4, w8, wC; } V2Quad;
@@ -38,7 +36,7 @@ typedef struct YiTexFlushPacket {
     u8 pad20[0x20];
 } YiTexFlushPacket;
 
-/* ---- sequences with a character: rcbgFPm173 ---- */
+/* ======== 0x19Axxx-0x19Bxxx ======== */
 void rcbgFPmRestart(int id, Chr *chr, int bone);
 typedef struct RcbgFPm173 { /* scripted sequence object stepped by rcbgFPm173Proc */
     RcbgObject item;
@@ -50,14 +48,14 @@ typedef struct RcbgFPm173 { /* scripted sequence object stepped by rcbgFPm173Pro
     int done;    /* 0x24: set by rcbgFPm173End */
 } RcbgFPm173;
 
-/* ---- functions of rc without a name, unit matrix ---- */
+/* ======== 0x1921xx ======== */
 void func_001921C0(void);
 void func_001921C8(void);
 void func_001921D0(void);
 void func_001921D8(void);
 void rcbgSetUnitMatrix(float *m);
 
-/* ---- effect camera, the arguments of MsCameraMatrix ---- */
+/* ======== 0x1AAxxx: effect camera, the arguments of MsCameraMatrix ======== */
 extern float g_MsEffectCameraDepth;
 extern float g_MsEffectCameraRoll;
 extern u_long128 g_MsEffectCameraEye;
@@ -72,21 +70,21 @@ struct R2ObjA8;
 void rcbgPSimDraw(struct R2ObjA8 *o);
 void rcbgPSimGetPos(struct R2ObjA8 *o, int which, void *dst);
 
-/* ---- matrices of the background ---- */
+/* ======== 0x19A8xx: matrices ======== */
 extern float g_RcbgViewWorldMatrix[16];
 #ifndef FFX_T2_H
 extern float g_RcbgScreenWorldMatrix[16];
 extern float g_RcbgClipWorldMatrix[16];
 #endif
 
-/* ---- parser and memory ---- */
+/* ======== 0x19D8xx ======== */
 int rcdtParseIsEmpty(RcdtParse *r);
 void *yiMallocD(int size);
 
-/* ---- host file access ---- */
+/* ======== 0x1807xx: host file access ======== */
 extern char g_YiHostPathPrefix[] __attribute__((aligned(8))); /* "host0:" */
 
-/* ---- palette animation by mode, scenes and layers ---- */
+/* ======== 0x1989xx: palette animation, dispatched by mode ======== */
 void rcbgPalProc(RcPaletteAnimation *n);
 void rcbgPalCopyToLast(RcPaletteAnimation *n);
 void rcbgPalWhite(RcPaletteAnimation *n);
@@ -132,6 +130,7 @@ void rcefObjFini(RcefObj *o);
 void rcefObjProc(RcefObj *o);
 #endif
 #if defined(FFX_R2_H) && defined(FFX_Q3_H) && defined(FFX_S2_H)
+/* ======== 0x1A0Bxx ======== */
 void rcefObjDelete(void *p);
 #endif
 
@@ -153,7 +152,7 @@ void yiCopyVec4(void *dst, void *src);
 int tolower(int c);
 int toupper(int c);
 
-/* ---- debug dumps ---- */
+/* ======== 0x17A1xx: debug dumps ======== */
 extern char g_YiMatrixElemFmt[]; /* "%f " style format */
 extern char g_YiDumpMatrixNewlineStr[]; /* "\n" */
 
@@ -181,7 +180,7 @@ u8 AtelGetAlbhedRikku();
 #endif
 
 void MsBattleFree(void);
-int MsMenuFreeText(u32);
+int MsMenuFreeText(int);
 void MsFieldItemFree(void);
 void MsWeaponNameFree(void);
 void MsMemCheckFree(void);

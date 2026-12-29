@@ -1,8 +1,8 @@
-/* The includer declares UvOut. */
+/* One function shared by containers 09206, 09630: the includer defines SHARED_FN and SHARED_S*, the overlay symbols it uses, and declares the types and externs. */
 #include "ffx/types.h"
 
 /* Texture coordinates for the textured and lit triangles of a model: its front view (x, y), fitted into a square. */
-void mesh_build_planar_uvs(OmdH *model, UvOut *out)
+void SHARED_FN(OmdH *model, UvOut *out)
 {
     float min[4];
     float max[4];
@@ -13,7 +13,7 @@ void mesh_build_planar_uvs(OmdH *model, UvOut *out)
     T6_LtPt *vertices;
     s32 count;
 
-    mesh_calc_bounds_center(model, min, max, center, unused);
+    SHARED_S1(model, min, max, center, unused);
     width = max[0] - min[0];
     height = max[1] - min[1];
     if (height < width) {

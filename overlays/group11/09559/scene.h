@@ -1,9 +1,21 @@
 #ifndef OVL_09559_SCENE_H
 #define OVL_09559_SCENE_H
 
-#include "camera_keyframe.h"
 #include "scene_camera.h"
 #include "scene_objects.h"
+
+/* One view of the camera script. Without `curve` depth goes straight from its first value to the second. */
+typedef struct CameraKeyframe {
+    CameraPoint *eyePoints;
+    int eyeCount;
+    CameraPoint *refPoints;     /* 0x08 */
+    int refCount;
+    float *curve;               /* 0x10 */
+    float depth[2];             /* 0x14 */
+    float roll[2];              /* 0x1C */
+    int endFrame;               /* 0x24 */
+} CameraKeyframe;
+
 
 extern SceneCurve g_curve_pool[32];
 extern LineTrail g_line_trail_pool[512];

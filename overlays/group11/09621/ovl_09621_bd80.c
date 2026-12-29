@@ -1,5 +1,3 @@
-/* Effect 09621 (Ultimate Jecht Shot): gives the camera a node to look at (`eye`) and a node to stand at (`target`), or takes
- * them away. The two names are reversed. */
 #include "ego_cam_state.h"
 
 typedef struct {

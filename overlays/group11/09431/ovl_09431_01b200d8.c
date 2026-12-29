@@ -1,15 +1,12 @@
-/* Effect 09431 (Total Annihilation): draws a beam of the class EgoLzr. The emitter moves the points of the beam, then
- * the beam is drawn as a ribbon and new sprites, 48 at most, get random places next to it. The sprites are drawn
- * last, each with its own frame of the animation. */
 #include "total_annihilation.h"
 #include "p6_visit.h"
 #include "sprite_animation.h"
 #include "ovl_resident.h"
 
 extern int g_update_paused;                  /* paused */
-extern u8 *g_ego_packet_ptr;                /* end of the draw packets */
-extern float g_ego_camera_mtx[4][4];
-extern float g_ego_screen_mtx[4][4];
+extern void *g_ego_packet_ptr;                /* end of the draw packets */
+extern EgoFloat4 g_ego_camera_mtx[4];
+extern EgoFloat4 g_ego_screen_mtx[4];
 
 extern void EgoLzrMv_visit(EgoIter *);
 extern void trail_draw_three_vertex_ribbon(void *, int);

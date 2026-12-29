@@ -40,5 +40,5 @@ void rolling_thunder_uw_burst_start(MultiHitBurst *burst, EgoChr *target, float 
     burst->target = target;
     burst->time = 0.0f;
     burst->w588 = 0;
-    burst->state = STRIKE_BEFORE_DAMAGE;
+    burst->state = 0;
 }

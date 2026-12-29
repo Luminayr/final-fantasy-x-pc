@@ -9,6 +9,6 @@ void EgoCam_set_eye_damp(EgoCamDamp *arg)
 {
     EgoCam *cam = arg->cam;
 
-    cam->eyeMode = EGO_CAM_EYE_DAMPED;
+    cam->eyeMode = 0;
     cam->eyeDamp = arg->damp;
 }

@@ -3,10 +3,10 @@
 #include "ovl_resident.h"
 extern s32 g_effect_id;
 extern s32 g_ready_sent;
-extern struct Oef2Hdr D_01B13FE0;
+extern u8 D_01B13FE0[];
 extern u8 g_se_oef2_data[];
 
-extern void effect_targets_init_battle(HOST_ONLY(s32 effectId)); /* the original leaves the argument out; a0 still holds it */
+extern void effect_targets_init_battle(void);
 extern void effect_save_screen_color(void);
 extern void effect_task_pool_init(void);
 extern void effect_list_pool_init(void);

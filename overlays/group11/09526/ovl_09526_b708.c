@@ -1,5 +1,6 @@
-/* The same in 21 overlays (units.json lists them), here for 09526 (Jecht Beam): two functions of the Ego runtime, the
- * visit of a vector node and the matrix of a rotation. */
+/* EE Battle-Effect Overlay: group 0x11, file 09526 (0x01B0B708..0x01B0B9EC, -O0, shared across 21 containers)
+ * Load base: 0x01B00000, .text: 0x01B0B708..0x01B0B9EC (2 functions)
+ */
 #include "common.h"
 
 extern float eff_sin_t[];
@@ -17,11 +18,15 @@ void ego_ivec_visit(register void *node, register unsigned char mark)
         void *node;
         unsigned char done;
         unsigned char mark;
-    } args;
+    } m;
 
-    args.node = node;
-    args.mark = mark;
-    EgoIVec_visit_thunk(&args);
+    m.node = node;
+    m.mark = mark;
+    EgoIVec_visit_thunk(&m);
 }
 
+#define SHARED_FN ego_mtx_rot_xyz
+#define SHARED_S1 ego_mtx_mul
 #include "shared/func_01B088C8_09047.inc.c"
+#undef SHARED_FN
+#undef SHARED_S1

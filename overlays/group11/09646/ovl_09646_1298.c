@@ -2,7 +2,6 @@
  * Two effect scripts drive it, one for the characters, one for camera and sound. One after the other the three are
  * shown, each first as a prop model (0x301A to 0x301C), then as the real character, with a flash, zoom blur and
  * particles. Then they stand by the first target and glide to their end places. The scene deals no damage. */
-#include "ffx/types.h"
 #include "p8_motion.h"
 #include "effect_script.h"
 #include "effect_camera.h"
@@ -13,14 +12,13 @@
 #include "ovl_resident.h"
 #include "externs.h"
 #include "scene_scripts.h"
+static inline void copy_vec(void *dst, void *src)
+{
+    MMI_COPY_VEC_A3(dst, src);
+}
 
-#define MAGUS_SISTERS 1
-#include "magus_scene.h"
-#include "p8_api.h"
-
-#include "vector_ops.h"
 extern u8 g_work_mem[];
-extern PppPropOps g_particle_prop_ops[];
+extern u8 g_particle_prop_ops[];
 extern float g_sister_glide_frames[];
 extern EffectScriptWord g_scene_script_code[];
 extern EffectScriptWord g_camera_script_code[];
@@ -38,6 +36,41 @@ extern P8Motion g_right_sister_motion_seq;
 extern s32 g_right_sister_motion_seq_done;
 extern MagusSummonWork *g_scene_work;
 
+extern void effect_chr_load_start(s32);
+extern s32 effect_chr_load_poll(s32);
+extern s32 effect_target_get_chr_id(s32);
+extern void particle_mgr_init(void *, void *, void *, s32);
+extern void effect_script_start(EffectScript *, EffectScriptWord *);
+extern void effect_set_map_color_mod(s32);
+extern P8Task *effect_task_alloc(P8TaskFn);
+extern void effect_task_enqueue(P8Task *);
+extern void animated_particle_pool_init(void *, s32);
+extern int effect_motion_seq_update(P8Motion *);
+extern void effect_camera_update_all(void);
+extern void effect_task_free(void *);
+extern s32 particle_mgr_update(void *, void *);
+extern void effect_target_get_pos(s32, void *, s32);
+extern float effect_target_get_yaw(s32);
+extern void effect_target_set_org_mtx(s32, P8Mtx *);
+extern void effect_target_make_scale_rot_mtx(s32, P8Mtx *, float *);
+extern void effect_target_set_visible_appear(s32, s32);
+extern void effect_target_set_visible(s32, s32);
+extern void effect_camera_init(s32);
+extern EffectCamera *effect_camera_get_slot(s32);
+extern void *effect_target_get_handle(s32);
+extern void effect_chr_dispose_with_mgrp(s32);
+extern void effect_set_map_render(s32);
+extern void effect_camera_free(void);
+extern void *effect_chr_alloc_with_mgrp(s32);
+extern void vec3_add_rotated_offset(void *, void *, void *);
+extern void mtx_scale_xyz(P8Mtx *, float);
+extern void effect_target_set_org_mtx_scale(s32, float);
+extern void effect_screen_fade_gray_start(P8Fade *, s32, s32, float, float);
+extern void particle_mgr_free(void *, void *);
+extern s32 particle_mgr_start(void *, void *, s32, float, s32, s32, s32);
+extern void effect_color_flash_start(ColorTrack *, s32);
+extern void effect_zoom_blur_start(ScreenProjection *, s32);
+
 void magus_summon_script_task(P8Task *task);
 void magus_summon_particles_task(P8Task *);
 void magus_summon_work_init(void);
@@ -46,37 +79,28 @@ void magus_summon_cleanup(void);
 
 void magus_summon_load_sisters(void)
 {
-    effect_chr_load_start(MAGUS_LEFT_MODEL);
-    effect_chr_load_start(MAGUS_CENTER_MODEL);
-    effect_chr_load_start(MAGUS_RIGHT_MODEL);
+    effect_chr_load_start(0x301A);
+    effect_chr_load_start(0x301B);
+    effect_chr_load_start(0x301C);
 }
 
 s32 magus_summon_poll_sisters_loaded(void)
 {
-    s32 left = effect_chr_load_poll(MAGUS_LEFT_MODEL);
-    if (left != 1) {
+    s32 r1 = effect_chr_load_poll(0x301A);
+    if (r1 != 1) {
         return 0;
     }
     {
-        s32 loaded = effect_chr_load_poll(MAGUS_CENTER_MODEL);
-        if (loaded != 1) {
+        s32 r2 = effect_chr_load_poll(0x301B);
+        if (r2 != 1) {
             return 0;
         }
-        if (effect_chr_load_poll(MAGUS_RIGHT_MODEL) != 1) {
-            loaded = 0;
+        if (effect_chr_load_poll(0x301C) != 1) {
+            r2 = 0;
         }
-        return loaded;
+        return r2;
     }
 }
-
-/* Places in the work memory; the particle heap is at its start. */
-enum {
-    WORK_HEAP_SIZE = 0x40000,
-    WORK_PPP_PACKETS = WORK_HEAP_SIZE,
-    WORK_SHAPE_PACKETS = 0x140000,
-    WORK_ANIMATED_PARTICLES = 0x180000,
-    WORK_SCENE = 0x1A0000
-};
 
 s32 magus_summon_scene_init(void)
 {
@@ -86,12 +110,12 @@ s32 magus_summon_scene_init(void)
     P8PppMgr *mgr;
     P8Task *task;
 
-    op_oef2_set2(&g_sound_oef2_data);
+    op_oef2_set2(g_sound_oef2_data);
     base = g_work_mem;
     g_particle_heap_buf = 0;
-    g_ppp_packet_buf = base + WORK_PPP_PACKETS;
-    g_shape_packet_buf = base + WORK_SHAPE_PACKETS;
-    g_scene_work = (MagusSummonWork *)(base + WORK_SCENE);
+    g_ppp_packet_buf = base + 0x40000;
+    g_shape_packet_buf = base + 0x140000;
+    g_scene_work = (MagusSummonWork *)(base + 0x1A0000);
 
     targets = &g_targets;
     id = effect_target_get_chr_id(-1);
@@ -102,8 +126,8 @@ s32 magus_summon_scene_init(void)
     targets->count = 3;
 
     mgr = &g_particle_mgr;
-    mgr->cfg = P8ParticleConfig(&g_effect_oef2_data, 0);
-    particle_mgr_init(mgr, g_particle_prop_ops, base, WORK_HEAP_SIZE);
+    mgr->cfg = P8ParticleConfig(g_effect_oef2_data, 0);
+    particle_mgr_init(mgr, g_particle_prop_ops, base, 0x40000);
     magus_summon_work_init();
     magus_summon_camera_init();
     effect_script_start(&g_scene_script, g_scene_script_code);
@@ -114,7 +138,7 @@ s32 magus_summon_scene_init(void)
     task->group = 1;
     effect_task_enqueue(task);
 
-    animated_particle_pool_init(base + WORK_ANIMATED_PARTICLES, 0x400);
+    animated_particle_pool_init(base + 0x180000, 0x400);
 
     task = effect_task_alloc(magus_summon_particles_task);
     task->group = 2;
@@ -228,12 +252,12 @@ void magus_summon_camera_init(void)
 
 void magus_summon_cleanup(void)
 {
-    Ch_Dispose(effect_target_get_handle(MAGUS_LEFT_TARGET));
-    Ch_Dispose(effect_target_get_handle(MAGUS_CENTER_TARGET));
-    Ch_Dispose(effect_target_get_handle(MAGUS_RIGHT_TARGET));
-    effect_chr_dispose_with_mgrp(MAGUS_LEFT_MODEL);
-    effect_chr_dispose_with_mgrp(MAGUS_CENTER_MODEL);
-    effect_chr_dispose_with_mgrp(MAGUS_RIGHT_MODEL);
+    Ch_Dispose(effect_target_get_handle(3));
+    Ch_Dispose(effect_target_get_handle(4));
+    Ch_Dispose(effect_target_get_handle(5));
+    effect_chr_dispose_with_mgrp(0x301A);
+    effect_chr_dispose_with_mgrp(0x301B);
+    effect_chr_dispose_with_mgrp(0x301C);
     effect_set_map_render(1);
     effect_camera_free();
 }
@@ -246,19 +270,19 @@ void magus_summon_spawn_sisters_ready(void)
     EffectTargetTable *targets = &g_targets;
     void *chr;
 
-    chr = effect_chr_alloc_with_mgrp(MAGUS_LEFT_MODEL);
-    targets->handles[MAGUS_LEFT_CHR] = (uptr)chr;
-    targets->ids[MAGUS_LEFT_TARGET] = MAGUS_LEFT_CHR;
+    chr = effect_chr_alloc_with_mgrp(0x301A);
+    targets->handles[0x20] = (uptr)chr;
+    targets->ids[3] = 0x20;
     Ch_EnClip(chr, 0);
 
-    chr = effect_chr_alloc_with_mgrp(MAGUS_CENTER_MODEL);
-    targets->handles[MAGUS_CENTER_CHR] = (uptr)chr;
-    targets->ids[MAGUS_CENTER_TARGET] = MAGUS_CENTER_CHR;
+    chr = effect_chr_alloc_with_mgrp(0x301B);
+    targets->handles[0x21] = (uptr)chr;
+    targets->ids[4] = 0x21;
     Ch_EnClip(chr, 0);
 
-    chr = effect_chr_alloc_with_mgrp(MAGUS_RIGHT_MODEL);
-    targets->handles[MAGUS_RIGHT_CHR] = (uptr)chr;
-    targets->ids[MAGUS_RIGHT_TARGET] = MAGUS_RIGHT_CHR;
+    chr = effect_chr_alloc_with_mgrp(0x301C);
+    targets->handles[0x22] = (uptr)chr;
+    targets->ids[5] = 0x22;
     Ch_EnClip(chr, 0);
 
     targets->count += 3;
@@ -270,55 +294,53 @@ void magus_summon_spawn_sisters_ready(void)
     offset[1] = 0.0f;
     offset[3] = 1.0f;
 
-    /* the places: two 16.5 units to the sides and 0.8 in front of the origin, the middle one 15.5 behind it */
-    copy_vec(work->poses[MAGUS_SISTERS].position.f, work->origin.f);
+    copy_vec(work->poses[1].position.f, work->origin.f);
     offset[0] = -16.5f;
     offset[2] = -0.8f;
-    vec3_add_rotated_offset(rot, work->poses[MAGUS_SISTERS].position.f, offset);
+    vec3_add_rotated_offset(rot, work->poses[1].position.f, offset);
 
-    copy_vec(work->poses[MAGUS_SISTERS + 1].position.f, work->origin.f);
+    copy_vec(work->poses[2].position.f, work->origin.f);
     offset[0] = 0.0f;
     offset[2] = 15.5f;
-    vec3_add_rotated_offset(rot, work->poses[MAGUS_SISTERS + 1].position.f, offset);
+    vec3_add_rotated_offset(rot, work->poses[2].position.f, offset);
 
-    copy_vec(work->poses[MAGUS_SISTERS + 2].position.f, work->origin.f);
+    copy_vec(work->poses[3].position.f, work->origin.f);
     offset[0] = 16.5f;
     offset[2] = -0.8f;
-    vec3_add_rotated_offset(rot, work->poses[MAGUS_SISTERS + 2].position.f, offset);
+    vec3_add_rotated_offset(rot, work->poses[3].position.f, offset);
 
-    /* the models stand there, 1 unit higher and twice as large, the left one 2.2 times */
-    effect_target_set_org_mtx(MAGUS_LEFT_TARGET, &work->chrMatrices[MAGUS_MODELS]);
-    copy_vec(work->poses[MAGUS_MODELS].rotation.f, work->poses[MAGUS_SISTERS].rotation.f);
+    effect_target_set_org_mtx(3, &work->chrMatrices[4]);
+    copy_vec(work->poses[4].rotation.f, work->poses[1].rotation.f);
     {
-        float *dst = work->poses[MAGUS_MODELS].position.f;
-        copy_vec(dst, work->poses[MAGUS_SISTERS].position.f);
+        float *dst = work->poses[4].position.f;
+        copy_vec(dst, work->poses[1].position.f);
     }
-    work->poses[MAGUS_MODELS].position.f[1] -= 1.0f;
-    effect_target_make_scale_rot_mtx(MAGUS_LEFT_TARGET, &work->chrMatrices[MAGUS_MODELS], work->poses[MAGUS_MODELS].rotation.f);
-    mtx_scale_xyz(&work->chrMatrices[MAGUS_MODELS], 2.2f);
-    effect_target_set_org_mtx_scale(MAGUS_LEFT_TARGET, 2.2f);
+    work->poses[4].position.f[1] -= 1.0f;
+    effect_target_make_scale_rot_mtx(3, &work->chrMatrices[4], work->poses[4].rotation.f);
+    mtx_scale_xyz(&work->chrMatrices[4], 2.2f);
+    effect_target_set_org_mtx_scale(3, 2.2f);
 
-    effect_target_set_org_mtx(MAGUS_CENTER_TARGET, &work->chrMatrices[MAGUS_MODELS + 1]);
-    copy_vec(work->poses[MAGUS_MODELS + 1].rotation.f, work->poses[MAGUS_SISTERS + 1].rotation.f);
+    effect_target_set_org_mtx(4, &work->chrMatrices[5]);
+    copy_vec(work->poses[5].rotation.f, work->poses[2].rotation.f);
     {
-        float *dst = work->poses[MAGUS_MODELS + 1].position.f;
-        copy_vec(dst, work->poses[MAGUS_SISTERS + 1].position.f);
+        float *dst = work->poses[5].position.f;
+        copy_vec(dst, work->poses[2].position.f);
     }
-    work->poses[MAGUS_MODELS + 1].position.f[1] -= 1.0f;
-    effect_target_make_scale_rot_mtx(MAGUS_CENTER_TARGET, &work->chrMatrices[MAGUS_MODELS + 1], work->poses[MAGUS_MODELS + 1].rotation.f);
-    mtx_scale_xyz(&work->chrMatrices[MAGUS_MODELS + 1], 2.0f);
-    effect_target_set_org_mtx_scale(MAGUS_CENTER_TARGET, 2.0f);
+    work->poses[5].position.f[1] -= 1.0f;
+    effect_target_make_scale_rot_mtx(4, &work->chrMatrices[5], work->poses[5].rotation.f);
+    mtx_scale_xyz(&work->chrMatrices[5], 2.0f);
+    effect_target_set_org_mtx_scale(4, 2.0f);
 
-    effect_target_set_org_mtx(MAGUS_RIGHT_TARGET, &work->chrMatrices[MAGUS_MODELS + 2]);
-    copy_vec(work->poses[MAGUS_MODELS + 2].rotation.f, work->poses[MAGUS_SISTERS + 2].rotation.f);
+    effect_target_set_org_mtx(5, &work->chrMatrices[6]);
+    copy_vec(work->poses[6].rotation.f, work->poses[3].rotation.f);
     {
-        float *dst = work->poses[MAGUS_MODELS + 2].position.f;
-        copy_vec(dst, work->poses[MAGUS_SISTERS + 2].position.f);
+        float *dst = work->poses[6].position.f;
+        copy_vec(dst, work->poses[3].position.f);
     }
-    work->poses[MAGUS_MODELS + 2].position.f[1] -= 1.0f;
-    effect_target_make_scale_rot_mtx(MAGUS_RIGHT_TARGET, &work->chrMatrices[MAGUS_MODELS + 2], work->poses[MAGUS_MODELS + 2].rotation.f);
-    mtx_scale_xyz(&work->chrMatrices[MAGUS_MODELS + 2], 2.0f);
-    effect_target_set_org_mtx_scale(MAGUS_RIGHT_TARGET, 2.0f);
+    work->poses[6].position.f[1] -= 1.0f;
+    effect_target_make_scale_rot_mtx(5, &work->chrMatrices[6], work->poses[6].rotation.f);
+    mtx_scale_xyz(&work->chrMatrices[6], 2.0f);
+    effect_target_set_org_mtx_scale(5, 2.0f);
 }
 
 void magus_summon_short_dim_focus(void)
@@ -326,8 +348,9 @@ void magus_summon_short_dim_focus(void)
     MagusSummonWork *work = g_scene_work;
     Sg_SetFocus(0, 0x10000);
     Sg_SetFocus(1, 0x20000);
-    effect_screen_fade_gray_start(&work->fades[0], 1.0f, 0.34f, 1, 0);
+    effect_screen_fade_gray_start(&work->fades[0], 1, 0, 1.0f, 0.34f);
 }
 
+#define MAGUS_SISTERS 1
 #define MAGUS_GLIDE_FRAMES g_sister_glide_frames
 #include "magus_sisters.inc.c"

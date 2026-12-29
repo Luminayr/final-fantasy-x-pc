@@ -1,5 +1,3 @@
-/* Effect 09577 (Anima is summoned): sets up the node for the camera: it takes the effect camera of the battle and
- * links the points that the camera stands on and looks at. */
 #include "battle_effect_init.h"
 
 void dark_anima_summon_battle_effect_init(EgoCamMatInit *command)

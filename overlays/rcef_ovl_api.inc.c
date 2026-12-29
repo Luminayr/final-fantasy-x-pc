@@ -1,8 +1,8 @@
-/* The entry points of an overlay of the rcef system. The including file declares g_effect_oef2_packet,
- * g_particle_prop_ops_tbl and g_particle_heap_mgr and defines
+/* The entry points of an overlay of the rcef system. The including file declares g_effect_oef2_packet, g_particle_prop_ops_tbl and
+ * g_particle_heap_mgr and defines
  *   RCEF_FIRST_SEQ        the sequence that the first task starts with
- *   RCEF_PAR_HEAP_SIZE    size of the heap of the particles, if it is not 0x80000. The heap ends at 0x01F00000,
- *                         the draw buffer lies 0x100000 before its start. */
+ *   RCEF_PAR_HEAP_SIZE    size of the heap of the particles, if it is not 0x80000. The heap ends at 0x01F00000, the draw buffer lies
+ *                         0x100000 before its start. */
 #ifndef RCEF_PAR_HEAP_SIZE
 #define RCEF_PAR_HEAP_SIZE 0x80000
 #endif

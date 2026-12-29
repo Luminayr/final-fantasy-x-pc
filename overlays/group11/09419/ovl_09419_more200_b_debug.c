@@ -1,14 +1,14 @@
 /* Overlay 09419: the compiled-out debug output. */
 #include "effect_debug_output.inc.c"
 
-void effect_debug_unused_1(void)
+void func_01B03490(void)
 {
 }
 
-void effect_debug_unused_2(void)
+void func_01B03498(void)
 {
 }
 
-void effect_debug_screen_locate(int x, int y)
+void effect_debug_screen_locate(int a, int b)
 {
 }

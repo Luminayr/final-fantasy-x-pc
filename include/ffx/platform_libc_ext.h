@@ -1,19 +1,16 @@
 #ifndef FFX_V7_H
 #define FFX_V7_H
 
-/* Work of the EE kernel library: thread requests, DMA table, VIF0 registers, and functions of the SDK libraries and
- * platform. */
-
 #include "common.h"
 #include "ffx/dma_channel.h"
 #include "ffx/types.h"
 #include "ffx/platform_cd.h"
 
-/* ---- VU0 micro memory / VIF0 helpers ---- */
+/* ---- VU0 micro memory / VIF0 helpers (c_2DB640, c_2DC650) ---- */
 
 /* VIF0 registers, accessed as volatile hardware registers (cf. sceDevVif0Continue) */
-#define V7_VIF0_FBRST (*(volatile u32 *)EE_ADDR(0x10003810)) /* volatile: VIF0_FBRST (HW MMIO) */
-#define V7_VIF0_ERR (*(volatile u32 *)EE_ADDR(0x10003820)) /* volatile: VIF0_ERR (HW MMIO) */
+#define V7_VIF0_FBRST (*(volatile u32 *)0x10003810) /* volatile: VIF0_FBRST (HW MMIO) */
+#define V7_VIF0_ERR (*(volatile u32 *)0x10003820) /* volatile: VIF0_ERR (HW MMIO) */
 
 /* one VU0 data-memory qword as read back by sceVu0MemReadQ */
 typedef union V7VuQword {
@@ -23,18 +20,18 @@ typedef union V7VuQword {
 
 V7VuQword sceVu0MemReadQ(u16 addr);
 
-/* ---- libdma ---- */
+/* ---- libdma (c_2DB640) ---- */
 
 /* DMAC control registers (hardware, volatile). */
-#define V7_D_CTRL (*(volatile u32 *)EE_ADDR(0x1000E000)) /* volatile: DMA D_CTRL (HW MMIO) */
-#define V7_D_STAT (*(volatile u32 *)EE_ADDR(0x1000E010)) /* volatile: DMA D_STAT (HW MMIO) */
+#define V7_D_CTRL (*(volatile u32 *)0x1000E000) /* volatile: DMA D_CTRL (HW MMIO) */
+#define V7_D_STAT (*(volatile u32 *)0x1000E010) /* volatile: DMA D_STAT (HW MMIO) */
 
 extern DmaChannel *g_SceDmaChannelTable[10]; /* channel register blocks */
 extern int g_SceDmaChannelEnableTable[10]; /* nonzero: channel present */
 int sceDmaPutEnv(void *env);
 
 /* libgcc soft-double helpers (dpmul = __muldf3, dpsub = __subdf3, dpcmp = __cmpdf2, ...) */
-unsigned long long __fixunsdfdi(double a); /* name and type of libgcc; its definition is in iopreset.c */
+unsigned long long __fixunsdfdi(double a); /* __fixunsdfdi */
 double dpmul(double a, double b);
 
 int sceTtyInit(void);
@@ -64,7 +61,7 @@ extern int g_SceLoadFileBindState;
 extern char D_795368[4]; /* version of the module loader on the IOP, compared with memcmp */
 int _sceSifSendCmd(u32 command, int flags, void *packet, int packetSize, void *source, u32 iopAddress, int dataSize);
 
-int strncmp(const char *a, const char *b, LIBC_SIZE(unsigned) n);
+int strncmp(const char *a, const char *b, unsigned n);
 
 int isatty(int fd); /* isatty */
 struct V7Stat;
@@ -87,6 +84,6 @@ typedef struct V7Stat {
     s64 st_spare4[2];
 } V7Stat;
 
-void *memmove(void *dst, const void *src, LIBC_SIZE(int) n); /* memmove */
+void *memmove(void *dst, const void *src, int n); /* memmove */
 
 #endif

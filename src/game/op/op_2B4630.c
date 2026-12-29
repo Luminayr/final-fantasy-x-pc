@@ -4,6 +4,7 @@
  * replaces one (not a texture, palette or sound). It also changes the texture addresses in all models and shapes of a
  * file, for monsters with their own GS memory. Used by the effect scripts, the Sphere Grid and many overlays. */
 #include "common.h"
+#include "ffx/op_debug.h"
 #include "ffx/disc_ptr.h"
 #include "ffx/platform_cd.h"
 #include "ffx/op_trail.h"
@@ -13,7 +14,6 @@
 void *op_shape_entry_link(HeapCfg *resource, int index);
 
 extern char g_OpOef2SetAlignErrMsg[];
-void DebugPrintf(char *fmt, ...);
 void func_002EA328(s32 status) __attribute__((noreturn));
 
 /* Turns the offsets of a loaded file into addresses, once. src is its relocation header: its cnt[0] is the mark that this
@@ -30,7 +30,7 @@ void op_oef2_set(void *file, void *relocation)
     Oef2Clut *clut;
 
     if (((uptr)src & 0xF) != 0) {
-        DebugPrintf(g_OpOef2SetAlignErrMsg);
+        OpDebugPrintf(g_OpOef2SetAlignErrMsg);
         func_002EA328(1);
     }
     if (src->cnt[0] != 0) {
@@ -160,41 +160,38 @@ void op_oef2_set2_16(char *file) {
 void *op_oef2_a_get(Oef2Hdr *base, int kind, int index)
 {
     u32 entry = index & 0xFF;
-    void *result = 0;
+    u32 off;
 
     switch (kind) {
     case OEF2_TABLE_TEXTURES: {
         Oef2Texture *p = (Oef2Texture *)OEF2_TABLE_AT(base, OEF2_TABLE_TEXTURES) + entry;
-
         if (p->size != 0) {
-            result = p;
+            return p;
         }
-        break;
+        return 0;
     }
     case OEF2_TABLE_CLUTS: {
         Oef2Clut *p = (Oef2Clut *)OEF2_TABLE_AT(base, OEF2_TABLE_CLUTS) + entry;
-
         if (p->size16 != 0) {
-            result = p;
+            return p;
         }
-        break;
+        return 0;
     }
     case OEF2_TABLE_SOUNDS: {
-        Oef2SoundCue *p = (Oef2SoundCue *)OEF2_TABLE_AT(base, OEF2_TABLE_SOUNDS) + entry;
-
-        if (p->data.offset > 0xFFFFF) {
-            result = p;
+        Oef2SoundCue *p;
+        off = 0xFFFFF;
+        p = (Oef2SoundCue *)OEF2_TABLE_AT(base, OEF2_TABLE_SOUNDS) + entry;
+        if (p->data.offset <= (s32)off) {
+            p = 0;
         }
-        break;
+        return p;
     }
-    default:
-        /* first the offset of the table, then its address, then the entry */
-        result = (void *)(uptr)base->off[kind];
-        result = (u8 *)result + (uptr)base;
-        result = DISC_PTR(void, ((u32 *)result)[entry]);
-        break;
+    default: {
+        off = kind << 2;
+        off = *(u32 *)((u8 *)base + off);
+        return DISC_PTR(void, ((u32 *)(off + (uptr)base))[entry]);
     }
-    return result;
+    }
 }
 
 /* Data of the first used texture or palette */

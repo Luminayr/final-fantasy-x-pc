@@ -6,10 +6,10 @@ extern void EgoChr_play_motion_thunk(void *);
 
 static __inline__ void ego_chr_play_motion(EgoChr *chr, int motion)
 {
-    struct { EgoChr *chr; int motion; } args;
-    args.chr = chr;
-    args.motion = motion;
-    EgoChr_play_motion_thunk(&args);
+    struct { EgoChr *chr; int motion; } m;
+    m.chr = chr;
+    m.motion = motion;
+    EgoChr_play_motion_thunk(&m);
 }
 
 void ego_spark_shower_start(EgoSparkShower *shower, EgoChr *chr)
@@ -20,12 +20,12 @@ void ego_spark_shower_start(EgoSparkShower *shower, EgoChr *chr)
     ego_task_push_back(&g_task_tag, &shower->task);
 
     for (i = 0; i < 12; i++) {
-        shower->sparks[i].state = EGO_SPARK_FINISHED;
+        shower->sparks[i].state = 20000;
     }
     shower->chr = chr;
     shower->count = 0;
     shower->timer = 0;
-    shower->state = EGO_SPARK_SHOWER_FIRST;
+    shower->state = 0;
 }
 
 void ego_actor_motion_wait_task(EgoTaskCall *call)
@@ -48,7 +48,7 @@ void ego_actor_motion_wait_task(EgoTaskCall *call)
         if (motion->timer == 0) {
             ego_task_unlink(call->task);
             ego_task_free(call->task);
-            motion->state = EGO_SPARK_FINISHED;
+            motion->state = 20000;
         }
         break;
     }

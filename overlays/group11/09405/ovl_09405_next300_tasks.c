@@ -1,7 +1,8 @@
-/* Overlay 09405: Munch and Chow Time, the steps of the caster: suck the target in, chew twice, spit it out, go back. */
 #include "rcef_overlay.h"
 extern int g_RcefMainCaster;
 extern W3Task *g_target_task;
+void rcefTaskWaitMoveSeq(W3Task *);
+void rcefSetMove(int, int, int, int, int, int, float, float, float, float, float);
 void munch_swallow_motion_seq(W3Task *);
 void munch_swallow_start_seq(W3Task *);
 void munch_swallow_wait_seq(W3Task *);
@@ -106,5 +107,5 @@ void munch_task_dispatch_end(W3Task *task)
 }
 void munch_task_end_seq(W3Task *task)
 {
- task->flags|=RCEF_TASK_END;
+ task->flags|=4;
 }

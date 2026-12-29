@@ -790,6 +790,11 @@ QwPkt *Ch_CreateVu1Packet(ChrEnt *arg)
             if ((part->flags & 8) && g_ChrPacketSpecular != 0) {
                 mode |= 2;
             }
+#ifdef FFX_TARGET_OPM
+            if (g_ChrPacketFSpecular != 0) {
+                mode |= 2;
+            }
+#endif
             if (g_ChrPacketShadow != 0) {
                 mode |= 4;
             }
@@ -817,10 +822,10 @@ QwPkt *Ch_CreateVu1Packet(ChrEnt *arg)
             sub = DISC_PTR(ChrStripBlock, part->data);
             for (j = 0; j < part->count; j++) {
                 spad = (u8 *)Sg_GetSpadPtr() + 0x1C00;
-                *(volatile s32 *)EE_ADDR(0x1000D480) = (s32)(uptr)spad & 0x3FF0; /* volatile: DMA D9_SADR (toSPR) (HW MMIO) */
-                *(volatile s32 *)EE_ADDR(0x1000D410) = (s32)(uptr)sub; /* volatile: DMA D9_MADR (toSPR) (HW MMIO) */
-                *(volatile s32 *)EE_ADDR(0x1000D420) = sub->quadwords; /* volatile: DMA D9_QWC (toSPR) (HW MMIO) */
-                *(volatile s32 *)EE_ADDR(0x1000D400) = 0x100; /* volatile: DMA D9_CHCR (toSPR) (HW MMIO) */
+                *(volatile s32 *)0x1000D480 = (s32)(uptr)spad & 0x3FF0; /* volatile: DMA D9_SADR (toSPR) (HW MMIO) */
+                *(volatile s32 *)0x1000D410 = (s32)(uptr)sub; /* volatile: DMA D9_MADR (toSPR) (HW MMIO) */
+                *(volatile s32 *)0x1000D420 = sub->quadwords; /* volatile: DMA D9_QWC (toSPR) (HW MMIO) */
+                *(volatile s32 *)0x1000D400 = 0x100; /* volatile: DMA D9_CHCR (toSPR) (HW MMIO) */
                 m = sub->vertexCount * 3;
                 pkt->w[2] = first ? 0x11000000 : 0;
                 pkt->d[0] = 0x10000000 | (m + 2);
@@ -830,7 +835,7 @@ QwPkt *Ch_CreateVu1Packet(ChrEnt *arg)
                 pkt->gif.NLOOP = sub->vertexCount;
                 pkt++;
                 sub = (ChrStripBlock *)((u8 *)sub + (sub->quadwords << 4));
-                while (*(volatile s32 *)EE_ADDR(0x1000D400) & 0x100) { /* volatile: DMA D9_CHCR (toSPR) (HW MMIO) */
+                while (*(volatile s32 *)0x1000D400 & 0x100) { /* volatile: DMA D9_CHCR (toSPR) (HW MMIO) */
                     wait++;
                 }
                 first = next;

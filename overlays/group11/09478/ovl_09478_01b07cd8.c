@@ -1,4 +1,3 @@
-/* Overlay 09478: Zanmato, the targets cut in two: the upper half rises and turns, then both fade. */
 #include "effect_target_table.h"
 #include "p8_math.h"
 #include "paired_scene.h"
@@ -6,7 +5,6 @@
 
 #include "ovl_resident.h"
 #include "p1_overlay.h"
-#include "p8_api.h"
 extern EffectTargetTable g_targets;
 extern Scene9478 *g_scene;
 
@@ -14,17 +12,24 @@ extern void effect_gs_restore_zbuf_clamp_fog(void);
 extern void effect_gs_restore_zbuf(void);
 extern void mesh_draw_lit(void *mesh, float matrix[4][4], void *vertices, int alpha);
 extern void zanmato_spawn_slice_sparks(int idx, int alpha, float height);
+extern int effect_target_get_chr_id(int idx);
+extern void *effect_target_get_handle(int idx);
+extern void effect_target_set_motion_speed(int idx, int speed);
+extern void effect_apply_damage(s32, s32);
+extern void effect_task_free(P8Task *task);
+extern void mtx_rot_zxy(float transform[4][4], float *rot);
+
 
 static inline void vu0_add_xyz(float *dst, float *src) {
     VU0_ADD_XYZ_INPLACE(dst, src);
 }
 
 void zanmato_sliced_targets_task(P8Task *task) {
-    float matrix[4][4];
+    float base[4][4];
     float rotated[4][4];
     float offset[4];
     Scene9478 *work;
-    SlicedTarget *item;
+    ReflectionItem *item;
     int i;
     void *chr;
 
@@ -33,7 +38,6 @@ void zanmato_sliced_targets_task(P8Task *task) {
     item = work->scene.effects.items;
 
     for (i = 1; i < g_targets.count; i++, item++) {
-        /* a target that is not cut only gets the damage, and its motion goes on */
         if (item->mode == 0) {
             if (item->delay > 0) {
                 item->delay--;
@@ -51,12 +55,10 @@ void zanmato_sliced_targets_task(P8Task *task) {
                 effect_apply_damage(effect_target_get_chr_id(i), 0);
             }
         } else {
-            /* after the damage the upper half turns and goes up, slower and slower */
             wrap_angle(&item->rot[0], item->drot[0]);
             wrap_angle(&item->rot[1], item->drot[1]);
             wrap_angle(&item->rot[2], item->drot[2]);
 
-            /* then both halves fade out; the first target that is gone ends the task for all */
             if (item->fadeDelay > 0) {
                 item->fadeDelay--;
             } else {
@@ -66,15 +68,18 @@ void zanmato_sliced_targets_task(P8Task *task) {
                         for (i = 1; i < g_targets.count; i++) {
                             effect_target_set_motion_speed(i, -1);
                         }
-                        work->scene.slicedTargetsTask = 0;
+                        work->scene.reflectionTask = 0;
                         effect_task_free(task);
                         return;
                     }
                 }
-                item->alpha = fade_level(128, 0, item->fadeFrames, 30);
+                {
+                    int denom = 30;
+                    item->alpha = (item->fadeFrames * 128) / denom;
+                }
             }
 
-            item->upperMatrix[3][1] -= item->speed;
+            item->m0[3][1] -= item->speed;
             item->speed -= item->deceleration;
             zanmato_spawn_slice_sparks(i, item->alpha, item->height);
         }
@@ -87,27 +92,26 @@ void zanmato_sliced_targets_task(P8Task *task) {
 
         sceVu0UnitMatrix(rotated);
         mtx_rot_zxy(rotated, item->rot);
-        sceVu0UnitMatrix(matrix);
-        /* the turn is round the point at the height -planeY, not round the origin of the model */
-        matrix[3][1] = item->planeY;
-        sceVu0MulMatrix(rotated, matrix, rotated);
-        sceVu0ApplyMatrix(rotated[3], rotated, matrix[3]);
-        sceVu0CopyMatrix(matrix, item->upperMatrix);
-        sceVu0MulMatrix(rotated, matrix, rotated);
+        sceVu0UnitMatrix(base);
+        base[3][1] = item->planeY;
+        sceVu0MulMatrix(rotated, base, rotated);
+        sceVu0ApplyMatrix(rotated[3], rotated, base[3]);
+        sceVu0CopyMatrix(base, item->m0);
+        sceVu0MulMatrix(rotated, base, rotated);
 
         offset[0] = 0.0f;
         offset[1] = item->planeY * -2.0f;
         offset[2] = 0.0f;
         offset[3] = 1.0f;
-        matrix[3][0] = 0.0f;
-        matrix[3][1] = 0.0f;
-        matrix[3][2] = 0.0f;
-        sceVu0ApplyMatrix(offset, matrix, offset);
+        base[3][0] = 0.0f;
+        base[3][1] = 0.0f;
+        base[3][2] = 0.0f;
+        sceVu0ApplyMatrix(offset, base, offset);
         vu0_add_xyz(rotated[3], offset);
 
         mesh_draw_lit(item->upperMesh, rotated, item->vertices, item->alpha);
-        sceVu0CopyMatrix(matrix, item->lowerMatrix);
-        mesh_draw_lit(item->lowerMesh, matrix, item->vertices, item->alpha);
+        sceVu0CopyMatrix(base, item->m1);
+        mesh_draw_lit(item->lowerMesh, base, item->vertices, item->alpha);
 
         Ch_TextureSetImageBase(chr, -1, -1);
         Ch_TextureSetClutBase(chr, -1, -1);

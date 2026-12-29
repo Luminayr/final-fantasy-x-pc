@@ -3,10 +3,10 @@
 #include "externs.h"
 #include "ffx/oef2.h"
 
-extern struct Oef2Hdr *g_effect_oef2;
-extern u8 *g_model_draw_work_buf;
+extern void *g_effect_oef2;
+extern void *g_model_draw_work_buf;
 
-sptr op1_mdc_ref_nolight(MdcHdr *mdc, OpMdDrawReq *req, void *rootMatrix, void *cameraMatrix, void *screenMatrix, void *envTex, float scale, void *envRootMatrix);
+int op1_mdc_ref_nolight(MdcHdr *mdc, OpMdDrawReq *req, void *rootMatrix, void *cameraMatrix, void *screenMatrix, void *envTex, float scale, void *envRootMatrix);
 
 void doom_draw_glow_model(float opacity) {
     float scale[4][4] __attribute__((aligned(16)));
@@ -27,16 +27,16 @@ void doom_draw_glow_model(float opacity) {
     draw.green = 30;
     draw.blue = 50;
     draw.alpha = (s32)(opacity * 128.0f);
-    draw.workBuffer = g_model_draw_work_buf;
+    draw.packetStart = g_model_draw_work_buf;
     draw.baseLevel = 128;
-    draw.blend.alpha = 68;
+    draw.drawIdLo = 68;
     draw.v = g_glow_uv_offset_v;
-    draw.specular[3] = 0;
-    draw.specular[2] = 0;
-    draw.specular[1] = 0;
-    draw.specular[0] = 0;
+    draw.x1F = 0;
+    draw.x1E = 0;
+    draw.x1D = 0;
+    draw.x1C = 0;
     draw.lightLevel = 0;
-    draw.blend.fix = 0;
+    draw.drawIdHi = 0;
     draw.lightPositions = lights;
     draw.lightColors = lights;
     draw.u = g_glow_uv_offset_u;

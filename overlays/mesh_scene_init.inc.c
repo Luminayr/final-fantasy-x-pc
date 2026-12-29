@@ -1,6 +1,4 @@
-/* Start of the scene of Shiva's summon (09206, 09630): divides the work memory, sets up the particles, the state and
- * the camera, and starts the two scripts and the two tasks. The includer defines MeshSceneWork, the type of the
- * scene. */
+/* The unit symbol maps relocate these shared entry points for each scene. */
 #include "effect_script.h"
 #include "p8_particle_setup.h"
 
@@ -17,7 +15,7 @@ extern MeshSceneWork *g_scene_work;
 extern u8 *g_shape_packet_buf;
 extern u8 *g_shiva_mdc;
 extern u8 *g_prop_mdc;
-extern struct Oef2Hdr g_effect_oef2_data;
+extern u8 g_effect_oef2_data[];
 
 extern void mesh_scene_script_task(P8Task *task);
 extern void shiva_summon_particle_task(P8Task *task);
@@ -44,7 +42,7 @@ s32 three_pass_mesh_scene_init(void)
     g_prop_mdc = s1 + 0x1A0000;
     g_scene_work = (MeshSceneWork *)(s1 + 0x1D0000);
     s0 = &g_particle_mgr;
-    s0->cfg = P8ParticleConfig(&g_effect_oef2_data, 0);
+    s0->cfg = P8ParticleConfig(g_effect_oef2_data, 0);
     particle_mgr_init(s0, g_particle_prop_ops, s1, 0x40000);
     shiva_summon_capture_shiva_mdc();
     mesh_scene_init_state();

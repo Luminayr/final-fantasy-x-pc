@@ -1,5 +1,3 @@
-/* Overlay 09525: event salvage deck sin attack, for debugging: the second pad moves a position and turns and scales
- * an object, in the axes of the world or of the camera; cross changes the mode, triangle prints the values. */
 #include "common.h"
 
 #include "ovl_resident.h"
@@ -28,7 +26,6 @@ void effect_debug_pad_transform_ctrl(float *pos, s32 *rot, float *scale) {
     g_debug_pad_held = TkGetControlerHist(1, 0, 0);
     g_debug_pad_prev_up &= g_debug_pad_held;
     g_debug_pad_trig = g_debug_pad_prev_up;
-    /* cross: the next way of moving */
     if (g_debug_pad_trig & OP_PAD_CROSS) {
         g_debug_move_mode++;
         if (g_debug_move_mode >= DEBUG_MOVE_COUNT) {
@@ -43,7 +40,6 @@ void effect_debug_pad_transform_ctrl(float *pos, s32 *rot, float *scale) {
         }
     }
 
-    /* triangle prints the values */
     if (g_debug_pad_trig & OP_PAD_TRIANGLE) {
         if (pos != 0) {
             printf(g_msg_pos, pos[0], pos[1], pos[2], pos[3]);
@@ -56,13 +52,16 @@ void effect_debug_pad_transform_ctrl(float *pos, s32 *rot, float *scale) {
         }
     }
 
-    /* R1: ten times the step */
+#ifdef FFX_EFFECT_EARLY
+#define MOVE_STEP 0.1f
+#else
+#define MOVE_STEP 10.0f
+#endif
     if (g_debug_pad_held & OP_PAD_R1) {
         speed *= 10.0f;
     }
 
     if (g_debug_move_mode < DEBUG_MOVE_LOCK) {
-        /* L1 sets place and angles to 0 */
         if (g_debug_pad_trig & OP_PAD_L1) {
             if (pos != 0) {
                 pos[0] = pos[1] = pos[2] = 0.0f;
@@ -74,7 +73,6 @@ void effect_debug_pad_transform_ctrl(float *pos, s32 *rot, float *scale) {
             }
         }
 
-        /* with square: left and right turn it, almost 3 degrees a frame, up and down change its size */
         if (rot != 0 && (g_debug_pad_held & OP_PAD_SQUARE)) {
             *(u128 *)turn = 0;
             if (g_debug_pad_held & OP_PAD_LEFT) {
@@ -83,7 +81,7 @@ void effect_debug_pad_transform_ctrl(float *pos, s32 *rot, float *scale) {
                 turn[1] = (s32)((float)turn[1] + (speed * 32768.0f) * 0.015625f);
             }
             if (rot != 0) {
-                rot[0] += turn[1]; /* sic: left and right turn round x */
+                rot[0] += turn[1];
             }
 
             *(u128 *)grow = 0;
@@ -98,28 +96,26 @@ void effect_debug_pad_transform_ctrl(float *pos, s32 *rot, float *scale) {
                 scale[2] += grow[1];
             }
         } else {
-            /* without: left and right, up and down in depth, with circle in height */
             *(u128 *)move = 0;
             if (g_debug_pad_held & OP_PAD_LEFT) {
-                move[0] -= speed * 10.0f;
+                move[0] -= speed * MOVE_STEP;
             } else if (g_debug_pad_held & OP_PAD_RIGHT) {
-                move[0] += speed * 10.0f;
+                move[0] += speed * MOVE_STEP;
             }
             if (g_debug_pad_held & OP_PAD_CIRCLE) {
                 if (g_debug_pad_held & OP_PAD_UP) {
-                    move[1] -= speed * 10.0f;
+                    move[1] -= speed * MOVE_STEP;
                 } else if (g_debug_pad_held & OP_PAD_DOWN) {
-                    move[1] += speed * 10.0f;
+                    move[1] += speed * MOVE_STEP;
                 }
             } else {
                 if (g_debug_pad_held & OP_PAD_UP) {
-                    move[2] += speed * 10.0f;
+                    move[2] += speed * MOVE_STEP;
                 } else if (g_debug_pad_held & OP_PAD_DOWN) {
-                    move[2] -= speed * 10.0f;
+                    move[2] -= speed * MOVE_STEP;
                 }
             }
             if (move[0] != 0.0f || move[1] != 0.0f || move[2] != 0.0f) {
-                /* along the view: from the axes of the camera to those of the world */
                 if (g_debug_move_mode != DEBUG_MOVE_WORLD) {
                     move[3] = 0.0f;
                     sceVu0InversMatrix(viewToWorld, g_pppCameraMatrix);

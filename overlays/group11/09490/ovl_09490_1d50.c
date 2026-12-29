@@ -4,8 +4,8 @@
 extern void reels_elem_charge_trail_task(P8Task *);
 
 void reels_elem_charge_trail_start(void) {
-    TrailScene *scene = g_scene;
-    TrailGroup *sub = &scene->group;
+    TrailScene *s = g_scene;
+    TrailGroup *sub = &s->group;
 
     if (sub->mode == 0) {
         reels_elem_fire_trail_init(&sub->trail);

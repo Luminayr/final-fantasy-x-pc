@@ -5,7 +5,7 @@
 void ego_death_burst_wait_task(EgoTaskCall *call) {
     DeathBurst *burst = call->context;
 
-    if (burst->state == DEATH_BURST_RUNS && (burst->particle.flags & 4)) {
+    if (burst->state == 0 && (burst->particle.flags & 4)) {
         ego_vec_detach(&burst->position);
         ego_vec_free(&burst->position);
         ego_vec_detach(&burst->scale);
@@ -14,6 +14,6 @@ void ego_death_burst_wait_task(EgoTaskCall *call) {
         ego_std_mat_free(&burst->transform);
         ego_task_unlink(call->task);
         ego_task_free(call->task);
-        burst->state = DEATH_FINISHED;
+        burst->state = 20000;
     }
 }

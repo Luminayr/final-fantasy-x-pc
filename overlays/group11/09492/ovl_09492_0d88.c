@@ -1,12 +1,10 @@
-/* Effect 09492 (Slice & Dice, underwater): the start values. The battle scene, or else the model of the first target,
- * decides whether the caster dashes along fixed points from a table. */
 #include "scene.h"
 #include "ovl_resident.h"
-#include "p8_api.h"
 
 extern int g_dash_waypoint_scenes[];
 extern int g_dash_waypoint_target_models[];
 
+extern int effect_target_get_model_id(int);
 extern void slice_dice_set_target_weights(int);
 
 void slice_dice_uw_init_state(void)

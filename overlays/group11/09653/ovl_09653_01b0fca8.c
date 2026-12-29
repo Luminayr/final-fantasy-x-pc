@@ -1,5 +1,3 @@
-/* Effect 09653 (Thor's Hammer, short, also used underwater): lets a flash fade out and then leave the tree, and the
- * functions that put a node into the tree and take it out. */
 #include "color_transition.h"
 #include "ego_children.h"
 
@@ -16,8 +14,6 @@ void EgoFlash_start_fade_and_detach(FlashFadeArg *args) {
     args->flash->flags |= 1;
 }
 
-/* Appends at the end, not in front: ovl_09653_01b0ff20.c has the better name already. Nothing in the overlay refers to
- * this copy, so its class is not proved; the functions round it belong to EgoFlash. */
 void EgoNode_push_front(EgoAppendChildArg *args) {
     EgoNode *parent = args->parent;
     EgoNode *child = args->child;

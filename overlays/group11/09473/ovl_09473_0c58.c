@@ -1,6 +1,3 @@
-/* Effect 09473 (Death): holds the effect back until its resources are loaded, reports it as ready, and waits until
- * the battle lets it start. */
-#include "ffx/oef2.h"
 #include "ovl_resident.h"
 extern int g_cue_done;
 extern int g_ready_sent;
@@ -11,7 +8,7 @@ int effect_wait_ready_gated(void) {
         return 0;
     }
     if (g_cue_done == 0) {
-        if (op_et_cue_busy_check(OEF2_USER_TIMED_EFFECT) != 0) {
+        if (op_et_cue_busy_check(0x2000) != 0) {
             return 1;
         }
         g_cue_done++;
@@ -27,5 +24,4 @@ int effect_wait_ready_gated(void) {
             return 1;
         }
     }
-    HOST_ONLY(return 1;) /* the original leaves the counter in $v0; 0 would end the entry of the timeline */
 }

@@ -1,8 +1,6 @@
 #ifndef FFX_S1_H
 #define FFX_S1_H
 
-/* Tables of the system events of atel, the product codes of the save data, and functions of atel, yi and movie. */
-
 #include "ffx/types.h"
 
 int MsEventEffectStart(int v);

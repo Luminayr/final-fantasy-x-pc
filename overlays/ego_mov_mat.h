@@ -30,8 +30,8 @@ extern void EgoMovMat_set_target_scale(EgoMovMatMove *);
 extern void EgoMovMat_visit(EgoIter *);
 extern void EgoMovMat_free(void *);
 
-static __inline__ void ego_mov_mat_init_scaled(EgoMovMat *mat, EgoNode *ringParent, EgoStdMat *parent,
-                                               EgoIVec *rotation, EgoVec *scale, EgoChr *character)
+static __inline__ void ego_mov_mat_init_scaled(EgoMovMat *mat, EgoNode *ringParent, EgoStdMat *parent, EgoIVec *rotation,
+                                               EgoVec *scale, EgoChr *character)
 {
     struct {
         EgoMovMat *mat;
@@ -40,38 +40,38 @@ static __inline__ void ego_mov_mat_init_scaled(EgoMovMat *mat, EgoNode *ringPare
         EgoIVec *rotation;
         EgoVec *scale;
         EgoChr *character;
-    } args;
-    args.mat = mat;
-    args.ringParent = ringParent;
-    args.parent = parent;
-    args.rotation = rotation;
-    args.scale = scale;
-    args.character = character;
-    EgoMovMat_init_scaled(&args);
+    } m;
+    m.mat = mat;
+    m.ringParent = ringParent;
+    m.parent = parent;
+    m.rotation = rotation;
+    m.scale = scale;
+    m.character = character;
+    EgoMovMat_init_scaled(&m);
 }
 
 /* Moves the matrix over to another parent with the next visit. */
 static __inline__ void ego_mov_mat_set_parent(EgoMovMat *mat, EgoStdMat *parent, float scaleFactor)
 {
-    EgoMovMatMove args;
-    args.mat = mat;
-    args.parent = parent;
-    args.scaleFactor = scaleFactor;
-    EgoMovMat_set_target_scale(&args);
+    EgoMovMatMove m;
+    m.mat = mat;
+    m.parent = parent;
+    m.scaleFactor = scaleFactor;
+    EgoMovMat_set_target_scale(&m);
 }
 
 static __inline__ void ego_mov_mat_visit(EgoMovMat *mat, u8 mark)
 {
-    EgoIter args;
-    args.cur = &mat->base.node;
-    args.mark = mark;
-    EgoMovMat_visit(&args);
+    EgoIter m;
+    m.cur = &mat->base.node;
+    m.mark = mark;
+    EgoMovMat_visit(&m);
 }
 
 static __inline__ void ego_mov_mat_free(EgoMovMat *mat)
 {
-    EgoMovMat *arg = mat;
-    EgoMovMat_free(&arg);
+    EgoMovMat *m = mat;
+    EgoMovMat_free(&m);
 }
 
 #endif

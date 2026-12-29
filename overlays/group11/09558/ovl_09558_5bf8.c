@@ -2,24 +2,26 @@
 
 void EgoChrOvr_restore_chr(CharacterDraw **arg)
 {
-    CharacterDraw *draw = *arg;
+    CharacterDraw *n = *arg;
 
-    ego_chr_set_draw_en_effect(draw->source, 1);
-    draw->flags |= RESTORE_CHARACTER;
+    ego_chr_set_draw_en_effect((EgoChr *)n->source, 1);
+    n->flags |= RESTORE_CHARACTER;
 }
 
-typedef struct {
-    CharacterDraw *draw;
-    float fogBlendHeight, fogEdgeY, fogEdgeYGoal, fogEdgeYStep;
-} FogParams;
-
-void EgoChrOvr_set_fade_params(FogParams *args)
+void EgoChrOvr_set_fade_params(void *arg)
 {
-    CharacterDraw *draw = args->draw;
+    struct {
+        CharacterDraw *n;
+        float a;
+        float b;
+        float c;
+        float d;
+    } *p = arg;
+    CharacterDraw *n = p->n;
 
-    draw->fogBlendHeight = args->fogBlendHeight;
-    draw->flags |= 4;
-    draw->fogEdgeY = args->fogEdgeY;
-    draw->fogEdgeYGoal = args->fogEdgeYGoal;
-    draw->fogEdgeYStep = args->fogEdgeYStep;
+    n->f88 = p->a;
+    n->flags |= 4;
+    n->f84 = p->b;
+    n->f8C = p->c;
+    n->f90 = p->d;
 }

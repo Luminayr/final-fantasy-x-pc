@@ -7,21 +7,22 @@
 
 #include "ovl_resident.h"
 #include "externs.h"
-#include "p8_api.h"
-#include "timed_effect.h"
-extern PppPropOps g_particle_prop_ops;
-extern TtEnt g_effect_timeline[];
+extern T6_PrOps g_particle_prop_ops;
+extern u8 g_effect_timeline;
 extern struct Chr *g_monster_chrs[];
 extern void *g_particle_heap_buf;
 extern void *g_anim_particle_buf;
 extern HeapCfg *g_particle_cfg;
 extern HeapMgr g_particle_heap_mgr;
-extern TtRing g_tt_scene;
+extern u8 g_tt_scene;
 extern char g_msg_op_effect_init[];
 extern char g_msg_mc_mon[];
-extern struct Oef2Hdr g_effect_oef2_data;
+extern u8 g_effect_oef2_data;
 extern u8 g_work_mem;
 
+extern int effect_debug_log(char *, ...);
+extern void effect_debug_error(char *, ...);
+extern void timed_effect_ring_init(void *, void *, int);
 struct Chr;
 extern struct Chr *AtelGetCharHandleFromBindPC2(int id);
 
@@ -38,12 +39,12 @@ int luca_water_effect_init(int effect_id)
     g_bubble_particles = g_anim_particle_buf;
     g_effect_oef2 = &g_effect_oef2_data;
     op_oef2_set2(g_effect_oef2);
-    op_oef2_tex_clut_cue_multi(g_effect_oef2, 0, 1000, OEF2_USER_TIMED_EFFECT);
+    op_oef2_tex_clut_cue_multi(g_effect_oef2, 0, 1000, 0x2000);
     g_particle_cfg = P8ParticleConfig(g_effect_oef2, 0);
     _pppInitData(g_particle_cfg, &g_particle_prop_ops);
     pppInitEnv(&g_particle_heap_mgr, g_particle_cfg, g_particle_heap_buf, 0x80000);
     BindParticleResources(&g_particle_heap_mgr, g_particle_cfg);
-    timed_effect_ring_init(&g_tt_scene, g_effect_timeline, 5);
+    timed_effect_ring_init(&g_tt_scene, &g_effect_timeline, 5);
     for (i = 0; i < 5; i++) {
         g_monster_chrs[i] = AtelGetCharHandleFromBindPC2(i + 0x14);
         if (g_monster_chrs[i] == 0) {

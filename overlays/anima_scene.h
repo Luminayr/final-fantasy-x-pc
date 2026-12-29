@@ -3,16 +3,14 @@
 
 #include "scene_translation.h"
 
-/* The two clocks of the camera of Anima's summon, in seconds. The start sets both to 0; the shots that are timed set
- * stateTime to 0 again. */
+/* Camera clocks reset together on start. Only stateTime resets on a cut. */
 typedef struct {
     EgoTask task;
     float time;
     float stateTime;
 } AnimaCameraTask;
 
-/* A second camera whose picture is laid over the whole screen (Sg_AccSetAlpha) for 40 frames and then fades, when
- * Anima plays motion 0xB8 (09196). Both points follow the same rotating frame. */
+/* Inset view of the summon. Both points follow the same rotating frame. */
 typedef struct {
     EgoTask task;
     int timer;                     /* 0x018 */

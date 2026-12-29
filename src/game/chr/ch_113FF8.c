@@ -30,7 +30,7 @@ float sqrtf(float x);
 
 void Sg_ClothRodMaxPin(ClothSpring *c, int n, ClothVec4 *verts)
 {
-    ClothVec4 *sp = (ClothVec4 *)EE_ADDR(0x70000000);
+    ClothVec4 *sp = (ClothVec4 *)0x70000000;
 
     for (; n--; c++) {
         ClothVec4 *v0 = &verts[c->h0];
@@ -49,7 +49,7 @@ void Sg_ClothRodMaxPin(ClothSpring *c, int n, ClothVec4 *verts)
 
 void Sg_ClothRodMax(ClothSpring *c, int n, ClothVec4 *verts)
 {
-    ClothVec4 *sp = (ClothVec4 *)EE_ADDR(0x70000000);
+    ClothVec4 *sp = (ClothVec4 *)0x70000000;
 
     for (; n--; c++) {
         ClothVec4 *v0 = &verts[c->h0];
@@ -69,7 +69,7 @@ void Sg_ClothRodMax(ClothSpring *c, int n, ClothVec4 *verts)
 
 void Sg_ClothRodMinPin(ClothSpring *c, int n, ClothVec4 *verts)
 {
-    ClothVec4 *sp = (ClothVec4 *)EE_ADDR(0x70000000);
+    ClothVec4 *sp = (ClothVec4 *)0x70000000;
 
     for (; n--; c++) {
         ClothVec4 *v0 = &verts[c->h0];
@@ -88,7 +88,7 @@ void Sg_ClothRodMinPin(ClothSpring *c, int n, ClothVec4 *verts)
 
 void Sg_ClothRodMin(ClothSpring *c, int n, ClothVec4 *verts)
 {
-    ClothVec4 *sp = (ClothVec4 *)EE_ADDR(0x70000000);
+    ClothVec4 *sp = (ClothVec4 *)0x70000000;
 
     for (; n--; c++) {
         ClothVec4 *v0 = &verts[c->h0];
@@ -108,7 +108,7 @@ void Sg_ClothRodMin(ClothSpring *c, int n, ClothVec4 *verts)
 
 void Sg_ClothRodFixPin(ClothSpring *c, int n, ClothVec4 *verts)
 {
-    ClothVec4 *sp = (ClothVec4 *)EE_ADDR(0x70000000);
+    ClothVec4 *sp = (ClothVec4 *)0x70000000;
 
     for (; n--; c++) {
         ClothVec4 *v0 = &verts[c->h0];
@@ -126,7 +126,7 @@ void Sg_ClothRodFixPin(ClothSpring *c, int n, ClothVec4 *verts)
 
 void Sg_ClothRodFix(ClothSpring *c, int n, ClothVec4 *verts)
 {
-    ClothVec4 *sp = (ClothVec4 *)EE_ADDR(0x70000000);
+    ClothVec4 *sp = (ClothVec4 *)0x70000000;
 
     for (; n--; c++) {
         ClothVec4 *v0 = &verts[c->h0];
@@ -353,10 +353,34 @@ void Ch_ClothSetXZ(float v)
     g_ChrClothXZ = v;
 }
 
+#ifdef FFX_TARGET_OPM
+extern char g_ClothHandleExpr[], g_ClothSource[], g_ClothInvalidHandle[], g_ClothModelsExpr[];
+extern int g_ChrDisposeCaller;
+void Ch_FunctionHistoryPush(s32 *a0);
+void Sg_AssertMsg(int flag, const char *expr, const char *file, int line, char *fmt, int pc, ...);
+#endif
+
 void Ch_ClothEnableGrav(Chr *chr, int v)
 {
-    u64 *w = &chr->u828.flags2;
+    u64 *w;
 
+#ifdef FFX_TARGET_OPM
+    MIPS_STORE_RA_T7(&g_ChrDisposeCaller);
+    if (chr == 0) {
+        int ra;
+
+        MIPS_STORE_RA_T7(&ra);
+        Sg_AssertMsg(1, g_ClothHandleExpr, g_ClothSource, 442, g_ClothInvalidHandle, ra);
+    }
+    Ch_FunctionHistoryPush((s32 *)chr);
+    if (chr->hdr->modelCount == 0) {
+        int ra;
+
+        MIPS_STORE_RA_T7(&ra);
+        Sg_AssertMsg(1, g_ClothModelsExpr, g_ClothSource, 442, 0, ra);
+    }
+#endif
+    w = &chr->u828.flags2;
     *w = (*w & ~(1L << 32)) | ((u64)(v & 1) << 32);
 }
 
@@ -417,7 +441,7 @@ void Sg_CreateVectorFromHV(void *out, float a, float b);
 void sceVu0TransposeMatrix(void *a, void *b);
 
 #define CF(off, T) (*(T *)((u8 *)chr + (off)))
-#define SPR ((ClothVec4 *)EE_ADDR(0x70000000))
+#define SPR ((ClothVec4 *)0x70000000)
 #define BONE(n) ((u8 *)CF(0x320, u8 *) + (n) * 0x140 + 0x90)
 
 /* DEBT(TYPE): non-void (no value is produced): v0 stays live at the exit, which keeps the first flag test out of the delay slot */
@@ -426,7 +450,7 @@ int Sg_ClothStep(Chr *chr)
     float m0[16];
     float m1[16];
     float m2[16];
-    float m3[16];
+    float frame[16];
     ClothVert v100;
     ClothVert pad110;
     ClothVert v120;
@@ -446,10 +470,12 @@ int Sg_ClothStep(Chr *chr)
     int has_plane;
     ClothVert *wp;
     int i, j, k, c;
+    float *m3;
+    u16 *idx;
     ClothCol *col;
     ClothVec4 *cw;
     ClothVert *v;
-    ClothVec4 *spr = (ClothVec4 *)EE_ADDR(0x70000000);
+    ClothVec4 *spr = (ClothVec4 *)0x70000000;
 
     if (!((s32)(((s64)chr->flags.raw << 11) >> 32) & 1)) {
         NO_RESULT;
@@ -469,9 +495,17 @@ int Sg_ClothStep(Chr *chr)
         wind = g_SgWindSpeed * scale;
         Sg_CreateVectorFromHV(&v120, g_SgWindDirH, g_SgWindDirV);
     }
-    f27 = CF(0x820, float);
+#ifdef FFX_TARGET_OPM
+    if (g_ChrClothParaEdit != 0) {
+        f27 = g_ChrClothY;
+        f25 = g_ChrClothXZ;
+    } else
+#endif
+    {
+        f27 = CF(0x820, float);
+        f25 = CF(0x824, float);
+    }
     wp = &v100;
-    f25 = CF(0x824, float);
     vu0_sub_xyz_vf4(wp, &CF(0x690, float), &CF(0x6A0, float));
     f23 = CF(0x14, float) - CF(0x24, float);
     dist = sqrtf(vu0_dot_xyz_vf4(wp, wp));
@@ -518,6 +552,7 @@ int Sg_ClothStep(Chr *chr)
         v170.y = 0.0f;
         v170.z = 0.0f;
         v170.w = 1.0f;
+        m3 = frame;
         sceVu0TransposeMatrix(m3, &CF(0x230, float));
         {
             ClothVec4 *p170;
@@ -598,11 +633,11 @@ int Sg_ClothStep(Chr *chr)
                 v170.y *= f20;
                 v170.z *= f20;
             }
+            m3 = frame;
             sceVu0InversMatrix(m3, BONE(info->h0));
             verts = work->dst_verts;
             for (j = 0; j < info->group_count; j++) {
                 ClothGrp *grp = &info->groups[j];
-                u16 *idx;
                 s16 *sp;
                 int type;
 

@@ -1,13 +1,12 @@
 #ifndef FFX_09693_PAIRED_EFFECT_H
 #define FFX_09693_PAIRED_EFFECT_H
 
-#include "ego_th.h"
 #include "p6_pair.h"
 #include "p6_fade_model.h"
 
 /* This variant activates only the first emitter in the pair. */
 typedef struct {
-    EgoTask task;
+    u8 pad00[0x18];
     u32 state;
     float fade;
     int timer, count, side;
@@ -26,7 +25,7 @@ typedef struct {
     u8 pad560[0x100];
     PairEmitter emitter;
     u8 pad6C0[0x60];
-    EgoThTgt shared;            /* where the beam ends */
+    PairOrigin shared;
     u8 buffer[0x3CE0];
 } SideEffect;
 

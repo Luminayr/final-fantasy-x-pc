@@ -6,17 +6,6 @@
 #include "ego_anc_bld.h"
 #include "ovl_resident.h"
 
-/* SpawnScene.phase */
-enum SpawnPhase {
-    SPAWN_SETUP = 0,
-    SPAWN_DIM = 10,             /* and plays the motion of the actor */
-    SPAWN_START_PART = 11,
-    SPAWN_START_SPRITES = 20,
-    SPAWN_BRIGHTEN = 21,        /* and stops the sprites */
-    SPAWN_WAIT_MOTION = 22,
-    SPAWN_END = 10000
-};
-
 /* Scene in which the fiend appears. */
 typedef struct SpawnScene {
     EgoTask task;
@@ -45,31 +34,31 @@ extern void EgoChr_check_motion(void *);
 
 static __inline__ void ego_chr_play_motion(EgoChr *chr, int motion)
 {
-    struct { EgoChr *chr; int motion; } args;
-    args.chr = chr;
-    args.motion = motion;
-    EgoChr_play_motion(&args);
+    struct { EgoChr *chr; int motion; } m;
+    m.chr = chr;
+    m.motion = motion;
+    EgoChr_play_motion(&m);
 }
 
 static __inline__ int ego_chr_check_motion(EgoChr *chr)
 {
-    struct { EgoChr *chr; int result; } args;
-    args.chr = chr;
-    EgoChr_check_motion(&args);
-    return args.result;
+    struct { EgoChr *chr; int result; } m;
+    m.chr = chr;
+    EgoChr_check_motion(&m);
+    return m.result;
 }
 
 static __inline__ void ego_anc_bld_init_source(EgoAncBld *billboards, EgoNode *parent, SpriteParticle *storage,
                                                u16 capacity, u16 stride, EgoChr *source)
 {
-    EgoAncBldInit args;
-    args.object = billboards;
-    args.parent = parent;
-    args.storage = storage;
-    args.capacity = capacity;
-    args.stride = stride;
-    args.source = source;
-    EgoAncBld_init_source(&args);
+    EgoAncBldInit m;
+    m.object = billboards;
+    m.parent = parent;
+    m.storage = storage;
+    m.capacity = capacity;
+    m.stride = stride;
+    m.source = source;
+    EgoAncBld_init_source(&m);
 }
 
 void spherimorph_spawn_scene_task(EgoTaskCall *call)
@@ -78,16 +67,16 @@ void spherimorph_spawn_scene_task(EgoTaskCall *call)
 
 top:
     switch (scene->phase) {
-    case SPAWN_SETUP:
+    case 0:
         {
             EgoChr *chr = &g_spherimorph_ego_chr;
             ego_bg_val_init(&g_bg_light, &g_effect_root);
             ego_chr_init(chr, &g_scene_root, 20, 1);
         }
-        scene->phase = SPAWN_DIM;
+        scene->phase = 10;
         goto top; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
 
-    case SPAWN_DIM:
+    case 10:
         {
             EgoChr *chr = &g_spherimorph_ego_chr;
             g_bg_light.factors[0] = g_bg_light.factors[1] = g_bg_light.factors[2] = g_bg_light.factors[3] = 0.5f;
@@ -99,7 +88,7 @@ top:
         scene->timer = 0;
         break;
 
-    case SPAWN_START_PART:
+    case 11:
         if (scene->timer < 30) {
             break;
         }
@@ -119,11 +108,11 @@ top:
             ego_std_mat_init(transform, &g_scene_root, &g_root_mat, position, &g_root_rot, scale);
             ego_part_init(part, &g_effect_root, transform, g_particle_cfg, &g_particle_heap_mgr, 0);
         }
-        scene->phase = SPAWN_START_SPRITES;
+        scene->phase = 20;
         scene->timer = 0;
         goto top; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
 
-    case SPAWN_START_SPRITES:
+    case 20:
         if (scene->timer < 150) {
             break;
         }
@@ -138,7 +127,7 @@ top:
         scene->timer = 0;
         break;
 
-    case SPAWN_BRIGHTEN:
+    case 21:
         if (scene->timer < 90) {
             break;
         }
@@ -149,13 +138,13 @@ top:
         scene->phase++;
         break;
 
-    case SPAWN_WAIT_MOTION:
+    case 22:
         if (ego_chr_check_motion(&g_spherimorph_ego_chr) != 0) {
-            scene->phase = SPAWN_END;
+            scene->phase = 10000;
         }
         break;
 
-    case SPAWN_END:
+    case 10000:
         ego_chr_restore(&g_spherimorph_ego_chr);
         ego_task_unlink(call->task);
         break;

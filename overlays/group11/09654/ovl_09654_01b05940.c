@@ -1,9 +1,9 @@
 #include "common.h"
-#include "p8_api.h"
 
+extern int effect_target_get_chr_id(int);
 extern int MsGetRamChrDisableZan(int);
 
-int zanmato_target_can_slice(int index)
+int zanmato_target_can_slice(int idx)
 {
-    return MsGetRamChrDisableZan(effect_target_get_chr_id(index)) == 0;
+    return MsGetRamChrDisableZan(effect_target_get_chr_id(idx)) == 0;
 }

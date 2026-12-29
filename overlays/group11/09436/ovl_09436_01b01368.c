@@ -1,29 +1,34 @@
-/* Effect 09436 (Energy Rain): plans the leap at the target, from the end of the dash to a point at its body, in 9 to
- * 15 frames. */
 #include "vu0.h"
 #include "scene.h"
 #include "vu0_overlay.h"
 
+extern void effect_target_get_opt_pos(s32, s32, float *);
+extern float vec3_distance(float *, float *);
+
 void energy_rain_plan_vault(void)
 {
-    EnergyRainWork *work = g_scene_work;
-    float *from = work->approachEnd.f;
-    float *to = work->vaultEnd.f;
-    s32 frames;
+    EnergyRainWork *w = g_scene_work;
+    float *from = w->approachEnd.f;
+    float *to = w->vaultEnd.f;
+    float *step;
+    s32 n;
+    float inv;
 
-    effect_target_get_opt_pos(work->target, 1, to);
-    work->vaultEnd.f[1] += 5.0f;
-    frames = (s32)(vec3_distance(from, to) * 0.5f);
-    if (frames <= 8) {
-        frames = 9;
+    effect_target_get_opt_pos(w->target, 1, to);
+    w->vaultEnd.f[1] += 5.0f;
+    n = (s32)(vec3_distance(from, to) * 0.5f);
+    if (n <= 8) {
+        n = 9;
     }
-    if (frames >= 16) {
-        frames = 15;
+    if (n >= 16) {
+        n = 15;
     }
-    OVL_SUB_XYZ_SRC_FIRST(work->vaultStep.f, to, from);
+    step = w->vaultStep.f;
+    OVL_SUB_XYZ_SRC_FIRST(step, to, from);
 
-    OVL_SCALE_XYZ_V1(work->vaultStep.f, work->vaultStep.f, 1.0f / (float)frames);
+    inv = 1.0f / (float)n;
+    OVL_SCALE_XYZ_V1(step, step, inv);
 
-    work->vaultFrames = frames;
-    work->vaultStep.f[3] = 0.0f;
+    w->vaultFrames = n;
+    w->vaultStep.f[3] = 0.0f;
 }

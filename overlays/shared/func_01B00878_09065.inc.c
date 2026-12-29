@@ -1,5 +1,4 @@
-/* Used by 09065, 09168 and 09169; the includer defines SHARED_FN and SHARED_S*, the overlay symbols it uses, and
- * declares the types and externs. */
+/* One function shared by containers 09065, 09168, 09169, 09192, 09198, 09214, 09327, 09466, 09613, 09651, 09652, 09750: the includer defines SHARED_FN and SHARED_S*, the overlay symbols it uses, and declares the types and externs. */
 void SHARED_FN(OvlR6Obj *o)
 {
     Slot80 *s;

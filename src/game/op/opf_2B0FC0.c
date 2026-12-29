@@ -4,6 +4,7 @@
  * own vector, on a circle around another slot or a point, on a sphere around another slot, between two positions, or
  * along a spline. */
 #include "common.h"
+#include "ffx/op_debug.h"
 #include "ffx/opus_operand.h"
 #include "ffx/op_trail.h"
 #include "ffx/op_packed_resource.h"
@@ -13,12 +14,8 @@
 #include "opf_vu0.h"
 
 /* The script operands are in units of 1/16, angles in 4096 steps for one turn; eff_sin_t has the sine of each step. */
-#define OPERAND_UNIT 0.0625f
 #define ANGLE_MASK 0xFFF
 #define ANGLE_QUARTER 0x400
-
-/* ScriptSub.flags.events, set and cleared by opf_cir2 */
-#define EVENT_CIRCLE_REACHES_OTHER 0x2000
 
 /* The position is params[1] / 16. */
 u16 *opf_normal(ScriptThread *thread, u16 *pc)
@@ -44,10 +41,10 @@ static inline void opfCircleXz(ScriptSub *sub, ScriptSub *origin)
     angle &= ANGLE_MASK;
     radius = sub->params[1].xyz[0];
     sine = eff_sin_t[angle];
-    sub->pos[0] = sine * radius * OPERAND_UNIT + origin->pos[0];
+    sub->pos[0] = sine * radius * 0.0625f + origin->pos[0];
     angle = (angle + ANGLE_QUARTER) & ANGLE_MASK;
     sine = eff_sin_t[angle];
-    sub->pos[2] = sine * radius * OPERAND_UNIT + origin->pos[2];
+    sub->pos[2] = sine * radius * 0.0625f + origin->pos[2];
 }
 
 /* On a horizontal circle around another slot, height relative to it */
@@ -57,7 +54,7 @@ u16 *opf_cir(ScriptThread *th, u16 *pc)
     ScriptSub *origin = opus_no_get(&th->pool, sub, sub->motion.id[0]);
 
     opfCircleXz(sub, origin);
-    sub->pos[1] = origin->pos[1] + sub->params[1].xyz[1] * OPERAND_UNIT;
+    sub->pos[1] = origin->pos[1] + sub->params[1].xyz[1] * 0.0625f;
     return pc;
 }
 
@@ -68,11 +65,11 @@ u16 *opf_cir_y(ScriptThread *th, u16 *pc)
     ScriptSub *origin = opus_no_get(&th->pool, sub, sub->motion.id[0]);
 
     opfCircleXz(sub, origin);
-    sub->pos[1] = sub->params[1].xyz[1] * OPERAND_UNIT;
+    sub->pos[1] = sub->params[1].xyz[1] * 0.0625f;
     return pc;
 }
 
-/* As opf_cir, and the event flag is set while the radius is at least the horizontal distance between the two slots plus params[0].x */
+/* As opf_cir, and the flag 0x2000 while the radius is at least the horizontal distance between the two slots plus params[0].x */
 u16 *opf_cir2(ScriptThread *th, u16 *pc)
 {
     ScriptSub *sub = th->sub;
@@ -89,25 +86,24 @@ u16 *opf_cir2(ScriptThread *th, u16 *pc)
     angle &= ANGLE_MASK;
     radius = sub->params[1].xyz[0];
     t = eff_sin_t[angle];
-    sub->pos[0] = t * radius * OPERAND_UNIT + origin->pos[0];
+    sub->pos[0] = t * radius * 0.0625f + origin->pos[0];
     angle = (angle + ANGLE_QUARTER) & ANGLE_MASK;
     t = eff_sin_t[angle];
-    sub->pos[2] = t * radius * OPERAND_UNIT + origin->pos[2];
-    sub->pos[1] = origin->pos[1] + sub->params[1].xyz[1] * OPERAND_UNIT;
+    sub->pos[2] = t * radius * 0.0625f + origin->pos[2];
+    sub->pos[1] = origin->pos[1] + sub->params[1].xyz[1] * 0.0625f;
     dx = other->pos[0] - origin->pos[0];
     dz = other->pos[2] - origin->pos[2];
     OPF_SQRT(distance, dx * dx + dz * dz);
-    t = distance + sub->params[0].xyz[0] * OPERAND_UNIT;
-    if (radius * OPERAND_UNIT < t) {
-        sub->flags.events &= 0xFFFF & ~EVENT_CIRCLE_REACHES_OTHER;
+    t = distance + sub->params[0].xyz[0] * 0.0625f;
+    if (radius * 0.0625f < t) {
+        sub->flags.events &= 0xDFFF;
     } else {
-        sub->flags.events |= EVENT_CIRCLE_REACHES_OTHER;
+        sub->flags.events |= 0x2000;
     }
     return pc;
 }
 
-/* On a circle around the point params[1]. The motion operands name the floats of the slot that hold angle, radius and height; without
- * a height operand (0) the height is that of the point.
+/* On a circle around the point params[1]. The motion operands name the floats of the slot that hold angle, radius and height (0: none).
  * xy: an upright circle, else a horizontal one. */
 static inline u16 *opfCircle(ScriptThread *th, u16 *pc, int xy)
 {
@@ -119,13 +115,16 @@ static inline u16 *opfCircle(ScriptThread *th, u16 *pc, int xy)
     int sineAxis = xy ? 1 : 0;
     int cosineAxis = xy ? 0 : 2;
     int heightAxis = xy ? 2 : 1;
+    float sineBase = sub->params[1].xyz[sineAxis];
+    float cosineBase = sub->params[1].xyz[cosineAxis];
+    float heightBase = sub->params[1].xyz[heightAxis];
     float sine;
 
     sine = eff_sin_t[step];
-    sub->pos[sineAxis] = (sine * radius + sub->params[1].xyz[sineAxis]) * OPERAND_UNIT;
+    sub->pos[sineAxis] = (sine * radius + sineBase) * 0.0625f;
     sine = eff_sin_t[(step + ANGLE_QUARTER) & ANGLE_MASK];
-    sub->pos[cosineAxis] = (sine * radius + sub->params[1].xyz[cosineAxis]) * OPERAND_UNIT;
-    sub->pos[heightAxis] = (sub->params[1].xyz[heightAxis] + height) * OPERAND_UNIT;
+    sub->pos[cosineAxis] = (sine * radius + cosineBase) * 0.0625f;
+    sub->pos[heightAxis] = (heightBase + height) * 0.0625f;
     return pc;
 }
 
@@ -148,9 +147,9 @@ u16 *opf_sph(ScriptThread *th, u16 *pc)
     u_long128 q;
     u32 z;
 
-    op_unit_m(th->result.values[0]);
+    op_unit_m(th);
     op_rt_m(th, th, sub->params[0].xyz, origin->pos);
-    op_xyz_scale(point, sub->params[1].xyz, OPERAND_UNIT);
+    op_xyz_scale(point, sub->params[1].xyz, 0.0625f);
     op_apply_m_w1(point, th, point);
     q = *(u_long128 *)point;
     OPF_STORE_XY(sub, offsetof(ScriptSub, pos), q);
@@ -193,12 +192,10 @@ void opf_spl_gw(ScriptThread *th, u16 *pc)
     OpuSplBuf *spline = source->work.spline;
 
     if (spline == 0) {
-        DebugPrintf(g_OpfSplNoTableMsg);
+        OpDebugPrintf(g_OpfSplNoTableMsg);
         func_002EA328(1);
     }
     op_spline_xyz(th->result.values[0], *OPUS_FLOAT_AT(sub, sub->motion.spline.factorOffset) * (1.0f / 256.0f), spline->path.values, spline->table, spline->count);
-    /* local: opu_spl took the points from params[1], which are 16 to a unit of length already. opp_2AF1D0.c divides by 16 to show such
-     * a spline, the original multiplies here. */
     if (spline->local != 0) {
         op_xyz_scale(sub->pos, th->result.values[0], 16.0f);
     } else {

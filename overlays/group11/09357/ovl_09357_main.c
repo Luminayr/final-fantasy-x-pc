@@ -235,7 +235,7 @@ void flamethrower_target_hit_seq(RcefObj *o)
 
 int rcef_ovl_init(int eff_id)
 {
-    rcefMainInit(&g_RcefMainCtx, eff_id, g_effect_oef2_packet, 0x01E80000, 0x00080000, (u8 *)EE_ADDR(0x01D80000), 1, g_particle_prop_ops_tbl, (struct HeapMgr *)g_particle_heap_mgr);
+    rcefMainInit(&g_RcefMainCtx, eff_id, g_effect_oef2_packet, 0x01E80000, 0x00080000, (u8 *)0x01D80000, 1, g_particle_prop_ops_tbl, (struct HeapMgr *)g_particle_heap_mgr);
     rcefMainCreateTask(&g_RcefMainCtx, flamethrower_init_aim_seq);
     return 0;
 }

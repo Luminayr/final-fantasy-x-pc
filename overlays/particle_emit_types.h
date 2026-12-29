@@ -21,13 +21,6 @@ typedef struct {
     int countdown, phase;
 } Emitter;
 
-/* Emitter.phase of the slab of ground that Hellfire throws (09351, 09607, 09649, 09656) */
-enum HellfireSlabPhase {
-    HELLFIRE_SLAB_HELD = 0,
-    HELLFIRE_SLAB_THROWN = 1,
-    HELLFIRE_SLAB_BROKEN = 2                /* in 18 pieces */
-};
-
 /* Add the xyz components in place while preserving w. */
 #define EMITTER_ADD_VECTOR(a, b)                                                                           \
     VU0_ADD_XYZ_INPLACE(a, b)

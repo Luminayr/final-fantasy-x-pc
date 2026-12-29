@@ -1,41 +1,29 @@
 #ifndef FFX_OP_RUNTIME_H
 #define FFX_OP_RUNTIME_H
 
-/* The state of the test loop of op: pause, single frames, chosen slot (OpRuntimeState). */
-
 #include "common.h"
 
 /* g_OpRuntimeState is cleared as a single 0xa0-byte block during OP initialization.
- * debugMode has a symbol of its own, g_OpDebugMode. Nothing in the program sets debugMode, standalone or initTestPrint
- * to anything but 0; perhaps the development code at 0x02000000 did, which is not on the disc. */
+ * DEBT(NAME): primary and mirror describe the two dispatcher paths. */
 typedef struct OpRuntimeState {
-    s8 paused;                  /* switched by a button, */
-    s8 pauseHeld;               /* 0 while the button for single frames is pressed; the pause needs both */
-    u8 pad02[4];
-    s16 slotRow;                /* slot chosen in the list of opu_debug_check */
-    u16 slotList;               /* 0 or 1, index of slots.lists */
-    u16 runFrames16;            /* frames without pause since the restart */
-    s8 b0C;                     /* switched by a button; selects what op_loop_ffx_after shows */
+    u8 pauseMasks[2];           /* updates pause when the masks overlap */
+    u8 pad02[0xA];
+    s8 b0C;
     s8 userNameMatch;           /* seven-byte prefix checked against g_OpUserNameYonishi */
-    s8 debugCamera;
-    u8 pad0F[1];
-    s8 debugMode;               /* cleared without FFXIsDebug; tests with files of the host */
+    u8 pad0E[2];
+    s8 mirror;
     s8 b11;                     /* reset by overlay initialization */
     u8 pad12[2];
-    s8 standalone;              /* set from outside, kept only on a PC: no battle effects and no debug mode */
-    s8 fileReadEnabled;         /* op_file_read does nothing without it */
+    s8 primary;
+    s8 mode15;
     u8 pad16[2];
     int cameraHandle;
-    s32 initTestPrint;          /* op_init_ffx prints a test text */
-    u8 pad20[0x14];
-    s32 lastEffectKey;          /* also g_OpuLastEffectKey: the last one of opu_init, passed to effect.start again */
-    u8 pad38[6];
-    s8 targetIndex;             /* character the debug camera looks at */
-    s8 debugControls;           /* the pad controls the effects, the debug menu is off */
-    s32 runFrames;
+    s32 w1C;
+    u8 pad20[0x1F];
+    s8 b3F;
+    u8 pad40[4];
     u8 debugMode44;
-    s8 targetDrawIndex;
-    u8 pad46[0x5A];
+    u8 pad45[0x5B];
 } OpRuntimeState;
 
 extern OpRuntimeState g_OpRuntimeState;

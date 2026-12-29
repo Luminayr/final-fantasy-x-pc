@@ -1,11 +1,12 @@
-/* 09474, Yojimbo is summoned: draws the model of Yuna. During 100 frames its own colors come up from half to full,
- * while the light on it goes out. */
 #include "mdc_draw.h"
-#include "p8_math.h"
 
 #include "ovl_resident.h"
 #include "yojimbo_scene.h"
 extern MdcHdr *g_yuna_mdc;
+
+extern void effect_target_set_texture_base(s32, s32, s32);
+extern void *effect_target_get_handle(s32);
+extern void effect_copy_screen_camera_mtx(void *, void *);
 
 void yojimbo_summon_draw_yuna_mdc_task(P8Task *task) {
     OverlayDraw draw;
@@ -27,31 +28,34 @@ void yojimbo_summon_draw_yuna_mdc_task(P8Task *task) {
 
     model = &w->yunaMatrix.r[0].f;
     draw.flags = 0x5C;
-    draw.workBuffer = Sg_PacketGetPtr();
-    draw.blend.alpha = 0x44;
-    draw.blend.fix = 0x80;
+    draw.packetStart = Sg_PacketGetPtr();
+    draw.drawIdLo = 0x44;
+    draw.drawIdHi = 0x80;
     draw.x0A = 0;
-    draw.textureOffsets.texture = 0;
-    draw.textureOffsets.palette = 0;
+    draw.x0C = 0;
+    draw.x0E = 0;
     draw.u = 0;
     draw.v = 0;
     draw.red = 0x80;
     draw.green = 0x80;
     draw.blue = 0x80;
     draw.alpha = 0x80;
-    draw.specular[0] = 0;
-    draw.specular[1] = 0;
-    draw.specular[2] = 0;
-    draw.specular[3] = 0;
-    draw.packet = 0;
-    draw.points = 0;
-    draw.normals = 0;
-    draw.x40[0] = 0;
-    draw.x40[1] = 0;
-    draw.secondMatrix = 0;
-    draw.x48 = 0;
-    draw.baseLevel = fade_level(64, 128, w->yunaFadeFrames, 100);
-    draw.lightLevel = fade_level(64, 0, w->yunaFadeFrames, 100);
+    draw.x1C = 0;
+    draw.x1D = 0;
+    draw.x1E = 0;
+    draw.x1F = 0;
+    draw.clearPacket = 0.0f;
+    draw.clearPoints = 0.0f;
+    draw.clear3C = 0.0f;
+    draw.x40 = 0;
+    draw.x42 = 0;
+    draw.clear44 = 0.0f;
+    draw.clear48 = 0.0f;
+    {
+        int duration = 100;
+        draw.baseLevel = (w->yunaFadeFrames * 64 + (duration - w->yunaFadeFrames) * 128) / duration;
+        draw.lightLevel = (w->yunaFadeFrames * 64) / 100;
+    }
 
     effect_copy_screen_camera_mtx(screen_mtx, camera_mtx);
     sceVu0MulMatrix(model_screen_mtx, camera_mtx, model);

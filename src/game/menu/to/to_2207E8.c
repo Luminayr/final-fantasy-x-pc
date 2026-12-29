@@ -2,16 +2,19 @@
 /* Small access functions for the menu code. One group returns the fixed addresses and sizes of the menu work, packet
  * and face texture buffers and opens the temporary packet buffer for drawing. The other returns names and help texts
  * from the text files of the single menu screens, such as items, equipment, status, aeons, config and name entry, and
- * of key items and commands, in the kana or the kanji version set in the config. The end keeps a mode and a number that
- * the save menu and the kernel set and event scripts ask for. */
+ * of key items and commands, in the kana or the kanji version set in the config. */
 #include "common.h"
 #include "ffx/menu_aeon.h"
 #include "ffx/menu_queue.h"
 #include "ffx/menu_to_ext.h"
 #include "ffx/menu_popup.h"
 #include "ffx/menu_layout.h"
-#include "ffx/battle_codes.h"
-#include "ffx/menu_vram.h"
+
+/* Help menu work and GS VRAM block pointers; the other areas are in menu_work_addr.h */
+#define TO_BUF_WORK_ADDR     0x800000
+#define TO_BUF_WORK_SIZE     0x200000
+#define TO_VRAM_TBP0         0x2ED0
+#define TO_VRAM_TBP1         0x2ED4
 
 void func_002207E8(void) {
 }
@@ -78,7 +81,7 @@ u32 TOMenuGetFacePlyTexSize(void)
 
 u32 TOMenuGetFacePlyTexCbp(void)
 {
-    return TO_CLUT_FACE;
+    return TO_VRAM_TBP0;
 }
 
 u32 TOMenuGetFaceSmnTexAdrs(void)
@@ -93,12 +96,12 @@ u32 TOMenuGetFaceSmnTexSize(void)
 
 u32 TOMenuGetFaceSmnTexCbp(void)
 {
-    return TO_CLUT_SUMMON_FACE;
+    return TO_VRAM_TBP1;
 }
 
 void TOMenuOpenPktBuffTmp(void)
 {
-    TOSetPktBuffAdrs(TO_BUF_PKT_TMP_ADDR, TO_BUF_PKT_TMP_SIZE, PKT_TMP_KICK_LIMIT);
+    TOSetPktBuffAdrs(TO_BUF_PKT_TMP_ADDR, TO_BUF_PKT_TMP_SIZE, 0x75300);
     TOOpenPktbuff();
 }
 
@@ -110,112 +113,112 @@ void TOMenuDrawKickTmp(void)
 
 u8 *TOMenuGetMainMes(int id)
 {
-    return MsMenuGetText(MENU_TEXT_MAIN, id, MsGetSaveConfigHiragana());
+    return MsMenuGetText(9, id, MsGetSaveConfigHiragana());
 }
 
 u8 *TOMenuGetMenu1Mes(int id)
 {
-    return MsMenuGetText(MENU_TEXT_MENU1, id, MsGetSaveConfigHiragana());
+    return MsMenuGetText(1, id, MsGetSaveConfigHiragana());
 }
 
 u8 *TOMenuGetMenu2Mes(int id)
 {
-    return MsMenuGetText(MENU_TEXT_MENU2, id, MsGetSaveConfigHiragana());
+    return MsMenuGetText(2, id, MsGetSaveConfigHiragana());
 }
 
 u8 *TOMenuGetSaveMes(int id)
 {
-    return MsMenuGetText(MENU_TEXT_SAVE, id, MsGetSaveConfigHiragana());
+    return MsMenuGetText(3, id, MsGetSaveConfigHiragana());
 }
 
 u8 *TOMenuGetBuildMes(int id)
 {
-    return MsMenuGetText(MENU_TEXT_BUILD, id, MsGetSaveConfigHiragana());
+    return MsMenuGetText(6, id, MsGetSaveConfigHiragana());
 }
 
 u8 *TOMenuGetConfigMes(int id)
 {
-    return MsMenuGetText(MENU_TEXT_CONFIG, id, MsGetSaveConfigHiragana());
+    return MsMenuGetText(7, id, MsGetSaveConfigHiragana());
 }
 
 u8 *TOMenuGetItemMes(int id)
 {
-    return MsMenuGetText(MENU_TEXT_ITEM, id, MsGetSaveConfigHiragana());
+    return MsMenuGetText(8, id, MsGetSaveConfigHiragana());
 }
 
 u8 *TOMenuGetNameMes(int id)
 {
-    return MsMenuGetText(MENU_TEXT_NAME, id, MsGetSaveConfigHiragana());
+    return MsMenuGetText(10, id, MsGetSaveConfigHiragana());
 }
 
 u8 *TOMenuGetStatusMes(int id)
 {
-    return MsMenuGetText(MENU_TEXT_STATUS, id, MsGetSaveConfigHiragana());
+    return MsMenuGetText(11, id, MsGetSaveConfigHiragana());
 }
 
 u8 *TOMenuGetSummonMes(int id)
 {
-    return MsMenuGetText(MENU_TEXT_SUMMON, id, MsGetSaveConfigHiragana());
+    return MsMenuGetText(12, id, MsGetSaveConfigHiragana());
 }
 
 u8 *TOMenuGetArmsMes(int id)
 {
-    return MsMenuGetText(MENU_TEXT_ARMS, id, MsGetSaveConfigHiragana());
+    return MsMenuGetText(5, id, MsGetSaveConfigHiragana());
 }
 
 u8 *TOMenuGetMainHelp(int id)
 {
-    return MsMenuGetHelp(MENU_TEXT_MAIN, id, MsGetSaveConfigHiragana());
+    return MsMenuGetHelp(9, id, MsGetSaveConfigHiragana());
 }
 
 u8 *TOMenuGetMenu1Help(int id)
 {
-    return MsMenuGetHelp(MENU_TEXT_MENU1, id, MsGetSaveConfigHiragana());
+    return MsMenuGetHelp(1, id, MsGetSaveConfigHiragana());
 }
 
 u8 *TOMenuGetMenu2Help(int id)
 {
-    return MsMenuGetHelp(MENU_TEXT_MENU2, id, MsGetSaveConfigHiragana());
+    return MsMenuGetHelp(2, id, MsGetSaveConfigHiragana());
 }
 
 u8 *TOMenuGetSaveHelp(int id)
 {
-    return MsMenuGetHelp(MENU_TEXT_SAVE, id, MsGetSaveConfigHiragana());
+    return MsMenuGetHelp(3, id, MsGetSaveConfigHiragana());
 }
 
 u8 *TOMenuGetBuildHelp(int id)
 {
-    return MsMenuGetHelp(MENU_TEXT_BUILD, id, MsGetSaveConfigHiragana());
+    return MsMenuGetHelp(6, id, MsGetSaveConfigHiragana());
 }
 
 u8 *TOMenuGetConfigHelp(int id)
 {
-    return MsMenuGetHelp(MENU_TEXT_CONFIG, id, MsGetSaveConfigHiragana());
+    return MsMenuGetHelp(7, id, MsGetSaveConfigHiragana());
 }
 
 u8 *TOMenuGetItemHelp(int id)
 {
-    return MsMenuGetHelp(MENU_TEXT_ITEM, id, MsGetSaveConfigHiragana());
+    return MsMenuGetHelp(8, id, MsGetSaveConfigHiragana());
 }
 
 u8 *TOMenuGetNameHelp(int id)
 {
-    return MsMenuGetHelp(MENU_TEXT_NAME, id, MsGetSaveConfigHiragana());
+    return MsMenuGetHelp(10, id, MsGetSaveConfigHiragana());
 }
 
 u8 *TOMenuGetStatusHelp(int id)
 {
-    return MsMenuGetHelp(MENU_TEXT_STATUS, id, MsGetSaveConfigHiragana());
+    return MsMenuGetHelp(11, id, MsGetSaveConfigHiragana());
 }
 
 u8 *TOMenuGetSummonHelp(int id)
 {
-    return MsMenuGetHelp(MENU_TEXT_SUMMON, id, MsGetSaveConfigHiragana());
+    return MsMenuGetHelp(12, id, MsGetSaveConfigHiragana());
 }
 
 u8 *TOMenuGetArmsHelp(int id)
 {
-    return MsMenuGetHelp(MENU_TEXT_ARMS, id, MsGetSaveConfigHiragana());
+    return MsMenuGetHelp(5, id, MsGetSaveConfigHiragana());
 }
 
 u8 *TOMenuGetGetImportantHelp(int id)

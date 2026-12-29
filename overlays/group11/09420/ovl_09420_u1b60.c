@@ -1,43 +1,44 @@
-#include "timed_effect.h"
 #include "looping_particle.h"
 #include "externs.h"
-#include "p8_api.h"
 
-extern TtRing g_s3_tt_scene;
+extern int g_s3_tt_scene;
 extern char g_msg_s3_absorb_init[];
 extern char g_msg_change_PPMID_FP_PDT_UZ_BAJ01[];
 
+int effect_debug_log(char *, ...);
 struct Chr;
+void Ch_ElemGetPos(struct Chr *chr, int bone, struct Vec4 *in, struct Vec4 *out);
+void sceVu0MulMatrix(void *, void *, void *);
 
-int geosgano_absorb_init(Slot80 *part)
+int geosgano_absorb_init(Slot80 *p)
 {
     effect_debug_log(g_msg_s3_absorb_init, g_effect_frame);
     g_PppCurrentHeapMgr = &g_particle_heap_mgr;
-    _pppStartPart(part, 0x1000, PARTICLE_PART(g_particle_cfg->parts, GEOSGANO_PARTICLE_ABSORB), 1);
-    SetPartPosition(part, 0.0f, 0.0f, 0.0f);
-    SetPartAngles(part, 0x4000, 0x6000, 0);
-    SetPartScale(part, 0.0684959963f);
+    _pppStartPart(p, 0x1000, PARTICLE_PART(g_particle_cfg->parts, 12), 1);
+    SetPartPosition(p, 0.0f, 0.0f, 0.0f);
+    SetPartAngles(p, 0x4000, 0x6000, 0);
+    SetPartScale(p, 0.0684959963f);
     return 1;
 }
 
-int geosgano_absorb_update(Slot80 *part)
+int geosgano_absorb_update(Slot80 *p)
 {
-    int frame;
+    int cnt;
 
-    Ch_ElemGetPos(g_monster_chr, 0xB, 0, &part->pose.position);
-    pppSetMatrix(part);
+    Ch_ElemGetPos(g_monster_chr, 0xB, 0, (struct Vec4 *)&p->pose.position.x);
+    pppSetMatrix(p);
     sceVu0MulMatrix(g_pppWorldViewMatrix, g_pppCameraMatrix, g_pppWorldMatrix);
     sceVu0MulMatrix(g_pppWorldScreenMatrix, g_pppScreenMatrix, g_pppWorldViewMatrix);
-    frame = g_s3_tt_scene.frame;
-    if (frame >= 0xA8 && frame < 0xB2) {
+    cnt = g_s3_tt_scene;
+    if ((u32)(cnt - 0xA8) < 10) {
         return 1;
     }
-    if (frame == 0xB2) {
+    if (cnt == 0xB2) {
         g_PppCurrentHeapMgr = &g_particle_heap_mgr;
-        _pppStartPart(part, 0x1000, PARTICLE_PART(g_particle_cfg->parts, GEOSGANO_PARTICLE_ABSORB_CHANGE), 1);
-        SetPartScale(part, 0.1232927963f);
+        _pppStartPart(p, 0x1000, PARTICLE_PART(g_particle_cfg->parts, 14), 1);
+        SetPartScale(p, 0.1232927963f);
         effect_debug_log(g_msg_change_PPMID_FP_PDT_UZ_BAJ01);
     }
     g_PppCurrentHeapMgr = &g_particle_heap_mgr;
-    return _pppRunPart(part, PARTICLE_STEP_CALLBACKS) == 0;
+    return _pppRunPart(p, PARTICLE_STEP_CALLBACKS) == 0;
 }

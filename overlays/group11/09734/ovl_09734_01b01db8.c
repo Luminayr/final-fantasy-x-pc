@@ -3,6 +3,9 @@
 
 struct Chr;
 extern struct Chr *g_reaper_chr;
+extern void Sg_PLightAllocate(int);
+void Sg_PLightDefine(int idx, float x, float y, float z, float w, int a, int b, int c, int d);
+extern s32 Ch_SetCalcNorm(struct Chr *chr, s32 v);
 
 int effect_plight_init_4(void)
 {

@@ -20,13 +20,11 @@ enum {
     TRACK_RECT,
     TRACK_LINE,
     TRACK_LAYOUT,
-    TRACK_MESSAGE, /* only a test text */
-    TRACK_LOOP, /* back to the loop start, as many times as its argument says */
+    TRACK_MESSAGE,
+    TRACK_LOOP, /* back to the loop start */
     TRACK_LOOP_START,
     TRACK_FUNCTION
 };
-
-enum { SCENE_LAYER_COUNT = 16, SCENE_BANK_MAX = 8 }; /* only the first three banks are used */
 
 #define TRACK_LOOP_FOREVER 0x800 /* in the TRACK_LOOP command */
 
@@ -123,18 +121,18 @@ MenuScene *TkMenuIsTermScene(int bank, int handle)
     return 0;
 }
 
-void MenuScene_KeyLerp(u16 flags, UiKey *from, UiKey *to, float ratio)
+void MenuScene_KeyLerp(u16 flags, UiPrim *from, UiPrim *to, float ratio)
 {
     int kind;
     u32 col0;
     u32 col1;
     int x;
     int y;
-    UiRectPrim rect;
-    UiLinePrim line;
-    UiLayoutPrim layoutPrim;
-    UiMessagePrim mes;
-    UiFunctionPrim func;
+    UiPrim rect;
+    UiPrim line;
+    UiPrim layoutPrim;
+    UiPrim mes;
+    UiPrim func;
 
     kind = flags;
     kind &= UI_PRIM_KIND;
@@ -148,11 +146,11 @@ void MenuScene_KeyLerp(u16 flags, UiKey *from, UiKey *to, float ratio)
         return;
     }
     if (from == to) {
-        col0 = from->prim.col0;
-        col1 = from->prim.col1;
+        col0 = from->col0;
+        col1 = from->col1;
     } else {
-        u32 fromCol0 = from->prim.col0;
-        u32 toCol0 = to->prim.col0;
+        u32 fromCol0 = from->col0;
+        u32 toCol0 = to->col0;
         u32 fromCol1, toCol1;
         int red = fromCol0 & 0xFF;
         int green = (fromCol0 >> 8) & 0xFF;
@@ -176,8 +174,8 @@ void MenuScene_KeyLerp(u16 flags, UiKey *from, UiKey *to, float ratio)
             alpha = (int)(toAlpha * (1.0f - ratio) + alpha * ratio);
         }
         col0 = red | (green << 8) | (blue << 16) | (alpha << 24);
-        fromCol1 = from->prim.col1;
-        toCol1 = to->prim.col1;
+        fromCol1 = from->col1;
+        toCol1 = to->col1;
         red = fromCol1 & 0xFF;
         green = (fromCol1 >> 8) & 0xFF;
         blue = (fromCol1 >> 16) & 0xFF;
@@ -200,29 +198,29 @@ void MenuScene_KeyLerp(u16 flags, UiKey *from, UiKey *to, float ratio)
         }
         col1 = red | (green << 8) | (blue << 16) | (alpha << 24);
     }
-    x = UI_LERP(from->prim.x, to->prim.x, ratio);
-    y = UI_LERP(from->prim.y, to->prim.y, ratio);
+    x = UI_LERP(from->x, to->x, ratio);
+    y = UI_LERP(from->y, to->y, ratio);
     if (flags & UI_PRIM_SCREEN) {
         x += g_TkMenuSceneOffsetX;
         y += g_TkMenuSceneOffsetY;
     }
     switch (kind) {
     case TRACK_RECT: {
-        int w = UI_LERP(from->rect.w, to->rect.w, ratio);
-        int h = UI_LERP(from->rect.h, to->rect.h, ratio);
+        int x2 = UI_LERP(from->x2, to->x2, ratio);
+        int y2 = UI_LERP(from->y2, to->y2, ratio);
 
         rect.col0 = col0;
         rect.col1 = col1;
         rect.x = x;
         rect.y = y;
-        rect.w = w;
-        rect.h = h;
+        rect.x2 = x2;
+        rect.y2 = y2;
         TOSeqDrawRect(&rect);
         break;
     }
     case TRACK_LINE: {
-        int x2 = UI_LERP(from->line.x2, to->line.x2, ratio);
-        int y2 = UI_LERP(from->line.y2, to->line.y2, ratio);
+        int x2 = UI_LERP(from->x2, to->x2, ratio);
+        int y2 = UI_LERP(from->y2, to->y2, ratio);
 
         if (flags & UI_PRIM_SCREEN) {
             x2 += g_TkMenuSceneOffsetX;
@@ -238,64 +236,64 @@ void MenuScene_KeyLerp(u16 flags, UiKey *from, UiKey *to, float ratio)
         break;
     }
     case TRACK_LAYOUT: {
-        int toLayout = to->layout.layout;
-        int fromLayout = from->layout.layout;
+        int toLayout = to->layout.u;
+        int fromLayout = from->layout.u;
         int layout;
-        int scaleX;
-        int scaleY;
+        int x2;
+        int y2;
 
         if (toLayout == fromLayout) {
             layout = fromLayout;
         } else {
             layout = (int)(toLayout * (1.0f - ratio) + fromLayout * ratio);
         }
-        scaleX = UI_LERP(from->layout.scaleX, to->layout.scaleX, ratio);
-        scaleY = UI_LERP(from->layout.scaleY, to->layout.scaleY, ratio);
+        x2 = UI_LERP(from->x2, to->x2, ratio);
+        y2 = UI_LERP(from->y2, to->y2, ratio);
 
         layoutPrim.col0 = col0;
         layoutPrim.col1 = col1;
         layoutPrim.x = x;
         layoutPrim.y = y;
-        layoutPrim.scaleX = scaleX;
-        layoutPrim.scaleY = scaleY;
-        layoutPrim.layout = layout;
+        layoutPrim.x2 = x2;
+        layoutPrim.y2 = y2;
+        layoutPrim.layout.s = layout;
         TOMakePktSeqPrimLayout(&layoutPrim);
         break;
     }
     case TRACK_MESSAGE: {
-        int p10 = UI_LERP(from->message.p10, to->message.p10, ratio);
-        int p12 = UI_LERP(from->message.p12, to->message.p12, ratio);
-        int p14 = UI_LERP(from->message.p14, to->message.p14, ratio);
+        int x2 = UI_LERP(from->x2, to->x2, ratio);
+        int y2 = UI_LERP(from->y2, to->y2, ratio);
+        int layout = UI_LERP(from->layout.s, to->layout.s, ratio);
 
         mes.col0 = col0;
         mes.col1 = col1;
         mes.x = x;
         mes.y = y;
-        mes.p10 = p10;
-        mes.p12 = p12;
-        mes.p14 = p14;
+        mes.x2 = x2;
+        mes.y2 = y2;
+        mes.layout.s = layout;
         TOMakePktSeqPrimMes(&mes);
         break;
     }
     case TRACK_FUNCTION: {
-        int p14 = UI_LERP(from->function.p14, to->function.p14, ratio);
-        int p16 = UI_LERP(from->function.p16, to->function.p16, ratio);
-        int p18 = UI_LERP(from->function.p18, to->function.p18, ratio);
-        int p10 = UI_LERP(from->function.p10, to->function.p10, ratio);
-        int p12 = UI_LERP(from->function.p12, to->function.p12, ratio);
-        int chr = UI_LERP(from->function.chr, to->function.chr, ratio);
-        int p1E = UI_LERP(from->function.p1E, to->function.p1E, ratio);
+        int layout = UI_LERP(from->layout.s, to->layout.s, ratio);
+        int p16 = UI_LERP(from->p16, to->p16, ratio);
+        int p18 = UI_LERP(from->p18, to->p18, ratio);
+        int x2 = UI_LERP(from->x2, to->x2, ratio);
+        int y2 = UI_LERP(from->y2, to->y2, ratio);
+        int anim = UI_LERP(from->anim, to->anim, ratio);
+        int p1E = UI_LERP(from->p1E, to->p1E, ratio);
 
         func.col0 = col0;
         func.col1 = col1;
         func.x = x;
         func.y = y;
-        func.p10 = p10;
-        func.p12 = p12;
-        func.p14 = p14;
+        func.x2 = x2;
+        func.y2 = y2;
+        func.layout.s = layout;
         func.p16 = p16;
         func.p18 = p18;
-        func.chr = chr;
+        func.anim = anim;
         func.p1E = p1E;
         TOMakePktSeqPrimFunc(&func);
         break;
@@ -310,17 +308,17 @@ float MenuScene_KeyEase(u16 mode, int remaining, int duration)
 
     if (duration) {
         switch (mode & UI_PRIM_EASE) {
-        case UI_EASE_LINEAR:
+        case 0x1000: /* linear */
             break;
-        case UI_EASE_LATE:
+        case 0x2000: /* fast at the end */
             ratio = 1.0f - ratio;
             ratio = ratio * ratio;
             ratio = 1.0f - ratio;
             break;
-        case UI_EASE_EARLY:
+        case 0x3000: /* slow at the end */
             ratio = ratio * ratio;
             break;
-        case UI_EASE_COSINE:
+        case 0x4000: /* cosine */
             ratio = 1.0f - ratio;
             ratio *= 3.14159265358979323846f;
             if (ratio > 3.14159265358979323846f) {
@@ -341,10 +339,10 @@ float MenuScene_KeyEase(u16 mode, int remaining, int duration)
 
 void MenuScene_KeyPick(u16 *code, MenuTrack *track, int remaining, int duration)
 {
-    UiKey *cur = (UiKey *)&code[track->position]; /* DEBT(CAST): primitives are stored inline in the command stream */
-    UiKey *prev = (UiKey *)&code[track->previousPosition];
-    u16 curFlags = cur->prim.flags;
-    u16 prevFlags = prev->prim.flags;
+    UiPrim *cur = (UiPrim *)&code[track->position]; /* DEBT(CAST): primitives are stored inline in the command stream */
+    UiPrim *prev = (UiPrim *)&code[track->previousPosition];
+    u16 curFlags = cur->flags;
+    u16 prevFlags = prev->flags;
     float ratio;
 
     if (track->duration < 0) {
@@ -529,7 +527,7 @@ void TkMenuExecLayer(int bank, int layer)
     s32 *handles;
     s32 count;
 
-    layer = layer < 0 ? 0 : (layer < SCENE_LAYER_COUNT ? layer : SCENE_LAYER_COUNT - 1);
+    layer = layer < 0 ? 0 : (layer < 16 ? layer : 15);
     root = TkMenuGetSceneDataAdrs(bank);
     if (root == 0 || root->layers[layer] == 0) {
         return;
@@ -546,7 +544,7 @@ void TOMenuExecLayerHandle(int bank, int layer, int handle)
     s32 *handles;
     s32 count;
 
-    layer = layer < 0 ? 0 : (layer < SCENE_LAYER_COUNT ? layer : SCENE_LAYER_COUNT - 1);
+    layer = layer < 0 ? 0 : (layer < 16 ? layer : 15);
     root = TkMenuGetSceneDataAdrs(bank);
     if (root == 0 || root->layers[layer] == 0) {
         return;
@@ -611,7 +609,7 @@ int TkMenuGetSceneHandle(int bank, const char *name)
     s32 *bucket;
     int count;
 
-    bank = bank < 0 ? 0 : (bank < SCENE_BANK_MAX ? bank : SCENE_BANK_MAX - 1);
+    bank = bank < 0 ? 0 : (bank < 8 ? bank : 7);
     root = TkMenuGetSceneDataAdrs(bank);
     if (root == 0) {
         return 0;
@@ -662,7 +660,7 @@ int TkMenuGetParamOffset(int bank, int handle, int index)
         value = 0;
     } else {
         param = (MenuParameter *)((u8 *)param + handle);
-        value = ((u32 *)(param + 1))[index]; /* the values follow the record */
+        value = *(param->values + index);
     }
     return value;
 }
@@ -678,7 +676,7 @@ int TkMenuGetParamHandle(int bank, const char *name)
     u32 nameAndCount;
     int step;
 
-    bank = bank < 0 ? 0 : (bank < SCENE_BANK_MAX ? bank : SCENE_BANK_MAX - 1);
+    bank = bank < 0 ? 0 : (bank < 8 ? bank : 7);
     root = TkMenuGetSceneDataAdrs(bank);
     if (root == 0) {
         return 0;
@@ -707,7 +705,7 @@ void TkMenuInitSeq(void)
 {
     int bank;
 
-    for (bank = 0; bank < SCENE_BANK_MAX; bank++) {
+    for (bank = 0; bank < 8; bank++) {
         TkMenuSetSceneDataAdrs(bank, 0);
     }
 }

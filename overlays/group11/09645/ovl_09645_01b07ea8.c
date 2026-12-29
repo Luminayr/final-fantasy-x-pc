@@ -1,17 +1,17 @@
-/* Effect 09645 (short form of the summoning of Anima): cleanup that frees the extra model 0x300F and the camera and
- * gives caster and target back to the battle. Nothing in the overlay calls it. */
 #include "anima_summon.h"
-#include "ovl_resident.h"
 
 extern int g_caster_id;
-extern struct Chr *g_anima_chr;
+extern void *g_anima_chr;
 extern struct Chr *g_caster_chr;
 extern struct Chr *g_target_chr;
 extern EgoCamMat g_camera_mat;
 
 int ChN_DataDispose(s32, s32);
+void Ch_Dispose(void *);
 void ChN_DisposeSystemMGRP(s32, s32);
+void Ch_SetOrgMatrix(struct Chr *, float *);
 void Sg_AccSetClear(s32, s32, s32, s32);
+void MsEffectEndMotion(s32, s32);
 void MsEffectSetMotionFlag(s32);
 
 s32 unused_anima_summon_cleanup(void)

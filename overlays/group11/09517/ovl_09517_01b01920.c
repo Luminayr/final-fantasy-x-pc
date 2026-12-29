@@ -3,16 +3,18 @@
 
 #include "ovl_resident.h"
 #include "scene.h"
-#include "p8_api.h"
 
-/* 09517, Giga-Graviton: the shell over the model of the caster, two textures that scroll and swell in changing
- * colours. The first is taken off the picture, the second added to it. */
+/* 09517, Giga-Graviton: the shell over the model of the caster, two textures that scroll and swell in changing colours. */
 typedef float Vec4[4] __attribute__((aligned(16)));
 typedef Vec4 Mat4[4] __attribute__((aligned(16)));
 
 extern Oef2Hdr g_effect_oef2_data;
 
+void effect_task_free(P8Task *);
+void *effect_target_get_handle(s32);
+void effect_target_get_root_mtx(s32, Mat4);
 void effect_gs_set_test_tex1_zbuf_clamp_repeat(void);
+void effect_gs_restore_test_zbuf(void);
 
 /* level = the glow of one channel: up to the peak in the first half of the duration, back to zero in the second.
  * An inline function gives other registers. */
@@ -30,11 +32,10 @@ void giga_graviton_uv_shell_task(P8Task *task) {
     MeshColor color1;
     GigaGravitonWork *work = g_scene_work;
     ShellGlow *glow;
-    s32 firstElapsed, elapsed, r, g, b, a;
-    u64 tex0, tex1;
+    s32 elapsed, r, g, b, a;
+    unsigned long long tex0, tex1;
     void *chr;
 
-    /* the shell stands for shellFrames, then it fades out in fadeFrames */
     if (work->shellFrames > 0) {
         work->shellFrames--;
     } else if (work->fadeFrames <= 0) {
@@ -54,8 +55,6 @@ void giga_graviton_uv_shell_task(P8Task *task) {
     }
 
     glow = &work->glows[0];
-    /* Two glows, each with its own time. When one is over it starts again for 21 to 41 frames, with new color and
-     * strength; the colour that this one takes off the picture is between green and yellow. */
     if (--glow->remaining < 0) {
         s32 random = (rand() % 21) + 20;
         glow->duration = random;
@@ -72,19 +71,20 @@ void giga_graviton_uv_shell_task(P8Task *task) {
         glow->twicePeak[3] = random * 2;
     }
 
-    firstElapsed = glow->duration - glow->remaining;
-    GLOW_LEVEL(a, glow, 3, firstElapsed);
-    a = (a * work->fadeFrames) / work->fadeDuration;
-    GLOW_LEVEL(r, glow, 0, firstElapsed);
-    GLOW_LEVEL(g, glow, 1, firstElapsed);
-    GLOW_LEVEL(b, glow, 2, firstElapsed);
-    color0.rgba[0] = r + 32;
-    color0.rgba[1] = g + 32;
-    color0.rgba[2] = b + 32;
-    color0.rgba[3] = a;
+    {
+        s32 firstElapsed = glow->duration - glow->remaining;
+        GLOW_LEVEL(a, glow, 3, firstElapsed);
+        a = (a * work->fadeFrames) / work->fadeDuration;
+        GLOW_LEVEL(r, glow, 0, firstElapsed);
+        GLOW_LEVEL(g, glow, 1, firstElapsed);
+        GLOW_LEVEL(b, glow, 2, firstElapsed);
+        color0.rgba[0] = r + 32;
+        color0.rgba[1] = g + 32;
+        color0.rgba[2] = b + 32;
+        color0.rgba[3] = a;
+    }
 
     glow = &work->glows[1];
-    /* the colour that this one adds is blue */
     if (--glow->remaining < 0) {
         s32 random = (rand() % 21) + 20;
         glow->duration = random;

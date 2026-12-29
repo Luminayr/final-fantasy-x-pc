@@ -1,5 +1,4 @@
 #include "energy_ray_short.h"
-#include "energy_ray_short_steps.h"
 
 #include "ovl_resident.h"
 #include "externs.h"
@@ -12,11 +11,11 @@ extern Vec4 g_target_center_vec;
 extern EgoVec g_camera_look_at;
 extern EgoCamera g_camera;
 extern Vec4 g_caster_to_target;
-extern float g_beam_sweep_start[4];
-extern float g_beam_sweep_vec[4];
-extern struct Chr *g_caster_chr;
+extern Vec4 g_beam_sweep_start;
+extern Vec4 g_beam_sweep_vec;
+extern void *g_caster_chr;
 extern float g_caster_ground_y;
-extern u8 g_target_ids[];
+extern u8 g_target_ids;
 extern s32 g_target_model_kind;
 extern s32 g_target_model_id;
 extern ModelLight g_bg_light;
@@ -33,6 +32,9 @@ extern float g_blur_hold_strength;
 extern Vec4 g_camera_look_at_velocity;
 
 struct Chr;
+extern void Ch_SetOrgMatrix(struct Chr *chr, float *matrix);
+extern void MsCameraSetRoll(s32 id, float val);
+extern void MsScreenOffset(float a, float b);
 extern int MsGetChrMotionLevel(int idx);
 
 void energy_ray_short_camera_task(EgoTaskCall *call)
@@ -48,37 +50,37 @@ void energy_ray_short_camera_task(EgoTaskCall *call)
 
 retry:
     switch (g_step) {
-        case RAY_CAMERA_START:
+        case 0:
             work.init.camera = &g_camera;
             work.init.parent = &g_precam_scene_root;
             EgoCamera_init(&work.init);
             MsCameraSetScrDpt(g_camera.id, 600.0f);
             Ch_SetOrgMatrix(g_caster_chr, g_caster_local_mtx);
-            g_step = RAY_CAMERA_SET_TIME;
+            g_step = 4;
         /* fallthrough */
-        case RAY_CAMERA_SET_TIME:
+        case 4:
             g_camera_step_frames = 0;
             g_time = 4.5f;
             g_step++;
         /* fallthrough */
-        case RAY_CAMERA_SWEEP_SHOT: {
+        case 5: {
             s32 id;
 
             if (g_target_model_kind == 1) {
-                g_step = RAY_CAMERA_TARGET_SHOT;
+                g_step = 100;
                 goto retry; /* goto: state machine, not a loop (docs/GOTO_EVIDENCE.md) */
             }
             sceVu0Normalize(&work.direction, &g_caster_to_target);
-            sceVu0Normalize(&g_camera_look_at_velocity, g_beam_sweep_vec);
+            sceVu0Normalize(&g_camera_look_at_velocity, &g_beam_sweep_vec);
             ego_vec_init(&g_camera_look_at, &g_scene_root);
-            sceVu0CopyVector(&g_camera_look_at.v, g_beam_sweep_start);
+            sceVu0CopyVector(&g_camera_look_at.v, &g_beam_sweep_start);
             g_camera_look_at.v.y = g_caster_ground_y;
             MsCameraSetScrDpt(g_camera.id, 600.0f);
             g_camera.frame.parent = &g_root_mat;
             g_camera.flags |= 1;
             g_camera.frameScale.v.w = 1.0f;
             g_camera.target = &g_camera_look_at;
-            sceVu0CopyVector(&g_camera.eye, g_beam_sweep_start);
+            sceVu0CopyVector(&g_camera.eye, &g_beam_sweep_start);
             g_camera.eye.x -= work.direction.x * 90.0f;
             g_camera.eye.z -= work.direction.z * 90.0f;
             g_camera.eye.y = g_caster_ground_y - 15.0f;
@@ -106,7 +108,7 @@ retry:
             g_step++;
             break;
         }
-        case RAY_CAMERA_SWEEP_SHOT_MOVES: {
+        case 6: {
             g_camera_look_at.v.x += g_camera_look_at_velocity.x;
             g_camera_look_at.v.z += g_camera_look_at_velocity.z;
             g_screen_blur.alpha = 0;
@@ -149,7 +151,7 @@ retry:
             }
             break;
         }
-        case RAY_CAMERA_TARGET_SHOT: {
+        case 100: {
             float distance, lookAtShift, side, lookAtSpeed, height;
             float tx, tz;
 
@@ -188,7 +190,7 @@ retry:
                     side = -100.0f;
                     break;
                 default:
-                    switch (MsGetChrMotionLevel(g_target_ids[0])) {
+                    switch (MsGetChrMotionLevel(g_target_ids)) {
                         case 0:
                             lookAtSpeed = 4.0f;
                             distance = -600.0f;
@@ -228,7 +230,7 @@ retry:
             work.direction.w = 0.0f;
             sceVu0ScaleVector(&work.direction, &work.direction, side);
             sceVu0AddVector(&g_camera.eye, &g_camera.eye, &work.direction);
-            sceVu0Normalize(&g_camera_look_at_velocity, g_beam_sweep_vec);
+            sceVu0Normalize(&g_camera_look_at_velocity, &g_beam_sweep_vec);
             g_camera_look_at.v.x += g_camera_look_at_velocity.x * lookAtShift;
             g_camera_look_at.v.z += g_camera_look_at_velocity.z * lookAtShift;
             sceVu0ScaleVector(&g_camera_look_at_velocity, &g_camera_look_at_velocity, lookAtSpeed);
@@ -240,7 +242,7 @@ retry:
             g_step++;
         }
         /* fallthrough */
-        case RAY_CAMERA_TARGET_SHOT_MOVES: {
+        case 101: {
             g_camera_look_at.v.x -= g_camera_look_at_velocity.x;
             g_camera_look_at.v.z -= g_camera_look_at_velocity.z;
             g_screen_blur.alpha = 0;

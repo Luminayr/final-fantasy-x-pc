@@ -25,8 +25,7 @@ static inline void section_side(Vec *side, Vec *delta, const Vec *next, const Ve
     OVL_TRAIL_SIDE(side, delta, prev, next, half);
 }
 
-/* Two quads between the cross-section at `vertex` and the one before it (vertex - 3): center to left, center to
- * right. */
+/* Two quads between the cross-section at `vertex` and the one before it (vertex - 3): center to left, center to right. */
 static inline void connect_sections(QuadPair *faces, int vertex, u32 centerColor, u32 edgeColor)
 {
     faces->colors[0] = faces->colors[2] = faces->secondColors[0] = faces->secondColors[2] = centerColor;
@@ -41,9 +40,8 @@ static inline void connect_sections(QuadPair *faces, int vertex, u32 centerColor
     faces->secondIndex[3] = vertex + 2;
 }
 
-/* Fills the draw request of a trail from the locals of the drawing function. With `projected` the model gets a view
- * matrix of its own, 10 units nearer to the camera; the trail function keeps it in `override` until the model is
- * drawn. */
+/* Fills the draw request of a trail from the locals of the drawing function. With `projected` the model gets a view matrix of its
+ * own, 10 units nearer to the camera; the trail function keeps it in `override` until the model is drawn. */
 #define FILL_TRAIL_DRAW(projected)                             \
     draw.flags = 0x404;                                        \
     draw.material = 0x44;                                      \

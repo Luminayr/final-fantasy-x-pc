@@ -14,7 +14,7 @@
 enum {
     MODEL_REQ_PATH3 = 0x4,           /* send the packets directly over PATH3, without an ordering table */
     MODEL_REQ_MODEL_ZBUF = 0x8,      /* take ZBUF from g_OpMdGsEnvPacket, not from g_GsEnvInitPacket */
-    MODEL_REQ_CULL_BACK = 0x10,      /* drop the faces that show their back */
+    MODEL_REQ_CULL_BACK = 0x10,      /* drop the triangles that show their back */
     MODEL_REQ_UNLIT = 0x20,          /* leave out the lighting of the normals */
     MODEL_REQ_POINT_LIGHTS = 0x40,   /* light every vertex with four point lights */
     MODEL_REQ_ORDERED = 0x80,        /* link every packet into the ordering table at its own depth */
@@ -40,11 +40,11 @@ typedef struct ModelRenderScratch {
     u8 reserved[0x180];
     u8 *orderingTable; /* OpChain10 per depth */
     u8 pad184[0x60 - sizeof(u8 *)];
-    s32 triangles, quads; /* faces drawn, for g_OpDrawStats; in the clipping path corners */
+    s32 triangles, quads; /* faces drawn, for g_OpDrawStats */
     u8 pad1E8[8];
     ModelGifTag primitiveTag; /* of the current group; the drawers copy it in front of the vertices */
     ModelScratchMatrix clipMatrix;
-    ModelScratchMatrix modelMatrix; /* request.matrix in the clipping path; op_md_prim_ot has its buckets here */
+    ModelScratchMatrix modelMatrix;
     ModelGifTag clipTag; /* the same for the triangle fan of a face that was cut */
     ModelGifTag *activeTag; /* tag in the packet whose number of vertices is still open */
     u8 pad294[0x30 - sizeof(ModelGifTag *)];
@@ -105,21 +105,13 @@ typedef union {
 } ModelRowsSlot;
 #define MODEL_ROWS(spr) ((ModelRowsSlot *)&MODEL_RENDER(spr)->normals)
 
-#define MODEL_BUCKETS 0x1000 /* of g_OpModelOrderingTable */
-#define MD_BUCKET_DEPTH 0x3000 /* depth of one bucket of the ordering table, 28.4 */
-
-/* From here on the scratchpad area belongs to the renderer, behind the ModelRenderScratch */
-#define MODEL_SCRATCH_OWN 0x400
-
-#define MODEL_COLOR_NEUTRAL 0x80808080 /* colour of a request or vertex that leaves a texture as it is */
-
 /* The draw request overrides both ALPHA bytes together. */
 #define MODEL_ALPHA(req) (((const u8 *)&(req)->drawId)[0])
 #define MODEL_ALPHA_FIX(req) (((const u8 *)&(req)->drawId)[1])
 
 /* The model renderers build their DMA chain at scratchpad offset 0x100.
- * Four-register draws omit TEST. The groups OMD_EXTENDED_GT3 put their own
- * value into CLAMP and add a second TEX0, which replaces the first. */
+ * Four-register draws omit TEST. The extra texture pass replaces the
+ * last two entries with primitive data and a second TEX0. */
 typedef struct {
     u8 reserved[0x100];
     u64 dma[2];
@@ -156,7 +148,7 @@ typedef struct {
 typedef struct {
     ModelDrawScratch head;
     u8 reserved[0x10];
-    GsAdPacket clamp, tex0; /* clamp as in ModelCompactDraw */
+    GsAdPacket primitive, tex0;
 } ModelExtraDraw;
 
 #define MODEL_DRAW(spr) ((ModelDrawScratch *)(spr))

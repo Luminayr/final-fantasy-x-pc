@@ -37,30 +37,9 @@ struct MagusParticle {
     u8 pad108[0x28];
 };
 
-/* The particles of the summon, named after the functions that start them. 09555, 09633 and 09646 have the same
- * particle file. */
-enum MagusParticleId {
-    MAGUS_PARTICLE_FORMATION = 0,       /* when all three have appeared */
-    MAGUS_PARTICLE_REVEAL_CENTER = 1,
-    MAGUS_PARTICLE_REVEAL_LEFT = 2,
-    MAGUS_PARTICLE_REVEAL_RIGHT = 3,
-    MAGUS_PARTICLE_AURA = 4,            /* one for each sister */
-    MAGUS_PARTICLE_STAFF_GLOW = 5,
-    MAGUS_PARTICLE_PILLAR_RIGHT = 6,
-    MAGUS_PARTICLE_PILLAR_CENTER = 7,
-    MAGUS_PARTICLE_PILLAR_LEFT = 8,
-    MAGUS_PARTICLE_MAGIC_CIRCLE = 9,
-    MAGUS_PARTICLE_LIGHTS_SINK = 10,        /* three lights with tails that sink over the place of the battle */
-    MAGUS_PARTICLE_SKY_BACKDROP = 11,       /* sky and clouds, through which three lights fly */
-    MAGUS_PARTICLE_RUSH = 12,               /* clouds and long streaks that rush by */
-    MAGUS_PARTICLE_GLIDE_END = 13       /* where the left and the center sister come to a stop */
-};
-
-/* Sprites in the particle file, both at the tip of the staff. */
-enum {
-    MAGUS_SPRITE_SPARK = 2,
-    MAGUS_SPRITE_STAFF_TRAIL = 10
-};
-enum { MAGUS_SPRITE_GLOW = 0 };         /* in OEF2_TABLE_DATA, also at the tip; a round white glow that goes out */
+typedef struct {
+    P8Vec rotation;
+    P8Vec position;
+} MagusPose;
 
 #endif

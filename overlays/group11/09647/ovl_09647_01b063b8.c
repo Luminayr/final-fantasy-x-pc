@@ -3,7 +3,6 @@
  * 09194. The beam sweeps along a line across the targets; up to ten hit particles follow it, and from the sixth step
  * on the damage is applied. The camera has its own task in ovl_09647_01b057a0.c. */
 #include "energy_ray_short.h"
-#include "energy_ray_short_steps.h"
 #include "scene_translation.h"
 #include "ffx/oef2.h"
 #include "ovl_resident.h"
@@ -28,29 +27,29 @@ void energy_ray_short_scene_task(EgoTaskCall *call)
 
     scene->time += 1.0f / 30.0f;
     switch (scene->state) {
-    case RAY_SCENE_START:
+    case 0:
         TkSetVibrateStream(7, 1, op_oef2_a_get(g_effect_oef2, OEF2_TABLE_VIBRATIONS, 0));
         scene->time = 0.0f;
         scene->state = 1;
         /* fallthrough */
     case 1:
-        scene->state = RAY_SCENE_PLACE_GLOW;
+        scene->state = 2;
         /* fallthrough */
-    case RAY_SCENE_PLACE_GLOW:
+    case 2:
         ego_vec_init(&scene->glowScale, &g_scene_root);
         scene->glowScale.v.x = 1.0f;
         scene->glowScale.v.y = 1.0f;
         scene->glowScale.v.z = 1.0f;
         scene->glowScale.v.w = 0.6f;
         ego_std_mat_init(&scene->glowTransform, &g_scene_root, &g_root_mat, &g_caster_ground_pos, &g_root_rot, &scene->glowScale);
-        scene->state = RAY_SCENE_RAISE_CASTER;
+        scene->state = 3;
         /* fallthrough */
-    case RAY_SCENE_RAISE_CASTER:
+    case 3:
         g_caster_pos.v.y -= 76.0f;
         scene->casterLook.rate[0] = 0.1f;
-        scene->state = RAY_SCENE_PLACE_BEAM;
+        scene->state = 4;
         /* fallthrough */
-    case RAY_SCENE_PLACE_BEAM:
+    case 4:
         ego_ivec_init(&scene->beamRotation, &g_scene_root);
         ego_vec_init(&scene->beamScale, &g_scene_root);
         scene->beamScale.v.x = 1.0f;
@@ -64,15 +63,15 @@ void energy_ray_short_scene_task(EgoTaskCall *call)
         scene->look.rate[0] = 1.0f;
         scene->look.rate[1] = 1.0f;
         scene->look.rate[2] = 1.0f;
-        scene->state = RAY_SCENE_FIRE_BEAM;
+        scene->state = 5;
         break;
-    case RAY_SCENE_FIRE_BEAM:
+    case 5:
         energy_ray_short_beam_start(&scene->beam, &scene->beamTransform);
         ego_se_init(&g_beam_se, &g_scene_root, &scene->beamTransform, &g_root_pos, g_effect_oef2, 2);
         ego_se_start(&g_beam_se, 0);
         scene->state++;
         break;
-    case RAY_SCENE_END:
+    case 6:
         ego_chr_detach(&g_summoner_ego_chr[0]);
         ego_chr_restore(&g_summoner_ego_chr[0]);
         ego_chr_detach(&g_summoner_ego_chr[1]);

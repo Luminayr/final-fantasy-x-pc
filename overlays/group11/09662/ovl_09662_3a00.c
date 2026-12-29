@@ -17,7 +17,7 @@ void ego_multi_hit_strike_burst_damage_task_025s(EgoTaskCall *call)
 
     burst->time += 1.0f / 30.0f;
     switch (burst->state) {
-    case STRIKE_BEFORE_DAMAGE:
+    case 0:
         if (burst->time >= 0.25f) {
             ego_vec_init(&burst->burstPosition, &g_scene_root);
             ego_chr_get_optpos17_grounded(burst->target, &burst->burstPosition.v, 1);
@@ -36,7 +36,7 @@ void ego_multi_hit_strike_burst_damage_task_025s(EgoTaskCall *call)
             burst->state++;
         }
         break;
-    case STRIKE_AFTER_DAMAGE:
+    case 1:
         if ((burst->strike.flags & 4) && (burst->burst.flags & 4)) {
             multi_hit_burst_end(call, burst);
         }

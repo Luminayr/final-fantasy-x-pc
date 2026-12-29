@@ -1,8 +1,12 @@
 #ifndef FFX_V1_H
 #define FFX_V1_H
 
-/* Movie reading and decoding, tasks of sa, paths of the particle files of a map, start values of the map drawer, and
- * functions of movie, yi, the SDK libraries, src/game itself and sa. */
+/* JP runs the stream loop directly and switches to the task stack for decoding and UI calls. */
+#ifdef FFX_TARGET_JP
+#define MOVIE_CALL(work, fn) SaCallOnStack((work)->taskStack, sizeof((work)->taskStack), fn, 0)
+#else
+#define MOVIE_CALL(work, fn) fn()
+#endif
 
 /* func_00175358 clears the numbered fields, sets scale to 1 and fills
  * eight color bytes with 0x80. No other code accesses this record. */
@@ -31,14 +35,16 @@ struct MovieStrWork;
 #define SET_DISP_MODE(mode) EE_PROTO(void (*)(int, int), Sg_SetDispMode)(mode EE_ONLY(, 0))
 
 
-/* ---- sa_task.c (task groups); ELF strings "sa_task.c", "i!=TASK_GRUPE_MAX" ---- */
+/* ---- sa_task.c (task groups, c_170BC4/c_171C98); ELF strings "sa_task.c", "i!=TASK_GRUPE_MAX" ---- */
 extern char g_SaTaskSrcFileName[]; /* "sa_task.c" */
 
 /* ---- misc ---- */
 void MovieDebug_PrintStub(s32 x, s32 y, char *str); /* debug text print, stubbed out */
 
+/* c_1402F8 */
 float AtelGetPolarMoveSpeedScale(void);
 void Math_PolarToVector(float *out, float a, float b, float c);
+/* c_173EA0 */
 extern char g_YiFieldParticleBinPathFmt[]; /* "host0:/ffx/proj/map/f_particle/m%03d.bin" */
 extern char g_YiFieldParticlePdtPathFmt[]; /* "host0:/ffx/proj/map/f_particle/m%03d.pdt" */
 extern char g_YiBattleFieldParticleBinPathFmt[]; /* "host0:/ffx/proj/map/f_particle/b%03d.bin" */
@@ -50,8 +56,9 @@ void *yiLibReadmalloc(char *path);
 int yiLibFilesize(char *path);
 void sceVu0AddVector(float *d, float *a, float *b);
 void sceVu0TransMatrix(Blk64 *d, Blk64 *a, float *b);
-void yiRotMatrixSeq(Blk64 *m, float *v, u32 id);
+void yiRotMatrixSeq(Blk64 *m, float *v, int id);
 
+/* c_172DA0 */
 void yiRenderEnable(int v);
 void yiRender_init(struct YiRenderWork *s, int a, int b, int c);
 void yiRender_reset(struct YiRenderWork *s);
@@ -64,12 +71,14 @@ void *yiMalloc64(int size);
 void yiTexReadCallback(CdReadRequest *req);
 int yiOmd_BuildInBounds(struct YiRenderWork *s, void *buf, u32 size, void *aux, u32 flags, void *matrix, float *min, float *max, int debug);
 
+/* c_159A88 */
 extern s8 g_MovieIdCdTable[];
 extern const u8 g_YiAsciiFont8x16[0x660]; /* 8x16 ASCII bitmap font (102 glyphs x 16 bytes, in .text) */
 void MovieClearFlags(int v);
 void SndSetStraightStreamVolumeDirect(int a);
 void SndDataSendStraightStream(void *a, void *b, void *c, int d);
 
+/* c_15ACC0 */
 extern s8 g_MovieCdReadPending;
 int MovieCdGetReadStatus(void);
 void CdReadSectors(int a, int n, sptr buf, sceCdRMode *mode, struct MovieStrWork *s);
@@ -102,7 +111,11 @@ typedef struct MovWork {
     u8 decoded[0x300];
     u8 output[0x180];
     u8 reference[4][0x300];
+#ifdef FFX_TARGET_JP
+    u8 decoderStack[0x1000];
+#else
     u8 decoderStack[0x1800];
+#endif
 } MovWork;
 
 void MovieStr_SetWork(MovWork *work);
@@ -110,6 +123,7 @@ void IpuInitBlockPointers(void);
 extern u8 g_MovZigzagScanTable[64];
 extern u8 g_MovAlternateScanTable[64];
 
+/* c_157938, c_166358 */
 extern char g_MovieAssertBuffOrgNotNull[]; /* "movie_buff_org!=NULL" */
 extern char g_MovieSrcFileName[]; /* "moviefunc.ac" */
 extern s8 g_MovieCameraMatrixActive;
@@ -141,7 +155,7 @@ extern char g_HddFormatCheckInMsg[];
 extern char g_HddFormatCheckOutMsg[];
 int sceDevctl(char *dev, int cmd, void *arg, int arglen, void *buf, int buflen); /* devctl */
 void TkyiAssert(const char *msg);
-long long __divdi3(long long a, long long b); /* 64-bit divide */
+long long __divdi3(long long a, long long b); /* as in s6.h: 64-bit divide */
 extern s64 g_HddInstallTotal;
 extern s64 g_HddInstallDone;
 int sceDopen(char *path); /* dopen */

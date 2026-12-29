@@ -3,17 +3,14 @@
 #include "ffx/gs_prim.h"
 #include "ffx/gs_values.h"
 #include "ovl_qword.h"
-#include "mesh_banks.h"
-/* Draws the model of a character with its textures, lit and in the fog. The alpha of each vertex depends on a set of
- * spheres (mesh_fade_points_by_spheres): full outside of them, 0 from 5 units inside. Triangles that show their back
- * or lie outside of the picture are left out. See mesh_banks.h for the packets.
- * In the scratchpad stand first the settings of a group (GIF tag, TEX0, ALPHA), for which SETUP_QWC quadwords are
- * kept, and behind them the two banks. A triangle is 10 quadwords: GIF tag and three corners of STQ, RGBAQ, XYZF.
- * The includer defines PACKED_SIGNED_UV when the texture coordinates of the mesh are signed, 4.12; a bank then has
- * 20 triangles in place of 40. */
+/* Lit, fogged textured mesh renderer whose vertex alpha follows a set of influence spheres: back-face and
+ * guard-band culls each triangle on VU0 and streams GIF packets from two alternating scratchpad banks.
+ * The including file defines DRAW_INFLUENCE_MESH, DEPTH_PARAMS, PROJECT_MATRICES, LIGHT_MATRIX, PROJECT_POINTS and
+ * COMPUTE_ALPHA, and PACKED_SIGNED_UV when the mesh UVs are signed 4.12 fixed point. */
 #include "vu0.h"
 #include "vu0_overlay.h"
 
+typedef unsigned long long u64;
 typedef float Vec[4];
 typedef Vec Matrix[4];
 
@@ -26,12 +23,13 @@ typedef struct {
     u8 extra[28];
 } Influence;
 
-extern int sceGsSyncPath(int, int);
-extern void effect_get_fog_params(Vec, int *);
-extern void effect_copy_screen_camera_mtx(Matrix, Matrix);
-extern void effect_get_light_dir_mtx(Matrix);
-extern void vu0_project_points_depth(Matrix, Vec *, Vec *, int, Vec *, Matrix, float *);
-extern void mesh_fade_points_by_spheres(float *, Vec *, int, Influence *, int);
+extern void *Sg_PacketGetPtr(void);
+extern void sceGsSyncPath(int, int);
+extern void DEPTH_PARAMS(Vec, int *);
+extern void PROJECT_MATRICES(Matrix, Matrix);
+extern void LIGHT_MATRIX(Matrix);
+extern void PROJECT_POINTS(Matrix, Vec *, Vec *, int, Vec *, Matrix, float *);
+extern void COMPUTE_ALPHA(float *, Vec *, int, Influence *, int);
 
 #include "textured_mesh_matrix.h"
 
@@ -42,12 +40,12 @@ extern void mesh_fade_points_by_spheres(float *, Vec *, int, Influence *, int);
 #endif
 
 #define TRIANGLE_QWC 10
-/* The packet with the settings; the triangles are in the two banks behind it. */
+/* The scratchpad starts with the packet for the texture and the blending; the triangles are in the two banks behind it. */
 #define SETUP_PACKET SCRATCHPAD_BANK(0)
 #define SETUP_QWC 16
+#define TRIANGLE_BANK(bank) SCRATCHPAD_BANK_AT(bank, SETUP_QWC)
 
-/* The four parts of the packet buffer: points on the screen, points in the world, fog and alpha, one for
- * each vertex. */
+/* The four regions of the packet arena that the helpers for projection and influence fill. */
 typedef struct {
     Vec projected[0x6000];
     Vec worldPoints[0x6000];
@@ -85,46 +83,46 @@ static inline void face_normal(float *normal, const float *a, const float *b, co
     FACE_NORMAL(normal, a, b, c);
 }
 
-/* One centre from the space of the part into the world; the inlined call keeps its own copy of the source. */
+/* One influence centre into object space; the inlined call keeps its own copy of the source. */
 static inline void apply_influence(float *dst, float *src, float *m)
 {
     OVL_XFORM_POINT_VF26(dst, src, m);
 }
 
-void mesh_draw_influence_spheres(P1Chr *chr, MdcHdr *mesh, Matrix model, Matrix normalMatrix, Matrix light,
-                                 Influence *influences, int count)
+void DRAW_INFLUENCE_MESH(P1Chr *chr, MdcHdr *mesh, Matrix model, Matrix normalMatrix, Matrix light,
+                         Influence *influences, int count)
 {
     Matrix screen, camera, transform, object, lighting;
     Vec st, color, depth;
     int fogColor[4];
     Vec normal;
     MdcModelEntry *entry;
-    DmaChannel *channel;
+    DmaChannel *ch;
     Qword *p;
-    Qword *packet;
-    int i, j, k, used, next;
+    Qword *pkt;
+    int i, j, k, cnt, next;
 #ifndef PACKED_SIGNED_UV
     float scale;
 #endif
-    Submesh *part;
-    Group *group;
+    Submesh *sub;
+    Group *grp;
     Triangle *tri;
     Vec *vertices, *normals, *projected, *worldPoints;
     float *alpha, *fog;
-    int facesLeft, side;
+    int left, info;
     int n;
 
     sceGsSyncPath(0, 0);
     Ch_TextureLoadImage(chr, -1);
     Ch_TextureLoadClut(chr, -1);
     sceGsSyncPath(0, 0);
-    effect_get_fog_params(depth, fogColor);
+    DEPTH_PARAMS(depth, fogColor);
 #ifdef PACKED_SIGNED_UV
     sceGsSyncPath(0, 0);
 #endif
-    channel = sceDmaGetChan(2);
+    ch = sceDmaGetChan(2);
 
-    /* Once: TEST (alpha above 0, z greater), TEX1, ZBUF, CLAMP and the color of the fog. */
+    /* Fog and test registers. */
     p = SETUP_PACKET;
     p->q = 0;
     p->w[0] = DMA_TAG_END(6);
@@ -147,7 +145,7 @@ void mesh_draw_influence_spheres(P1Chr *chr, MdcHdr *mesh, Matrix model, Matrix 
     p++;
     p->d[0] = SCE_GS_SET_FOGCOL(fogColor[0], fogColor[1], fogColor[2]);
     p->d[1] = GS_REG_FOGCOL;
-    sceDmaSend(channel, DMA_SCRATCHPAD_CHAIN(SETUP_PACKET));
+    sceDmaSend(ch, DMA_SCRATCHPAD_CHAIN(SETUP_PACKET));
     sceGsSyncPath(0, 0);
 
     /* Setup packet: the TEX0 and ALPHA registers follow per group. */
@@ -175,10 +173,8 @@ void mesh_draw_influence_spheres(P1Chr *chr, MdcHdr *mesh, Matrix model, Matrix 
 #ifndef PACKED_SIGNED_UV
     scale = 1.0f / 4096.0f;
 #endif
-    /* the constants of the VU0 blocks: $vf25 the fog, $vf13-$vf16 light to colour, $vf20 and $vf21 the limits of the
-     * picture; for each part $vf1-$vf4 to the screen and $vf9-$vf11 normal to light */
-    effect_copy_screen_camera_mtx(screen, camera);
-    effect_get_light_dir_mtx(lighting);
+    PROJECT_MATRICES(screen, camera);
+    LIGHT_MATRIX(lighting);
     st[2] = 1.0f;
     st[3] = 0.0f;
     color[0] = 128.0f;
@@ -195,47 +191,44 @@ void mesh_draw_influence_spheres(P1Chr *chr, MdcHdr *mesh, Matrix model, Matrix 
     p->q = 0;
     p->w[0] = DMA_TAG_END(PACKET_TRIANGLES * TRIANGLE_QWC);
     projected = Sg_PacketGetPtr();
-    packet = TRIANGLE_BANK(0);
+    pkt = TRIANGLE_BANK(0);
     p = TRIANGLE_BANK(0) + 1;
     worldPoints = ((InfluenceArena *)Sg_PacketGetPtr())->worldPoints;
-    side = 0;
-    used = 0;
+    info = 0;
+    cnt = 0;
     fog = ((InfluenceArena *)Sg_PacketGetPtr())->fog;
     alpha = ((InfluenceArena *)Sg_PacketGetPtr())->alpha;
-    /* every part of the model, every group of its triangles */
     for (n = 0, entry = mesh->entries; n < mesh->count; entry++, n++) {
-        part = meshPart(entry);
-        group = meshGroups(part);
-        vertices = meshVertices(part);
-        normals = meshNormals(part);
+        sub = meshPart(entry);
+        grp = meshGroups(sub);
+        vertices = meshVertices(sub);
+        normals = meshNormals(sub);
         multiply_matrix(object, model, entry->mat);
         multiply_matrix(transform, camera, object);
         multiply_matrix(transform, screen, transform);
         VU0_LOAD_MATRIX_ROWS(transform);
-        vu0_project_points_depth(transform, vertices, projected, part->points, worldPoints, object, fog);
+        PROJECT_POINTS(transform, vertices, projected, sub->points, worldPoints, object, fog);
         multiply_matrix(transform, normalMatrix, entry->mat);
         multiply_matrix(transform, lighting, transform);
         OVL_LOAD_ROWS3(9, 10, 11, transform);
-        /* the centres of the spheres and the alpha of every vertex */
         for (j = 0; j < count; j++) {
             apply_influence(influences[j].transformed, influences[j].position, (float *)object);
         }
-        mesh_fade_points_by_spheres(alpha, worldPoints, part->points, influences, count);
-        for (facesLeft = part->faces; facesLeft > 0; facesLeft -= group->count, group = (Group *)tri) {
-            /* the settings of the group */
+        COMPUTE_ALPHA(alpha, worldPoints, sub->points, influences, count);
+        for (left = sub->faces; left > 0; left -= grp->count, grp = (Group *)tri) {
             {
                 Qword *q = SETUP_PACKET + 2;
-                q->d[0] = ((u64)group->tex0[1] << 32) | group->tex0[0];
+                q->d[0] = ((u64)grp->tex0[1] << 32) | grp->tex0[0];
                 q->d[1] = GS_REG_TEX0_1;
                 q = SETUP_PACKET + 3;
-                q->d[0] = ((u64)group->alpha[1] << 32) | group->alpha[0];
+                q->d[0] = ((u64)grp->alpha[1] << 32) | grp->alpha[0];
                 q->d[1] = GS_REG_ALPHA_1;
             }
-            tri = (Triangle *)(group + 1);
+            tri = (Triangle *)(grp + 1);
             sceGsSyncPath(0, 0);
-            sceDmaSend(channel, DMA_SCRATCHPAD_CHAIN(SETUP_PACKET));
-            if (group->kind == 16) {
-                for (j = 0; j < group->count; j++, tri++) {
+            sceDmaSend(ch, DMA_SCRATCHPAD_CHAIN(SETUP_PACKET));
+            if (grp->kind == 16) {
+                for (j = 0; j < grp->count; j++, tri++) {
                     face_normal(normal, projected[tri->vertex[0]], projected[tri->vertex[1]],
                                   projected[tri->vertex[2]]);
                     if (normal[2] >= 0.0f) {
@@ -253,13 +246,31 @@ void mesh_draw_influence_spheres(P1Chr *chr, MdcHdr *mesh, Matrix model, Matrix 
                     WRITE_VERTEX(22, 0);
                     WRITE_VERTEX(23, 1);
                     WRITE_VERTEX(24, 2);
-                    if (++used >= PACKET_TRIANGLES) {
-                        MESH_BANK_SEND_FULL(channel, packet, p, used, side);
+                    if (++cnt >= PACKET_TRIANGLES) {
+                        sceGsSyncPath(0, 0);
+                        sceDmaSend(ch, DMA_SCRATCHPAD_CHAIN(pkt));
+                        cnt = 0;
+                        info ^= 1;
+                        p = TRIANGLE_BANK(info);
+                        pkt = p;
+                        p->q = 0;
+                        p->w[0] = DMA_TAG_END(PACKET_TRIANGLES * TRIANGLE_QWC);
+                        p++;
                     }
                 }
             }
-            if (used != 0) {
-                MESH_BANK_SEND_REST(channel, packet, p, used, side);
+            if (cnt != 0) {
+                pkt->q = 0;
+                pkt->w[0] = DMA_TAG_END(cnt * TRIANGLE_QWC);
+                cnt = 0;
+                sceGsSyncPath(0, 0);
+                sceDmaSend(ch, DMA_SCRATCHPAD_CHAIN(pkt));
+                info ^= 1;
+                p = TRIANGLE_BANK(info);
+                pkt = p;
+                p->q = 0;
+                p->w[0] = DMA_TAG_END(PACKET_TRIANGLES * TRIANGLE_QWC);
+                p++;
             }
         }
     }

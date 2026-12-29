@@ -4,8 +4,6 @@
 #include "color_track.h"
 #include "p8_effects.h"
 #include "p8_types.h"
-#include "p8_api.h"
-#include "blitz_ace_particles.h"
 
 struct Chr;
 
@@ -41,5 +39,15 @@ typedef struct {
 extern BlitzAceWork *g_scene_work;
 extern P8PppMgr g_particle_mgr;
 
+extern P8PObj *particle_mgr_start(P8PppMgr *, P8PObj *, int, float, int, int, P8PObjFn);
+extern int particle_mgr_free(P8PppMgr *, P8PObj *);
+extern struct Chr *effect_target_get_handle(int);
+extern void effect_target_get_pos(int, void *, int);
+extern void effect_target_get_opt_pos(int, int, void *);
+extern void effect_target_set_org_mtx(int, void *);
+extern void effect_target_make_scale_rot_mtx(int, void *, void *);
+extern void vec3_add_rotated_offset(void *rotation, void *position, void *offset);
+extern void effect_apply_damage_all(P8PObj *);
+extern void effect_screen_fade_gray_start(P8Fade *, int, int, float, float);
 
 #endif
