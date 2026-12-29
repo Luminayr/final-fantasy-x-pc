@@ -147,7 +147,7 @@ typedef struct NativeTone {
     u32 lsa;
     u32 adsr;
     s32 pitchOff;
-    s8 keyMax;
+    u8 keyMax;
     u8 velMax;
     u8 vol;
     u8 pan;
@@ -168,6 +168,7 @@ typedef struct WaveBank {
 
 static WaveBank s_Banks[MAX_WAVE_BANKS];
 static u32 s_SpuCursor = SPU_MEM_START;
+static u32 s_SpuDynamicBase = SPU_MEM_START;
 static u32 s_WaveBaseSector;
 static u32 s_MusicBaseSector;
 
@@ -181,7 +182,7 @@ static void freeBank(WaveBank *b)
     memset(b, 0, sizeof(*b));
 }
 
-static u32 allocSpuRam(u32 bytes)
+static u32 allocSpuRam(u32 bytes, int resident)
 {
     u32 aligned = (bytes + 0x3Fu) & ~0x3Fu;
     u32 addr;
@@ -189,12 +190,38 @@ static u32 allocSpuRam(u32 bytes)
     if (aligned == 0) {
         aligned = 0x40;
     }
-    if (s_SpuCursor + aligned > SPU_MEM_END) {
-        /* Wrap around and keep playing cleanly without exhausting SPU2 RAM */
-        s_SpuCursor = SPU_MEM_START;
+    if (resident) {
+        /* Place resident wave slots (e.g. slot 0 menu SE bank) at the bottom of SPU2 RAM */
+        if (s_SpuDynamicBase + aligned <= SPU_MEM_END) {
+            addr = s_SpuDynamicBase;
+            s_SpuDynamicBase += aligned;
+            if (s_SpuCursor < s_SpuDynamicBase) {
+                s_SpuCursor = s_SpuDynamicBase;
+            }
+        } else {
+            addr = SPU_MEM_START;
+        }
+    } else {
+        if (s_SpuCursor < s_SpuDynamicBase) {
+            s_SpuCursor = s_SpuDynamicBase;
+        }
+        if (s_SpuCursor + aligned > SPU_MEM_END) {
+            /* Wrap back above resident banks */
+            s_SpuCursor = (s_SpuDynamicBase + aligned <= SPU_MEM_END) ? s_SpuDynamicBase : SPU_MEM_START;
+        }
+        addr = s_SpuCursor;
+        s_SpuCursor += aligned;
     }
-    addr = s_SpuCursor;
-    s_SpuCursor += aligned;
+    /* Evict any existing WaveBank whose SPU2 RAM range overlaps [addr, addr + aligned) */
+    for (int i = 0; i < MAX_WAVE_BANKS; i++) {
+        WaveBank *b = &s_Banks[i];
+        if (!b->used) {
+            continue;
+        }
+        if (b->spuAddr < addr + aligned && addr < b->spuAddr + b->spuSize) {
+            freeBank(b);
+        }
+    }
     return addr;
 }
 
@@ -278,7 +305,7 @@ static u32 loadWaveFromMemory(int slot, int waveId, const u8 *raw, u32 rawSize)
     for (u32 i = 0; i < wordCount; i++) {
         b->progOff[i] = rd32(raw + 32 + i * 4);
     }
-    spuAddr = allocSpuRam(dataBytes);
+    spuAddr = allocSpuRam(dataBytes, slot >= 0);
     if ((u64)headerSize + dataBytes <= rawSize) {
         spuUpload(spuAddr, raw + headerSize, dataBytes);
     }
@@ -344,14 +371,17 @@ static u32 loadWaveFromDisc(int slot, int waveId)
 
 static int getTone(const WaveBank *bank, u32 prog, int note, int vel, NativeTone *out)
 {
-    u32 off;
+    u32 off, endOff;
 
     if (!bank || !bank->used || prog >= bank->numPrograms) {
         return 0;
     }
     off = bank->progOff[prog];
-    /* Walk tone split records until we find one matching note/vel (or last record) */
-    while (off + 32 <= bank->headerSize) {
+    endOff = (prog + 1 < bank->numPrograms && bank->progOff[prog + 1] > off && bank->progOff[prog + 1] <= bank->headerSize)
+                 ? bank->progOff[prog + 1]
+                 : bank->headerSize;
+    /* Walk tone split records for this program until we find one matching note/vel (or last record) */
+    while (off + 32 <= endOff) {
         const u8 *p = bank->headerData + off;
         NativeTone t;
 
@@ -360,12 +390,12 @@ static int getTone(const WaveBank *bank, u32 prog, int note, int vel, NativeTone
         t.lsa = rd32(p + 8);
         t.adsr = rd32(p + 12);
         t.pitchOff = (s32)rd32(p + 16);
-        t.keyMax = (s8)p[20];
+        t.keyMax = p[20];
         t.velMax = p[21];
         t.vol = p[22];
-        t.pan = p[23];
+        t.pan = p[23] & 0x7Fu;
         t.unk18 = (s8)p[24];
-        if ((note <= t.keyMax && vel <= t.velMax) || !(t.flags & 1u) || off + 64 > bank->headerSize) {
+        if ((note <= (int)t.keyMax && vel <= (int)t.velMax) || off + 64 > endOff) {
             *out = t;
             return 1;
         }
@@ -398,15 +428,38 @@ typedef struct SeqTrack {
     s32 panStep;
     int panCnt;
     s8 transpose;
+    s8 detune;      /* fine detune in 1/16 semitones (opcode 0x58/0x59) */
     s16 pitchBend;  /* -8192..+8191 */
     u8 bendRange;
-    int hwVoice;    /* 0..21 on core (0 for BGM, 1 for SE), -1 if none */
-    int core;
+    u32 adsrMask;   /* bits set where ADSR fields were overridden by 0x31..0x38 */
+    u32 adsrVal;    /* override values for masked bits */
+    int core;       /* 0 for BGM, 1 for SE */
     u32 flags;
     int active;
+    int seType;
     int seId;
     int seHandle;
+    s32 seMasterVol;/* 0..127 << 12 (for SE tracks) */
+    s32 seMasterVolStep;
+    int seMasterVolCnt;
+    int seFadeOutStop;
+    s32 seMasterPan;/* 0..127 << 12 */
 } SeqTrack;
+
+typedef struct VoiceAlloc {
+    SeqTrack *owner;
+    int note;
+    int vel;
+    int toneVol;
+    int tonePan;
+    s32 pitchOff;
+    int released;
+    u32 age;
+    u32 startTick;
+} VoiceAlloc;
+
+static VoiceAlloc s_VoicePool[2][24];
+static u32 s_VoiceAgeCounter;
 
 typedef struct BgmSeq {
     int active;
@@ -416,8 +469,9 @@ typedef struct BgmSeq {
     WaveBank *bank;
     SeqTrack tracks[MAX_BGM_TRACKS];
     int numTracks;
-    s32 tempo;      /* Q12, default 120 << 12 */
-    s32 tempoAcc;
+    u32 ppqn;       /* ticks per quarter note from BGM header (+14), default 48 */
+    s32 tempo;      /* BPM in Q12, default 120 << 12 */
+    s64 tempoAcc;
     s32 masterVol;  /* 0..127 << 12 */
     s32 masterVolStep;
     int masterVolCnt;
@@ -473,28 +527,34 @@ static u32 readVlq(const u8 **pp, const u8 *end)
     return v;
 }
 
-static u16 calcSpuPitch(int note, s32 pitchOff, int transpose, s16 bend, u8 bendRange)
+static u16 calcSpuPitch(int note, s32 pitchOff, int transpose, int detune, s16 bend, u8 bendRange)
 {
-    /* pitchOff encodes root note / tuning; map MIDI note relative to root (default 60) */
-    double root = (pitchOff > 0 && pitchOff < 128) ? (double)pitchOff : 60.0;
-    double semi = (double)note + (double)transpose - root + ((double)bend / 8192.0) * (double)(bendRange ? bendRange : 2);
+    /* pitchOff is a signed Q8.24 semitone offset relative to MIDI note 60 (C4). */
+    double semi = (double)(note - 60) + (double)transpose + ((double)detune / 16.0) +
+                  ((double)pitchOff / 16777216.0) +
+                  ((double)bend / 8192.0) * (double)(bendRange ? bendRange : 2);
     double p = 4096.0 * pow(2.0, semi / 12.0);
 
     if (p < 1.0) p = 1.0;
     if (p > 16383.0) p = 16383.0;
-    return (u16)(p + 0.5);
+    return (u16)p;
 }
 
-static void applyVoiceVol(int core, int hwVoice, int vel, int toneVol, int trkVol, int trkExp, int masterVol, int pan, int muted)
+static void applyVoiceVol(int core, int hwVoice, int vel, int toneVol, int tonePan, int trkVol, int trkExp, int masterVol, int trkPan, int muted)
 {
     u16 vl = 0, vr = 0;
 
     if (!muted) {
+        /* SPU2 polyphonic headroom: ~0x0FFF max for BGM (Core 0), ~0x17FF for SE (Core 1) */
+        double maxVol = core ? 6000.0 : 4095.0;
         double gain = ((double)vel / 127.0) * ((double)(toneVol ? toneVol : 127) / 127.0) *
                       ((double)trkVol / 127.0) * ((double)trkExp / 127.0) * ((double)masterVol / 127.0);
-        double p = (double)pan / 127.0;
-        double l = gain * (p <= 0.5 ? 1.0 : (1.0 - p) * 2.0) * 16383.0;
-        double r = gain * (p >= 0.5 ? 1.0 : p * 2.0) * 16383.0;
+        int effPan = trkPan + (tonePan - 64);
+        if (effPan < 0) effPan = 0;
+        if (effPan > 127) effPan = 127;
+        double p = (double)effPan / 127.0;
+        double l = gain * (p <= 0.5 ? 1.0 : (1.0 - p) * 2.0) * maxVol;
+        double r = gain * (p >= 0.5 ? 1.0 : p * 2.0) * maxVol;
 
         if (l > 16383.0) l = 16383.0;
         if (r > 16383.0) r = 16383.0;
@@ -505,28 +565,111 @@ static void applyVoiceVol(int core, int hwVoice, int vel, int toneVol, int trkVo
     spuSetVoiceReg(core, hwVoice, 1, vr);
 }
 
+static u32 s_TickClock;
+
+static int allocHwVoice(int core)
+{
+    int best = 0;
+    int bestScore = -1;
+
+    for (int v = 0; v < 24; v++) {
+        VoiceAlloc *va = &s_VoicePool[core][v];
+        u16 envx = spuRead((u32)core * 0x400 + (u32)v * 16 + 10); /* ENVX */
+        int score;
+
+        if (!va->owner || (envx == 0 && (s_TickClock - va->startTick) >= 2)) {
+            return v;
+        }
+        /* Prefer released voices over held voices, and older voices over newer ones */
+        score = (va->released ? 1000000 : 0) + (int)(s_VoiceAgeCounter - va->age);
+        if (score > bestScore) {
+            bestScore = score;
+            best = v;
+        }
+    }
+    return best;
+}
+
+static void updateTrackVoicesVol(SeqTrack *t, int masterVol, int muted)
+{
+    int core = t->core;
+
+    for (int v = 0; v < 24; v++) {
+        VoiceAlloc *va = &s_VoicePool[core][v];
+        if (va->owner == t) {
+            applyVoiceVol(core, v, va->vel, va->toneVol, va->tonePan,
+                          t->vol >> 12, t->exp >> 12, masterVol, t->pan >> 12, muted);
+        }
+    }
+}
+
 static void trackNoteOn(SeqTrack *t, int masterVol, int muted)
 {
     NativeTone tone;
     u16 pitch;
+    u32 adsr;
+    int v;
+    VoiceAlloc *va;
 
-    if (t->hwVoice < 0 || !t->bank || !getTone(t->bank, t->prog, t->lastNote, t->lastVel, &tone)) {
+    if (!t->bank || !getTone(t->bank, t->prog, t->lastNote, t->lastVel, &tone)) {
         return;
     }
-    pitch = calcSpuPitch(t->lastNote, tone.pitchOff, t->transpose, t->pitchBend, t->bendRange);
+    v = allocHwVoice(t->core);
+    va = &s_VoicePool[t->core][v];
+    va->owner = t;
+    va->note = t->lastNote;
+    va->vel = t->lastVel;
+    va->toneVol = tone.vol;
+    va->tonePan = tone.pan;
+    va->pitchOff = tone.pitchOff;
+    va->released = 0;
+    va->age = ++s_VoiceAgeCounter;
+    va->startTick = s_TickClock;
+
+    pitch = calcSpuPitch(t->lastNote, tone.pitchOff, t->transpose, t->detune, t->pitchBend, t->bendRange);
+    adsr = (tone.adsr & ~t->adsrMask) | (t->adsrVal & t->adsrMask);
     t->lastToneVol = tone.vol;
-    spuSetVoiceAddr(t->core, t->hwVoice, t->bank->spuAddr + tone.ssa, t->bank->spuAddr + tone.lsa);
-    spuSetVoiceReg(t->core, t->hwVoice, 2, pitch);
-    spuSetVoiceReg(t->core, t->hwVoice, 3, (u16)(tone.adsr & 0xFFFFu));
-    spuSetVoiceReg(t->core, t->hwVoice, 4, (u16)(tone.adsr >> 16));
-    applyVoiceVol(t->core, t->hwVoice, t->lastVel, tone.vol, t->vol >> 12, t->exp >> 12, masterVol, t->pan >> 12, muted);
-    spuKeyOn(t->core, 1u << t->hwVoice);
+    spuSetVoiceAddr(t->core, v, t->bank->spuAddr + tone.ssa, t->bank->spuAddr + tone.lsa);
+    spuSetVoiceReg(t->core, v, 2, pitch);
+    spuSetVoiceReg(t->core, v, 3, (u16)(adsr & 0xFFFFu));
+    spuSetVoiceReg(t->core, v, 4, (u16)(adsr >> 16));
+    applyVoiceVol(t->core, v, t->lastVel, tone.vol, tone.pan, t->vol >> 12, t->exp >> 12, masterVol, t->pan >> 12, muted);
+    spuKeyOn(t->core, 1u << v);
 }
 
 static void trackNoteOff(SeqTrack *t)
 {
-    if (t->hwVoice >= 0) {
-        spuKeyOff(t->core, 1u << t->hwVoice);
+    int core = t->core;
+    u32 mask = 0;
+
+    for (int v = 0; v < 24; v++) {
+        VoiceAlloc *va = &s_VoicePool[core][v];
+        if (va->owner == t && !va->released) {
+            va->released = 1;
+            mask |= (1u << v);
+        }
+    }
+    if (mask) {
+        spuKeyOff(core, mask);
+    }
+}
+
+static void trackNoteOffByNote(SeqTrack *t, int note)
+{
+    int core = t->core;
+    u32 mask = 0;
+
+    for (int v = 0; v < 24; v++) {
+        VoiceAlloc *va = &s_VoicePool[core][v];
+        if (va->owner == t && !va->released && va->note == note) {
+            va->released = 1;
+            mask |= (1u << v);
+        }
+    }
+    if (mask) {
+        spuKeyOff(core, mask);
+    } else {
+        trackNoteOff(t);
     }
 }
 
@@ -549,11 +692,71 @@ static void execOpcode(BgmSeq *seq, SeqTrack *t, int masterVol, int muted)
         t->ptr = NULL;
         t->active = 0;
         return;
+    case 0x30: /* ADSR reset */
+        t->adsrMask = 0;
+        t->adsrVal = 0;
+        break;
+    case 0x31: /* ADSR Attack Rate */
+        if (t->ptr < t->end) {
+            u32 v = *t->ptr++ & 0x7Fu;
+            t->adsrMask |= 0x00007F00u;
+            t->adsrVal = (t->adsrVal & ~0x00007F00u) | (v << 8);
+        }
+        break;
+    case 0x32: /* ADSR Decay Rate */
+        if (t->ptr < t->end) {
+            u32 v = *t->ptr++ & 0x0Fu;
+            t->adsrMask |= 0x000000F0u;
+            t->adsrVal = (t->adsrVal & ~0x000000F0u) | (v << 4);
+        }
+        break;
+    case 0x33: /* ADSR Sustain Level */
+        if (t->ptr < t->end) {
+            u32 v = *t->ptr++ & 0x0Fu;
+            t->adsrMask |= 0x0000000Fu;
+            t->adsrVal = (t->adsrVal & ~0x0000000Fu) | v;
+        }
+        break;
+    case 0x34: /* ADSR Sustain Rate */
+        if (t->ptr < t->end) {
+            u32 v = *t->ptr++ & 0x7Fu;
+            t->adsrMask |= 0x1FC00000u; /* adsr2 bits 12..6 */
+            t->adsrVal = (t->adsrVal & ~0x1FC00000u) | (v << 22);
+        }
+        break;
+    case 0x35: /* ADSR Release Rate */
+        if (t->ptr < t->end) {
+            u32 v = *t->ptr++ & 0x1Fu;
+            t->adsrMask |= 0x001F0000u;
+            t->adsrVal = (t->adsrVal & ~0x001F0000u) | (v << 16);
+        }
+        break;
+    case 0x36: /* ADSR Attack Mode */
+        if (t->ptr < t->end) {
+            u32 v = (*t->ptr++ >> 2) & 1u;
+            t->adsrMask |= 0x00008000u;
+            t->adsrVal = (t->adsrVal & ~0x00008000u) | (v << 15);
+        }
+        break;
+    case 0x37: /* ADSR Sustain Mode */
+        if (t->ptr < t->end) {
+            u32 v = *t->ptr++;
+            u32 m = ((v & 4u) << 29) | ((v & 2u) << 29);
+            t->adsrMask |= 0xC0000000u;
+            t->adsrVal = (t->adsrVal & ~0xC0000000u) | m;
+        }
+        break;
+    case 0x38: /* ADSR Release Mode */
+        if (t->ptr < t->end) {
+            u32 v = (*t->ptr++ >> 2) & 1u;
+            t->adsrMask |= 0x00200000u;
+            t->adsrVal = (t->adsrVal & ~0x00200000u) | (v << 21);
+        }
+        break;
     case 0x01: /* Measure marker */
     case 0x03: /* NOP */
     case 0x29: case 0x2A: case 0x2B: /* Portamento switches */
     case 0x2E: case 0x2F: /* Reverb off/on */
-    case 0x30: /* ADSR reset */
     case 0x41: case 0x49: case 0x51: /* LFO off */
     case 0x60: case 0x61: case 0x64: case 0x65: case 0x68: case 0x69:
     case 0x7F:
@@ -604,7 +807,6 @@ static void execOpcode(BgmSeq *seq, SeqTrack *t, int masterVol, int muted)
         }
         break;
     case 0x0A: case 0x0D: case 0x3C: case 0x3D: case 0x3E: case 0x3F:
-    case 0x31: case 0x32: case 0x33: case 0x34: case 0x35: case 0x36: case 0x37: case 0x38:
     case 0x42: case 0x44: case 0x46: case 0x4A: case 0x4C: case 0x4E: case 0x52: case 0x54: case 0x56:
     case 0x5A: case 0x5B: case 0x6C: case 0x70: case 0x71: case 0x79:
         if (t->ptr < t->end) t->ptr++;
@@ -643,11 +845,11 @@ static void execOpcode(BgmSeq *seq, SeqTrack *t, int masterVol, int muted)
             t->lastNote = t->ptr[0];
             t->ptr += 2;
         }
-        trackNoteOff(t);
+        trackNoteOffByNote(t, t->lastNote);
         break;
     case 0x1A: /* Note off (note) */
         if (t->ptr < t->end) t->lastNote = *t->ptr++;
-        trackNoteOff(t);
+        trackNoteOffByNote(t, t->lastNote);
         break;
     case 0x1B: /* Note off (vel) */
         if (t->ptr < t->end) t->ptr++;
@@ -748,11 +950,11 @@ static void execOpcode(BgmSeq *seq, SeqTrack *t, int masterVol, int muted)
         if (t->ptr + 3 <= t->end) t->ptr += 3;
         else t->ptr = t->end;
         break;
-    case 0x58: /* Transpose set */
-        if (t->ptr < t->end) t->transpose = (s8)*t->ptr++;
+    case 0x58: /* Fine detune set */
+        if (t->ptr < t->end) t->detune = (s8)*t->ptr++;
         break;
-    case 0x59: /* Transpose add */
-        if (t->ptr < t->end) t->transpose = (s8)(t->transpose + (s8)*t->ptr++);
+    case 0x59: /* Fine detune add */
+        if (t->ptr < t->end) t->detune = (s8)(t->detune + (s8)*t->ptr++);
         break;
     case 0x5C: /* Pitch bend */
         if (t->ptr + 2 <= t->end) {
@@ -780,8 +982,8 @@ static void tickTrack(BgmSeq *seq, SeqTrack *t, int masterVol, int muted, int vo
     if (t->volCnt > 0) { t->vol += t->volStep; t->volCnt--; dirty = 1; }
     if (t->expCnt > 0) { t->exp += t->expStep; t->expCnt--; dirty = 1; }
     if (t->panCnt > 0) { t->pan += t->panStep; t->panCnt--; dirty = 1; }
-    if (dirty && t->hwVoice >= 0) {
-        applyVoiceVol(t->core, t->hwVoice, t->lastVel, t->lastToneVol, t->vol >> 12, t->exp >> 12, masterVol, t->pan >> 12, muted);
+    if (dirty) {
+        updateTrackVoicesVol(t, masterVol, muted);
     }
     t->waitCnt--;
     while (t->active && t->ptr && t->waitCnt <= 0 && guard++ < 64) {
@@ -798,13 +1000,33 @@ static void tickTrack(BgmSeq *seq, SeqTrack *t, int masterVol, int muted, int vo
 static FfxModAudioStream *s_ModBgm;
 static int s_ModBgmId = -1;
 
+static void releaseTrackVoices(SeqTrack *t)
+{
+    int core = t->core;
+    u32 mask = 0;
+
+    for (int v = 0; v < 24; v++) {
+        VoiceAlloc *va = &s_VoicePool[core][v];
+        if (va->owner == t) {
+            if (!va->released) {
+                mask |= (1u << v);
+            }
+            va->owner = NULL;
+            va->released = 1;
+        }
+    }
+    if (mask) {
+        spuKeyOff(core, mask);
+    }
+}
+
 static void stopBgmSlot(int slot)
 {
     BgmSeq *b = &s_Bgm[slot];
 
     if (b->active) {
         for (int i = 0; i < b->numTracks; i++) {
-            trackNoteOff(&b->tracks[i]);
+            releaseTrackVoices(&b->tracks[i]);
         }
         free(b->data);
         memset(b, 0, sizeof(*b));
@@ -821,6 +1043,7 @@ static void startBgmFromData(int slot, int bgmId, const u8 *raw, u32 size)
     BgmSeq *b = &s_Bgm[slot];
     u8 trackCount;
     s16 bankId;
+    u16 ppqn;
     const u8 *p;
     WaveBank *bank;
 
@@ -830,6 +1053,7 @@ static void startBgmFromData(int slot, int bgmId, const u8 *raw, u32 size)
     }
     bankId = (s16)rd16(raw + 6);
     trackCount = raw[8];
+    ppqn = rd16(raw + 14);
     if (trackCount == 0 || trackCount > MAX_BGM_TRACKS) {
         trackCount = trackCount > MAX_BGM_TRACKS ? MAX_BGM_TRACKS : 1;
     }
@@ -847,6 +1071,7 @@ static void startBgmFromData(int slot, int bgmId, const u8 *raw, u32 size)
     b->bgmId = bgmId;
     b->bank = bank;
     b->numTracks = trackCount;
+    b->ppqn = ppqn ? ppqn : 48;
     b->tempo = 120 << 12;
     b->masterVol = 127 << 12;
     b->active = 1;
@@ -875,7 +1100,6 @@ static void startBgmFromData(int slot, int bgmId, const u8 *raw, u32 size)
         t->pan = 64 << 12;
         t->bendRange = 2;
         t->core = 0;
-        t->hwVoice = (i > 0 && i <= 22) ? (i - 1) : -1;
         t->active = 1;
     }
 
@@ -937,6 +1161,124 @@ static void playBgmById(int bgmId)
     }
     if (s_StagedBgmData && s_StagedBgmSize >= 36) {
         startBgmFromData(0, bgmId, s_StagedBgmData, s_StagedBgmSize);
+    }
+}
+
+/* ---- SE Block / Separate SE Playback ---- */
+
+static SeqTrack *allocSeTrack(void)
+{
+    for (int i = 0; i < MAX_SE_TRACKS; i++) {
+        if (!s_SeTracks[i].active) {
+            return &s_SeTracks[i];
+        }
+    }
+    /* Evict oldest SE track (slot 0) */
+    releaseTrackVoices(&s_SeTracks[0]);
+    memset(&s_SeTracks[0], 0, sizeof(s_SeTracks[0]));
+    return &s_SeTracks[0];
+}
+
+static void startSeTracks(const u8 *entry, u32 entryMax, int seType, int handle, int seId, int pan, int vol)
+{
+    u8 numTracks;
+    u32 pos;
+    WaveBank *bank;
+
+    if (!entry || entryMax < 7) {
+        return;
+    }
+    numTracks = entry[0];
+    if (numTracks == 0 || numTracks > MAX_SE_TRACKS) {
+        return;
+    }
+    pos = 5u + (u32)numTracks * 2u;
+    if (pos > entryMax) {
+        return;
+    }
+    bank = findBankBySlot(0);
+    if (!bank) {
+        loadWaveFromDisc(0, 0);
+        bank = findBankBySlot(0);
+    }
+    for (int i = 0; i < (int)numTracks; i++) {
+        u16 tlen = rd16(entry + 5 + i * 2);
+        SeqTrack *t;
+
+        if (pos + tlen > entryMax) {
+            break;
+        }
+        t = allocSeTrack();
+        memset(t, 0, sizeof(*t));
+        t->ptr = entry + pos;
+        t->end = entry + pos + tlen;
+        pos += tlen;
+        t->waitCnt = (int)readVlq(&t->ptr, t->end) + 1;
+        t->bank = bank;
+        t->lastVel = 127;
+        t->vol = 127 << 12;
+        t->exp = 127 << 12;
+        t->pan = (s32)(pan & 0x7Fu) << 12;
+        t->bendRange = 2;
+        t->core = 1;
+        t->seType = seType;
+        t->seId = seId;
+        t->seHandle = handle;
+        t->seMasterVol = (s32)(vol & 0x7Fu) << 12;
+        t->seMasterPan = (s32)(pan & 0x7Fu) << 12;
+        t->active = 1;
+    }
+}
+
+static void startSe(int type, int handle, int seId, int pan, int vol)
+{
+    if (type == 0) {
+        /* SeBlock ("SeBlock ", u16 unk, u16 count, u32 size, u32 offs[count], data...) */
+        u32 count, dataBase, off;
+
+        if (!s_SebData || s_SebSize < 20) {
+            return;
+        }
+        count = rd16(s_SebData + 10);
+        if (count == 0 || (u32)seId >= count) {
+            return;
+        }
+        dataBase = 16u + count * 4u;
+        if (dataBase >= s_SebSize) {
+            return;
+        }
+        off = rd32(s_SebData + 16u + (u32)seId * 4u);
+        if (off == 0xFFFFFFFFu || dataBase + off >= s_SebSize) {
+            return;
+        }
+        startSeTracks(s_SebData + dataBase + off, s_SebSize - (dataBase + off), type, handle, seId, pan, vol);
+    } else if (type == 1) {
+        /* Separate SE */
+        for (int i = 0; i < MAX_SEP_SLOTS; i++) {
+            if (s_Seps[i].used && s_Seps[i].id == seId && s_Seps[i].data && s_Seps[i].size >= 24) {
+                /* SEP files begin with a 16-byte header ("SEP " or similar) before the SE track block */
+                if (memcmp(s_Seps[i].data, "SEP ", 4) == 0 && s_Seps[i].size > 32) {
+                    startSeTracks(s_Seps[i].data + 16, s_Seps[i].size - 16, type, handle, seId, pan, vol);
+                } else {
+                    startSeTracks(s_Seps[i].data, s_Seps[i].size, type, handle, seId, pan, vol);
+                }
+                break;
+            }
+        }
+    }
+}
+
+static void stopSe(int type, int seId)
+{
+    for (int i = 0; i < MAX_SE_TRACKS; i++) {
+        SeqTrack *t = &s_SeTracks[i];
+        if (!t->active) {
+            continue;
+        }
+        if ((type < 0 || t->seType == type) && (seId < 0 || t->seId == seId || t->seHandle == seId)) {
+            releaseTrackVoices(t);
+            t->active = 0;
+        }
     }
 }
 
@@ -1173,7 +1515,6 @@ static void straightSample(s32 out[2])
 static u32 s_StatusEeAddr;
 static u32 s_StatusWords[16];
 static u32 s_SampleCount;
-static u32 s_TickClock;
 static unsigned long long s_TotalSamples;
 static unsigned long long s_TotalCommands;
 
@@ -1303,10 +1644,14 @@ static void execPacketCommand(const u32 *w)
             }
         }
         break;
+    case 0x25: /* SqsSeStop(type, seId) */
+        stopSe((int)w[1], (int)w[2]);
+        break;
     case 0x26: /* SqsSeBlockDataSend */
         {
-            u32 sz = rd32(iopRam + BUF_MUSIC_ADDR + 4);
+            u32 sz = rd32(iopRam + BUF_MUSIC_ADDR + 12);
             if (sz > 0 && sz <= 0x10000) {
+                stopSe(0, -1);
                 free(s_SebData);
                 s_SebData = malloc(sz);
                 if (s_SebData) {
@@ -1339,8 +1684,71 @@ static void execPacketCommand(const u32 *w)
             }
         }
         break;
-    case 0x28: /* SqsSeBlockWaveLoad(slot, flag) */
-        loadWaveFromDisc((int)w[1], (int)w[1]);
+    case 0x28: /* SqsSeBlockWaveLoad(seIdx, flag) */
+        /* Resident SE wave slots (0, 1, 2) are loaded via 0x0F (SqsWaveSlotLoad);
+         * ensure slot 0 is present without loading unrelated BGM wave banks. */
+        if (!findBankBySlot(0)) {
+            loadWaveFromDisc(0, 0);
+        }
+        break;
+    case 0x29: /* SqsSePlay(type, handle, seId, pan, vol) */
+    case 0x2A: /* SqsSeTimePlay(type, handle, seId, pan, vol, time) */
+        startSe((int)w[1], (int)w[2], (int)w[3], (int)(w[4] & 0x7Fu), (int)(w[5] & 0x7Fu));
+        break;
+    case 0x2B: /* SqsSeVolumeDirect(type, seId, vol) */
+        for (int i = 0; i < MAX_SE_TRACKS; i++) {
+            SeqTrack *t = &s_SeTracks[i];
+            if (t->active && t->seType == (int)w[1] && (t->seId == (int)w[2] || t->seHandle == (int)w[2])) {
+                t->seMasterVol = (s32)(w[3] & 0x7Fu) << 12;
+                t->seMasterVolCnt = 0;
+                t->seFadeOutStop = 0;
+                updateTrackVoicesVol(t, t->seMasterVol >> 12, (s_GlobalMuteFlags & 2) != 0);
+            }
+        }
+        break;
+    case 0x2C: /* SqsSeVolumeTranslate(type, seId, time, vol) */
+        for (int i = 0; i < MAX_SE_TRACKS; i++) {
+            SeqTrack *t = &s_SeTracks[i];
+            if (t->active && t->seType == (int)w[1] && (t->seId == (int)w[2] || t->seHandle == (int)w[2])) {
+                int cnt = (int)w[3];
+                s32 target = (s32)(w[4] & 0x7Fu) << 12;
+                t->seFadeOutStop = 0;
+                if (cnt > 0) {
+                    t->seMasterVolCnt = cnt;
+                    t->seMasterVolStep = (target - t->seMasterVol) / cnt;
+                } else {
+                    t->seMasterVol = target;
+                    t->seMasterVolCnt = 0;
+                    updateTrackVoicesVol(t, t->seMasterVol >> 12, (s_GlobalMuteFlags & 2) != 0);
+                }
+            }
+        }
+        break;
+    case 0x2D: /* SqsSePanDirect(type, seId, pan) */
+        for (int i = 0; i < MAX_SE_TRACKS; i++) {
+            SeqTrack *t = &s_SeTracks[i];
+            if (t->active && t->seType == (int)w[1] && (t->seId == (int)w[2] || t->seHandle == (int)w[2])) {
+                t->pan = (s32)(w[3] & 0x7Fu) << 12;
+                t->panCnt = 0;
+                updateTrackVoicesVol(t, t->seMasterVol >> 12, (s_GlobalMuteFlags & 2) != 0);
+            }
+        }
+        break;
+    case 0x31: /* SqsSeVolumeFadeOut(type, seId, time) */
+        for (int i = 0; i < MAX_SE_TRACKS; i++) {
+            SeqTrack *t = &s_SeTracks[i];
+            if (t->active && t->seType == (int)w[1] && (t->seId == (int)w[2] || t->seHandle == (int)w[2])) {
+                int cnt = (int)w[3];
+                if (cnt > 0) {
+                    t->seMasterVolCnt = cnt;
+                    t->seMasterVolStep = -t->seMasterVol / cnt;
+                    t->seFadeOutStop = 1;
+                } else {
+                    releaseTrackVoices(t);
+                    t->active = 0;
+                }
+            }
+        }
         break;
     case 0x32: /* iVoiceStop */
         stopVoice();
@@ -1405,6 +1813,8 @@ static void execPacketCommand(const u32 *w)
 
 /* ---- Public Interface (iop.h) ---- */
 
+static u32 s_SeTickDiv;
+
 int nativeBoot(void)
 {
     spuInitNative();
@@ -1412,11 +1822,15 @@ int nativeBoot(void)
     memset(s_Bgm, 0, sizeof(s_Bgm));
     memset(s_SeTracks, 0, sizeof(s_SeTracks));
     memset(s_Seps, 0, sizeof(s_Seps));
+    memset(s_VoicePool, 0, sizeof(s_VoicePool));
     memset(&s_Voice, 0, sizeof(s_Voice));
     memset(&s_Straight, 0, sizeof(s_Straight));
     s_Straight.areaSize = 0xC800;
     s_Straight.vol = 127;
     s_SpuCursor = SPU_MEM_START;
+    s_SpuDynamicBase = SPU_MEM_START;
+    s_VoiceAgeCounter = 0;
+    s_SeTickDiv = 0;
     s_StatusEeAddr = 0;
     s_SampleCount = 0;
     s_TickClock = 0;
@@ -1432,7 +1846,6 @@ static void sequencerTick(void)
     for (int s = 0; s < MAX_BGM_SLOTS; s++) {
         BgmSeq *b = &s_Bgm[s];
         int anyActive = 0;
-
         int volDirty = 0;
 
         if (!b->active) {
@@ -1449,9 +1862,10 @@ static void sequencerTick(void)
                 continue;
             }
         }
-        b->tempoAcc += b->tempo;
-        while (b->tempoAcc >= (120 << 12)) {
-            b->tempoAcc -= (120 << 12);
+        /* Exact tick rate: (tempo BPM * ppqn) / 60 ticks/sec, stepped at 240 Hz */
+        b->tempoAcc += (s64)b->tempo * (s64)(b->ppqn ? b->ppqn : 48);
+        while (b->tempoAcc >= ((s64)(240 * 60) << 12)) {
+            b->tempoAcc -= ((s64)(240 * 60) << 12);
             for (int i = 0; i < b->numTracks; i++) {
                 tickTrack(b, &b->tracks[i], b->masterVol >> 12, b->muted || (s_GlobalMuteFlags & 1), volDirty);
             }
@@ -1460,9 +1874,8 @@ static void sequencerTick(void)
         if (volDirty) {
             for (int i = 0; i < b->numTracks; i++) {
                 SeqTrack *t = &b->tracks[i];
-                if (t->active && t->hwVoice >= 0) {
-                    applyVoiceVol(t->core, t->hwVoice, t->lastVel, t->lastToneVol, t->vol >> 12, t->exp >> 12,
-                                  b->masterVol >> 12, t->pan >> 12, b->muted || (s_GlobalMuteFlags & 1));
+                if (t->active) {
+                    updateTrackVoicesVol(t, b->masterVol >> 12, b->muted || (s_GlobalMuteFlags & 1));
                 }
             }
         }
@@ -1476,9 +1889,29 @@ static void sequencerTick(void)
             stopBgmSlot(s);
         }
     }
-    for (int i = 0; i < MAX_SE_TRACKS; i++) {
-        if (s_SeTracks[i].active) {
-            tickTrack(NULL, &s_SeTracks[i], 127, (s_GlobalMuteFlags & 2) != 0, 0);
+    /* SE tracks run at 60 Hz (every 4th 240 Hz tick) */
+    if (++s_SeTickDiv >= 4) {
+        s_SeTickDiv = 0;
+        for (int i = 0; i < MAX_SE_TRACKS; i++) {
+            SeqTrack *t = &s_SeTracks[i];
+            int seVolDirty = 0;
+
+            if (!t->active) {
+                continue;
+            }
+            if (t->seMasterVolCnt > 0) {
+                t->seMasterVol += t->seMasterVolStep;
+                if (t->seMasterVol < 0) t->seMasterVol = 0;
+                if (t->seMasterVol > (127 << 12)) t->seMasterVol = 127 << 12;
+                t->seMasterVolCnt--;
+                seVolDirty = 1;
+                if (t->seMasterVolCnt == 0 && t->seFadeOutStop) {
+                    releaseTrackVoices(t);
+                    t->active = 0;
+                    continue;
+                }
+            }
+            tickTrack(NULL, t, t->seMasterVol >> 12, (s_GlobalMuteFlags & 2) != 0, seVolDirty);
         }
     }
     updateEeStatus();
