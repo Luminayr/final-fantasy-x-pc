@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <title>Water sphere and crossed blades of light</title>
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0b1440"/><stop offset=".38" stop-color="#3b2a78"/>
+      <stop offset=".58" stop-color="#d4587a"/><stop offset=".69" stop-color="#ffb566"/>
+    </linearGradient>
+    <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f08a6c"/><stop offset=".2" stop-color="#26648f"/><stop offset="1" stop-color="#06163c"/>
+    </linearGradient>
+    <radialGradient id="orb" cx=".5" cy=".42" r=".58">
+      <stop offset="0" stop-color="#2fb4dc"/><stop offset=".5" stop-color="#0f6fb4"/>
+      <stop offset=".85" stop-color="#0a3a80"/><stop offset="1" stop-color="#58dcf5"/>
+    </radialGradient>
+    <linearGradient id="a" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="#d3fbff"/><stop offset="1" stop-color="#5ce1f7"/>
+    </linearGradient>
+    <linearGradient id="b" x1="1" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fffbe6"/><stop offset=".5" stop-color="#ffdf94"/><stop offset="1" stop-color="#ff9d52"/>
+    </linearGradient>
+    <radialGradient id="mote"><stop offset="0" stop-color="#fff"/><stop offset=".25" stop-color="#c9fff2" stop-opacity=".9"/><stop offset="1" stop-color="#6ff0e0" stop-opacity="0"/></radialGradient>
+    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="22"/></filter>
+    <clipPath id="tile"><rect x="100" y="100" width="824" height="824" rx="186"/></clipPath>
+    <clipPath id="ball"><circle cx="512" cy="512" r="300"/></clipPath>
+    <path id="p" d="M232 212 C390 330 640 600 812 820 C590 690 350 440 232 212Z"/>
+    <path id="q" d="M806 204 C720 420 470 690 214 822 C370 610 600 350 806 204Z"/>
+  </defs>
+  <g clip-path="url(#tile)">
+    <rect x="100" y="100" width="824" height="824" fill="url(#sky)"/>
+    <rect x="100" y="668" width="824" height="256" fill="url(#sea)"/>
+    <g stroke="#ffd9a0" stroke-linecap="round" stroke-width="7" opacity=".55">
+      <path d="M130 704H250M790 700H900M160 752H226M820 760H884M330 868H470M560 890H690"/>
+    </g>
+    <circle cx="512" cy="512" r="312" fill="#5fe3ff" opacity=".5" filter="url(#glow)"/>
+    <circle cx="512" cy="512" r="300" fill="url(#orb)"/>
+    <g clip-path="url(#ball)" fill="none" stroke="#a5f3ff" stroke-linecap="round">
+      <path d="M200 590C330 520 420 660 560 600S740 540 830 600V830H200Z" fill="#062a68" stroke="none" opacity=".45"/>
+      <path d="M200 590C330 520 420 660 560 600S740 540 830 600" stroke-width="8" opacity=".5"/>
+      <path d="M200 680C340 620 430 740 570 690S740 640 830 690" stroke-width="6" opacity=".3"/>
+    </g>
+    <path d="M300 400A242 242 0 0 1 440 281" fill="none" stroke="#fff" stroke-width="20" stroke-linecap="round" opacity=".75"/>
+    <circle cx="512" cy="512" r="297" fill="none" stroke="#baf7ff" stroke-width="6" opacity=".8"/>
+    <g filter="url(#glow)" opacity=".85"><use href="#q" fill="#ffb35c"/><use href="#p" fill="#7af0ff"/></g>
+    <use href="#q" fill="url(#b)"/>
+    <g clip-path="url(#ball)"><use href="#p" fill="#0a2f6c" opacity=".45" transform="translate(-7 12)"/></g>
+    <use href="#p" fill="url(#a)"/>
+    <g fill="url(#mote)">
+      <circle cx="512" cy="196" r="34"/><circle cx="640" cy="160" r="20"/><circle cx="186" cy="420" r="30"/>
+      <circle cx="850" cy="470" r="36"/><circle cx="868" cy="350" r="18"/><circle cx="512" cy="846" r="26"/><circle cx="384" cy="150" r="16"/>
+    </g>
+  </g>
+</svg>
