@@ -166,6 +166,28 @@ static void load(const OvlOverlay *o)
             *ovlSlots[unit->slot + j] = ffxGetPointer(address);
         }
     }
+    if (ffxRegion && ffxRegion->id != FFX_REGION_PAL) {
+        /* Verify the loaded non-PAL overlay header callbacks resolve to registered C functions.
+         * If the non-PAL disc built this overlay at shifted offsets, fall back cleanly to standIn
+         * instead of jumping into raw MIPS bytes in ffxImage. */
+        BattleEffectOverlay *cb = (BattleEffectOverlay *)(ffxImage + FFX_OVERLAY_START);
+        u32 vecs[4] = { cb->start, cb->release, cb->beforeCamera, cb->drawPass };
+        int mismatch = 0;
+
+        for (i = 0; i < 4; i++) {
+            u32 w = vecs[i];
+            if (w >= FFX_OVERLAY_START && w < FFX_OVERLAY_START + FFX_OVERLAY_SPACE &&
+                ((w & 3u) != 0 || ffxOverlayFunctionAt[(w - FFX_OVERLAY_START) >> 2] == 0)) {
+                mismatch = 1;
+                break;
+            }
+        }
+        if (mismatch) {
+            ffxLog("effect overlay %d header mismatch on %s (start=0x%08X), using stand-in",
+                   o->file, ffxRegion->key, cb->start);
+            *cb = *standIn(o->file);
+        }
+    }
 }
 
 BattleEffectOverlay *ffxEffectOverlay(int file)
