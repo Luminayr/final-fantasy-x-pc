@@ -1,0 +1,54 @@
+name: Bug report
+description: Something in the port behaves differently from the original game or crashes
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not attach game files, disc images, or extracted game data.
+        Screenshots and crash report logs (`ffx-crash-*.log`) are welcome and very helpful!
+        Crash reports are saved in:
+        - **macOS**: `~/Library/Application Support/ffx-pc/crashes/`
+        - **Windows**: `%APPDATA%\ffx-pc\crashes\`
+        - **Linux**: `~/.local/share/ffx-pc/crashes/`
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit
+      placeholder: "e.g. 0.1-alpha or 9f6757c6"
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options: [macOS (Apple Silicon), macOS (Intel), Windows (x64), Linux (x86-64), Linux (ARM64), Other]
+    validations:
+      required: true
+  - type: dropdown
+    id: region
+    attributes:
+      label: Disc region
+      options: [PAL (SCES_504.90), USA (SLUS_203.12), Japan (SLPS_250.50), Japan International (SLPS_250.88), Korea International (SLPM_675.13), Unknown]
+    validations:
+      required: true
+  - type: dropdown
+    id: renderer
+    attributes:
+      label: Renderer & sound backend
+      options: [hw + iop (default), hw + native, gs + iop, soft + iop, Other]
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did the original game do instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce (area/event, settings, input)
+  - type: textarea
+    id: crash_log
+    attributes:
+      label: Crash report or console log (optional)
+      description: Paste the contents of the latest `ffx-crash-*.log` file if the game crashed.
+      render: text
