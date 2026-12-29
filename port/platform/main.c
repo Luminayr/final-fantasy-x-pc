@@ -1,10 +1,12 @@
 /* The program: options, loading of the data, the game's main function, and the report at the end. */
 #include "platform.h"
+#include "crash_report.h"
 #include "atel_dbg.h"
 #include "ffx_features.h"
 #include "ffx_debug_menus.h"
 #ifdef FFX_SDL
 #include "sdl_host.h"
+#include <SDL3/SDL.h>
 #endif
 #include "host.h"
 #include "mods.h"
@@ -37,10 +39,48 @@ void ffxStop(const char *reason)
     _Exit(0);      /* other coroutines still have their stacks */
 }
 
-/* Runs on its own thread: only reads, and only when the game is stuck anyway */
-static void crashed(void)
+static void setupCrashFolder(char *out, size_t cap)
 {
-    ffxLog("crash in frame %u", ffxFrameCount);
+    const char *env = getenv("FFX_CRASH_DIR");
+    char parent[1024];
+
+    out[0] = 0;
+    if (env && *env) {
+        snprintf(out, cap, "%s", env);
+        hostMakeDirectory(out);
+        return;
+    }
+#ifdef _WIN32
+    {
+        const char *appdata = getenv("APPDATA");
+        if (appdata && *appdata) {
+            snprintf(parent, sizeof(parent), "%s\\ffx-pc", appdata);
+            hostMakeDirectory(parent);
+            snprintf(out, cap, "%s\\crashes", parent);
+            hostMakeDirectory(out);
+        }
+    }
+#elif defined(__APPLE__)
+    {
+        const char *home = getenv("HOME");
+        if (home && *home) {
+            snprintf(parent, sizeof(parent), "%s/Library/Application Support/ffx-pc", home);
+            hostMakeDirectory(parent);
+            snprintf(out, cap, "%s/crashes", parent);
+            hostMakeDirectory(out);
+        }
+    }
+#else
+    {
+        const char *home = getenv("HOME");
+        if (home && *home) {
+            snprintf(parent, sizeof(parent), "%s/.local/share/ffx-pc", home);
+            hostMakeDirectory(parent);
+            snprintf(out, cap, "%s/crashes", parent);
+            hostMakeDirectory(out);
+        }
+    }
+#endif
 }
 
 static void watch(void)
@@ -561,7 +601,42 @@ int main(int argc, char **argv)
         fprintf(stderr, "ffx: failed to start ATEL debug server on port %d\n", ffxOptions.atelDebugPort);
         return 1;
     }
-    hostCatchCrashes(crashed);
+    {
+        char crashDir[1024], prevReport[1024], scaleText[16];
+
+        ffxCrashInstall("0.1-alpha");
+        setupCrashFolder(crashDir, sizeof(crashDir));
+        if (crashDir[0]) {
+            if (ffxCrashTakePreviousReport(crashDir, prevReport, (unsigned)sizeof(prevReport))) {
+                ffxLog("previous crash report: %s", prevReport);
+#ifdef FFX_SDL
+                if (ffxOptions.window && !ffxOptions.padScript && !ffxOptions.clock) {
+                    char msg[1280];
+                    snprintf(msg, sizeof(msg),
+                             "Final Fantasy X crashed during the previous run.\n\nCrash report saved to:\n%s\n\nPlease attach this file when reporting the issue.",
+                             prevReport);
+                    SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_INFORMATION, "Final Fantasy X — Previous Crash Report", msg, NULL);
+                }
+#endif
+            }
+            ffxCrashSetOutput(crashDir, NULL);
+        }
+        ffxCrashSetContext("Region", ffxRegion ? ffxRegion->title : "unknown");
+        ffxCrashSetContext("ELF", ffxRegion ? ffxRegion->elf : "unknown");
+        ffxCrashSetContext("Renderer", ffxOptions.renderer ? ffxOptions.renderer : (ffxOptions.window ? "hw" : "null"));
+        ffxCrashSetContext("Sound", ffxOptions.sound ? ffxOptions.sound : (ffxOptions.window || ffxOptions.wave ? "iop" : "null"));
+        snprintf(scaleText, sizeof(scaleText), "%dx", ffxOptions.scale ? ffxOptions.scale : 1);
+        ffxCrashSetContext("Scale", scaleText);
+        ffxCrashWatch("frame", &ffxFrameCount, (int)sizeof(ffxFrameCount), FFX_CRASH_WATCH_UNSIGNED);
+        ffxCrashWatch("vsync", &ffxVsyncCount, (int)sizeof(ffxVsyncCount), FFX_CRASH_WATCH_UNSIGNED);
+        ffxCrashWatch("event_id", (const void *)&ffxCrashEventId, (int)sizeof(ffxCrashEventId), FFX_CRASH_WATCH_SIGNED);
+        ffxCrashWatch("map_id", (const void *)&ffxCrashMapId, (int)sizeof(ffxCrashMapId), FFX_CRASH_WATCH_SIGNED);
+        ffxCrashWatch("battle_status", (const void *)&ffxCrashBattleStatus, (int)sizeof(ffxCrashBattleStatus), FFX_CRASH_WATCH_SIGNED);
+        ffxCrashWatch("movie_mode", (const void *)&ffxCrashMovieMode, (int)sizeof(ffxCrashMovieMode), FFX_CRASH_WATCH_SIGNED);
+        ffxCrashWatch("menu_mode", (const void *)&ffxCrashMenuMode, (int)sizeof(ffxCrashMenuMode), FFX_CRASH_WATCH_HEX);
+        ffxCrashWatch("active_overlay", (const void *)&ffxCrashOverlayId, (int)sizeof(ffxCrashOverlayId), FFX_CRASH_WATCH_UNSIGNED);
+        ffxCrashTestTrigger();
+    }
     if (ffxOptions.hangSeconds > 0) {
         hostStartWatchdog(watch);
     }
