@@ -171,8 +171,11 @@ static u32 s_SpuCursor = SPU_MEM_START;
 static u32 s_WaveBaseSector;
 static u32 s_MusicBaseSector;
 
+static void detachBankFromTracks(const WaveBank *b);
+
 static void freeBank(WaveBank *b)
 {
+    detachBankFromTracks(b);
     free(b->progOff);
     free(b->headerData);
     memset(b, 0, sizeof(*b));
@@ -253,11 +256,14 @@ static u32 loadWaveFromMemory(int slot, int waveId, const u8 *raw, u32 rawSize)
     dataBytes = rd32(raw + 4);
     wordCount = rd32(raw + 8);
     recordCount = rd32(raw + 12);
-    progTableBytes = ((wordCount + 3u) & ~3u) * 4u;
-    headerSize = 32u + progTableBytes + recordCount * 32u;
-    if (headerSize > rawSize || dataBytes > SPU_MEM_END - SPU_MEM_START) {
+    u64 progTableBytes64 = (((u64)wordCount + 3ull) & ~3ull) * 4ull;
+    u64 headerSize64 = 32ull + progTableBytes64 + (u64)recordCount * 32ull;
+    if (wordCount > 65536u || recordCount > 65536u || headerSize64 > rawSize || dataBytes > SPU_MEM_END - SPU_MEM_START) {
         return 0;
     }
+    progTableBytes = (u32)progTableBytes64;
+    headerSize = (u32)headerSize64;
+    (void)progTableBytes;
     b = allocBankEntry(slot, waveId);
     if (b->used && b->waveId == waveId) {
         return b->spuAddr;
@@ -273,7 +279,7 @@ static u32 loadWaveFromMemory(int slot, int waveId, const u8 *raw, u32 rawSize)
         b->progOff[i] = rd32(raw + 32 + i * 4);
     }
     spuAddr = allocSpuRam(dataBytes);
-    if (headerSize + dataBytes <= rawSize) {
+    if ((u64)headerSize + dataBytes <= rawSize) {
         spuUpload(spuAddr, raw + headerSize, dataBytes);
     }
     b->used = 1;
@@ -315,11 +321,12 @@ static u32 loadWaveFromDisc(int slot, int waveId)
         u32 dataBytes = rd32(head + 4);
         u32 wordCount = rd32(head + 8);
         u32 recordCount = rd32(head + 12);
-        u32 headerSize = 32u + ((wordCount + 3u) & ~3u) * 4u + recordCount * 32u;
-        totalBytes = headerSize + dataBytes;
-        if (totalBytes > 2 * 1024 * 1024) {
+        u64 headerSize64 = 32ull + ((((u64)wordCount + 3ull) & ~3ull) * 4ull) + (u64)recordCount * 32ull;
+        u64 totalBytes64 = headerSize64 + dataBytes;
+        if (wordCount > 65536u || recordCount > 65536u || totalBytes64 > 2ull * 1024 * 1024) {
             return 0;
         }
+        totalBytes = (u32)totalBytes64;
     }
     sectors = (totalBytes + DISC_SECTOR - 1) / DISC_SECTOR;
     buf = malloc((size_t)sectors * DISC_SECTOR);
@@ -428,6 +435,22 @@ typedef struct SepEntry {
 
 static BgmSeq s_Bgm[MAX_BGM_SLOTS];
 static SeqTrack s_SeTracks[MAX_SE_TRACKS];
+
+static void detachBankFromTracks(const WaveBank *b)
+{
+    for (int s = 0; s < MAX_BGM_SLOTS; s++) {
+        for (int i = 0; i < MAX_BGM_TRACKS; i++) {
+            if (s_Bgm[s].tracks[i].bank == b) {
+                s_Bgm[s].tracks[i].bank = NULL;
+            }
+        }
+    }
+    for (int i = 0; i < MAX_SE_TRACKS; i++) {
+        if (s_SeTracks[i].bank == b) {
+            s_SeTracks[i].bank = NULL;
+        }
+    }
+}
 static u8 *s_SebData;
 static u32 s_SebSize;
 static SepEntry s_Seps[MAX_SEP_SLOTS];
@@ -1450,7 +1473,7 @@ static void sequencerTick(void)
             }
         }
         if (!anyActive && !(s == 0 && s_ModBgm)) {
-            b->active = 0;
+            stopBgmSlot(s);
         }
     }
     for (int i = 0; i < MAX_SE_TRACKS; i++) {
