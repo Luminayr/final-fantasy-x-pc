@@ -1010,7 +1010,7 @@ void TkMenuDrawAbilityMap2(Task *task) {
     TkVU1SyncPath();
     TkMenuDrawKick();
     TkMenuDrawKick();
-    if (task->control.check != 0) {
+    if (task->control.step != 0) {
         eiAbmDraw();
     }
     TkMenuDrawKick();

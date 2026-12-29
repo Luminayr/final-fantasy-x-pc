@@ -239,9 +239,17 @@ int main(int argc, char **argv)
         fputs("ffx: FFX_SCALE is not a number from 1 to 5\n", stderr);
         return 2;
     }
+    int userArgs = 0;
     for (i = 1; i < argc; i++) {
         const char *a = argv[i];
 
+#ifdef __APPLE__
+        /* macOS LaunchServices passes -psn_0_... when launched from Finder/Dock. */
+        if (!strncmp(a, "-psn_", 5)) {
+            continue;
+        }
+#endif
+        userArgs++;
         if (!strcmp(a, "--disc")) {
             ffxOptions.disc = value(argc, argv, &i);
         } else if (!strcmp(a, "--exe")) {
@@ -506,7 +514,7 @@ int main(int argc, char **argv)
     }
 #ifdef FFX_SDL
     /* started without a word, from a file manager: play */
-    ffxOptions.window |= argc == 1;
+    ffxOptions.window |= userArgs == 0;
     if (ffxOptions.window) {
         int interactive = !ffxOptions.padScript && !ffxOptions.clock;
 

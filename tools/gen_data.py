@@ -334,6 +334,17 @@ class Generator:
                 continue
             self.image[label] = address
             self.classes[label] = "image"
+        # Fail loudly if a decomp rename orphaned an override in tools/data_overrides.py
+        declared_bases = {label.split(".")[0] for label in self.decls}
+        unused_types = sorted(set(TYPES) - declared_bases)
+        unused_alias = sorted(set(ALIAS) - declared_bases)
+        if unused_types or unused_alias:
+            parts = []
+            if unused_types:
+                parts.append(f"TYPES={unused_types}")
+            if unused_alias:
+                parts.append(f"ALIAS={unused_alias}")
+            raise RuntimeError("unused data_overrides.py keys (renamed in decomp?): " + ", ".join(parts))
 
     def add_alias(self, o, label, address, runs, size):
         host, why = o.alias(address - o.address, [] if label in ALIAS else runs, 1 if label in ALIAS else size)

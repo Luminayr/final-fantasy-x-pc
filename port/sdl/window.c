@@ -206,27 +206,28 @@ static SDL_GPUTexture *sendPicture(SDL_GPUCommandBuffer *commands, const FfxPict
 }
 
 /* For sharp pixels of equal size at any size of the window: first a whole multiple without smoothing, then the rest with it */
-static SDL_GPUTexture *enlarge(SDL_GPUCommandBuffer *commands, SDL_GPUTexture *source, int *width, int *height, Uint32 w, Uint32 h)
+static SDL_GPUTexture *enlarge(SDL_GPUCommandBuffer *commands, SDL_GPUTexture *source, int *width, int *height, int srcY, int srcH, Uint32 w, Uint32 h)
 {
-    int across = (int)(w + (Uint32)*width - 1) / *width, down = (int)(h + (Uint32)*height - 1) / *height;
+    int inH = srcH > 0 ? srcH : *height;
+    int across = (int)(w + (Uint32)*width - 1) / *width, down = (int)(h + (Uint32)inH - 1) / inH;
     SDL_GPUBlitInfo blit = {
-        .source = { .texture = source, .w = (Uint32)*width, .h = (Uint32)*height }, .load_op = SDL_GPU_LOADOP_DONT_CARE,
-        .filter = SDL_GPU_FILTER_NEAREST,
+        .source = { .texture = source, .y = (Uint32)srcY, .w = (Uint32)*width, .h = (Uint32)inH },
+        .load_op = SDL_GPU_LOADOP_DONT_CARE, .filter = SDL_GPU_FILTER_NEAREST,
     };
 
     across = across > 8 ? 8 : across;
     down = down > 8 ? 8 : down;
-    if (across * *width != s_EnlargedWidth || down * *height != s_EnlargedHeight) {
+    if (across * *width != s_EnlargedWidth || down * inH != s_EnlargedHeight) {
         SDL_GPUTextureCreateInfo info = {
             .type = SDL_GPU_TEXTURETYPE_2D, .format = SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM,
             .usage = SDL_GPU_TEXTUREUSAGE_SAMPLER | SDL_GPU_TEXTUREUSAGE_COLOR_TARGET,
-            .width = (Uint32)(across * *width), .height = (Uint32)(down * *height), .layer_count_or_depth = 1, .num_levels = 1,
+            .width = (Uint32)(across * *width), .height = (Uint32)(down * inH), .layer_count_or_depth = 1, .num_levels = 1,
         };
 
         SDL_ReleaseGPUTexture(sdlDevice(), s_Enlarged);
         s_Enlarged = SDL_CreateGPUTexture(sdlDevice(), &info);
         s_EnlargedWidth = s_Enlarged ? across * *width : 0;
-        s_EnlargedHeight = s_Enlarged ? down * *height : 0;
+        s_EnlargedHeight = s_Enlarged ? down * inH : 0;
     }
     if (!s_Enlarged) {
         return source;
@@ -238,6 +239,32 @@ static SDL_GPUTexture *enlarge(SDL_GPUCommandBuffer *commands, SDL_GPUTexture *s
     *width = s_EnlargedWidth;
     *height = s_EnlargedHeight;
     return s_Enlarged;
+}
+
+static void computeFrameCrop(const FfxDisplayState *display, int height, float *outAspect, int *outSrcY, int *outSrcH)
+{
+    float aspect = ffxAspects[display->aspect];
+    int srcY = 0, srcH = height;
+
+    if (ffxOptions.aspect != FFX_ASPECT_4_3 && display->aspect == FFX_ASPECT_4_3) {
+        int cTop = 0, cBot = 0, mw = 0, mh = 0;
+        if (ffxMovieCrop(&cTop, &cBot, &mw, &mh) && mh > 0) {
+            int activeH = mh - cTop - cBot;
+            if (activeH > mh / 2) {
+                float fmvAspect = (4.0f / 3.0f) * (480.0f / (float)activeH);
+                float maxAspect = ffxAspects[ffxOptions.aspect];
+                if (fmvAspect > maxAspect) fmvAspect = maxAspect;
+                if (fmvAspect > aspect) {
+                    aspect = fmvAspect;
+                    srcY = (cTop * height) / mh;
+                    srcH = height - ((cTop + cBot) * height) / mh;
+                }
+            }
+        }
+    }
+    *outAspect = aspect;
+    *outSrcY = srcY;
+    *outSrcH = srcH;
 }
 
 typedef struct Shown {
@@ -256,7 +283,7 @@ static void present(const Shown *shown)
 
     commands = SDL_AcquireGPUCommandBuffer(sdlDevice());
     if (!commands) {
-        ffxFatal("GPU: %s", SDL_GetError());
+        return;
     }
     source = gpuDisplay(commands, shown->display, &width, &height);
     if (!source) {
@@ -272,31 +299,16 @@ static void present(const Shown *shown)
     SDL_SubmitGPUCommandBuffer(commands);
     commands = SDL_AcquireGPUCommandBuffer(sdlDevice());
     if (!commands) {
-        ffxFatal("GPU: %s", SDL_GetError());
+        return;
     }
     if (!SDL_WaitAndAcquireGPUSwapchainTexture(commands, s_Window, &screen, &w, &h)) {
         ffxLog("window: %s", SDL_GetError());
     }
-    if (screen && source) {
+    if (screen && source && w > 0 && h > 0 && width > 0 && height > 0) {
         /* the picture fills a screen of this shape, whatever its number of pixels */
-        float aspect = ffxAspects[shown->display->aspect];
-        int srcY = 0, srcH = height;
-        if (ffxOptions.aspect != FFX_ASPECT_4_3 && shown->display->aspect == FFX_ASPECT_4_3) {
-            int cTop = 0, cBot = 0, mw = 0, mh = 0;
-            if (ffxMovieCrop(&cTop, &cBot, &mw, &mh) && mh > 0) {
-                int activeH = mh - cTop - cBot;
-                if (activeH > mh / 2) {
-                    float fmvAspect = (4.0f / 3.0f) * (480.0f / (float)activeH);
-                    float maxAspect = ffxAspects[ffxOptions.aspect];
-                    if (fmvAspect > maxAspect) fmvAspect = maxAspect;
-                    if (fmvAspect > aspect) {
-                        aspect = fmvAspect;
-                        srcY = (cTop * height) / mh;
-                        srcH = height - ((cTop + cBot) * height) / mh;
-                    }
-                }
-            }
-        }
+        float aspect;
+        int srcY, srcH;
+        computeFrameCrop(shown->display, height, &aspect, &srcY, &srcH);
         float across = (float)h * aspect;
         SDL_GPUBlitInfo blit = {
             .source = { .texture = source, .y = (Uint32)srcY, .w = (Uint32)width, .h = (Uint32)srcH }, .load_op = SDL_GPU_LOADOP_CLEAR,
@@ -312,9 +324,13 @@ static void present(const Shown *shown)
         if (sdlSettings.scaling == SCALING_PIXELS) {
             blit.filter = SDL_GPU_FILTER_NEAREST;
         } else if (sdlSettings.scaling == SCALING_SHARP && blit.destination.w && blit.destination.h) {
-            blit.source.texture = enlarge(commands, source, &width, &height, blit.destination.w, blit.destination.h);
-            blit.source.w = (Uint32)width;
-            blit.source.h = (Uint32)height;
+            SDL_GPUTexture *enlarged = enlarge(commands, source, &width, &height, srcY, srcH, blit.destination.w, blit.destination.h);
+            if (enlarged != source) {
+                blit.source.texture = enlarged;
+                blit.source.y = 0;
+                blit.source.w = (Uint32)width;
+                blit.source.h = (Uint32)height;
+            }
         }
         SDL_BlitGPUTexture(commands, &blit);
         /* Match side pillarboxes on the white SquareSoft logo screen (event 348) to its exact edge color */
@@ -365,10 +381,13 @@ static void presentSubframe(const Shown *shown, float alpha)
     if (!SDL_WaitAndAcquireGPUSwapchainTexture(commands, s_Window, &screen, &w, &h)) {
         ffxLog("window: %s", SDL_GetError());
     }
-    if (screen && source) {
-        float aspect = ffxAspects[shown->display->aspect], across = (float)h * aspect;
+    if (screen && source && w > 0 && h > 0 && width > 0 && height > 0) {
+        float aspect;
+        int srcY, srcH;
+        computeFrameCrop(shown->display, height, &aspect, &srcY, &srcH);
+        float across = (float)h * aspect;
         SDL_GPUBlitInfo blit = {
-            .source = { .texture = source, .w = (Uint32)width, .h = (Uint32)height }, .load_op = SDL_GPU_LOADOP_CLEAR,
+            .source = { .texture = source, .y = (Uint32)srcY, .w = (Uint32)width, .h = (Uint32)srcH }, .load_op = SDL_GPU_LOADOP_CLEAR,
             .clear_color = { 0, 0, 0, 1 }, .filter = SDL_GPU_FILTER_LINEAR,
         };
 
@@ -381,9 +400,13 @@ static void presentSubframe(const Shown *shown, float alpha)
         if (sdlSettings.scaling == SCALING_PIXELS) {
             blit.filter = SDL_GPU_FILTER_NEAREST;
         } else if (sdlSettings.scaling == SCALING_SHARP && blit.destination.w && blit.destination.h) {
-            blit.source.texture = enlarge(commands, source, &width, &height, blit.destination.w, blit.destination.h);
-            blit.source.w = (Uint32)width;
-            blit.source.h = (Uint32)height;
+            SDL_GPUTexture *enlarged = enlarge(commands, source, &width, &height, srcY, srcH, blit.destination.w, blit.destination.h);
+            if (enlarged != source) {
+                blit.source.texture = enlarged;
+                blit.source.y = 0;
+                blit.source.w = (Uint32)width;
+                blit.source.h = (Uint32)height;
+            }
         }
         SDL_BlitGPUTexture(commands, &blit);
         /* Match side pillarboxes on the white SquareSoft logo screen (event 348) to its exact edge color */

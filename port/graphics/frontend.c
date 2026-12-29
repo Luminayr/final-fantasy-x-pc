@@ -71,8 +71,8 @@ static void change(const FfxRenderer *module)
     gsScale = scaleOf(module);
     error = module ? module->open() : 0;
 #ifdef FFX_SDL
-    /* A device may present a window even when its compute shaders do not compile. */
-    if (error && module == &ffxRendererGpu && sdlWindowIsOpen()) {
+    /* A device may present a window even when its GPU shaders do not compile. */
+    if (error && (module == &ffxRendererGpu || module == &ffxRendererHw) && sdlWindowIsOpen()) {
         ffxLog("renderer %s: %s, trying soft", module->name, error);
         s_Module = s_Wanted = module = &ffxRendererSoft;
         gsScale = 1;

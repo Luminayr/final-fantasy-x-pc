@@ -2285,7 +2285,7 @@ loop:
     case ITEM_STEP_SORT_HAND:
         TkMenuItemClearWindow();
         g_TkMenuItemListWindow->requiredSelections = 2;
-        g_TkMenuItemListWindow->control.step = 0;
+        g_TkMenuItemListWindow->control.check = 0;
         TkMenuItemRefresh(TK_ITEMS_ALL);
         *state = ITEM_STEP_SORT_HAND_WAIT;
         /* fallthrough */
