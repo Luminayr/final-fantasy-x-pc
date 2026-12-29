@@ -1,0 +1,113 @@
+name: ci
+
+# CI builds the port and runs all disc-free host tests (no game data or ISOs).
+# Gameplay, save/load, and full renderer tests require a local owner disc image.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  repository:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: No game data in the repository
+        run: sh tools/ci/check_no_game_data.sh
+
+  host-tests:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            name: macOS (SDL3)
+            sdl: "ON"
+          - os: ubuntu-24.04
+            name: Linux x86-64 (headless)
+            sdl: "OFF"
+    name: build & tests (${{ matrix.name }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    env:
+      SDL_AUDIODRIVER: dummy
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install macOS dependencies
+        if: runner.os == 'macOS'
+        run: brew install ninja sdl3
+      - name: Install Linux dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build clang
+      - name: Configure
+        run: >
+          cmake -S . -B build -G Ninja
+          -DCMAKE_BUILD_TYPE=RelWithDebInfo
+          -DFFX_SDL=${{ matrix.sdl }}
+          -DFFX_OVERLAYS=OFF
+      - name: Build ffx and host tests
+        run: cmake --build build --parallel 4
+      - name: Run disc-free host tests
+        run: >
+          ctest --test-dir build --output-on-failure --no-tests=error
+          -E '^(regions_elf|atel_debugger|smoke|smoke_sound|smoke_sound_native|gpu_memory|save_load|save_load_sound|game_over|effects)$'
+      - name: Verify CLI usage output
+        run: |
+          out=$(./build/ffx --help 2>&1 || true)
+          echo "$out" | head -n 5
+          echo "$out" | grep -q '^usage: ffx'
+
+  sanitizers:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            name: macOS
+          - os: ubuntu-24.04
+            name: Linux x86-64
+    name: sanitizers (${{ matrix.name }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    env:
+      UBSAN_OPTIONS: print_stacktrace=1
+      ASAN_OPTIONS: detect_leaks=0
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install macOS dependencies
+        if: runner.os == 'macOS'
+        run: brew install ninja
+      - name: Install Linux dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build clang
+      - name: Configure host tests with ASan + UBSan
+        run: >
+          cmake -S . -B build-asan -G Ninja
+          -DCMAKE_C_COMPILER=clang
+          -DCMAKE_BUILD_TYPE=RelWithDebInfo
+          -DFFX_SDL=OFF
+          -DFFX_OVERLAYS=OFF
+          -DCMAKE_C_FLAGS="-fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer"
+          -DCMAKE_EXE_LINKER_FLAGS="-fsanitize=address,undefined"
+      - name: Build host unit tests
+        run: >
+          cmake --build build-asan --parallel 4 --target
+          test_ee_ptr test_spu2 test_file_source test_regions test_region_layouts
+          test_texture test_mods test_material test_graphics
+      - name: Run host unit tests under sanitizers
+        run: >
+          ctest --test-dir build-asan --output-on-failure --no-tests=error
+          -R '^(ee_ptr|spu2|file_source|regions|region_layouts|texture|mods|material|graphics)$'
