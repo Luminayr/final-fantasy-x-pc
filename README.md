@@ -1,5 +1,7 @@
 # Final Fantasy X PC Port
 
+[![Discord](https://img.shields.io/badge/Discord-Join%20the%20community-5865F2?logo=discord&logoColor=white)](https://discord.gg/arQfTWVf95)
+
 ![Final Fantasy X PC Port — 21:9 Ultrawide](docs/hero_21_9.png)
 
 A native PC port of **Final Fantasy X** (PS2) built from the
