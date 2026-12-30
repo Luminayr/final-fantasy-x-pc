@@ -101,10 +101,6 @@ jobs:
       VERSION: ${{ inputs.version || github.ref_name }}
     steps:
       - uses: actions/checkout@v4
-      - name: Normalize version string
-        run: |
-          v="${VERSION#v}"
-          echo "RELEASE_VERSION=$v" >> "$GITHUB_ENV"
       - uses: msys2/setup-msys2@v2
         with:
           msystem: UCRT64
@@ -116,6 +112,10 @@ jobs:
             mingw-w64-ucrt-x86_64-ninja
             mingw-w64-ucrt-x86_64-sdl3
             mingw-w64-ucrt-x86_64-python
+      - name: Normalize version string
+        run: |
+          v="${VERSION#v}"
+          echo "RELEASE_VERSION=$v" >> "$GITHUB_ENV"
       - name: Configure and build ffx.exe
         run: |
           cmake -S . -B build -G Ninja \
