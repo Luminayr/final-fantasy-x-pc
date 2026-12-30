@@ -48,8 +48,8 @@ enum {
 char *AtelGetSummonNameforFinalBattleSelector(int id);
 
 void MenuLimit_WindowDraw(Task *window);
-extern s32 g_TkMenuLimitScrolls[16]; /* of the overdrive window, for a player */
-extern s32 g_TkMenuLimitCursors[16];
+extern s32 g_TkMenuLimitScrolls[16] FFX_EE_ALIGN(8); /* of the overdrive window, for a player */
+extern s32 g_TkMenuLimitCursors[16] FFX_EE_ALIGN(8);
 
 void MenuLimit_LoadLayout(void)
 {
@@ -564,10 +564,10 @@ void MenuLimit_OpenModeWindow(int player)
     g_TkMenuLimitModeWindow = window;
 }
 
-extern s32 g_TkMenuLimitListScrolls[16];
-extern s32 g_TkMenuLimitListCursors[16];
+extern s32 g_TkMenuLimitListScrolls[16] FFX_EE_ALIGN(8);
+extern s32 g_TkMenuLimitListCursors[16] FFX_EE_ALIGN(8);
 extern char g_TkMenuLimitSndOverdriveMsg[];
-extern char g_TkMenuLimitSrcDstFmt[];
+extern char g_TkMenuLimitSrcDstFmt[] FFX_EE_ALIGN(8);
 
 enum LimitStep {
     LIMIT_INIT,

@@ -8,7 +8,7 @@
 int MsVoiceStatus(void);
 
 extern u8 *g_BtlEndCaptionText;
-extern u8 g_TkMenuSummonCmdKinds[];
+extern u8 g_TkMenuSummonCmdKinds[] FFX_EE_ALIGN(8);
 
 extern FlagRec g_TkMn2LimitPageSummonGaugePlate;
 void BtlEnd_BuildList(void);
@@ -20,7 +20,7 @@ void TOMenuExecLayerHandle(int bank, int layer, int handle);
 
 /* ASCII 0x20..0x7A -> 2-byte game charset table at 0x003248C0 ({prefix, code}; prefix 0 = one byte).
  * splat split the data at 0x003248C1, so the table is reached through that label. DEBT(CAST) */
-extern u8 g_TOAsciiFontCodeTableByte1[];
+extern u8 g_TOAsciiFontCodeTableByte1[] FFX_EE_ALIGN(1);
 #define U3_CHARMAP ((u8 (*)[2])(g_TOAsciiFontCodeTableByte1 - 1))
 
 extern BattleCommand g_TOBtlPendingCommand;
@@ -140,7 +140,7 @@ extern s16 g_TOMesBoxH;
 extern s32 g_TOMesBoxColor0;
 extern s32 g_TOMesBoxColor1;
 void TkMn2DrawEndTag(void);
-extern char g_TkMn2PacketOverMsg[];
+extern char g_TkMn2PacketOverMsg[] FFX_EE_ALIGN(8);
 
 int TkMenuGetFrameCount(void);
 void *TOAdpShapeCursorId45Id9(void *pkt, int mode, int x, int y);
@@ -155,7 +155,7 @@ extern char g_TkMenuLimitSeqRectLscroll[];
 extern char g_TkMenuLimitSeqRectLmojiplt[];
 extern FlagRec g_TkMenuLimitWindowPlate;
 extern s16 g_TkMenuSelListScrollBarRect[];
-extern s16 g_TkMenuLimitFrameRect[];
+extern s16 g_TkMenuLimitFrameRect[] FFX_EE_ALIGN(8);
 int MsGetSameTarget(int a, int b, int c, int d);
 struct MenuSlot *TOGetWindowStructAdrs(s32 id);
 struct TOMsgWindow *_TOGetMessageStructAdrs(s32 id);
@@ -167,14 +167,14 @@ void BtlEnd_AddAP(int id, int amount, int index);
 extern char g_TkMn2GillSeqPosGilshape2[];
 void TkMn2DrawShapeXY(int x, int y, int shape);
 void TkMn2DrawValueSR(int x, int y, int value, int color);
-extern s16 g_TkMn2GillPlateValueOfs[2];
+extern s16 g_TkMn2GillPlateValueOfs[2] FFX_EE_ALIGN(8);
 extern s16 g_TkMn2GillPlateBaseOfs[2];
 
 void *TODrawFont3d80SmallGlyph(void *list, char *text, int x, int y, int clut, int r, int g, int b, int alpha);
 
 void *TOAddPktSheetCellPlateRGBA(void *list, int cell, int x, int y, u32 color0, u32 color1);
 
-extern char g_TOFmtDecimal2[];
+extern char g_TOFmtDecimal2[] FFX_EE_ALIGN(8);
 extern s16 g_TkMn2FaceSlideOfs[2];
 void MenuSummon_DrawFaceSlide(int x, int y, int ratio, int from, int to);
 void MenuSummon_DrawList(int slide, int unused, int selectionStep);

@@ -80,7 +80,7 @@ typedef struct BattleSoundTransfer {
 extern BattleSoundTransfer g_SepTransQueue[16];
 int MsSEPtransProcess(void);
 extern s32 g_SepTransHead;
-extern u16 g_BtlScriptList[];
+extern u16 g_BtlScriptList[] FFX_EE_ALIGN(8);
 u32 MsChrSeGet(u32 id, int b);
 int MsResetAvoidFlag(int a, int b);
 int MsActionRequest(int id, int b, int c, int d, int e, BattleCommand *command);

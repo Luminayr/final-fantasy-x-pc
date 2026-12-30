@@ -45,10 +45,10 @@ void MovieDebug_PrintStub(s32 x, s32 y, char *str); /* debug text print, stubbed
 float AtelGetPolarMoveSpeedScale(void);
 void Math_PolarToVector(float *out, float a, float b, float c);
 /* c_173EA0 */
-extern char g_YiFieldParticleBinPathFmt[]; /* "host0:/ffx/proj/map/f_particle/m%03d.bin" */
-extern char g_YiFieldParticlePdtPathFmt[]; /* "host0:/ffx/proj/map/f_particle/m%03d.pdt" */
-extern char g_YiBattleFieldParticleBinPathFmt[]; /* "host0:/ffx/proj/map/f_particle/b%03d.bin" */
-extern char g_YiBattleFieldParticlePdtPathFmt[]; /* "host0:/ffx/proj/map/f_particle/b%03d.pdt" */
+extern char g_YiFieldParticleBinPathFmt[] FFX_EE_ALIGN(8); /* "host0:/ffx/proj/map/f_particle/m%03d.bin" */
+extern char g_YiFieldParticlePdtPathFmt[] FFX_EE_ALIGN(8); /* "host0:/ffx/proj/map/f_particle/m%03d.pdt" */
+extern char g_YiBattleFieldParticleBinPathFmt[] FFX_EE_ALIGN(8); /* "host0:/ffx/proj/map/f_particle/b%03d.bin" */
+extern char g_YiBattleFieldParticlePdtPathFmt[] FFX_EE_ALIGN(8); /* "host0:/ffx/proj/map/f_particle/b%03d.pdt" */
 void yiLoadFieldParticle(char *bin, char *pdt);
 void Yn_PreBgChangeStage(int n);
 void pppFpFree(void);
@@ -72,7 +72,7 @@ void yiTexReadCallback(CdReadRequest *req);
 int yiOmd_BuildInBounds(struct YiRenderWork *s, void *buf, u32 size, void *aux, u32 flags, void *matrix, float *min, float *max, int debug);
 
 /* c_159A88 */
-extern s8 g_MovieIdCdTable[];
+extern s8 g_MovieIdCdTable[] FFX_EE_ALIGN(8);
 extern const u8 g_YiAsciiFont8x16[0x660]; /* 8x16 ASCII bitmap font (102 glyphs x 16 bytes, in .text) */
 void MovieClearFlags(int bits);
 void SndSetStraightStreamVolumeDirect(int volume);
@@ -93,7 +93,7 @@ void read_err_disp_set(u8 v);
 void sa_read_flag_init(void);
 int movie_hdd_file_open(int i, u64 sector);
 void audioStop(struct MovieStrWork *s);
-extern int g_MovieCdReadPos[2];
+extern int g_MovieCdReadPos[2] FFX_EE_ALIGN(8);
 extern int g_MovieCdSectorRemain;
 extern int g_MovieCdReqLsn;
 extern int g_MovieCdLastLsn;
@@ -124,24 +124,24 @@ extern u8 g_MovZigzagScanTable[64];
 extern u8 g_MovAlternateScanTable[64];
 
 /* c_157938, c_166358 */
-extern char g_MovieAssertBuffOrgNotNull[]; /* "movie_buff_org!=NULL" */
+extern char g_MovieAssertBuffOrgNotNull[] FFX_EE_ALIGN(8); /* "movie_buff_org!=NULL" */
 extern char g_MovieSrcFileName[]; /* "moviefunc.ac" */
 extern s8 g_MovieCameraMatrixActive;
 extern s8 g_MovieMessageActive;
 extern char g_HddPartitionNameFmt[]; /* "hdd0:%s,%s" */
 extern char g_HddMountInMsg[]; /* "hdd_mount_in" */
 extern char g_HddPfsMountPoint[]; /* "pfs0:" */
-extern char g_HddMountOutErrMsg[]; /* "hdd_mount_out_err" */
+extern char g_HddMountOutErrMsg[] FFX_EE_ALIGN(8); /* "hdd_mount_out_err" */
 extern char g_HddMountOutOkMsg[]; /* "hdd_mount_out_ok" */
-extern char g_HddUnmountInMsg[]; /* "hdd_unmount_in" */
-extern char g_HddUnmountOutOkMsg[]; /* "hdd_unmount_out_ok" */
+extern char g_HddUnmountInMsg[] FFX_EE_ALIGN(8); /* "hdd_unmount_in" */
+extern char g_HddUnmountOutOkMsg[] FFX_EE_ALIGN(8); /* "hdd_unmount_out_ok" */
 extern char g_HddUnmountOutErrMsg[]; /* "hdd_unmount_out_err" */
-extern s8 g_HddPassNameF[8];
+extern s8 g_HddPassNameF[8] FFX_EE_ALIGN(8);
 int sceMount(char *dev, char *path, int flag, void *arg, int len); /* mount */
 void hdd_set_pass_names_x(void);
 void hdd_set_pass_names(void);
 char *GetSaveProductCode(void);
-extern char g_HddReadReqPath[0x40]; /* path of the async read job */
+extern char g_HddReadReqPath[0x40] FFX_EE_ALIGN(8); /* path of the async read job */
 extern u8 *g_HddReadReqBuf;
 extern int g_HddReadReqSize;
 extern s64 g_HddReadReqOffset;
@@ -151,8 +151,8 @@ extern int g_HddHeadCount;
 int hdd_rmode_get(int i);
 void TOMovieMessageEnd(void);
 extern SaTaskGroup *g_MovieTaskGroup;
-extern char g_HddFormatCheckInMsg[];
-extern char g_HddFormatCheckOutMsg[];
+extern char g_HddFormatCheckInMsg[] FFX_EE_ALIGN(8);
+extern char g_HddFormatCheckOutMsg[] FFX_EE_ALIGN(8);
 int sceDevctl(char *dev, int cmd, void *arg, int arglen, void *buf, int buflen); /* devctl */
 void TkyiAssert(const char *msg);
 long long __divdi3(long long a, long long b); /* as in s6.h: 64-bit divide */

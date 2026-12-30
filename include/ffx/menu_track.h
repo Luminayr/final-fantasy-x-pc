@@ -18,13 +18,13 @@ typedef struct DirSeq8 {
 extern DirSeq8 g_TOBtlLuluLimitClockwiseSeq;
 extern DirSeq8 g_TOBtlLuluLimitCounterClockwiseSeq;
 extern char g_TOBtlLimitWinSeqDum225[];
-extern char g_TOBtlAuronLimitSeqDum217[];
+extern char g_TOBtlAuronLimitSeqDum217[] FFX_EE_ALIGN(8);
 extern char g_TOBtlLuluLimitSeqDum209[];
-extern char g_TOBtlLuluLimitSeqDum210[];
+extern char g_TOBtlLuluLimitSeqDum210[] FFX_EE_ALIGN(8);
 extern char g_TOBtlLuluLimitSeqDum211[];
-extern char g_TOBtlLuluLimitSeqDum212[];
+extern char g_TOBtlLuluLimitSeqDum212[] FFX_EE_ALIGN(8);
 extern char g_TOBtlLuluLimitSeqBlulu[];
-extern char g_TOBtlLuluLimitSeqBlulu2[];
+extern char g_TOBtlLuluLimitSeqBlulu2[] FFX_EE_ALIGN(8);
 extern char g_TOBtlLuluLimitSeqBgoodl[];
 
 float NkzGetAuronLimitTime(int i);
@@ -34,7 +34,7 @@ void NkzSetLuluLimitTbl(int kind);
 int NkzGetTidusLimitCursorSpeed(int i);
 int NkzGetTidusLimitTargetWidth(int i);
 extern char g_TOBtlTidusLimitSeqDum202[];
-extern char g_TOBtlTidusLimitSeqDum2021[];
+extern char g_TOBtlTidusLimitSeqDum2021[] FFX_EE_ALIGN(8);
 extern char g_TOBtlTidusLimitSeqDum203[];
 
 extern s16 g_TOBtlWindowLayoutPosX; /* default list position */
@@ -117,7 +117,7 @@ typedef struct MessageFrameInsets {
     u16 right;
     u16 bottom;
 } MessageFrameInsets;
-extern MessageFrameInsets g_TOMessageWindowFrameTable[];
+extern MessageFrameInsets g_TOMessageWindowFrameTable[] FFX_EE_ALIGN(8);
 
 /* Limit of a window position; the upper bound is tested first. */
 #define MENU_CLAMP(v, lo, hi) ((v) > (hi) ? (hi) : (v) < (lo) ? (lo) : (v))
@@ -155,7 +155,7 @@ void TOMkpButtonIcon(int id, int x, int y);
 /* GS image upload packet: GIF tag + BITBLTBUF/TRXPOS/TRXREG/TRXDIR (A+D), then the IMAGE tag */
 extern u64 g_TOGsCopyPacket[24];
 
-extern char g_TOMeswinSrcFileName[];
+extern char g_TOMeswinSrcFileName[] FFX_EE_ALIGN(8);
 void TODVDFileRead(int group, int id, void *buf);
 
 extern s8 g_TOMovieMessageEnable;
@@ -165,7 +165,7 @@ extern void *g_TOMovieMsgImageBuf;
 void TOClearMessageSlot(int id);
 void TOSetMessageWindowMode(s32 mode);
 
-extern char g_TONumberQueueFmt[];
+extern char g_TONumberQueueFmt[] FFX_EE_ALIGN(8);
 
 int TOMkpPlainDrawRegs(void); /* no return value */
 

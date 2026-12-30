@@ -59,36 +59,36 @@ extern s16 g_TkMn2IShopGilPlatePos[2];
 void TkMn2DrawGillPlate(int x, int y, int gil);
 void op_oef2_tex_clut_ovl_clear(u32 mask);
 
-extern s16 g_TkMenuIShopRowPairPos[2]; /* text origin x, y */
+extern s16 g_TkMenuIShopRowPairPos[2] FFX_EE_ALIGN(8); /* text origin x, y */
 extern s16 g_TkMenuIShopRowPairRightX;    /* alternative x origin */
-extern char g_MenuSaveIconSysFileName[];
+extern char g_MenuSaveIconSysFileName[] FFX_EE_ALIGN(8);
 
 int opus_get_eff_status_index(int key, int resourceIndex, int add);
 extern char g_OpEtEffSendSignalFmt[];
 extern char g_OpEtEffSendAndSignalFmt[];
-extern Pt16 g_TkMenuNameEntryCursorTableIntl[];
+extern Pt16 g_TkMenuNameEntryCursorTableIntl[] FFX_EE_ALIGN(8);
 extern Pt16 g_TkMenuNameEntryCursorTableJp[];
 extern Pt16 g_TkMenuNameEntryCursorTableNoCharJp[];
-extern Pt16 g_TkMenuNameEntryCursorTableNoCharIntl[];
+extern Pt16 g_TkMenuNameEntryCursorTableNoCharIntl[] FFX_EE_ALIGN(8);
 
 void op_et_eff_send_andsignal(int key, int mask);
 
 extern int g_pppMemAllocFailed;
 extern char g_pppMemAllocErrFmt[];
-extern char g_OpEtWeaponFreeMsg[];
+extern char g_OpEtWeaponFreeMsg[] FFX_EE_ALIGN(8);
 typedef struct U4Id4 {
     /* 0x00 */ u16 id;
     /* 0x02 */ u16 maxLength; /* of the typed name, in characters; name guessed from MenuNameEntry_TypeKey */
 } U4Id4;
-extern U4Id4 g_TkMenuNameEntryCharInfoJp[];
+extern U4Id4 g_TkMenuNameEntryCharInfoJp[] FFX_EE_ALIGN(8);
 extern U4Id4 g_TkMenuNameEntryCharInfoIntl[];
 void MenuNameEntry_ParseName(u8 *text);
 
 /* layout names looked up by TkMn2GetMainPos */
 extern char g_TkMn2SeqRectNoActive[], g_TkMn2SeqPosNoActive[], g_TkMn2SeqPosNmBlkLine[], g_TkMn2SeqRectNmBlkLine[], g_TkMn2SeqColNoActive0[], g_TkMn2SeqColNoActive1[];
-extern s16 g_TkMn2MainPlateRect[4];
+extern s16 g_TkMn2MainPlateRect[4] FFX_EE_ALIGN(8);
 extern s16 g_TkMn2MainPos[4];
-extern s16 g_TkMn2MainRect[4];
+extern s16 g_TkMn2MainRect[4] FFX_EE_ALIGN(8);
 
 extern int g_TkMenuSaveLoadDoneFlag;
 extern Task *D_0069A640;
@@ -97,7 +97,7 @@ void MenuSaveLoad_ResetToggles(void);
 
 extern SaveData *g_MenuTutoSaveBackupPtr; /* backup copy of the save block taken before a menu edits it */
 
-extern s16 g_TkMenuWeaponAbilityIconOfs[2];
+extern s16 g_TkMenuWeaponAbilityIconOfs[2] FFX_EE_ALIGN(8);
 void TkMn2DrawShapeByKind(int x, int y, int kind);
 void TkMn2DrawShapeXY(int x, int y, int shape);
 
@@ -124,7 +124,7 @@ typedef struct ShopPrice {
     s32 gil;
 } ShopPrice;
 
-extern char g_OpOvlEffectFreeMsg[];
+extern char g_OpOvlEffectFreeMsg[] FFX_EE_ALIGN(8);
 void opus_check_forced_draw(void);
 void opus_map_rgba_free(void);
 typedef struct YanagiFieldKey {
@@ -170,7 +170,7 @@ typedef struct U4WrapPos {
 } U4WrapPos;
 
 void MenuNameEntry_DrawTargetFace(Task *window);
-extern u16 g_TkMenuItemGearCounts[7][2]; /* sizes of the two halves of 7 blocks */
+extern u16 g_TkMenuItemGearCounts[7][2] FFX_EE_ALIGN(8); /* sizes of the two halves of 7 blocks */
 void MenuItem_SortGear(MenuListRow *tbl, int ofs, int count);
 
 /* script work area that follows a vector source (pppCopyVecFromRef) */

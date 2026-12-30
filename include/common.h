@@ -28,6 +28,14 @@ typedef signed int sptr;
 /* 128-bit integer (one GPR, moved with lq/sq). Assigning (u_long128)0 gives `por rt,zero,zero; sq`. */
 typedef unsigned int u_long128 __attribute__((mode(TI)));
 
+/* Prevent x86-64 Clang/GCC from assuming 16-byte alignment (and emitting faulting movaps/movdqa)
+ * for global arrays/structs placed at non-16-byte PS2 EE addresses in port/data/ee_symbols.S. */
+#if defined(__x86_64__) || defined(_M_X64)
+#define FFX_EE_ALIGN(n) __attribute__((aligned(n)))
+#else
+#define FFX_EE_ALIGN(n)
+#endif
+
 /* U128(hi, lo): two 16-digit hex halves without 0x. Only the period compiler accepts a literal over 64 bits. */
 #define U128(hi, lo) (((u_long128)0x##hi##ULL << 64) | 0x##lo##ULL)
 #define TEXT_SECTION

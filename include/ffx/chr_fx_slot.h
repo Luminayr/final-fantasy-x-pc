@@ -6,11 +6,11 @@
 
 /* c_1008D8: 8-byte rodata strings (resource-name suffixes: "skl", ...) */
 extern char g_ChrDbNameSkl[];
-extern char g_ChrDbNamePc[];
+extern char g_ChrDbNamePc[] FFX_EE_ALIGN(8);
 extern char g_ChrDbNameMon[];
-extern char g_ChrDbNameNpc[];
+extern char g_ChrDbNameNpc[] FFX_EE_ALIGN(8);
 extern char g_ChrDbNameSum[];
-extern char g_ChrDbNameWep[];
+extern char g_ChrDbNameWep[] FFX_EE_ALIGN(8);
 extern char g_ChrDbNameObj[];
 
 int Ch_SetMotionSeq(Chr *chr, void *arg, s32 id, s32 x, s32 y);
@@ -54,7 +54,7 @@ typedef struct FxSlot {
     s16 step;
     u8 pad0C[4];
 } FxSlot;
-extern FxSlot g_SgFxSlots[5];
+extern FxSlot g_SgFxSlots[5] FFX_EE_ALIGN(8);
 extern GsDmaPkt g_SgDrawEnvPacket[];
 void Sg_GsStart(void);
 void Sg_GsEnd(void);
@@ -146,7 +146,7 @@ void Sg_MemErrMCB(MemBlk *blk, char *msg, int c);
 
 /* c_101B70: character pool setup */
 ChrSlotData *Ch_ModelGetData(int i, int a, int b);
-extern u8 g_ChrWorkLabel[];
+extern u8 g_ChrWorkLabel[] FFX_EE_ALIGN(8);
 void Ch_Allocate_InitAll(int n);
 void ChN_DisposeSystemMGRP(int, int);
 int Sg_CacheDisposeChr(int);

@@ -6,8 +6,10 @@
 #include "ffx/types.h"
 #include "vu0.h"
 
-/* EE quadword copies of aligned vectors and colours. */
-#define ABM_QUAD(ptr) (*(u_long128 *)(ptr))
+/* EE quadword copies of vectors and colours. Use 1-byte alignment so x86-64 emits
+ * movups/movdqu rather than faulting movaps/movdqa on LP64-shifted struct fields. */
+typedef unsigned int AbmUnalignedQword __attribute__((mode(TI), aligned(1)));
+#define ABM_QUAD(ptr) (*(AbmUnalignedQword *)(ptr))
 
 /* ---- projection ---- */
 

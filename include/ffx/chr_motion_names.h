@@ -10,7 +10,7 @@
 
 /* c_104CC0 */
 extern char g_ChrPathFmtDataTypeId[];
-extern char g_ChrPathBuf[];
+extern char g_ChrPathBuf[] FFX_EE_ALIGN(8);
 typedef struct {
     u16 id;
     u8 pad02[0x1E];
@@ -35,7 +35,7 @@ extern s32 g_SgCaptureDelay;
 extern s32 g_SgCaptureId;
 extern s32 g_SgCaptureContinuous;
 extern s32 g_SgCaptureCounter;
-extern u8 g_SgSjisCharClass[];
+extern u8 g_SgSjisCharClass[] FFX_EE_ALIGN(1);
 extern s8 g_SgCaptureTimestamp[];
 /* Numbered in filename order. The host clock writer is outside the ELF. */
 extern u8 g_SgCaptureTimePart0 __asm__(PORT_SYMBOL("0x2004A28"));
@@ -46,10 +46,10 @@ extern u8 g_SgCaptureTimePart4 __asm__(PORT_SYMBOL("0x2004A24"));
 void Sg_Assert(int a, const char *b, const char *c, int d, char *buf, int f);
 
 /* c_146180 */
-extern char g_AtelStrBattleEndMapReg[];
+extern char g_AtelStrBattleEndMapReg[] FFX_EE_ALIGN(8);
 
 /* c_14B428 */
-extern char g_AtelStrSetupChar2[];
+extern char g_AtelStrSetupChar2[] FFX_EE_ALIGN(8);
 
 /* c_14C478 */
 struct AtelRumbleSlot;

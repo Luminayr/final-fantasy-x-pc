@@ -66,14 +66,14 @@ int MsDamageCheckDeath(int a, int b, int c, int d);
 void MsSubHP(int a, BtlChr *c, int n, int x, int y, int flags, int z);
 
 /* c_1CB4E0: debug overlay format strings */
-extern char g_MsDebugStatusPhaseFmt[];
-extern char g_MsDebugStatusSoundFmt[];
+extern char g_MsDebugStatusPhaseFmt[] FFX_EE_ALIGN(8);
+extern char g_MsDebugStatusSoundFmt[] FFX_EE_ALIGN(8);
 extern char g_MsDebugStatusVsFmt[];
 extern char g_MsDebugStatusYoujinbouFmt[];
-extern char g_MsDebugStatusMotionFmt[];
+extern char g_MsDebugStatusMotionFmt[] FFX_EE_ALIGN(8);
 extern char g_MsDebugStatusEventFmt[];
-extern char g_MsDebugStatusEffectStateFmt[];
-extern char g_MsDebugStatusChrFlagsFmt[];
+extern char g_MsDebugStatusEffectStateFmt[] FFX_EE_ALIGN(8);
+extern char g_MsDebugStatusChrFlagsFmt[] FFX_EE_ALIGN(8);
 extern char g_MsDebugStatusReadFmt[];
 extern char g_MsDebugStatusCounterFmt[];
 int MsSEPtransCheckWave(void);
@@ -106,11 +106,11 @@ typedef union PartyStatBlock {
 /* c_1DD2D0 */
 extern s32 g_MsFieldItemTable0Size; /* sizes and buffers of two resident files loaded by MsFieldItemRead */
 extern s32 g_MsFieldItemTable1Size;
-extern char g_MsFieldItemMemLabel[];
+extern char g_MsFieldItemMemLabel[] FFX_EE_ALIGN(8);
 extern char g_MsFieldItemWeaponMemLabel[];
 
 /* c_1E9F68, c_1BE1F8 */
-extern char g_MsDirectCommandFmt[];
+extern char g_MsDirectCommandFmt[] FFX_EE_ALIGN(8);
 extern s8 g_BtlAutoOff; /* also in s4.h */
 void MsReturnParty(void);
 
@@ -132,7 +132,7 @@ int MsGetColorStatus(int id);
 void op_et_astatus_effect_change(Chr *chr, int v);
 
 /* c_1B0528 */
-extern char g_MsReadWeaponMemLabel[];
+extern char g_MsReadWeaponMemLabel[] FFX_EE_ALIGN(8);
 void MsCDreadWeaponDone(CdReadRequest *req);
 void *MsGetReelEntry(u32 i);
 

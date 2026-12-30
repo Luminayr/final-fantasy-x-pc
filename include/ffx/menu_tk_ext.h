@@ -91,7 +91,7 @@ extern u8 g_TkMenuItemTargetCursorMemo[];
 int TkMenuGetCurrentSummon(void);
 int TkMenuGetPlayerSwitchEnabled(void);
 void TkMenuFlushSummonCommand(int chr);
-extern char g_TkMenuSummonSeqScene24[];
+extern char g_TkMenuSummonSeqScene24[] FFX_EE_ALIGN(8);
 
 void TkMenuSetPrevPlayer(void);
 void TkMenuSetNextPlayer(void);

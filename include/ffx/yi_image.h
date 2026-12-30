@@ -53,17 +53,17 @@ int yiImageRectFree(YiTexturePage *r, YiImage *list, YiImage *img);
 /* names of the pixel storage modes, terminated by a NULL name */
 typedef struct YiPsmName { char *name; u32 psm; } YiPsmName;
 extern YiPsmName g_YiPsmNameTable[];
-extern char g_YiImageDumpModeFmt[]; /* "mode : '%s' BP:%04x\n" */
+extern char g_YiImageDumpModeFmt[] FFX_EE_ALIGN(8); /* "mode : '%s' BP:%04x\n" */
 extern char g_YiImageDumpNameFmt[]; /* "    name : '%s'\n" */
-extern char g_YiImageDumpRectFmt[]; /* "        (bx,by,w,h)(%03d,%03d,%03d,%03d)\n" */
-extern char g_YiImageDumpClutFmt[]; /* "        (CLUT BP:0x%04X OFFSET:%02X)\n" */
+extern char g_YiImageDumpRectFmt[] FFX_EE_ALIGN(8); /* "        (bx,by,w,h)(%03d,%03d,%03d,%03d)\n" */
+extern char g_YiImageDumpClutFmt[] FFX_EE_ALIGN(8); /* "        (CLUT BP:0x%04X OFFSET:%02X)\n" */
 extern char g_YiImageDumpTotalFmt[]; /* "..total %5.1f%% used.\n" */
 extern char g_YiImageRmanEntryAssertName[];
-extern char g_YiImageRmanColorModeMsg[]; /* "Invalid color mode" */
+extern char g_YiImageRmanColorModeMsg[] FFX_EE_ALIGN(8); /* "Invalid color mode" */
 extern char g_YiImageGsMemOverflowFmt[]; /* "GSmem overflow.(%dx%d)\n'%s'" */
-extern char g_YiImageGsMemOverflowMsg[]; /* "GSmem overflow." */
+extern char g_YiImageGsMemOverflowMsg[] FFX_EE_ALIGN(8); /* "GSmem overflow." */
 
-extern char g_YiFileReadErrorMsg[]; /* "Read Error\n" */
+extern char g_YiFileReadErrorMsg[] FFX_EE_ALIGN(8); /* "Read Error\n" */
 void sceVu0RotMatrixZ(void *dst, void *src, float a); /* rotations of a matrix, by axis */
 void sceVu0RotMatrixX(void *dst, void *src, float a);
 void sceVu0RotMatrixY(void *dst, void *src, float a);
@@ -80,7 +80,7 @@ typedef struct YnChunk {
 extern char *g_rcbgChunkTags[]; /* NULL-terminated chunk tag table */
 extern char g_RcbgMainSrcFileName[]; /* "rcbgMain.c" */
 extern char g_RcbgMainErrorFmt[]; /* "Error in %s, line %d: " */
-extern char g_RcbgBinHeaderErrorMsg[]; /* "Bin Data: Header Error" */
+extern char g_RcbgBinHeaderErrorMsg[] FFX_EE_ALIGN(8); /* "Bin Data: Header Error" */
 int strncmp(const char *a, const char *b, LIBC_SIZE(unsigned) n); /* newlib strncmp (as called by _findenv_r) */
 int rcbgChkId(char *tag);
 void rcdtParseSet(RcdtParse *cs, RcdtChunk *p);
@@ -150,16 +150,16 @@ typedef struct RsdData {
 /* Six RSD keywords and the null pointer that ends the token search. */
 extern u8 *const g_RcdtRsdKeys[7];
 extern char g_RcdtErrorFmt[]; /* "Error in %s, line %d: " */
-extern char g_RcdtRsdNotFoundMsg[];
-extern char g_RcdtRsdSeparators[]; /* "[]=" */
-extern char g_RcdtRsdLoadPlyNotFoundMsg[];
+extern char g_RcdtRsdNotFoundMsg[] FFX_EE_ALIGN(8);
+extern char g_RcdtRsdSeparators[] FFX_EE_ALIGN(8); /* "[]=" */
+extern char g_RcdtRsdLoadPlyNotFoundMsg[] FFX_EE_ALIGN(8);
 extern char g_RcdtExtMat[]; /* "mat" */
-extern char g_RcdtExtMa2[]; /* "ma2" */
+extern char g_RcdtExtMa2[] FFX_EE_ALIGN(8); /* "ma2" */
 extern char g_RcdtRsdLoadMatRsdNotFoundMsg[];
 extern char g_RcdtRsdAssertFmt[]; /* "Assertion failed : %s, file:%s, line:%d" */
-extern char g_RcdtRsdAssertPolygonCount[]; /* "cnt == self->m_cntPolygon" */
-extern char g_RcdtRsdLoadMatRsd2NotFoundMsg[];
-extern char g_RcdtTm2SrcName[];
+extern char g_RcdtRsdAssertPolygonCount[] FFX_EE_ALIGN(8); /* "cnt == self->m_cntPolygon" */
+extern char g_RcdtRsdLoadMatRsd2NotFoundMsg[] FFX_EE_ALIGN(8);
+extern char g_RcdtTm2SrcName[] FFX_EE_ALIGN(8);
 int strcasecmp(const char *a, const char *b); /* newlib strcasecmp (tolower compare) */
 void rcdtRsdLoad_LoadMatRsd(RsdData *d, char *file);
 void rcdtRsdLoad_LoadMatRsd2(RsdData *d, char *file);
@@ -214,7 +214,7 @@ typedef struct Tim2Img {
 
 void rcdtTm2Init(Tim2Img *image);
 void rcdtTm2Fini(Tim2Img *image);
-extern char g_RcdtTm2ErrorFmt[]; /* "Error in %s, line %d: " */
+extern char g_RcdtTm2ErrorFmt[] FFX_EE_ALIGN(8); /* "Error in %s, line %d: " */
 extern char g_RcdtTm2NotFoundMsg[]; /* "File not found" */
 extern char g_RcdtTm2ImageTypeErrorMsg[]; /* "Image Type Error" */
 void rcdtTm2ClutAlphaToPs2(void *clut);
@@ -242,15 +242,15 @@ void MsBattleError(char *name);
 void MsAtelUpdate0(EvGameState *ctrl);
 void MsAtelUpdate1(EvGameState *ctrl);
 void MsAtelUpdate2(EvGameState *ctrl);
-extern u8 g_MsAtelBattleWorkBuf[];
-extern u8 g_MsAtelActorWorkBuf[];
+extern u8 g_MsAtelBattleWorkBuf[] FFX_EE_ALIGN(8);
+extern u8 g_MsAtelActorWorkBuf[] FFX_EE_ALIGN(8);
 extern char g_MsAtelActorWorkMemLabel[]; /* "act_work" */
 extern char g_MsAtelLocalWorkMemLabel[]; /* "act_local" */
 extern char g_MsAtelCamWorkErrMsg[]; /* "cam" */
 
 #include "ffx/yi_scene_ext.h"
 #include "ffx/field_particle.h"
-extern char g_YiFpBindPosDebugFmt[]; /* "**** mpfpbindpos id:%d pos:%f,%f,%f\n" */
+extern char g_YiFpBindPosDebugFmt[] FFX_EE_ALIGN(8); /* "**** mpfpbindpos id:%d pos:%f,%f,%f\n" */
 void AtelBindFp(Actor *a, int b, int c);
 void AtelBindFpPos(Actor *a, int id, float x, float y, float z);
 void AtelBindFpOff(Actor *a, int v);
@@ -308,7 +308,7 @@ R2Qw *rcbgRestoreRegPacket(R2Qw *p);
 void rcbgPalInit(RcPaletteAnimation *p);
 void rcbgPalFini(RcPaletteAnimation *p);
 void *Sg_MemGetTmp(s32 size);
-extern char g_RcbgMapIdPathFmt[];
+extern char g_RcbgMapIdPathFmt[] FFX_EE_ALIGN(8);
 void rcbgLayerInit(RcbgLayer *v);
 /* frame-animation block at RcbgLayer+0x90 (0x20 bytes, cleared by rcbgAnimeInit) */
 void rcbgAnimeSetDataCnt(R2Anim *a, int n);

@@ -22,9 +22,9 @@ extern s32 g_TkMenuFaceSlideToPos;
 extern s32 g_TkMenuFacePlayerPos;
 extern u16 g_TkMenuUseItemId;
 extern u8 g_TkMenuTargetMode;
-extern s16 g_TkMenuAbilityCursorRow[];
-extern s16 g_TkMenuAbilityCursorColumn[];
-extern s16 g_TkMenuAbilityTopRow[];
+extern s16 g_TkMenuAbilityCursorRow[] FFX_EE_ALIGN(8);
+extern s16 g_TkMenuAbilityCursorColumn[] FFX_EE_ALIGN(8);
+extern s16 g_TkMenuAbilityTopRow[] FFX_EE_ALIGN(8);
 int TkMenuGetPlayerListMax(void);
 int TkMenuGetPlayerSwitchEnabled(void);
 void TkMenuSetPrevPlayer(void);
@@ -54,21 +54,21 @@ void AbmapDrawPadArrow(AbmMenuWindow *w, int top, int ofs);
 /* ---- NkzSetLuluLimitTbl: per-level growth digit tables ("1122333344444444") ---- */
 void TOBtlSetLuluLimitTbl(u8 *digits);
 extern u8 g_NkzLuluLimitSteps1122333344444444[];
-extern u8 g_NkzLuluLimitSteps1111222222233333[];
+extern u8 g_NkzLuluLimitSteps1111222222233333[] FFX_EE_ALIGN(8);
 extern u8 g_NkzLuluLimitSteps1111122222222222[];
-extern u8 g_NkzLuluLimitSteps1111111122222222[];
+extern u8 g_NkzLuluLimitSteps1111111122222222[] FFX_EE_ALIGN(8);
 extern u8 g_NkzLuluLimitSteps1111111111111222[];
-extern u8 g_NkzLuluLimitSteps1111111111111111[];
+extern u8 g_NkzLuluLimitSteps1111111111111111[] FFX_EE_ALIGN(8);
 extern u8 g_NkzLuluLimitSteps1123444444445555[];
-extern u8 g_NkzLuluLimitSteps1123334444445555[];
+extern u8 g_NkzLuluLimitSteps1123334444445555[] FFX_EE_ALIGN(8);
 extern u8 g_NkzLuluLimitSteps1346666666666666[];
-extern u8 g_NkzLuluLimitSteps1245555555555555[];
+extern u8 g_NkzLuluLimitSteps1245555555555555[] FFX_EE_ALIGN(8);
 extern u8 g_NkzLuluLimitSteps1244445555555555[];
-extern u8 g_NkzLuluLimitSteps1233334444555555[];
+extern u8 g_NkzLuluLimitSteps1233334444555555[] FFX_EE_ALIGN(8);
 extern u8 g_NkzLuluLimitSteps1122333344445555[];
-extern u8 g_NkzLuluLimitSteps1357777777777777[];
+extern u8 g_NkzLuluLimitSteps1357777777777777[] FFX_EE_ALIGN(8);
 extern u8 g_NkzLuluLimitSteps1356666666666666[];
-extern u8 g_NkzLuluLimitSteps1345566666666666[];
+extern u8 g_NkzLuluLimitSteps1345566666666666[] FFX_EE_ALIGN(8);
 extern u8 g_NkzLuluLimitSteps1344555666666666[];
 
 /* ---- opu_camera (script opcode: camera/actor link) ---- */
@@ -111,7 +111,7 @@ float op_random_p(float range);
 
 /* ---- prcPrintTex0 ---- */
 extern char g_PrcTex0TextureFmt[]; /* "TBP0:%04xh TBW:%d PSM:%xh TW:%d TH:%d TCC:%d TFX:%d\n" */
-extern char g_PrcTex0ClutFmt[]; /* "CBP:%04xh CPSM:%xh CSM:%d CSA:%d CLD:%d\n" */
+extern char g_PrcTex0ClutFmt[] FFX_EE_ALIGN(8); /* "CBP:%04xh CPSM:%xh CSM:%d CSA:%d CLD:%d\n" */
 
 /* ---- pppFpPointLight ---- */
 /* Keys of the point light programs. Members as in Sg_PLightDefine: radius, colour, attenuation, light group. */
@@ -125,15 +125,15 @@ void Sg_PLightDefine(int idx, float x, float y, float z, float w, int a, int b, 
 void pppPointLoopRestart(ParticleFloatVectorKey *key, ParticleFloatVectorWork *v);
 
 /* ---- pppFpDispDebug ---- */
-extern char g_pppFpDispDebugStartMsg[];   /* "---- FP Disp Status Start\n\n" */
-extern char g_pppFpDispDebugFlagFmt[];   /* "FP Disp:%s\n\n" */
-extern char g_pppFpDispDebugOnStr[];   /* "ON" */
+extern char g_pppFpDispDebugStartMsg[] FFX_EE_ALIGN(8);   /* "---- FP Disp Status Start\n\n" */
+extern char g_pppFpDispDebugFlagFmt[] FFX_EE_ALIGN(8);   /* "FP Disp:%s\n\n" */
+extern char g_pppFpDispDebugOnStr[] FFX_EE_ALIGN(8);   /* "ON" */
 extern char g_pppFpDispDebugOffStr[];   /* "OFF" */
-extern char g_pppFpDispDebugHeaderMsg[];   /* table header */
-extern char g_pppFpDispDebugRuleMsg[];   /* table rule */
-extern char g_pppFpDispDebugRowFmt[];   /* "%02d %02d %d %s %s  %s %08x %04x %04x\n" */
+extern char g_pppFpDispDebugHeaderMsg[] FFX_EE_ALIGN(8);   /* table header */
+extern char g_pppFpDispDebugRuleMsg[] FFX_EE_ALIGN(8);   /* table rule */
+extern char g_pppFpDispDebugRowFmt[] FFX_EE_ALIGN(8);   /* "%02d %02d %d %s %s  %s %08x %04x %04x\n" */
 extern char g_pppFpDispDebugOnPaddedStr[];   /* "ON " */
-extern char g_pppFpDispDebugEndMsg[];   /* "\n---- FP Disp Status End\n" */
+extern char g_pppFpDispDebugEndMsg[] FFX_EE_ALIGN(8);   /* "\n---- FP Disp Status End\n" */
 extern char *g_pppFpDebugStateNameTable[];  /* "STOP", "RUN ", "END " */
 extern char *g_pppFpDebugKindNameTable[];  /* "-----", "CHR  ", "MAP-G", "MAT  ", "MAP-D" */
 
@@ -515,9 +515,9 @@ void func_2069EB8(int id); /* DEBT(NAME): jal target outside the image (address 
 
 /* ---- opu_et_end ---- */
 extern char g_OpuEtEndEffectTerminateFmt[];
-extern char g_OpuEtEndBindTerminateFmt[];
+extern char g_OpuEtEndBindTerminateFmt[] FFX_EE_ALIGN(8);
 extern char g_OpuEtEndBind2TerminateFmt[];
-extern char g_OpuEtEndWeaponTerminateFmt[];
+extern char g_OpuEtEndWeaponTerminateFmt[] FFX_EE_ALIGN(8);
 u16 *opu_end(ScriptThread *th, u16 *pc);
 void MsEffectTerminate(int key);
 
@@ -530,7 +530,7 @@ float MsGetChrWidth(int id);
 #define T6_INTCALL(f, a) (EE_PROTO(int (*)(Chr *), f)(a))
 
 /* ---- opu_damage ---- */
-extern char g_OpuDamageSetMotionCancelFmt[];
+extern char g_OpuDamageSetMotionCancelFmt[] FFX_EE_ALIGN(8);
 extern char g_OpuDamageSetFmt[];
 int MsMergeDamage(int key, int id);
 

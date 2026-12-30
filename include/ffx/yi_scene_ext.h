@@ -20,7 +20,7 @@ typedef struct R2Pair08 { int f0; int f4; int f8; } R2Pair08;
 
 extern u32 g_YiClutNext;
 extern u32 g_YiClutEnd;
-extern char g_YiImageGsMallocImageAssertName[];
+extern char g_YiImageGsMallocImageAssertName[] FFX_EE_ALIGN(8);
 extern char g_YiImageClutOverflowMsg[];
 void yiAssert(int a, char *file, char *fmt, ...);
 extern float g_RcBBoxMinInit;
@@ -51,7 +51,7 @@ MsAtelTarget *MsAtelGetHandler(int a, int b, int c, int *out);
 
 /* ---- batch 8 ---- */
 extern u8 g_rcbgPrimSizeTable[];
-extern const u64 g_RcbgModelTestRegInit[];
+extern const u64 g_RcbgModelTestRegInit[] FFX_EE_ALIGN(8);
 extern char g_RcBBoxSrcFileName[];
 void rcbgSetReg(u64 *pkt);
 /* One RC DMA quadword. PACKED GIF vertices have one word per component. */
@@ -114,9 +114,9 @@ void rcbgModelCreateFromOMD(struct S2Vt *model, void *omd);
 void rcbgModelSetScale(void *p, float v);
 typedef struct R2OwnerBC { u8 pad0[0xBC]; void *fBC; } R2OwnerBC;
 
-extern s32 g_BrndMulTable[];
+extern s32 g_BrndMulTable[] FFX_EE_ALIGN(8);
 extern s32 g_MsRandState[];
-extern u16 g_BrndXorTable[];
+extern u16 g_BrndXorTable[] FFX_EE_ALIGN(8);
 extern s32 g_MsDebugFillColor;
 float MsCalcChrDir(int id, BtlChr *c);
 void Sg_DebugFill(int a);

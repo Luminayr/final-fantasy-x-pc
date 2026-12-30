@@ -132,7 +132,7 @@ typedef struct AlbhedTbl {
 #ifdef FFX_MSG_EARLY
 extern AlbhedTbl *g_TOFFXToAlbhedTable;
 #else
-extern AlbhedTbl g_TOFFXToAlbhedTable[];
+extern AlbhedTbl g_TOFFXToAlbhedTable[] FFX_EE_ALIGN(8);
 #endif
 
 
@@ -142,7 +142,7 @@ extern u8 g_TOMessageBuildDateString[];
 
 extern u8 *g_TOChangeMacroTablePtr;
 
-extern u8 g_TOWinBuildDateString[];
+extern u8 g_TOWinBuildDateString[] FFX_EE_ALIGN(8);
 
 extern s32 g_TOExeMessageWindowArea;
 
@@ -180,7 +180,7 @@ enum {
 
 extern s32 g_TOSwapEnvExecFlag;
 
-extern u8 g_TOMeswinBuildDateString[];
+extern u8 g_TOMeswinBuildDateString[] FFX_EE_ALIGN(8);
 
 extern s8 g_TODebugPrintFlag;
 
@@ -258,11 +258,11 @@ extern s16 g_TOScreenHeight;
 
 extern s32 g_TkMenuEquipIsArmor;
 
-extern s32 g_TkMn2FontShade0[]; /* 2 entries, [0] is current */
+extern s32 g_TkMn2FontShade0[] FFX_EE_ALIGN(8); /* 2 entries, [0] is current */
 
 extern s32 g_TkMn2FontShade1[]; /* 2 entries, [0] is current */
 
-extern s32 g_TkMn2FontShade2[]; /* 2 entries, [0] is current */
+extern s32 g_TkMn2FontShade2[] FFX_EE_ALIGN(8); /* 2 entries, [0] is current */
 
 extern s32 g_TkMn2FontShade3[]; /* 2 entries, [0] is current */
 
@@ -385,7 +385,7 @@ extern u8 g_TOBtlHelpMesText[];
 
 extern s16 g_TOBtlCursorQueueCount;
 
-extern TOBtlCursor g_TOBtlCursorQueue[];
+extern TOBtlCursor g_TOBtlCursorQueue[] FFX_EE_ALIGN(8);
 
 void TOInitWindowCallBack(MenuSlot *window);
 
@@ -399,13 +399,13 @@ void *TOAdpThreePartBarH18RGBA(void *list, int x, int y, int w, u8 r, u8 g, u8 b
 
 void *TOAdpButtonIconRGBA(void *list, int id, int x, int y, u8 r, u8 g, u8 b, u8 a);
 
-extern MenuShapeBank g_TOShapeBank0;
+extern MenuShapeBank g_TOShapeBank0 FFX_EE_ALIGN(8);
 
 extern MenuShapeBank g_TOShapeBank1;
 
 extern MenuShapeBank g_TOShapeBank2;
 
-extern char g_TOBtlWakkaLimitSeqBwakk[];
+extern char g_TOBtlWakkaLimitSeqBwakk[] FFX_EE_ALIGN(8);
 
 extern s8 g_TOBtlWakkaLimitWinState;
 
@@ -441,7 +441,7 @@ typedef struct Slot16 {
     s16 frameCount;
     s16 keepWidth; /* 1: a move does not start the opening again */
 } Slot16;
-extern Slot16 g_TOWindowEntries[];
+extern Slot16 g_TOWindowEntries[] FFX_EE_ALIGN(8);
 
 void SetSummonGrowMax(void);
 
@@ -454,21 +454,21 @@ extern s8 g_BtlForceActionEndCamera;
 
 int MsEffectSetGuard(int v);
 
-extern char g_TOBtlWinSeqBleftw[];
+extern char g_TOBtlWinSeqBleftw[] FFX_EE_ALIGN(8);
 
 extern char g_TOBtlWinSeqBleftwlay[];
 
 extern char g_TOBtlWinSeqBrightw[];
 
-extern char g_TOBtlWinSeqBrightwlay[];
+extern char g_TOBtlWinSeqBrightwlay[] FFX_EE_ALIGN(8);
 
-extern char g_TOBtlWinSeqBsub[];
+extern char g_TOBtlWinSeqBsub[] FFX_EE_ALIGN(8);
 
 extern char g_TOBtlWinSeqBsublay[];
 
 extern char g_TkMenuEquipSeqScene0[];
 
-extern char g_TkMenuEquipSeqScene11[];
+extern char g_TkMenuEquipSeqScene11[] FFX_EE_ALIGN(8);
 
 extern char g_TkMenuEquipSeqScene20[];
 
@@ -476,7 +476,7 @@ extern s32 g_TOBtlActiveChrMask;
 
 extern s32 D_00690698;
 
-extern u8 D_00690678[];
+extern u8 D_00690678[] FFX_EE_ALIGN(8);
 
 int TOSeqStartSceneDrawContinue(int bank, const char *name);
 
@@ -535,14 +535,14 @@ extern s16 g_TODapsBufPos;
 
 extern s16 g_TODapsPosX;
 
-extern char g_TOBtlHelpWinSeqBhline[];
+extern char g_TOBtlHelpWinSeqBhline[] FFX_EE_ALIGN(8);
 
 int TOSeqStartSceneNoErase(int bank, const char *name);
 
 extern s32 g_BtlMessageLast;
 
 
-extern Rec0E g_BtlEndListEntries[];
+extern Rec0E g_BtlEndListEntries[] FFX_EE_ALIGN(8);
 
 typedef struct Rec12 {
     s16 active; /* names guessed from TODrawNumberQueue */
@@ -563,7 +563,7 @@ extern s16 g_BtlEndFadeTicker;
 
 extern s32 g_BtlEndSpoilWeaponTop;
 
-extern s32 g_TkBtlEndSpoilWeaponCursor[];
+extern s32 g_TkBtlEndSpoilWeaponCursor[] FFX_EE_ALIGN(8);
 
 extern u16 *g_BtlEndSaveWeaponList;
 

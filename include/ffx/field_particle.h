@@ -172,7 +172,7 @@ RcModelPartHdr *rcbgModelGetPrimHeader(S2Vt *model, int n);
 u8 *rcbgModelGetPrim(S2Vt *model, int n);
 void rcbgModelDraw(S2Vt *model);
 extern void rcbgModelInit(void *p);
-extern char g_MsFootDataMemLabel[];
+extern char g_MsFootDataMemLabel[] FFX_EE_ALIGN(8);
 extern float MsVectorLen(float *v);
 extern void MsMulVector(float *v, float f);
 extern char g_MsBtlItemGetMemLabel[], g_MsBtlPlyWinMemLabel[];

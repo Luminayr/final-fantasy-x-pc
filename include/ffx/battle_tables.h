@@ -7,9 +7,9 @@
 #include "ffx/funcs.h"
 
 /* r3 area: globals/prototypes first needed by chunks c_1BB140..c_1ED130 */
-extern u8 g_SaveOutParty[];
-extern u16 g_SaveItemIds[]; /* 0x70 item type ids (MsSaveItemTypeBuffer) */
-extern u8 g_SaveItemCounts[];
+extern u8 g_SaveOutParty[] FFX_EE_ALIGN(1);
+extern u16 g_SaveItemIds[] FFX_EE_ALIGN(4); /* 0x70 item type ids (MsSaveItemTypeBuffer) */
+extern u8 g_SaveItemCounts[] FFX_EE_ALIGN(4);
 int Battle_ScriptPlayMotion(Actor *a, void *u, ScriptCtx *c, int flag);
 BtlChr *Atel_BtlMoveTargetDist(Actor *a, void *b, ScriptCtx *c, float f);
 extern s32 D_00662EE8;
@@ -40,13 +40,13 @@ extern s32 g_MsActionRequestSlot;
 extern s32 g_MsActionRequestForceInsert;
 extern struct BattleNumberEvent *g_BtlNumberList;
 extern struct BattleNumberEvent **g_BtlNumberTail;
-extern char g_MsNumberMemLabel[];
+extern char g_MsNumberMemLabel[] FFX_EE_ALIGN(8);
 extern u8 g_BtlNumberDigits[];
-extern char g_MsScriptPrintStarFmt[];
-extern char g_MsScriptPrintHashFmt[];
-extern SaveCommandUse g_SaveCommandUse[18];
+extern char g_MsScriptPrintStarFmt[] FFX_EE_ALIGN(8);
+extern char g_MsScriptPrintHashFmt[] FFX_EE_ALIGN(8);
+extern SaveCommandUse g_SaveCommandUse[18] FFX_EE_ALIGN(4);
 extern char g_MsBtlExeDebugFmt[];
-extern char g_MsScriptPrintFloatFmt[];
+extern char g_MsScriptPrintFloatFmt[] FFX_EE_ALIGN(8);
 float MsNearRag(float a, float b);
 int MsBattleLabelExe(int a, int b, int c);
 void MsSetChrMotionInfo(int id, int a, float f);
@@ -65,7 +65,7 @@ int MsAtelRequestCamera(int a, int b, int c, int d, int e, int f, Actor *g, int 
 #endif
 void yiAssert(int cont, char *file, char *fmt, ...);
 extern char g_MsEventEffectSyncAssertName[];
-extern char g_MsEventEffectIdFmt[];
+extern char g_MsEventEffectIdFmt[] FFX_EE_ALIGN(8);
 void MsEventEffectProcess(void);
 int MsPauseChrEffect(int a, int b);
 void TOBtlCloseSignWindow(void);
@@ -117,12 +117,12 @@ int ms_motion_trans(BtlChr *c, int v);
 int MsActCommandAdd(int id, int a, int b, int c, int d);
 int MsActTargetSearch(int a, int b, int c, int d, int e, int f, int g, int *out);
 float MsGetChrTargetDist(int id, int v);
-extern char g_MsUseCommandDebugFmt[];
+extern char g_MsUseCommandDebugFmt[] FFX_EE_ALIGN(8);
 int MsCheckUseCommand(int id, BattleActionData *t, int v);
 void MsMoveSpline(int a, int b, int c, float f, int d);
 extern s8 g_BtlDebugTrace;
-extern char g_MsScriptCallFmt[];
-extern char g_MsSetCommandFmt[];
+extern char g_MsScriptCallFmt[] FFX_EE_ALIGN(8);
+extern char g_MsSetCommandFmt[] FFX_EE_ALIGN(8);
 int MsRegistCommandCue(int id, BattleCommand *p, int a, int b, int c);
 int MsSearchScriptTarget(int id, int a, int b, int c, int d, int e);
 int MsCameraFree(int h);

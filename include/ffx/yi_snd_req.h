@@ -153,13 +153,13 @@ int tolower(int c);
 int toupper(int c);
 
 /* ======== 0x17A1xx: debug dumps ======== */
-extern char g_YiMatrixElemFmt[]; /* "%f " style format */
+extern char g_YiMatrixElemFmt[] FFX_EE_ALIGN(8); /* "%f " style format */
 extern char g_YiDumpMatrixNewlineStr[]; /* "\n" */
 
-extern char g_YiDumpVu1AddrFmt[];
-extern char g_YiDumpVu1WordFmt[];
+extern char g_YiDumpVu1AddrFmt[] FFX_EE_ALIGN(8);
+extern char g_YiDumpVu1WordFmt[] FFX_EE_ALIGN(8);
 extern char g_YiDumpVu1LastWordFmt[];
-extern char g_YiDumpVu1CodeFmt[];
+extern char g_YiDumpVu1CodeFmt[] FFX_EE_ALIGN(8);
 
 void Ch_SetSpecularAlpha(Chr *chr, float f, int b);
 int MsSetChrTransparent(int id, float f, int b);
@@ -173,7 +173,7 @@ float Ch_SetClipZ(Chr *chr, float v);
 #endif
 
 /* model id of each playable character, see MsGetChrID */
-extern int g_MsChrModelIds[];
+extern int g_MsChrModelIds[] FFX_EE_ALIGN(8);
 
 #ifndef FFX_Q2_H
 u8 AtelGetAlbhedRikku();

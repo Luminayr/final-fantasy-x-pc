@@ -97,7 +97,7 @@ int AtelGetHelpEventFlag(int v);
 int TkSetLegendAbility(int chr, int set);
 int AtelCheckCaptMonster(int a, int b, int c, int d);
 
-extern int D_0036E998[];
+extern int D_0036E998[] FFX_EE_ALIGN(8);
 extern int D_0036F0E0[];
 void AtelSetLoveParamDisable(int a, int b);
 void AtelSetShopRatio(int v);
@@ -124,9 +124,9 @@ extern char g_AtelCallbackQueDefaultName[];
 
 extern char g_AtelChoiceTextPrefixCode[];
 extern char g_AtelChoiceEnabledColorCode[];
-extern char g_AtelChoiceDisabledColorCode[];
+extern char g_AtelChoiceDisabledColorCode[] FFX_EE_ALIGN(8);
 extern char g_AtelChoiceNewlineCode[];
-extern char g_AtelChoiceEndColorCode[];
+extern char g_AtelChoiceEndColorCode[] FFX_EE_ALIGN(8);
 
 char *AtelGetSummonNameforFinalBattleSelector(int i);
 
@@ -134,7 +134,7 @@ extern int g_AtelSndVu0MatrixKind;
 extern float g_AtelSnd3dVolumeTotalRatio;
 extern float g_AtelSnd3dVolumeDiffRatio;
 extern char g_AtelBuildDateStringB[];
-extern char g_AtelCallbackQueNoneName[];
+extern char g_AtelCallbackQueNoneName[] FFX_EE_ALIGN(8);
 extern char g_AtelSaveEventHostPath[];
 extern Snd3dWork g_AtelSnd3dWork[ATEL_SOUND_SLOTS];
 void AtelMapLoad(int v);
@@ -150,8 +150,8 @@ int func_2058460(char *name);
 int func_2058630(int handle);
 void func_20585B8(int h, void *buf, int size);
 
-extern char g_AtelMsgLoadFieldParticleWarn[];
-extern char g_AtelMsgLoadBtlFieldParticleWarn[];
+extern char g_AtelMsgLoadFieldParticleWarn[] FFX_EE_ALIGN(8);
+extern char g_AtelMsgLoadBtlFieldParticleWarn[] FFX_EE_ALIGN(8);
 void yiLoadFieldParticleNo(int n);
 void yiLoadBattleFieldParticleNo(int n);
 void SndStartStream(void);
@@ -183,20 +183,20 @@ int MsGetSaveCommandMenuPanel(int v);
 int MsSetSaveCommandMenuPanel(int a, int b);
 int sprintf(char *buf, const char *fmt, ...);
 void FFXSetLang(int v);
-extern char g_AtelDebugPs2DecFmt[];
-extern char g_AtelDebugPs2HexFmt[];
-extern float g_TkMessageSpeed[2];
+extern char g_AtelDebugPs2DecFmt[] FFX_EE_ALIGN(8);
+extern char g_AtelDebugPs2HexFmt[] FFX_EE_ALIGN(8);
+extern float g_TkMessageSpeed[2] FFX_EE_ALIGN(8);
 
 extern u32 g_AtelLoveParamDisable;
 extern u32 g_AtelBindMaskUnion;
-extern u32 g_AtelBindMask[16];
-extern char g_AtelVersionString[];
+extern u32 g_AtelBindMask[16] FFX_EE_ALIGN(8);
+extern char g_AtelVersionString[] FFX_EE_ALIGN(8);
 extern int g_AtelBattleEndMovieFadeoutTime;
 extern int g_AtelBattleEndMovieFadeoutFrames;
 extern int g_AtelBattleEndMovieFadeoutWait;
 extern int g_AtelSepQueueCount;
-extern int g_AtelSepQueueIds[];
-extern int g_AtelSepQueueFades[];
+extern int g_AtelSepQueueIds[] FFX_EE_ALIGN(8);
+extern int g_AtelSepQueueFades[] FFX_EE_ALIGN(8);
 extern u32 g_AtelEffectFlags2;
 typedef void (*AtelEventHook)(void);
 void AtelRegistEventHooks(AtelEventHook a, AtelEventHook b);
@@ -209,7 +209,7 @@ extern u8 g_AtelSepGroupMask;
 extern s8 g_AtelMenuExecStatus;
 
 extern char g_AtelMsgCopyToSaveRam[];
-extern char g_AtelCdReadDebugFmt[];
+extern char g_AtelCdReadDebugFmt[] FFX_EE_ALIGN(8);
 void TkCdRead(s32 group, s32 index, void *buffer);
 
 extern float g_AtelSavedLightColor0[4];
@@ -220,11 +220,11 @@ extern float g_AtelSavedLightDir0[4];
 extern float g_AtelSavedLightDir1[4];
 extern float g_AtelSavedLightDir2[4];
 extern char g_AtelSavedLightColor0Label[];
-extern char g_AtelSavedLightColor1Label[];
+extern char g_AtelSavedLightColor1Label[] FFX_EE_ALIGN(8);
 extern char g_AtelSavedLightColor2Label[];
-extern char g_AtelSavedAmbientColorLabel[];
+extern char g_AtelSavedAmbientColorLabel[] FFX_EE_ALIGN(8);
 extern char g_AtelSavedLightDir0Label[];
-extern char g_AtelSavedLightDir1Label[];
+extern char g_AtelSavedLightDir1Label[] FFX_EE_ALIGN(8);
 extern char g_AtelSavedLightDir2Label[];
 
 extern int g_TkMenuSummonLinkDummy;
@@ -326,7 +326,7 @@ extern char g_AtelEmptyMessage[];
 
 int AtelGetMenuExecStatus(void);
 
-extern char g_AtelBinHdrCamInfoDefault[];
+extern char g_AtelBinHdrCamInfoDefault[] FFX_EE_ALIGN(8);
 CamInfo *AtelGetBinHdrCamInfo(ScrBlobQ *p, int k);
 
 void AtelSetSystemEntry(Actor *a, int b, int i, int v);
@@ -339,7 +339,7 @@ void Sg_FadeOut(int v);
 void Sg_FadeOutW(int v);
 void AtelCallEventHookA(void);
 
-extern char g_AtelMapIndexNoneFmt[];
+extern char g_AtelMapIndexNoneFmt[] FFX_EE_ALIGN(8);
 extern char g_AtelMapIndexDefaultFmt[];
 extern char g_AtelMapIndexCountryFmt[];
 int AtelGetMapIndex(ScrBlobQ *p, int i);
@@ -413,7 +413,7 @@ void AtelShareTurnBlock(Actor *a, int slot, int p, int q);
 void AtelExecCtrlEvent(EvGameState *w);
 
 extern char g_AtelPopStackFloatFmt[];
-extern char g_AtelStackIdPcFmt[];
+extern char g_AtelStackIdPcFmt[] FFX_EE_ALIGN(8);
 int Script_Run(Actor *a, int c, int d);
 void AtelDecodeSignal(int i, int v);
 void AtelExecInitFunc(EvGameState *p);

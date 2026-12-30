@@ -10,8 +10,8 @@ void MsEffectReady(int id, int flag);
 
 
 extern char g_OpuEnLockFieldErrMsg[];
-extern char g_OpuEnLockNoChrNoFmt[];
-extern char g_OpuEnLockNoWeaponHandleMsg[];
+extern char g_OpuEnLockNoChrNoFmt[] FFX_EE_ALIGN(8);
+extern char g_OpuEnLockNoWeaponHandleMsg[] FFX_EE_ALIGN(8);
 
 extern int g_TkMn2MainPlateColor0;
 extern int g_TkMn2MainPlateColor1;
@@ -34,12 +34,12 @@ typedef struct SqsStatusHistory {
 extern SqsStatusHistory g_SqsStatusHistory;
 extern int g_SqsIopMusicBufAddr;
 extern char g_SqsSeBlockSendSizeErrFmt[];
-extern char g_SqsSoundTagStr[];
+extern char g_SqsSoundTagStr[] FFX_EE_ALIGN(8);
 
 
-extern char g_PrcPrintPacketGifTagFmt[];
-extern char g_PrcPrintPacketUvHeaderMsg[];
-extern char g_PrcPrintPacketUvFmt[];
+extern char g_PrcPrintPacketGifTagFmt[] FFX_EE_ALIGN(8);
+extern char g_PrcPrintPacketUvHeaderMsg[] FFX_EE_ALIGN(8);
+extern char g_PrcPrintPacketUvFmt[] FFX_EE_ALIGN(8);
 extern char g_PrcPrintPacketXyz2HeaderMsg[];
 extern char g_PrcPrintPacketXyz2Fmt[];
 extern char g_PrcPrintPacketAdHeaderMsg[];
@@ -54,7 +54,7 @@ void op_mul_m(void *a, void *b, void *c);
 
 extern int g_SqsStraightPlaybackIndex;
 extern SqsStreamStatus g_SqsStraightStreamStatus;
-extern char g_SqsStraightPlaybackIndexFmt[];
+extern char g_SqsStraightPlaybackIndexFmt[] FFX_EE_ALIGN(8);
 long long __divdi3(long long a, long long b); /* libgcc: 64-bit divide */
 
 void *TOAddPktBaseMesFontRGBA(void *list, void *text, int x, int y, int clut, int r, int g, int b, int a);
@@ -63,10 +63,10 @@ u8 *TOAddPktMesValueRGBA(void *list, int value, int x, int y, int clut, int r, i
 
 void *TOAddPktBaseMesFontPlain(void *list, void *text, int x, int y);
 void *TOAddPktBaseMesFontLClutRGBA(void *list, int id, void *text, int x, int y, int clut, int r, int g, int b, int a);
-extern char g_AbmapDumpBytesHeaderFmt[];
+extern char g_AbmapDumpBytesHeaderFmt[] FFX_EE_ALIGN(8);
 extern char g_AbmapDumpBytesByteNewlineFmt[];
 extern char g_AbmapDumpBytesByteFmt[];
-extern char g_AbmapDumpBytesNewlineStr[];
+extern char g_AbmapDumpBytesNewlineStr[] FFX_EE_ALIGN(8);
 
 extern u8 g_pppScreenMatrix[];
 extern int g_AbmapPacketBufIndex;

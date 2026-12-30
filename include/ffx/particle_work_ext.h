@@ -19,7 +19,7 @@ typedef struct ParticleCallbackKey {
 
 extern char g_OpusForcedDrawShutDownMsg[]; /* "\n(op)\tshut down\tet forced draw !!!\n\n" */
 
-extern char g_SaDecodeAssertZeroStr[]; /* "0" */
+extern char g_SaDecodeAssertZeroStr[] FFX_EE_ALIGN(8); /* "0" */
 extern char g_SaDecodeSrcFileName[]; /* "decode.c" */
 
 void SndStandbyBattleStream(sptr a, sptr b);
@@ -27,7 +27,7 @@ void SndStandbyBattleStream(sptr a, sptr b);
 #define V6_D76F0(a, b) (EE_PROTO(int (*)(sptr, sptr), SndStandbyBattleStream)(a, b))
 
 extern char g_OpEtEffOffSignalFmt[]; /* "(op)\tet_eff_off_signal:id(%x)\n" */
-extern char g_OpEtEffSendCommonSignalFmt[]; /* "(op)\tet_eff_send_common_signal:id(0x%x),signal(0x%x)\n" */
+extern char g_OpEtEffSendCommonSignalFmt[] FFX_EE_ALIGN(8); /* "(op)\tet_eff_send_common_signal:id(0x%x),signal(0x%x)\n" */
 extern char g_OpEtEffSendCommonAndSignalFmt[]; /* "(op)\tet_eff_send_common_andsignal:id(0x%x),signal(0x%x)\n" */
 
 /* Fog of the effect models. A curve gives a value for the depth, limited to min..max. The flags of a draw request select
@@ -60,7 +60,7 @@ struct U4WrapKey;
 void pppDrawFilterScrollStep(ScriptWork *base, struct U4WrapKey *k, T6_PrEnt *ctx);
 void pppDrawFilterPacket(void *base, struct U4WrapKey *k, T6_PrEnt *ctx);
 
-extern char g_OpEtBattleEffectFreeMsg[]; /* "(op)\top_et_battle_effect_free( battle end )\n" */
+extern char g_OpEtBattleEffectFreeMsg[] FFX_EE_ALIGN(8); /* "(op)\top_et_battle_effect_free( battle end )\n" */
 void opus_change_chrhd_battle_to_ffx(void);
 void op_et_battle_init(struct Oef2Hdr *effect);
 

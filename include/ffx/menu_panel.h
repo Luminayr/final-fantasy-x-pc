@@ -146,8 +146,8 @@ extern s8 g_TOFont4Widths[];
 extern s8 g_TOBtlAuronLimitSuccess;
 extern s8 g_TOBtlTidusLimitSuccess;
 extern char g_TOBtlAuronLimitSeqBauro[];
-extern char g_TOBtlAuronLimitSeqBauro2[];
-extern char g_TOBtlTidusLimitSeqBtidu[];
+extern char g_TOBtlAuronLimitSeqBauro2[] FFX_EE_ALIGN(8);
+extern char g_TOBtlTidusLimitSeqBtidu[] FFX_EE_ALIGN(8);
 int MsMenuLimitSetRequest(int a, int b, float x, float y);
 /* Sounds of SndPlayClick, the numbers of menu_sound.h without the highest bit */
 enum {

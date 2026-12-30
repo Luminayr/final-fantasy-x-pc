@@ -5,11 +5,11 @@
 #include "ffx/types.h"
 
 extern char g_SqsBuildDateFmt[];   /* "%s" */
-extern char g_SqsBuildDateStr[];   /* build date string */
+extern char g_SqsBuildDateStr[] FFX_EE_ALIGN(8);   /* build date string */
 
-extern char g_OpFpEffectInitMsg[];
-extern char g_OpFpEffectFreeMsg[];
-extern char g_OpEtBattleEffectInitMsg[];
+extern char g_OpFpEffectInitMsg[] FFX_EE_ALIGN(8);
+extern char g_OpFpEffectFreeMsg[] FFX_EE_ALIGN(8);
+extern char g_OpEtBattleEffectInitMsg[] FFX_EE_ALIGN(8);
 extern char g_OpEtPrayEffSendReadThroughMsg[];
 extern u8 g_OpBattleEffect;
 extern EE_PTR(OpusPool) g_OpusPools[];
@@ -76,10 +76,10 @@ typedef struct R6Wkw0w1C {
 } R6Wkw0w1C;
 
 
-extern char g_MenuItemSeqRectIScroll[];   /* "rect_iscroll" */
+extern char g_MenuItemSeqRectIScroll[] FFX_EE_ALIGN(8);   /* "rect_iscroll" */
 extern char g_MenuAbilitySeqRectAbScroll[];   /* "rect_abscroll" */
 extern s16 g_TkMenuItemListRect[4];
-extern s16 g_TkMenuAbilityListRect[4];
+extern s16 g_TkMenuAbilityListRect[4] FFX_EE_ALIGN(8);
 
 typedef struct R6HeapRef2 {
     u8 pad0[4];
@@ -99,9 +99,9 @@ extern Oef2SoundRef g_OpOef2SepRefTable[OEF2_CUE_CAPACITY];
 extern u8 g_pppScreenMatrix[];
 
 
-extern char g_OpOvlEffectInitMsg[];
-extern char g_pppDumpPobjMsg[];
-extern char g_pppDumpPobjAddrFmt[];
+extern char g_OpOvlEffectInitMsg[] FFX_EE_ALIGN(8);
+extern char g_pppDumpPobjMsg[] FFX_EE_ALIGN(8);
+extern char g_pppDumpPobjAddrFmt[] FFX_EE_ALIGN(8);
 extern char g_pppDumpHeapBlockFmt[];
 void op_mdc_mem_transfer_cue_free_all(void);
 

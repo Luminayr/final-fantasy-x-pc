@@ -31,7 +31,7 @@ extern u8 *g_CdReadBuffer;
 
 extern s8 g_CdReadErrDisp;
 
-extern char g_CdMediaNameDvdFile[]; /* "DVD FILE" */
+extern char g_CdMediaNameDvdFile[] FFX_EE_ALIGN(8); /* "DVD FILE" */
 
 extern u8 g_CdHddAvailable;
 
@@ -590,7 +590,7 @@ extern s8 g_ChrMovieActive;
 
 extern s8 g_ChrMovieIndex;
 
-extern char g_KernelEmptyText[];
+extern char g_KernelEmptyText[] FFX_EE_ALIGN(8);
 
 extern int g_RcdtTm2PsmTable[];
 
@@ -826,7 +826,7 @@ extern char g_MovieSyncWaitMsg[]; /* "SYNC WAIT !!!" */
 
 extern int g_MovieMode;
 
-extern char g_HddNameBuf[];
+extern char g_HddNameBuf[] FFX_EE_ALIGN(8);
 
 extern char g_HddModuleFilePathFmt[];
 
@@ -836,17 +836,17 @@ extern int g_MovieDolbyFlag;
 
 extern int g_MovieSavedRenderStatus;
 
-extern char g_RcbgModelSrcFileName[]; /* "rcbgModel.c", source file name handed to the allocator */
+extern char g_RcbgModelSrcFileName[] FFX_EE_ALIGN(8); /* "rcbgModel.c", source file name handed to the allocator */
 
 extern char g_RcbgGuideSrcFileName[]; /* "rcbgGuide.c", source file name handed to the allocator */
 
-extern char g_RcbgPSimSrcFileName[]; /* "rcbgPSim.c", source file name handed to the allocator */
+extern char g_RcbgPSimSrcFileName[] FFX_EE_ALIGN(8); /* "rcbgPSim.c", source file name handed to the allocator */
 
 extern char g_RcbgTrxSrcFileName[]; /* "rcbgTrx.c", source file name handed to the allocator */
 
-extern char g_RcdtChunkSrcFileName[]; /* "rcdtChunk.c", source file name handed to the allocator */
+extern char g_RcdtChunkSrcFileName[] FFX_EE_ALIGN(8); /* "rcdtChunk.c", source file name handed to the allocator */
 
-extern char g_RcdtParseSrcFileName[]; /* "rcdtParse.c", source file name handed to the allocator */
+extern char g_RcdtParseSrcFileName[] FFX_EE_ALIGN(8); /* "rcdtParse.c", source file name handed to the allocator */
 
 extern char g_RcfxParticleSrcName[]; /* "rcfxParticle.c", source file name handed to the allocator */
 

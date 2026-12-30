@@ -16,7 +16,7 @@ void SqsShoutStreamingDataSend(sptr a, int b);
 extern s32 g_GccMainInitialized;
 void __do_global_ctors(void);
 
-extern char g_SifLoadElfAllSectionName[];
+extern char g_SifLoadElfAllSectionName[] FFX_EE_ALIGN(8);
 extern W11Ring g_TtyQueue;
 typedef struct R7Pair { int w0; int w4; } R7Pair;
 extern SifCmdSlot *g_SifCmdStateSysTable;
@@ -80,7 +80,7 @@ extern int g_SceCdNCmdSema;
 extern int g_SceCdCurReadPos;
 extern int g_SceCdReadCompletion[];
 extern SifClientData g_SceCdNCmdClient;
-extern char g_SceCdReadCallMsg[];
+extern char g_SceCdReadCallMsg[] FFX_EE_ALIGN(8);
 extern char g_SceCdReadEndMsg[];
 int sceCdNcmdDiskReady(void);
 int _sceCd_ncmd_prechk(int a);

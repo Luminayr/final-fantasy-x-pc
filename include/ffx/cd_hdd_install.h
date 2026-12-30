@@ -41,9 +41,9 @@ extern s8 g_PrintfDumpAppend;
 extern u8 g_PrintfMaskMode;
 extern char g_PrintfLogPath[];
 extern char g_PrintfMaskString[];
-extern int g_CdSearchFileInfo[4];
-extern s8 g_HddPassNameF[8];
-extern s8 g_HddPassNameR[8];
+extern int g_CdSearchFileInfo[4] FFX_EE_ALIGN(8);
+extern s8 g_HddPassNameF[8] FFX_EE_ALIGN(8);
+extern s8 g_HddPassNameR[8] FFX_EE_ALIGN(8);
 
 struct CdFileInfo;
 int sceCdSearchFile(struct CdFileInfo *fp, const u8 *name);
@@ -69,7 +69,7 @@ void MovieStopAndRelease(void);
 void TkSetEventJumpMapNo(int a, int b);
 int TkGetNowEventJumpMapNo(void);
 
-extern u16 g_AtelNameConvTableWide[]; /* code ranges: {first, count, code[count]}..., ends with first == 0 */
+extern u16 g_AtelNameConvTableWide[] FFX_EE_ALIGN(8); /* code ranges: {first, count, code[count]}..., ends with first == 0 */
 int TkCheckSoftWareReset(void);
 
 /* ---- c_14E5E0 ---- */

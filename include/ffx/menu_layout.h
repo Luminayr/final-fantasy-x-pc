@@ -10,11 +10,11 @@ enum { MENU_ICON_CHARACTER_NAME = 0x13, MENU_ICON_EQUIPPED = 0x31 };
 #include "ffx/funcs.h"
 
 /* menu message names (rodata strings) */
-extern char g_TOBtlLimitBreakSeqBevent[];
+extern char g_TOBtlLimitBreakSeqBevent[] FFX_EE_ALIGN(8);
 extern char g_TOBtlLimitBreakSeqBeventlay[];
 extern char g_TOBtlLimitBreakSeqBlimit[];
-extern char g_TOBtlLimitBreakSeqBlimitlay[];
-extern char g_TOBtlLimitBreakSeqBtwo[];
+extern char g_TOBtlLimitBreakSeqBlimitlay[] FFX_EE_ALIGN(8);
+extern char g_TOBtlLimitBreakSeqBtwo[] FFX_EE_ALIGN(8);
 extern char g_TOBtlLimitBreakSeqBtwolay[];
 
 extern s8 g_TOBtlInfoWinMesOpen;
@@ -43,7 +43,7 @@ extern s32 g_TOMenuOpenEnglish;
 extern s32 g_TOBtlAllyCount;
 extern u16 g_TOBtlAllyIds[];
 extern s32 g_TOBtlEnemyCount;
-extern u16 g_TOBtlEnemyIds[];
+extern u16 g_TOBtlEnemyIds[] FFX_EE_ALIGN(8);
 
 /* 0x24-byte menu command definitions: handlers copied into TOMsgWindow.fn[0..4], fD4, fD8, f10C */
 typedef struct V4MenuDef {
@@ -57,7 +57,7 @@ extern const V4MenuDef g_TOMessageCallbackTable[];
 s32 TOGetMessageWindowMode(void);
 s32 _TODrawMovieMessageWaitNamesp(struct TOMsgWindow *win);
 
-extern s16 g_TOBtlHelpMesWH[]; /* text size (w, h) of g_TOBtlHelpMesText */
+extern s16 g_TOBtlHelpMesWH[] FFX_EE_ALIGN(8); /* text size (w, h) of g_TOBtlHelpMesText */
 extern s16 g_TOBtlHelpMesHeight; /* height half of the pair above (passed separately to _TOGetMessageWH) */
 
 int MsSetVoice(int id, int a, int b, Actor *c, int *d); /* as defined in c_1DF4E8.c */
@@ -68,7 +68,7 @@ typedef struct BtlLimitBar {
     s32 width;
     u8 pad8[8];
 } BtlLimitBar;
-extern BtlLimitBar g_TOBtlEnemyLimitBars[];
+extern BtlLimitBar g_TOBtlEnemyLimitBars[] FFX_EE_ALIGN(8);
 extern s16 g_TOBtlGaugeFillW;
 int MsGetChrLimitBarFlag(int id);
 
@@ -94,7 +94,7 @@ void TOTransTexture(void);
 int MsGetCommandTarget2(int id, int a, int b, int c);
 /* debug format strings (rodata) */
 extern char g_MsCommandTargetDebugFmt[];
-extern char g_MsCommandTargetIdFmt[];
+extern char g_MsCommandTargetIdFmt[] FFX_EE_ALIGN(8);
 extern char g_MsCommandScriptTargetNewlineStr[];
 
 extern char g_TOFmtFixed2[]; /* number format string */
@@ -123,7 +123,7 @@ extern u8 *g_BtlEndLegendText;
 extern V4Rect4 g_TOBtlElementLampIconShapeIds;
 extern V4Rect4 g_TOBtlElementLampOffShapeIds;
 
-extern char g_MsSePlayDebugFmt[];
+extern char g_MsSePlayDebugFmt[] FFX_EE_ALIGN(8);
 
 void *TOAddPktShapeXYWHC2(void *list, int id, int x, int y, int w, int h, u32 leftColor, u32 rightColor); /* as defined in c_1FDD78.c */
 

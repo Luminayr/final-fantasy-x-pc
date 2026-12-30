@@ -5,7 +5,7 @@
 #include "ffx/types.h"
 #include "ffx/battle_excel.h"
 
-extern char g_MsScriptAllocMemLabel[]; /* source file name string passed to user_malloc */
+extern char g_MsScriptAllocMemLabel[] FFX_EE_ALIGN(8); /* source file name string passed to user_malloc */
 
 extern s8 g_BtlSpCameraOn;
 /* Work of MsBattleSpecial. The members described here take 0x868 bytes, MsBattleSpecialInit allocates 0x870. */
@@ -67,7 +67,7 @@ typedef struct BattleNumberEvent {
 } BattleNumberEvent;
 
 int MsCalcDamageCommand(BtlChr *src, BtlChr *dst, const BattleActionData *cmd, int d, int e, int f, int g, int h, int *out_def, int *out_mdef, int k);
-extern char g_MsMemReserveLabel[];
+extern char g_MsMemReserveLabel[] FFX_EE_ALIGN(8);
 extern char g_MsMemOverErrMsg[];
 
 int MsInsertBtlCommand(BattleCommand *e, int a, int b, int c);
@@ -80,15 +80,15 @@ extern u8 g_BtlShoutStreams[8][8];
 void SndStartShoutStream(int a, int b, int c);
 
 void MsSortCommandList(u16 *src, u16 *dst, int n);
-extern char g_MsEtEffectTexMemLabel[];
+extern char g_MsEtEffectTexMemLabel[] FFX_EE_ALIGN(8);
 
 extern char g_MsMotionTerminateFmt[];
 int MsGetCommandTarget(int id, int v, int flag, int d);
 int MsInsertInputCue(int id, int a, int b, int c, int d, int e);
 int MsInsertCommandCue(int id, BattleCommand *e, int n, int a, int b, int c, int d);
 
-extern SaveEquipment g_BtlGetDataEquipment[8];
-extern SaveEquipment g_BtlGetDataMesEquipment[8];
+extern SaveEquipment g_BtlGetDataEquipment[8] FFX_EE_ALIGN(2);
+extern SaveEquipment g_BtlGetDataMesEquipment[8] FFX_EE_ALIGN(2);
 extern s32 g_MsEventEffectCounter;
 int MsSetChrPos(int id, float *pos);
 

@@ -196,7 +196,7 @@ u16 *MenuScene_TrackAdvance(u16 *pc, MenuTrack *track, int op, int savePrevious)
 int Native_710e_btlGetWakkaLimitSkill(void);
 void TOMkpMenuIconCommandName(int id, int x, int y, int clut);
 int TOControlWindow(int id);
-extern u8 g_TkMenuSceneOpLengthTable[];
+extern u8 g_TkMenuSceneOpLengthTable[] FFX_EE_ALIGN(8);
 
 void *TOAddPktMenuIconRGBA(void *list, int x, int y, u8 icon, u8 r, u8 g, u8 b, u8 a);
 void TOMkpStrFontMCode(u8 *text, int x, int y);
@@ -230,10 +230,10 @@ int MsSetChrEffect8(int a, int b, int c, int d);
 int MsComBufAdd(int a, int b, int c);
 int MsMagicEffectStart(int id, int v);
 int MsCheckStartEffect(int id, int v);
-extern char g_AtelTestPrintMsg[];
+extern char g_AtelTestPrintMsg[] FFX_EE_ALIGN(8);
 float MsGetChrCamWidth(int id);
 extern const WindowCallbacks g_TOWindowCallbacks[13];
-extern u8 g_TOBtlLuluLimitThresholdTbl[];
+extern u8 g_TOBtlLuluLimitThresholdTbl[] FFX_EE_ALIGN(8);
 void TOSeqClearSlots(void);
 void TOSeqInitParam(void);
 int TOControlMessage(int id);
@@ -294,7 +294,7 @@ typedef struct BattleCursorSave {
 /* The characters of the party and the aeons, and the windows of each */
 enum { BTL_CURSOR_SAVE_CHRS = 18, BTL_CURSOR_SAVE_DEPTH = 10 };
 extern s8 g_TOBtlCursorMemorySetFlags[BTL_CURSOR_SAVE_CHRS];
-extern BattleCursorSave g_TOBtlCursorSaveTable[BTL_CURSOR_SAVE_CHRS][BTL_CURSOR_SAVE_DEPTH];
+extern BattleCursorSave g_TOBtlCursorSaveTable[BTL_CURSOR_SAVE_CHRS][BTL_CURSOR_SAVE_DEPTH] FFX_EE_ALIGN(8);
 
 /* Target selection and its saved copy. Groups 0..19 are allies, 20..27 enemies. */
 typedef struct BattleTargetSelection {
@@ -391,7 +391,7 @@ u8 *TOFontGlyphSprite(u8 *text, TOGlyphInfo *out);
 
 extern CtbSlideSteps g_TOBtlCtbAnimInSteps, g_TOBtlCtbAnimOutStepsX;
 
-extern char g_TOBtlLimitTimerSeqDum201[];
+extern char g_TOBtlLimitTimerSeqDum201[] FFX_EE_ALIGN(8);
 
 /* BattleDamageGlyph.code: 0 to 9 a digit, and the pictures of MsNumberRegist. TOMakePktBtlIconA counts them the other
  * way round. */

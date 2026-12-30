@@ -9,7 +9,7 @@
 extern Chr *g_ChrPool; /* character pool base */
 extern s32 g_ChrPoolCount; /* pool size */
 extern EE_PTR(void) g_SgPacketPtr;
-extern RegEntry g_SgRegTable[];
+extern RegEntry g_SgRegTable[] FFX_EE_ALIGN(8);
 extern ChrVector g_SgLightDir0;
 extern s8 g_ChrDumpMotEv;
 extern s8 g_ChrGuiTalkA;
@@ -24,7 +24,7 @@ extern s8 g_ChrDrawFourceSpec;
 extern s8 g_ChrDrawDisableSpec;
 extern s32 g_ChrEffectTexLinear;
 extern s8 g_ChrSkipNextSetPos3;
-extern s32 g_ChrDefaultMoves[];
+extern s32 g_ChrDefaultMoves[] FFX_EE_ALIGN(8);
 extern s32 g_ChrMotionHalf;
 extern s32 D_003038E0;
 extern s8 g_SgPlayerCameraFollowFlags;
@@ -93,8 +93,8 @@ extern s32 g_BtlGilAmount;
 extern u8 g_BtlReadCueCount;
 extern u8 g_BtlMainPhaseStarted;
 extern s32 g_BtlStreamStandbyId;
-extern u8 g_BtlParty[]; /* party order: 3 front slots first; MsSetLimitParty scans 7 entries, ms_native_action 18 */
-extern u8 g_MsPartyReserveList[17];
+extern u8 g_BtlParty[] FFX_EE_ALIGN(1); /* party order: 3 front slots first; MsSetLimitParty scans 7 entries, ms_native_action 18 */
+extern u8 g_MsPartyReserveList[17] FFX_EE_ALIGN(1);
 extern s32 g_BtlScriptTargets;
 extern s32 g_BtlParsedCommand;
 extern s32 g_BtlLastMagic2;
@@ -124,31 +124,31 @@ extern s8 g_BtlChrMotionOutStarted;
 extern u8 g_BtlNoSummonReturn;
 extern s8 g_BtlCounterOn;
 extern s8 g_BtlMessageOff;
-extern u16 g_MsBtlReadCueWeaponModels[];
+extern u16 g_MsBtlReadCueWeaponModels[] FFX_EE_ALIGN(8);
 extern BtlPlyWin *btl_ply_win;
 extern SaveData g_SaveData;
-extern u8 g_SaveAbilityMap[];
-extern u8 g_SaveWalkMap[];
+extern u8 g_SaveAbilityMap[] FFX_EE_ALIGN(4);
+extern u8 g_SaveWalkMap[] FFX_EE_ALIGN(4);
 extern SaveMenu g_SaveMenu;
 extern s32 g_SaveBattleCount;
 extern SaveCommandPanel g_SaveMenuPanel;
 extern s32 g_SaveGil; /* gil, clamped to 0..999999999 by MsSetGIL */
-extern u8 g_SaveInParty[3];
+extern u8 g_SaveInParty[3] FFX_EE_ALIGN(8);
 extern s32 g_SaveYoujinbouCom;
 extern s32 g_MsYoujinbouType;
-extern u8 g_SaveEventFlags[];
-extern u8 D_0031D31C[];
-extern u16 g_SaveItemCheck[16];
-extern u16 g_SaveItemUse[16];
-extern u16 g_SaveMonsterMeet[32];
-extern u16 g_SaveMonsterDefeat[32];
-extern SaveEquipment g_SaveEquipment[200];
-extern PartySlot g_SavePartySlots[];
-extern SaveCharacterName g_SaveChrNames[];
-extern BattleDamagePercent g_MsDamagePercentMods[31];
-extern BattleStatusEffect g_StatusTable[12 + 1]; /* includes terminator */
+extern u8 g_SaveEventFlags[] FFX_EE_ALIGN(4);
+extern u8 D_0031D31C[] FFX_EE_ALIGN(4);
+extern u16 g_SaveItemCheck[16] FFX_EE_ALIGN(4);
+extern u16 g_SaveItemUse[16] FFX_EE_ALIGN(4);
+extern u16 g_SaveMonsterMeet[32] FFX_EE_ALIGN(4);
+extern u16 g_SaveMonsterDefeat[32] FFX_EE_ALIGN(4);
+extern SaveEquipment g_SaveEquipment[200] FFX_EE_ALIGN(4);
+extern PartySlot g_SavePartySlots[] FFX_EE_ALIGN(4);
+extern SaveCharacterName g_SaveChrNames[] FFX_EE_ALIGN(4);
+extern BattleDamagePercent g_MsDamagePercentMods[31] FFX_EE_ALIGN(8);
+extern BattleStatusEffect g_StatusTable[12 + 1] FFX_EE_ALIGN(8); /* includes terminator */
 extern BattleEffectTables g_BtlEffectTables;
-extern BattleStatusEffect g_StatusTable2[16 + 1]; /* includes terminator */
+extern BattleStatusEffect g_StatusTable2[16 + 1] FFX_EE_ALIGN(8); /* includes terminator */
 extern BattleRewards btlgetdata;
 extern BattleRewards btlgetdata_mes;
 extern volatile int g_TkMenuHddCopyTaskActive; /* DEBT(VOLATILE): set by another menu task, not by an interrupt; the only evidence is the code of TkMenuCtrlHdd */
@@ -165,7 +165,7 @@ extern PppPropOps g_AbmapPppProps[];
 extern int g_AbmapRunning;
 extern int g_AbmapPppInitDone;
 extern HeapCfg g_AbmapPppHeapCfg;
-extern u8 g_NkzAuronLimitButtonDataTable[][0x20]; /* 0x20 bytes for each number, NkzGetAuronLimitButtonData */
+extern u8 g_NkzAuronLimitButtonDataTable[][0x20] FFX_EE_ALIGN(8); /* 0x20 bytes for each number, NkzGetAuronLimitButtonData */
 extern ObjTable g_pppOtList;
 extern int g_pppFpDispFlag;
 extern int g_pppFpPointLightNext;
@@ -187,7 +187,7 @@ extern OpEffectStatus owu_eff_status[OP_EFFECT_STATUS_COUNT];
 extern sptr owu_chr_hd[OP_CHARACTER_COUNT];
 extern u8 owu_chr_drawoff_back[OP_CHARACTER_COUNT];
 extern u8 owu_chr_drawoff[OP_CHARACTER_COUNT];
-extern s16 g_SndDefaultCommonWaveList[16];
+extern s16 g_SndDefaultCommonWaveList[16] FFX_EE_ALIGN(8);
 extern int g_TkIopModLoadedMask;
 extern int g_TkHddEnable;
 extern s8 ffx_debugmode;
@@ -435,7 +435,7 @@ extern u8 g_OpWotTrigger;
 extern s8 g_OpDebugMode;
 extern s32 g_TkThreadSemas[];
 extern s32 g_TkBgThreadIds[]; /* thread ids */
-extern s32 g_TkBGThreadSemas[]; /* semaphore ids */
+extern s32 g_TkBGThreadSemas[] FFX_EE_ALIGN(8); /* semaphore ids */
 extern void (*g_TkBgThreadFuncs[])(void);
 extern s32 g_TkSyncVSema; /* semaphore id */
 extern SemaParam g_TkSyncVSemaParam;
@@ -443,7 +443,7 @@ extern s32 g_TkThreadIds[3];
 extern void (*g_TkThreadFuncs[3])(void); /* handlers installed by TkSetSyncVCallback */
 extern s32 g_TkBusyWaitCounter;
 extern s32 g_TkControlerOpenMask[2]; /* for each port: bit n is set while slot n is open (TkOpenControler, Pad_PortClose) */
-extern TkControler g_TkControlerPads[2][1]; /* [port][slot] */
+extern TkControler g_TkControlerPads[2][1] FFX_EE_ALIGN(8); /* [port][slot] */
 extern u8 g_TkPadInfo[2][1][32]; /* [port][slot] data of scePadRead */
 extern PadBuffer g_TkPadBuffers[2][1]; /* [port][slot] DMA buffers */
 extern u8 g_TkPadButtonMap[2][1][16]; /* [port][slot] button-bit remap tables */
@@ -460,7 +460,7 @@ extern s32 g_TkSoundSyncVFlag2;
 extern s32 g_TkSoundSyncVFlag3;
 extern volatile s32 g_TkGsCsrSaved;
 extern volatile s32 g_TkGsCsrLatest;
-extern s32 D_0078B138[]; /* parallel to g_TkSyncHTable */
+extern s32 D_0078B138[] FFX_EE_ALIGN(8); /* parallel to g_TkSyncHTable */
 extern s32 g_TkSyncHTable[];
 extern s32 g_SndStreamBusyFlags;
 extern s32 g_SndShoutStreamBusy;
@@ -476,9 +476,9 @@ extern SndFootStatus g_SndEventMask;
 extern s32 g_SndFootKickStay;
 extern AtelSoundRecord *g_SndFoot3dCtrl;
 extern u32 *g_SndEventSoundTable; /* table: word 0 = entry count, entries follow (SndKickFootEvent) */
-extern int g_SndIopSoundStatus[];
-extern s32 g_SndPcToActorFoot[16];
-extern s32 g_SndNowPlayMusic[1]; /* single handle slot, -1 = none (the loops in snd_2D5B90.c run i < 1) */
+extern int g_SndIopSoundStatus[] FFX_EE_ALIGN(8);
+extern s32 g_SndPcToActorFoot[16] FFX_EE_ALIGN(8);
+extern s32 g_SndNowPlayMusic[1] FFX_EE_ALIGN(8); /* single handle slot, -1 = none (the loops in snd_2D5B90.c run i < 1) */
 extern SndClearQueEntry g_SndClearQueue[17];
 extern s32 g_SndClearQueueCount; /* number of queued commands */
 extern SndStreamState g_SndStandbyState;
@@ -589,7 +589,7 @@ extern s16 g_TOBtlCtbWindowX;
 extern s16 g_TOBtlCtbWindowY;
 extern s16 g_TkMn2IShopRowWidth;
 extern sptr g_OpGlobalPacketCursor;
-extern char g_SgEmptyStr[];
+extern char g_SgEmptyStr[] FFX_EE_ALIGN(8);
 extern s32 g_HddResourceSize;
 
 #endif /* FFX_GLOBALS_H */

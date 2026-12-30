@@ -58,7 +58,7 @@ int _printf(const char *fmt, va_list ap);
 extern void (*g_SceTtyPutcharFunc)(int c);
 void deci2Putchar(int c);
 extern int g_SceLoadFileBindState;
-extern char D_795368[4]; /* version of the module loader on the IOP, compared with memcmp */
+extern char D_795368[4] FFX_EE_ALIGN(8); /* version of the module loader on the IOP, compared with memcmp */
 int _sceSifSendCmd(u32 command, int flags, void *packet, int packetSize, void *source, u32 iopAddress, int dataSize);
 
 int strncmp(const char *a, const char *b, LIBC_SIZE(unsigned) n);

@@ -265,7 +265,7 @@ typedef struct BtlEndListEntry {
     u8 pad0B[3];
 } BtlEndListEntry;
 typedef BtlEndListEntry Rec0E;
-extern BtlEndListEntry g_BtlEndListEntries[];
+extern BtlEndListEntry g_BtlEndListEntries[] FFX_EE_ALIGN(8);
 
 /* cursor queued by TOBtlAddCursorQueue: the arguments of TOMakePktShapeCursor */
 typedef struct TOBtlCursor { s16 kind; s16 h2; s16 x; s16 y; } TOBtlCursor;

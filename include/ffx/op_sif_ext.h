@@ -34,7 +34,7 @@ s32 *SndGetFootSepWork(s32 a, s32 b, s32 c);
 s32 SndReportStandbyStatus(int wait);
 void SndSetFootSep(s32 a, s32 b, s32 c, s32 d);
 
-extern char g_FfxVideoModeFmt[];
+extern char g_FfxVideoModeFmt[] FFX_EE_ALIGN(8);
 void FFXSetVideoMode(int a);
 
 #define G4_DMAC_ENABLER (*(volatile u32 *)EE_ADDR(0x1000F520)) /* volatile: DMA D_ENABLER (HW MMIO) */
@@ -52,7 +52,7 @@ typedef struct Deci2OpenArgs { /* arguments of Deci2Call for sceDeci2Open */
 } Deci2OpenArgs;
 int sceDeci2Open(u16 a, int b, int c);
 
-extern u8 g_SifRpcVersionString[4];
+extern u8 g_SifRpcVersionString[4] FFX_EE_ALIGN(4);
 extern void *g_SceLoadFileVersionString;
 int _lf_version(void);
 

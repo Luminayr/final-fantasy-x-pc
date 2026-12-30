@@ -90,7 +90,7 @@ int sceMcInit(void);
 void TkMcResetPorts(void);
 extern char g_TkInitMcDoneMsg[];
 
-extern char g_TkHddEnableFmt[];
+extern char g_TkHddEnableFmt[] FFX_EE_ALIGN(8);
 
 typedef struct PadOutput {
     int sequence;
