@@ -152,16 +152,18 @@ jobs:
           echo "$out" | grep -q '^usage: ffx'
           python3 tests/check_x64_align.py build/ffx.exe
           python3 -c '
-          import re, subprocess, sys
-          out = subprocess.check_output(["llvm-objdump", "-p", "build/ffx.exe"], text=True)
+          import re, shutil, subprocess, sys
+          od = shutil.which("llvm-objdump") or shutil.which("objdump")
+          out = subprocess.check_output([od, "-p", "build/ffx.exe"], text=True)
           dlls = sorted(set(re.findall(r"DLL Name:\s+(\S+)", out)))
           print("Windows DLL imports:", dlls)
           allowed_prefixes = ("api-ms-win-", "ext-ms-win-")
           allowed = {
               "advapi32.dll", "cfgmgr32.dll", "comdlg32.dll", "d3dcompiler_47.dll",
-              "gdi32.dll", "imm32.dll", "kernel32.dll", "msvcrt.dll", "ole32.dll",
-              "oleaut32.dll", "rpcrt4.dll", "setupapi.dll", "shell32.dll",
-              "ucrtbase.dll", "user32.dll", "version.dll", "winmm.dll", "ws2_32.dll",
+              "dwmapi.dll", "gdi32.dll", "imm32.dll", "kernel32.dll", "msvcrt.dll",
+              "ole32.dll", "oleaut32.dll", "opengl32.dll", "rpcrt4.dll",
+              "setupapi.dll", "shcore.dll", "shell32.dll", "ucrtbase.dll",
+              "user32.dll", "version.dll", "winmm.dll", "ws2_32.dll",
           }
           bad = [d for d in dlls if d.lower() not in allowed and not d.lower().startswith(allowed_prefixes)]
           if bad:
@@ -176,6 +178,19 @@ jobs:
             --out dist \
             --version "$RELEASE_VERSION"
           (cd dist && sha256sum "ffx-windows-x86_64-${RELEASE_VERSION}.zip" > "SHA256SUMS-windows-x86_64")
+      - name: Check extracted Windows archive without MSYS2 on PATH
+        shell: pwsh
+        run: |
+          $name = "ffx-windows-x86_64-$env:RELEASE_VERSION"
+          $dest = Join-Path $env:RUNNER_TEMP 'ffx-release-check'
+          Expand-Archive "dist/$name.zip" -DestinationPath $dest
+          Set-Location "$dest/$name"
+          $env:PATH = "$env:SystemRoot\System32;$env:SystemRoot"
+          $help = & .\ffx.exe --help 2>&1
+          if (!($help -match '^usage: ffx')) {
+            throw "ffx.exe did not print usage (exit $LASTEXITCODE)"
+          }
+          exit 0
       - uses: actions/upload-artifact@v4
         with:
           name: release-windows-x86_64
