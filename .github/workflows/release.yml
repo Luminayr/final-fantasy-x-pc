@@ -110,8 +110,19 @@ jobs:
             mingw-w64-ucrt-x86_64-lld
             mingw-w64-ucrt-x86_64-cmake
             mingw-w64-ucrt-x86_64-ninja
-            mingw-w64-ucrt-x86_64-sdl3
             mingw-w64-ucrt-x86_64-python
+      # The MSYS2 SDL3 DLL imports libiconv from the build environment.
+      # Use the same standalone SDK for the headers, import library and runtime.
+      - name: Get SDL3 MinGW SDK
+        shell: pwsh
+        run: |
+          $version = '3.4.22'
+          $sha256 = '18ae5d4d6fd5ee3d2f1b1333d317f849a3e0ac4dc1c607e2d8adc20a652ad24f'
+          $url = "https://github.com/libsdl-org/SDL/releases/download/release-$version/SDL3-devel-$version-mingw.zip"
+          Invoke-WebRequest $url -OutFile SDL3.zip
+          if ((Get-FileHash SDL3.zip).Hash -ne $sha256) { throw 'SDL3 archive checksum mismatch' }
+          Expand-Archive SDL3.zip -DestinationPath sdk
+          "SDL_ROOT=sdk/SDL3-$version/x86_64-w64-mingw32" >> $env:GITHUB_ENV
       - name: Normalize version string
         run: |
           v="${VERSION#v}"
@@ -122,9 +133,11 @@ jobs:
             -DCMAKE_C_COMPILER=clang \
             -DCMAKE_EXE_LINKER_FLAGS="-fuse-ld=lld -static-libgcc" \
             -DCMAKE_BUILD_TYPE=Release \
+            -DSDL3_DIR="$(cygpath -am "$SDL_ROOT/lib/cmake/SDL3")" \
             -DFFX_SDL=ON \
             -DFFX_OVERLAYS=ON
           cmake --build build --parallel
+          cp "$SDL_ROOT/bin/SDL3.dll" build/
       - name: Run disc-free host tests
         run: |
           ctest --test-dir build --output-on-failure --no-tests=error \
@@ -140,8 +153,22 @@ jobs:
             --build build \
             --out dist \
             --version "$RELEASE_VERSION" \
-            --sdl3-dll /ucrt64/bin/SDL3.dll
+            --sdl3-dll build/SDL3.dll
           (cd dist && sha256sum "ffx-windows-x86_64-${RELEASE_VERSION}.zip" > "SHA256SUMS-windows-x86_64")
+      - name: Check the extracted Windows archive without MSYS2 on PATH
+        shell: pwsh
+        run: |
+          $name = "ffx-windows-x86_64-$env:RELEASE_VERSION"
+          $dest = Join-Path $env:RUNNER_TEMP 'ffx-release-check'
+          Expand-Archive "dist/$name.zip" -DestinationPath $dest
+          Set-Location "$dest/$name"
+          $env:PATH = "$env:SystemRoot\System32;$env:SystemRoot"
+          # The usage path returns 2. A missing runtime prevents any output.
+          $help = & .\ffx.exe --help 2>&1
+          if (!($help -match '^usage: ffx')) {
+            throw "ffx.exe did not print usage (exit $LASTEXITCODE)"
+          }
+          exit 0
       - uses: actions/upload-artifact@v4
         with:
           name: release-windows-x86_64
