@@ -94,7 +94,7 @@ extern u8 g_BtlReadCueCount;
 extern u8 g_BtlMainPhaseStarted;
 extern s32 g_BtlStreamStandbyId;
 extern u8 g_BtlParty[]; /* party order: 3 front slots first; MsSetLimitParty scans 7 entries, ms_native_action 18 */
-extern u8 g_MsPartyReserveList[17];
+extern u8 g_MsPartyReserveList[17] __attribute__((aligned(1)));
 extern s32 g_BtlScriptTargets;
 extern s32 g_BtlParsedCommand;
 extern s32 g_BtlLastMagic2;
@@ -443,7 +443,7 @@ extern s32 g_TkThreadIds[3];
 extern void (*g_TkThreadFuncs[3])(void); /* handlers installed by TkSetSyncVCallback */
 extern s32 g_TkBusyWaitCounter;
 extern s32 g_TkControlerOpenMask[2]; /* for each port: bit n is set while slot n is open (TkOpenControler, Pad_PortClose) */
-extern TkControler g_TkControlerPads[2][1]; /* [port][slot] */
+extern TkControler g_TkControlerPads[2][1] __attribute__((aligned(8))); /* [port][slot] */
 extern u8 g_TkPadInfo[2][1][32]; /* [port][slot] data of scePadRead */
 extern PadBuffer g_TkPadBuffers[2][1]; /* [port][slot] DMA buffers */
 extern u8 g_TkPadButtonMap[2][1][16]; /* [port][slot] button-bit remap tables */
@@ -477,7 +477,7 @@ extern s32 g_SndFootKickStay;
 extern AtelSoundRecord *g_SndFoot3dCtrl;
 extern u32 *g_SndEventSoundTable; /* table: word 0 = entry count, entries follow (SndKickFootEvent) */
 extern int g_SndIopSoundStatus[];
-extern s32 g_SndPcToActorFoot[16];
+extern s32 g_SndPcToActorFoot[16] __attribute__((aligned(8)));
 extern s32 g_SndNowPlayMusic[1]; /* single handle slot, -1 = none (the loops in snd_2D5B90.c run i < 1) */
 extern SndClearQueEntry g_SndClearQueue[17];
 extern s32 g_SndClearQueueCount; /* number of queued commands */

@@ -564,8 +564,8 @@ void MenuLimit_OpenModeWindow(int player)
     g_TkMenuLimitModeWindow = window;
 }
 
-extern s32 g_TkMenuLimitListScrolls[16];
-extern s32 g_TkMenuLimitListCursors[16];
+extern s32 g_TkMenuLimitListScrolls[16] __attribute__((aligned(8)));
+extern s32 g_TkMenuLimitListCursors[16] __attribute__((aligned(8)));
 extern char g_TkMenuLimitSndOverdriveMsg[];
 extern char g_TkMenuLimitSrcDstFmt[];
 

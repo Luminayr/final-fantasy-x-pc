@@ -189,7 +189,7 @@ extern float g_TkMessageSpeed[2];
 
 extern u32 g_AtelLoveParamDisable;
 extern u32 g_AtelBindMaskUnion;
-extern u32 g_AtelBindMask[16];
+extern u32 g_AtelBindMask[16] __attribute__((aligned(8)));
 extern char g_AtelVersionString[];
 extern int g_AtelBattleEndMovieFadeoutTime;
 extern int g_AtelBattleEndMovieFadeoutFrames;
