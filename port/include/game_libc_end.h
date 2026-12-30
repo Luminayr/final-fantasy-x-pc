@@ -1,4 +1,5 @@
 /* The names of game_libc.h are the host's again */
+#undef stderr
 #undef printf
 #undef fprintf
 #undef sprintf

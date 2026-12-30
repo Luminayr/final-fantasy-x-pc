@@ -1,0 +1,147 @@
+name: release
+
+# Builds release archives for Linux (x86-64, arm64) and Windows (x86-64) with SDL3 + overlays.
+# Signed & Apple-notarized macOS arm64 builds are produced locally with tools/package.py + tools/release/notarize.sh.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release version string (e.g. 0.1-alpha)"
+        required: true
+        default: "0.1-alpha"
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: linux-x86_64
+            runner: ubuntu-24.04
+          - target: linux-arm64
+            runner: ubuntu-24.04-arm
+    name: release (${{ matrix.target }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 40
+    env:
+      SDL_AUDIODRIVER: dummy
+      VERSION: ${{ inputs.version || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Normalize version string
+        run: |
+          v="${VERSION#v}"
+          echo "RELEASE_VERSION=$v" >> "$GITHUB_ENV"
+      - name: Install build and SDL3 dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            cmake ninja-build clang lld pkg-config \
+            libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxfixes-dev libxss-dev \
+            libwayland-dev libxkbcommon-dev libdrm-dev libgbm-dev \
+            libasound2-dev libpulse-dev libpipewire-0.3-dev libdbus-1-dev libudev-dev libvulkan-dev
+      - name: Build static SDL3
+        run: |
+          git clone --depth 1 --branch release-3.2.10 https://github.com/libsdl-org/SDL.git /tmp/sdl3-src
+          cmake -S /tmp/sdl3-src -B /tmp/sdl3-build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_INSTALL_PREFIX=/tmp/sdl3-install \
+            -DSDL_SHARED=OFF \
+            -DSDL_STATIC=ON \
+            -DSDL_TESTS=OFF \
+            -DSDL_EXAMPLES=OFF
+          cmake --build /tmp/sdl3-build --parallel
+          cmake --install /tmp/sdl3-build
+      - name: Configure and build ffx
+        run: |
+          cmake -S . -B build -G Ninja \
+            -DCMAKE_C_COMPILER=clang \
+            -DCMAKE_EXE_LINKER_FLAGS="-fuse-ld=lld" \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_PREFIX_PATH=/tmp/sdl3-install \
+            -DFFX_SDL=ON \
+            -DFFX_OVERLAYS=ON
+          cmake --build build --parallel
+      - name: Run disc-free host tests
+        run: |
+          ctest --test-dir build --output-on-failure --no-tests=error \
+            -E '^(regions_elf|atel_debugger|smoke|smoke_sound|smoke_sound_native|gpu_memory|hw_fidelity|save_load|save_load_sound|game_over|effects)$'
+          ./build/ffx --help 2>&1 | grep -q '^usage: ffx'
+      - name: Package ${{ matrix.target }}
+        run: |
+          python3 tools/package.py \
+            --target "${{ matrix.target }}" \
+            --build build \
+            --out dist \
+            --version "$RELEASE_VERSION"
+          (cd dist && sha256sum "ffx-${{ matrix.target }}-${RELEASE_VERSION}.tar.gz" > "SHA256SUMS-${{ matrix.target }}")
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ matrix.target }}
+          path: |
+            dist/ffx-${{ matrix.target }}-*.tar.gz
+            dist/SHA256SUMS-${{ matrix.target }}
+
+  windows:
+    name: release (windows-x86_64)
+    runs-on: windows-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: msys2 {0}
+    env:
+      SDL_AUDIODRIVER: dummy
+      VERSION: ${{ inputs.version || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Normalize version string
+        run: |
+          v="${VERSION#v}"
+          echo "RELEASE_VERSION=$v" >> "$GITHUB_ENV"
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            mingw-w64-ucrt-x86_64-clang
+            mingw-w64-ucrt-x86_64-lld
+            mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-ninja
+            mingw-w64-ucrt-x86_64-sdl3
+            mingw-w64-ucrt-x86_64-python
+      - name: Configure and build ffx.exe
+        run: |
+          cmake -S . -B build -G Ninja \
+            -DCMAKE_C_COMPILER=clang \
+            -DCMAKE_EXE_LINKER_FLAGS="-fuse-ld=lld -static-libgcc" \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DFFX_SDL=ON \
+            -DFFX_OVERLAYS=ON
+          cmake --build build --parallel
+      - name: Run disc-free host tests
+        run: |
+          ctest --test-dir build --output-on-failure --no-tests=error \
+            -E '^(regions_elf|atel_debugger|smoke|smoke_sound|smoke_sound_native|gpu_memory|hw_fidelity|save_load|save_load_sound|game_over|effects)$'
+          ./build/ffx.exe --help 2>&1 | grep -q '^usage: ffx'
+      - name: Package windows-x86_64
+        run: |
+          python3 tools/package.py \
+            --target windows-x86_64 \
+            --build build \
+            --out dist \
+            --version "$RELEASE_VERSION" \
+            --sdl3-dll /ucrt64/bin/SDL3.dll
+          (cd dist && sha256sum "ffx-windows-x86_64-${RELEASE_VERSION}.zip" > "SHA256SUMS-windows-x86_64")
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-windows-x86_64
+          path: |
+            dist/ffx-windows-x86_64-*.zip
+            dist/SHA256SUMS-windows-x86_64
