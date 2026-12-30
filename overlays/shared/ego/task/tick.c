@@ -7,7 +7,7 @@ extern u8 *g_ovl_arg0;
 extern u8 *g_packet_buf_start;
 extern int g_ovl_handle;
 extern struct HeapMgr g_ovl_table;
-extern struct HeapMgr *g_sys_table_ptr;
+extern struct HeapMgr *g_PppCurrentHeapMgr;
 extern u8 g_ego_visit_mark;
 extern EgoStdMat g_root_mat;
 extern EgoTaskTag g_task_tag;
@@ -21,7 +21,7 @@ int ego_effect_tick(void)
     if (g_ovl_state < 4) {
         return 0;
     }
-    g_sys_table_ptr = &g_ovl_table;
+    g_PppCurrentHeapMgr = &g_ovl_table;
     g_ovl_arg0 = g_packet_buf_start;
     ego_sync_camera_and_pause();
 

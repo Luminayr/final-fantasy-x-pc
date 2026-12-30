@@ -19,22 +19,22 @@ void TkSndSetFootKickStay(s32 v) {
     g_SndFootKickStay = v;
 }
 
-extern s32 g_SndFootSepWork[16][4];
-extern s32 g_SndFootSepKind1[16][4];
-extern s32 g_SndFootSepKind5[16][4];
-extern s32 g_SndFootSepKind2[16];
-extern s32 g_SndFootSepKind3[16];
-extern s32 g_SndFootSepKind6[16];
-extern s32 g_SndFootSepKind7[16];
-extern s32 g_SndFootSepKind4[16];
-extern s32 g_SndFootSepKind8[16][4];
-extern s32 g_SndFootSepKind9[16][4];
-extern s32 g_SndFootSepKind13[16][4];
-extern s32 g_SndFootSepKind10[16];
-extern s32 g_SndFootSepKind11[16];
-extern s32 g_SndFootSepKind14[16];
-extern s32 g_SndFootSepKind15[16];
-extern s32 g_SndFootSepKind12[16];
+extern s32 g_SndFootSepWork[16][4] FFX_EE_ALIGN(8);
+extern s32 g_SndFootSepKind1[16][4] FFX_EE_ALIGN(8);
+extern s32 g_SndFootSepKind5[16][4] FFX_EE_ALIGN(8);
+extern s32 g_SndFootSepKind2[16] FFX_EE_ALIGN(8);
+extern s32 g_SndFootSepKind3[16] FFX_EE_ALIGN(8);
+extern s32 g_SndFootSepKind6[16] FFX_EE_ALIGN(8);
+extern s32 g_SndFootSepKind7[16] FFX_EE_ALIGN(8);
+extern s32 g_SndFootSepKind4[16] FFX_EE_ALIGN(8);
+extern s32 g_SndFootSepKind8[16][4] FFX_EE_ALIGN(8);
+extern s32 g_SndFootSepKind9[16][4] FFX_EE_ALIGN(8);
+extern s32 g_SndFootSepKind13[16][4] FFX_EE_ALIGN(8);
+extern s32 g_SndFootSepKind10[16] FFX_EE_ALIGN(8);
+extern s32 g_SndFootSepKind11[16] FFX_EE_ALIGN(8);
+extern s32 g_SndFootSepKind14[16] FFX_EE_ALIGN(8);
+extern s32 g_SndFootSepKind15[16] FFX_EE_ALIGN(8);
+extern s32 g_SndFootSepKind12[16] FFX_EE_ALIGN(8);
 
 s32 *SndGetFootSepWork(s32 a, s32 b, s32 c)
 {

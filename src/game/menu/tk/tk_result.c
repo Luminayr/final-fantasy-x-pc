@@ -1041,8 +1041,8 @@ extern s32 D_00693350;
 extern s32 D_00693354;
 extern s32 D_00693358;
 extern s32 D_0069335C;
-extern s16 g_TkBtlEndSemicircleTable21[21];
-extern s16 g_TkBtlEndSemicircleTable121[121];
+extern s16 g_TkBtlEndSemicircleTable21[21] FFX_EE_ALIGN(8);
+extern s16 g_TkBtlEndSemicircleTable121[121] FFX_EE_ALIGN(8);
 extern s16 g_TkBtlEndSemicircleTable44[44];
 extern s16 g_TkBtlEndSemicircleTable34[34];
 

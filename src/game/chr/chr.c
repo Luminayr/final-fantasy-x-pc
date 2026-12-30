@@ -1091,7 +1091,7 @@ typedef struct {
 } RecC_3005C8;
 
 extern s16 g_ChrFlag2Ids[0x62];
-extern RecC_3005C8 g_ChrIdFloats[13];
+extern RecC_3005C8 g_ChrIdFloats[13] FFX_EE_ALIGN(8);
 void Ch_SetPos3(Chr *chr, float x, float y, float z);
 void Ch_SetShade(Chr *chr, float v, s32 frames);
 void Ch_SetShadeID(Chr *chr, float v, s32 frames);
