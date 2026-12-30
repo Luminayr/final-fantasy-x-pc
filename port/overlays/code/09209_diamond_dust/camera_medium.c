@@ -12,19 +12,19 @@ extern Vec3 g_mid_camera_target_keys[2];
 
 void diamond_dust_set_cam_track_mid(void)
 {
-    Vec3 v;
+    float v[4];
     Vec3 *p;
     float x, y;
 
-    diamond_dust_focus_to_cam_local(&v);
+    diamond_dust_focus_to_cam_local(v);
     p = g_mid_camera_target_keys;
-    x = v.x - 0.3558f;
-    y = v.y - 20.0f;
+    x = v[0] - 0.3558f;
+    y = v[1] - 20.0f;
     p->x = x;
     p->y = y;
-    p->z = v.z + 47.7333984375f;
+    p->z = v[2] + 47.7333984375f;
     p++;
     p->x = x;
     p->y = y;
-    p->z = v.z + 3.7334f;
+    p->z = v[2] + 3.7334f;
 }

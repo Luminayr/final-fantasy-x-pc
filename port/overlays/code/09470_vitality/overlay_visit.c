@@ -226,9 +226,9 @@ static __inline__ void ego_chr_ovr_cleanup(EgoChrOvr *ovr)
 
 typedef struct {
     u32 flags;
-    u32 prim_off;
-    u32 vtx_off;
-    u32 nrm_off;
+    s32 prim_off;
+    s32 vtx_off;
+    s32 nrm_off;
 } ChrModel;
 
 typedef struct {

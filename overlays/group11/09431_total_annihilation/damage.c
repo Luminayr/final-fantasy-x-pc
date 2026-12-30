@@ -18,7 +18,8 @@ static inline void total_annihilation_damage_seq_step(EgoTaskCall *call, DamageS
         break;
 
     case 10:
-        w->interval = 112 / w->pending;
+        /* R5900 signed DIV by zero does not trap; positive dividend yields quotient -1. */
+        w->interval = w->pending != 0 ? 112 / w->pending : -1;
         w->state = 11;
         w->timer = 0;
         /* fallthrough */

@@ -174,9 +174,9 @@ typedef struct {
 
 typedef struct {
     u32 flags;
-    u32 prim_off;
-    u32 vtx_off;
-    u32 nrm_off;
+    s32 prim_off;
+    s32 vtx_off;
+    s32 nrm_off;
 } ChrModel;
 
 typedef struct {
@@ -794,7 +794,7 @@ void EgoChrOvr_visit(EgoShortVisit *visitor)
                     ChrModel *model;
                     u8 *vtx;
                     ChrPrim *pr;
-                    u32 offC;
+                    s32 offC;
                     ((((vu0_regs.vf[27] = vu0m_load((const u8 *)EE_GET(void *, (mesh->local_mtx)) + (0))), (vu0_regs.vf[28] = vu0m_load((const u8 *)EE_GET(void *, (mesh->local_mtx)) + (16))), (vu0_regs.vf[29] = vu0m_load((const u8 *)EE_GET(void *, (mesh->local_mtx)) + (32)))), (vu0_regs.vf[30] = vu0m_load((const u8 *)EE_GET(void *, (mesh->local_mtx)) + (48)))), vu0m_mul_matrix(&vu0_regs.vf[16], (spr)->vu0_state, EE_GET(void *, mesh->local_mtx)));
                     model = EE_GET(ChrModel *, mesh->model);
                     vtx = (u8 *)model + model->vtx_off;
